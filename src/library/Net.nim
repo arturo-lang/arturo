@@ -598,6 +598,7 @@ proc defineModule*(moduleName: string) =
 
                         var resp: Value
                         if routes.kind == Function:
+                            let stop = SP
                             let timeTaken = getBenchmark:
                                 try:
                                     callFunction(routes, "<closure>", @[requestDict])
@@ -610,10 +611,12 @@ proc defineModule*(moduleName: string) =
                                         responseDict["body"] = resp
 
                                 except VError as e:
+                                    dropUntil(stop)
                                     showError(e)
                                     responseDict["status"] = newInteger(500)
                                 except CatchableError, Defect:
                                     let e = getCurrentException()
+                                    dropUntil(stop)
                                     showError(VError(e))
                                     responseDict["status"] = newInteger(500)
                             
