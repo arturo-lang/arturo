@@ -115,4 +115,36 @@ do [
 
     ]
 
+    topic "try/throws?: nothing's left behind"
+    do [
+
+        ; whatever an interrupted expression 
+        ; had already pushed, shouldn't stay there
+        f: function [x][x 1 2 3 x / 0]
+
+        before: size stack
+        loop 1..1000 'i [ err: try [f i] ]
+        after: size stack
+        ensure -> before = after
+
+        loop 1..1000 'i [ err: throws? [f i] ]
+        after: size stack
+        ensure -> before = after
+        passed
+
+        ; way more than the stack could ever hold
+        caught: 0
+        loop 1..100000 'i [ if throws? [f i] -> caught: caught + 1 ]
+        ensure -> 100000 = caught
+        passed
+
+        ; a stack that's full is just an error, too
+        err: try [loop 1..300000 'i -> 1]
+        after: size stack
+        ensure -> runtimeError = err\kind
+        ensure -> before = after
+        passed
+
+    ]
+
 ]

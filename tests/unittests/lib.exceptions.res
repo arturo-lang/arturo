@@ -26,3 +26,8 @@
 >> try/throws?: control flow
 [+] passed!
 [+] passed!
+
+>> try/throws?: nothing's left behind
+[+] passed!
+[+] passed!
+[+] passed!
