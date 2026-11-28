@@ -96,6 +96,13 @@ template popN*(n: int) =
     ## all it does is decrease the stack pointer accordingly
     SP -= n
 
+template dropUntil*(stop: int) =
+    ## drop whatever has been left on the stack 
+    ## above given position (e.g. by an expression 
+    ## that was interrupted by an error)
+    if SP > stop:
+        SP = stop
+
 template peek*(pos: int): Value =
     ## return last ``pos`` value from the stack, 
     ## without popping it
