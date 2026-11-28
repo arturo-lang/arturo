@@ -181,6 +181,8 @@ def check(bins, repeat, timeout):
 #---------------------------------------
 
 if __name__ == "__main__":
+    # (Windows consoles aren't UTF-8 - Arturo's output is)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", action="append", required=True, help="name=path (the last one is the one being tested)")
     ap.add_argument("--runs", type=int, default=5)
