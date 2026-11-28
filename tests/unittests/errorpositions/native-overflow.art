@@ -1,0 +1,3 @@
+d: #[a: 1]
+d\self: d
+print size to :string d
