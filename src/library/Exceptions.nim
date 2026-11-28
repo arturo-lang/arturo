@@ -125,6 +125,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             let callerLine = CurrentLine
+            let stop = SP
             try:
                 execUnscoped(x)
                 push(VFALSE)
@@ -132,6 +133,7 @@ proc defineModule*(moduleName: string) =
                 raise
             except CatchableError, Defect, VError:
                 CurrentLine = callerLine
+                dropUntil(stop)
                 push(VTRUE)
 
     builtin "try",
@@ -173,6 +175,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             let verbose = hadAttr "verbose" 
             let callerLine = CurrentLine
+            let stop = SP
             try:
                 execUnscoped(x)
                 push(VNULL)
@@ -180,12 +183,14 @@ proc defineModule*(moduleName: string) =
                 raise
             except VError as e:
                 CurrentLine = callerLine
+                dropUntil(stop)
                 push newError(e)
                 if verbose:
                     showError(e)
             except CatchableError, Defect:
                 let e = getCurrentException()
                 CurrentLine = callerLine
+                dropUntil(stop)
                 push newError(e)
                 if verbose:
                     showError(VError(e))
