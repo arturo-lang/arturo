@@ -73,6 +73,7 @@ when not defined(WEB):
         ## Run handler, reporting any errors:
         ## whatever got interrupted just carries on
         let callerLine = CurrentLine
+        let stop = SP
         try:
             if handler.param.len > 0:
                 putSym(handler.param, payload)
@@ -80,6 +81,9 @@ when not defined(WEB):
         except CatchableError as e:
             showError(toVError(e))
         finally:
+            # nothing it leaves behind is of any use to
+            # whatever got interrupted (an error's leftovers included)
+            dropUntil(stop)
             CurrentLine = callerLine
 
     proc enqueueEmit(handler: EventHandler, payload: Value) =

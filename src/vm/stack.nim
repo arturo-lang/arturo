@@ -43,9 +43,9 @@ var
 # Main stack
 
 proc stackFull*() {.noinline.} =
-    ## a stack that's (almost) full is of no use anyway,
-    ## so let's empty it & report it
-    SP = 0
+    ## report a stack that's (almost) full
+    ## (whoever catches the error, drops 
+    ## whatever was left there)
     Error_StackFull()
 
 template stackAlmostFull*(): bool =
@@ -95,6 +95,13 @@ template popN*(n: int) =
     ## **Hint**: This doesn't return any value whatsoever; 
     ## all it does is decrease the stack pointer accordingly
     SP -= n
+
+template dropUntil*(stop: int) =
+    ## drop whatever has been left on the stack 
+    ## above given position (e.g. by an expression 
+    ## that was interrupted by an error)
+    if SP > stop:
+        SP = stop
 
 template peek*(pos: int): Value =
     ## return last ``pos`` value from the stack, 

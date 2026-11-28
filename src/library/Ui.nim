@@ -317,9 +317,9 @@ proc defineModule*(moduleName: string) =
                                 result = stack.pop()
 
                     elif call==ExecuteCode:
+                        let prevSP = SP
                         try:
                             let parsed = doParse(value.s, isFile=false)
-                            let prevSP = SP
                             if not isNil(parsed):
                                 execUnscoped(parsed)
                             if SP > prevSP:
@@ -329,6 +329,8 @@ proc defineModule*(moduleName: string) =
                         except CatchableError, Defect:
                             let e = getCurrentException()
                             showError(VError(e))
+                        finally:
+                            dropUntil(prevSP)
                         
                     elif call==WebviewEvent:
                         if (let onEvent = on.getOrDefault(value.s, nil); not onEvent.isNil):

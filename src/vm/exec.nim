@@ -602,12 +602,14 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
     let callerLine = CurrentLine
 
     if unlikely(Interrupted): Error_Interrupted()
+    # a loop filling up the stack is a regular error
+    # (not a crash)
+    if unlikely(stackAlmostFull()): stackFull()
     when not defined(WEB):
-        # in the REPL, a runaway recursion (or a loop
-        # filling up the stack) shouldn't kill the whole session
+        # in the REPL, a runaway recursion
+        # shouldn't kill the whole session
         if unlikely(IsRepl):
             if stackExhausted(): Error_StackOverflow()
-            if stackAlmostFull(): stackFull()
 
     while true:
         {.computedGoTo.}
@@ -964,13 +966,13 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
 
                 of opGoup               :
                     if unlikely(Interrupted): Error_Interrupted()
-                    if unlikely(IsRepl and stackAlmostFull()): stackFull()
+                    if unlikely(stackAlmostFull()): stackFull()
                     i += 1
                     i -= (int(it[i]) + 2)
 
                 of opGoupX              :
                     if unlikely(Interrupted): Error_Interrupted()
-                    if unlikely(IsRepl and stackAlmostFull()): stackFull()
+                    if unlikely(stackAlmostFull()): stackFull()
                     i += 2
                     i -= (int(uint16(it[i-1]) shl 8 + byte(it[i])) + 3)
 
