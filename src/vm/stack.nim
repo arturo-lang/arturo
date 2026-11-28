@@ -43,9 +43,9 @@ var
 # Main stack
 
 proc stackFull*() {.noinline.} =
-    ## a stack that's (almost) full is of no use anyway,
-    ## so let's empty it & report it
-    SP = 0
+    ## report a stack that's (almost) full
+    ## (whoever catches the error, drops 
+    ## whatever was left there)
     Error_StackFull()
 
 template stackAlmostFull*(): bool =
