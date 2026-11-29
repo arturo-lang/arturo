@@ -31,3 +31,9 @@
 [+] passed!
 [+] passed!
 [+] passed!
+
+>> memoized functions: failing calls aren't remembered
+[+] passed!
+
+>> memoized functions: calls that return nothing
+[+] passed!

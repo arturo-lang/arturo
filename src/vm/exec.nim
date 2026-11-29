@@ -230,6 +230,12 @@ template getMemoized(fid: Hash, v: Value): Value =
 template setMemoized(fid: Hash, v: Value, res: Value) =
     Memoizer[(fid, value.hash(v))] = res
 
+template memoizeResult(fid: Hash, v: Value, stop: int) =
+    ## Remember the result of a call that went fine
+    ## (if there's one: it may have returned nothing)
+    if SP > stop:
+        setMemoized(fid, v, stack.peek(0))
+
 template callInternal*(fname: string, getValue: bool, args: varargs[Value]): untyped =
     ## Call function by name, directly and - 
     ## optionally - return the result
@@ -453,6 +459,8 @@ proc execFunction*(fun: Value, fid: Hash) =
             push memd
             return
 
+    let resultAt = SP - argsL
+
     when not defined(WEB):
         let framed = pushDefinitionFrame(fun)
 
@@ -483,12 +491,13 @@ proc execFunction*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
-        if fun.memoize:
-            setMemoized(fid, memoizedParams, stack.peek(0))
-
         var frame = popScopeFrame()
         restoreScopeFrame(frame, fun.exports)
         releaseScopeFrame(frame)
+
+    # (only if it didn't fail)
+    if fun.memoize:
+        memoizeResult(fid, memoizedParams, resultAt)
 
 proc execFunctionInline*(fun: Value, fid: Hash) =
     ## Execute given Function value without scoping
@@ -520,6 +529,8 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             push memd
             return
 
+    let resultAt = SP - argsL
+
     when not defined(WEB):
         let framed = pushDefinitionFrame(fun)
 
@@ -549,10 +560,11 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
-        if fun.memoize:
-            setMemoized(fid, memoizedParams, stack.peek(0))
-
         finalizeLeakless()
+
+    # (only if it didn't fail)
+    if fun.memoize:
+        memoizeResult(fid, memoizedParams, resultAt)
 
 proc execMethod*(meth: Value) =
     ## Execute given Method value with scoping
