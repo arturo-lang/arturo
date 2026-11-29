@@ -147,4 +147,39 @@ do [
 
     ]
 
+    topic "memoized functions: failing calls aren't remembered"
+    do [
+
+        f: function [x].memoize [
+            if x = 0 -> throw "boom"
+            x * 10
+        ]
+
+        ensure -> error? try [r: f 0]
+        ensure -> error? try [r: f 0]
+
+        ; (with other values already on the stack)
+        ensure -> error? last @[1 2 3 try [r: f 0]]
+        ensure -> error? last @[1 2 3 try [r: f 0]]
+
+        ensure -> 10 = f 1
+        ensure -> 10 = f 1
+        passed
+
+    ]
+
+    topic "memoized functions: calls that return nothing"
+    do [
+
+        g: function [x].memoize [ y: x + 1 ]
+
+        before: size stack
+        g 1
+        g 1
+        after: size stack
+        ensure -> before = after
+        passed
+
+    ]
+
 ]
