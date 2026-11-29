@@ -1118,7 +1118,7 @@ proc defineModule*(moduleName: string) =
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
                 else:
                     if x.a.len == 0: push(newBlock())
-                    else: push(newBlock(x.a[x.a.len-aN.i..^1]))
+                    else: push(newBlock(x.a[max(x.a.len-aN.i, 0)..^1]))
             else:
                 if xKind == String:
                     if x.s.len == 0: push(VNULL)
