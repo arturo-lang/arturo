@@ -230,6 +230,12 @@ template getMemoized(fid: Hash, v: Value): Value =
 template setMemoized(fid: Hash, v: Value, res: Value) =
     Memoizer[(fid, value.hash(v))] = res
 
+template memoizeResult(fid: Hash, v: Value, stop: int) =
+    ## Remember the result of a call that went fine
+    ## (if there's one: it may have returned nothing)
+    if SP > stop:
+        setMemoized(fid, v, stack.peek(0))
+
 template callInternal*(fname: string, getValue: bool, args: varargs[Value]): untyped =
     ## Call function by name, directly and - 
     ## optionally - return the result
