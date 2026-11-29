@@ -126,6 +126,10 @@ proc configPlatform() =
         --passL:"-static-libstdc++ -static-libgcc -Wl,-Bstatic -lstdc++ -Wl,-Bdynamic"
         --gcc.linkerexe:"g++"
 
+        # the main thread gets an 8MB stack, like on Linux & macOS
+        # (by default, it'd be just 2MB: way less room for recursion)
+        --passL:"-Wl,--stack,8388608"
+
     else:
         --passL:"-lm"
         --passL:"-pthread"
