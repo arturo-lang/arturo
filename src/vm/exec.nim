@@ -459,6 +459,8 @@ proc execFunction*(fun: Value, fid: Hash) =
             push memd
             return
 
+    let resultAt = SP - argsL
+
     when not defined(WEB):
         let framed = pushDefinitionFrame(fun)
 
@@ -489,12 +491,13 @@ proc execFunction*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
-        if fun.memoize:
-            setMemoized(fid, memoizedParams, stack.peek(0))
-
         var frame = popScopeFrame()
         restoreScopeFrame(frame, fun.exports)
         releaseScopeFrame(frame)
+
+    # (only if it didn't fail)
+    if fun.memoize:
+        memoizeResult(fid, memoizedParams, resultAt)
 
 proc execFunctionInline*(fun: Value, fid: Hash) =
     ## Execute given Function value without scoping
