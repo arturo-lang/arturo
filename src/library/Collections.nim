@@ -1118,7 +1118,7 @@ proc defineModule*(moduleName: string) =
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
                 else:
                     if x.a.len == 0: push(newBlock())
-                    else: push(newBlock(x.a[x.a.len-aN.i..^1]))
+                    else: push(newBlock(x.a[max(x.a.len-aN.i, 0)..^1]))
             else:
                 if xKind == String:
                     if x.s.len == 0: push(VNULL)
@@ -1329,28 +1329,29 @@ proc defineModule*(moduleName: string) =
                 if checkAttr("n"): aN.i
                 else: 1
             
+            if n <= 0: raise newException(ValueError, "Attribute 'n can't be 0 or negative.")
+
+            # (asking for more than there is, just gets us 
+            # whatever there is - and nothing, :null)
             ensureInPlaceAny()
-            if n == 1:
-                case InPlaced.kind:
-                of String: 
-                    push(newChar(InPlaced.s[^1]))
-                    Inplaced.s = InPlaced.s[0..^(n + 1)]
-                of Block:
-                    if InPlaced.a.len > 0:
-                        push(InPlaced.a[^1])
-                        InPlaced.a = InPlaced.a[0..^(n + 1)]
-                else: discard
-            elif n > 1:
-                case InPlaced.kind:
-                of String: 
-                    push(newString(InPlaced.s[(InPlaced.s.len-n)..^1]))
-                    InPlaced.s = InPlaced.s[0..^(n + 1)]
-                of Block:
-                    if InPlaced.a.len > 0:
-                        push(newBlock(InPlaced.a[(InPlaced.a.len-n)..^1]))
-                        InPlaced.a = InPlaced.a[0..^(n + 1)]
-                else: discard
-            else: raise newException(ValueError, "Attribute 'n can't be 0 or negative.")
+            case InPlaced.kind:
+            of String:
+                let cut = lastCharsStart(InPlaced.s, n)
+                if n == 1:
+                    if cut == InPlaced.s.len: push(VNULL)
+                    else: push(newChar(InPlaced.s.runeAt(cut)))
+                else:
+                    push(newString(InPlaced.s[cut..^1]))
+                InPlaced.s.setLen(cut)
+            of Block:
+                let cut = max(InPlaced.a.len - n, 0)
+                if n == 1:
+                    if cut == InPlaced.a.len: push(VNULL)
+                    else: push(InPlaced.a[cut])
+                else:
+                    push(newBlock(InPlaced.a[cut..^1]))
+                InPlaced.a.setLen(cut)
+            else: discard
                 
     builtin "prepend",
         alias       = unaliased,

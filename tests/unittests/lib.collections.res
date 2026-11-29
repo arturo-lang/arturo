@@ -254,6 +254,7 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> max - [:integer] - .index
 [+] passed!
@@ -319,6 +320,14 @@
 [+] passed!
 
 >> pop - :string .n
+[+] passed!
+[+] passed!
+
+>> pop - :string with non-ASCII characters
+[+] passed!
+[+] passed!
+
+>> pop - more than there is
 [+] passed!
 [+] passed!
 
