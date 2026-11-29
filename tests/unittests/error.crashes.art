@@ -19,6 +19,12 @@ do [
     passed
 ]
 
+topic "a deep recursion is fine"
+do [
+    ensure -> "3000" = strip run "deep-recursion"
+    passed
+]
+
 topic "a runaway recursion is a regular error"
 do [
     out: run "stack-overflow"
