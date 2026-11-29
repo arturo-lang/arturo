@@ -888,6 +888,8 @@ do [
     passed
     ensure -> ["two" "three"] = last.n: 2 ["one" "two" "three"]
     passed
+    ensure -> ["one" "two" "three"] = last.n: 5 ["one" "two" "three"]
+    passed
 
     ensure -> 10 = last 5..10
     passed
@@ -1146,6 +1148,39 @@ do [
 
     ensure -> "Art" = a
     ensure -> "uro" = b
+    passed
+
+
+    topic "pop - :string with non-ASCII characters"
+
+    a: "aé€😀"
+    b: pop 'a
+
+    ensure -> "aé€" = a
+    ensure -> '😀' = b
+    passed
+
+    b: pop.n: 2 'a
+
+    ensure -> "a" = a
+    ensure -> "é€" = b
+    passed
+
+
+    topic "pop - more than there is"
+
+    a: [1 2 3]
+    ensure -> [1 2 3] = pop.n: 5 'a
+    ensure -> [] = a
+    ensure -> null = pop 'a
+    ensure -> [] = pop.n: 2 'a
+    passed
+
+    a: "hé"
+    ensure -> "hé" = pop.n: 5 'a
+    ensure -> "" = a
+    ensure -> null = pop 'a
+    ensure -> "" = pop.n: 2 'a
     passed
 
 
