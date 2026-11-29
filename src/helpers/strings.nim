@@ -237,16 +237,21 @@ func firstChars*(s: string, n: int): string =
         inc count
     result = s[0 ..< min(pos, s.len)]
 
+func lastCharsStart*(s: string, n: int): int =
+    ## Where the last `n` characters of given string start
+    ## (0, if it's shorter) - only going through those
+    result = s.len
+    var count = 0
+    while result > 0 and count < n:
+        result -= s.lastRune(result - 1)[1]
+        inc count
+    result = max(result, 0)
+
 func lastChars*(s: string, n: int): string =
     ## The last `n` characters of given string (all of it,
     ## if it's shorter) - only going through those
     if n <= 0: return ""
-    var pos = s.len
-    var count = 0
-    while pos > 0 and count < n:
-        pos -= s.lastRune(pos - 1)[1]
-        inc count
-    result = s[max(pos, 0) ..< s.len]
+    result = s[lastCharsStart(s, n) ..< s.len]
 
 func dropChars*(s: string, times: int): string =
     ## Given string without its first `times` characters
