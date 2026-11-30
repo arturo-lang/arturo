@@ -1271,7 +1271,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             when defined(NANBOX):
                 return x.bits == y.bits
             else:
-                return cast[pointer](x) == cast[pointer](y)
+                return system.`==`(x, y)
         of Function:
             if x.fnKind==UserFunction:
                 return x.params == y.params and consideredEqual(x.main, y.main) and x.exports == y.exports
