@@ -490,6 +490,24 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
 
         i += 1
 
+func holdsReferenceValues(v: Value): bool =
+    ## Check whether given block contains values - not code -
+    ## that may be changed in-place, or even reference themselves:
+    ## e.g. a Dictionary or an Object, coming from an evaluated `@[...]`
+    ##
+    ## Such a block can be neither (safely) hashed, nor share its
+    ## translation with another one that just looks the same
+    for item in v.a:
+        case item.kind:
+            of Dictionary, Object, Store:
+                return true
+            of Block, Inline:
+                if holdsReferenceValues(item):
+                    return true
+            else:
+                discard
+    return false
+
 #=======================================
 # Main
 #=======================================
@@ -510,7 +528,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
         if cacheable and not root.cachedTrans.isNil:
             return (root.cachedTrans, true)
 
-        if not root.dynamic:
+        if not root.dynamic and not (root.kind in {Block, Inline} and holdsReferenceValues(root)):
             vhash = hash(root)
             if root.kind in {Block, Inline}:
                 for tok in root.a:
