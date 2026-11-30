@@ -24,7 +24,7 @@ const
     AsciiIdentifierIn*      = AsciiIdentifierStart + {'0'..'9'}
 
     # runes that look like letters, but are reserved as symbols
-    ReservedStartRunes      = [
+    ReservedRunes           = [
         Rune(0x00F8)        # ø
     ]
 
@@ -76,8 +76,9 @@ func identifierCharLen*(s: openArray[char], pos: int, start: bool = false): int 
     let l = decodeRuneAt(s, pos, r)
     if l == 0: return 0
 
+    if r in ReservedRunes: return 0
+
     if r.isAlpha:
-        if start and r in ReservedStartRunes: return 0
         return l
 
     if not start and r.isCombining:

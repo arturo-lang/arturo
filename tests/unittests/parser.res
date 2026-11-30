@@ -84,7 +84,8 @@
     ∈ :symbol
     ∅ :symbol
     x :word
-    xø :word
+    x :word
+    ∅ :symbol
 ]
 [ :block
     é :char
