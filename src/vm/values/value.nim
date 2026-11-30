@@ -191,11 +191,22 @@ else:
 
 func canBeInlined(v: Value): bool  =
     for item in v.a:
-        if item.kind == Label:
-            return false
-        elif item.kind == Block:
-            if not canBeInlined(item):
+        case item.kind:
+            of Label:
                 return false
+            of Word:
+                # `let 'x ...`
+                if item.s == "let":
+                    return false
+            of Symbol:
+                # `[a b]: ...` (destructuring) or `'x: ...` (`let`'s alias)
+                if item.m == colon:
+                    return false
+            of Block, Inline:
+                if not canBeInlined(item):
+                    return false
+            else:
+                discard
     return true
 
 #=======================================
