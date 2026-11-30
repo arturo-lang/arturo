@@ -40,7 +40,7 @@ proc defineModule*(moduleName: string) =
         rule        = InfixPrecedence,
         description = "add given values and return result",
         args        = {
-            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Literal,PathLiteral},
+            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Literal,PathLiteral,Pointer},
             "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Object}
         },
         attrs       = NoAttrs,
@@ -61,7 +61,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "decrease given value by 1",
         args        = {
-            "value" : {Integer,Floating,Complex,Rational,Quantity,Object,Literal,PathLiteral}
+            "value" : {Integer,Floating,Complex,Rational,Quantity,Object,Literal,PathLiteral,Pointer}
         },
         attrs       = NoAttrs,
         returns     = {Integer,Floating,Complex,Rational,Quantity,Object,Nothing},
@@ -145,7 +145,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "increase given value by 1",
         args        = {
-            "value" : {Integer,Floating,Complex,Rational,Quantity,Object,Literal,PathLiteral}
+            "value" : {Integer,Floating,Complex,Rational,Quantity,Object,Literal,PathLiteral,Pointer}
         },
         attrs       = NoAttrs,
         returns     = {Integer,Floating,Complex,Rational,Quantity,Object,Nothing},
@@ -246,8 +246,8 @@ proc defineModule*(moduleName: string) =
         rule        = InfixPrecedence,
         description = "subtract given values and return result",
         args        = {
-            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Literal,PathLiteral},
-            "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Object}
+            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Literal,PathLiteral,Pointer},
+            "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Pointer}
         },
         attrs       = NoAttrs,
         returns     = {Integer,Floating,Complex,Rational,Color,Quantity,Object,Nothing},

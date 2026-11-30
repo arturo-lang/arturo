@@ -623,6 +623,13 @@ template objectOperationOrNothing*(operation: string, mgkMeth: MagicMethod, onep
 # Overloads
 #=======================================
 
+when not defined(WEB):
+    proc pointerOffset(x: Value, offset: int): Value {.inline.} =
+        ## a new :pointer, `offset` bytes away from the given one
+        ## (it keeps the original memory alive, if it was ours)
+        let remaining = if x.pt.size > 0: max(x.pt.size - offset, 0) else: 0
+        newPointer(cast[pointer](cast[int](x.pt.address) + offset), remaining, x.pt.owner)
+
 proc `+`*(x: Value, y: Value): Value =
     ## add given values and return the result
 
@@ -660,6 +667,7 @@ proc `+`*(x: Value, y: Value): Value =
         of Quantity   || Floating       :   return newQuantity(x.q + y.f)
         of Quantity   || Rational       :   return newQuantity(x.q + y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q + y.q)
+        of Pointer    || Integer        :   (when not defined(WEB): return pointerOffset(x, y.i))
         else:
             objectOperationOrNothing("add", AddM)
 
@@ -728,6 +736,7 @@ proc inc*(x: Value): Value =
         of Rational: return newRational(x.rat+1)
         of Complex: return newComplex(x.z+1.0)
         of Quantity: return newQuantity(x.q + 1)
+        of Pointer: (when not defined(WEB): return pointerOffset(x, 1))
         else:
             objectOperationOrNothing("inc", IncM, oneparam=true)
 
@@ -785,6 +794,8 @@ proc `-`*(x: Value, y: Value): Value =
         of Quantity   || Floating       :   return newQuantity(x.q - y.f)
         of Quantity   || Rational       :   return newQuantity(x.q - y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q - y.q)
+        of Pointer    || Integer        :   (when not defined(WEB): return pointerOffset(x, -y.i))
+        of Pointer    || Pointer        :   (when not defined(WEB): return newInteger(cast[int](x.pt.address) - cast[int](y.pt.address)))
         else:
             objectOperationOrNothing("sub", SubM)
 
@@ -853,6 +864,7 @@ proc dec*(x: Value): Value =
         of Rational: return newRational(x.rat-1)
         of Complex: return newComplex(x.z-1.0)
         of Quantity: return newQuantity(x.q - 1)
+        of Pointer: (when not defined(WEB): return pointerOffset(x, -1))
         else:
             objectOperationOrNothing("dec", DecM, oneparam=true)
 
