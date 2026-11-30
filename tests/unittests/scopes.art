@@ -225,3 +225,16 @@ print ["dyn:" dyn1 dyn2 dyn3]
 print ["var:" var "dyn2"]
 unset 'dyn2
 print ["dyn2 set?" set? 'dyn2]
+
+; FUNCTIONS WITH DESTRUCTURING ONLY
+; their variables don't leak (nor get overwritten in recursive calls)
+
+dstr: function [n][
+    if n = 0 -> return 0
+    [da, db]: @[n, n]
+    dstr n-1
+    return da
+]
+dstrRes: dstr 3
+print ["dstr:" dstrRes]
+print ["da set?" set? 'da]

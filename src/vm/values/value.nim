@@ -190,12 +190,19 @@ else:
     template isTrue*(val: Value): bool  = IsTrue in val.flags
 
 func canBeInlined(v: Value): bool  =
-    for item in v.a:
-        if item.kind == Label:
-            return false
-        elif item.kind == Block:
-            if not canBeInlined(item):
+    for i, item in v.a:
+        case item.kind:
+            of Label:
                 return false
+            of Symbol:
+                # `[a b]: ...` (destructuring)
+                if item.m == colon and i > 0 and v.a[i-1].kind == Block:
+                    return false
+            of Block, Inline:
+                if not canBeInlined(item):
+                    return false
+            else:
+                discard
     return true
 
 #=======================================
