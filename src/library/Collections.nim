@@ -1830,10 +1830,15 @@ proc defineModule*(moduleName: string) =
             ]
         """:
             #=======================================================
+            # constants (e.g. a literal `[]`) are copied, just like
+            # with normal assignments: otherwise, any in-place change
+            # to the field would alter the constant itself
+            let val = if unlikely(z.readonly): copyValue(z) else: z
+
             case xKind:
                 of Block:
                     if likely(yKind == Integer):
-                        SetArrayIndex(x, y.i, z)
+                        SetArrayIndex(x, y.i, val)
                     else:
                         Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(Integer)])
                 of Binary:
@@ -1874,29 +1879,29 @@ proc defineModule*(moduleName: string) =
                 of Dictionary:
                     case yKind:
                         of String, Word, Literal:
-                            x.d[y.s] = z
+                            x.d[y.s] = val
                         else:
-                            x.d[$(y)] = z
+                            x.d[$(y)] = val
                 of Object:
                     if x.magic.fetch(ChangingM):
                         mgk(@[x, y])
                     if (x.magic.fetch(SetM) and (not hadAttr("field")) and (y.kind in {String,Word,Literal,Label}) and (y.s notin toSeq(x.proto.fields.keys()))):
-                        mgk(@[x, y, z])
+                        mgk(@[x, y, val])
                     else:
                         case yKind:
                             of String, Word, Literal:
-                                x.o[y.s] = z
+                                x.o[y.s] = val
                             else:
-                                x.o[$(y)] = z
+                                x.o[$(y)] = val
                     if x.magic.fetch(ChangedM):
                         mgk(@[x, y])
                 of Store:
                     when not defined(WEB):
                         case yKind:
                             of String, Word, Literal:
-                                setStoreKey(x.sto, y.s, z)
+                                setStoreKey(x.sto, y.s, val)
                             else:
-                                setStoreKey(x.sto, $(y), z)
+                                setStoreKey(x.sto, $(y), val)
                 
                 of String:
                     if likely(yKind == Integer):
