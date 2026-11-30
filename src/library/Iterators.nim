@@ -148,6 +148,8 @@ template iterateRangeWithLiteral(
                 setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
                 jr += step
 
+            if unlikely(preevaled.isNil):
+                preevaled = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -181,6 +183,8 @@ template iterateBlockWithLiteral(
             else:
                 setIterSym(iterLitId, blk[indx])
 
+            if unlikely(preevaled.isNil):
+                preevaled = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -258,6 +262,8 @@ template iterateRangeWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
+            if unlikely(preevaled.isNil):
+                preevaled = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -327,6 +333,8 @@ template iterateBlockWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
+            if unlikely(preevaled.isNil):
+                preevaled = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -384,7 +392,11 @@ template prepareIteration(doesAcceptLiterals=true) {.dirty.} =
         else: 
             nil
     let hasIndex = not withIndex.isNil
-    let preevaled {.used.} = evalIteratorBody(z, y, withIndex)
+    # the body is processed lazily, right before the first iteration:
+    # that is, with the iterator variables already set - just like a
+    # function's body is processed on its first call, with its params
+    # set (e.g. `x\method` can then be recognized as a method call)
+    var preevaled {.used.}: Translation = nil
     var iterable{.cursor.} = x
 
     when doesAcceptLiterals:
