@@ -558,7 +558,7 @@ template parseNumber(p: var Parser, inPath: bool = false) =
                     # (JS numbers can't hold more than 32 bits here)
                     p.value = toString(big(cstring(p.value)))
                 else:
-                    p.value = $(parseNumFromString(p.value, numBase))
+                    p.value = parseNumFromString(p.value, numBase)
                 p.bufpos = pos
                 alreadyParsedNumber = true
             else:
