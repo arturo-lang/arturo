@@ -1,5 +1,5 @@
 ; parsing: symbols, incl. unicode ones (∅ ∞ ∈ ¬ ...)
 line: "a + b * c ∈ d ∪ e ∩ f ¬ g ∅ ∞ ø h -> i => j <= k >= l ~ m \\ n\n"
 src: join map 1..2000 'i -> line
-loop 1..60 'i -> b: to :block src
+loop 1..300 'i -> b: to :block src
 print size to :block src
