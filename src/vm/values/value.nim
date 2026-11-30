@@ -1155,7 +1155,7 @@ func asFloat*(v: Value): float  =
         when defined(WEB):
             if v.iKind == BigInteger: return toFloat(v.bi)
         elif defined(GMP):
-            if v.iKind == BigInteger: return toCDouble(v.bi)
+            if v.iKind == BigInteger: return toCDouble(newFloat(v.bi))
         result = float(v.i)
     of Rational:
         result = toFloat(v.rat)
