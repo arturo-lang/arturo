@@ -341,10 +341,36 @@ func isWhitespace*(s: string): bool =
         if c notin Whitespace: return false
     return true
 
-func parseNumFromString*(s: string, base: int): int =
-    case base:
-        of 2: return parseBinInt(s)
-        of 8: return parseOctInt(s)
-        of 10: return parseInt(s)
-        of 16: return parseHexInt(s)
-        else: raise newException(ValueError, "Invalid base")
+func parseNumFromString*(s: string, base: int): string =
+    ## Convert given number string (in given base, with or without
+    ## its `0x`/`0b`/`0o` prefix) to its decimal representation
+    ## - whatever its size: if it doesn't fit in a normal Integer,
+    ## it's up to whoever parses the result to deal with it
+    var digits: seq[int] = @[0]     # (least significant first)
+
+    var start = 0
+    if s.len > 1 and s[0] == '0' and s[1] in {'x', 'b', 'o'}:
+        start = 2
+
+    for i in start ..< s.len:
+        let ch = s[i]
+        var carry =
+            case ch:
+                of '0'..'9': ord(ch) - ord('0')
+                of 'a'..'f': ord(ch) - ord('a') + 10
+                of 'A'..'F': ord(ch) - ord('A') + 10
+                else: -1
+        if carry < 0 or carry >= base:
+            raise newException(ValueError, "Invalid digit: " & ch)
+
+        for j in 0 ..< digits.len:
+            let v = digits[j] * base + carry
+            digits[j] = v mod 10
+            carry = v div 10
+        while carry > 0:
+            digits.add(carry mod 10)
+            carry = carry div 10
+
+    result = newStringOfCap(digits.len)
+    for j in countdown(digits.high, 0):
+        result.add(char(ord('0') + digits[j]))

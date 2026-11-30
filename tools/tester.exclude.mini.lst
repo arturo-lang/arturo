@@ -1,6 +1,7 @@
 runtime.NumberOutOfPermittedRange
 lib.arithmetic.bignum
 lib.binary.bignum
+parser.bignum
 lib.files
 quantities
 Arbitrary-precision integers (included)
