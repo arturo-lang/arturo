@@ -558,7 +558,7 @@ template parseNumber(p: var Parser, inPath: bool = false) =
                     # (JS numbers can't hold more than 32 bits here)
                     p.value = toString(big(cstring(p.value)))
                 else:
-                    p.value = $(parseNumFromString(p.value, numBase))
+                    p.value = parseNumFromString(p.value, numBase)
                 p.bufpos = pos
                 alreadyParsedNumber = true
             else:
@@ -1108,7 +1108,20 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
             of LParen:
                 inc(p.bufpos)
                 var subblock = parseBlock(p, level+1, isSubInline=true)
-                AddToken subblock
+                if p.buf[p.bufpos] == Backslash and
+                   ((p.buf[p.bufpos+1] in PermittedIdentifiers_Start) or
+                    (p.buf[p.bufpos+1] in PermittedNumbers_Start) or
+                    p.buf[p.bufpos+1] == LBracket):
+                    # `(...)\path`
+                    parsePath(p, subblock, level)
+                    if p.buf[p.bufpos]==Colon:
+                        inc(p.bufpos)
+                        AddToken newPathLabel(p.values[^1])
+                    else:
+                        AddToken newPath(p.values[^1])
+                    discard p.values.pop()
+                else:
+                    AddToken subblock
             of RParen:
                 if isSubInline:
                     inc(p.bufpos)

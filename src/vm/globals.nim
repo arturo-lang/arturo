@@ -155,6 +155,7 @@ proc FetchSymById*(v: Value): Value {.inline.} =
 #  labels: vm, enhancement, performance, benchmark
 
 proc CheckCallablePath*(pl: ValueArray): Value =
+    if pl[0].kind != Word: return nil
     result = Syms.getOrDefault(pl[0].s)
     if result.isNil: return
 
@@ -450,6 +451,11 @@ template ensureInPlaceAny*(): untyped =
             Error_CannotModifyConstant(x.s)
     else:
         fetchedPathSym = FetchPathSym(x.p, inplace=true)
+        if unlikely(fetchedPathSym.readonly):
+            # a constant ended up in there: we must
+            # change a copy of it, not the constant itself
+            fetchedPathSym = copyValue(fetchedPathSym)
+            SetPathSym(x.p, fetchedPathSym)
         InPlaceAddr = addr fetchedPathSym
 
 # TODO(VM/globals) In-place writes should set their symbol by id

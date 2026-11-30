@@ -180,13 +180,20 @@ proc `$`*(v: Value): string {.inline.} =
         of Object:
             if v.magic.fetch(ToStringM):
                 mgk(@[v])
-                return stack.pop().s
-            else:
-                var items: seq[string]
-                for key,value in v.o.objectPairs:
-                    items.add(key  & ":" & $(value))
+                let res = stack.pop()
+                if res.kind == String:
+                    return res.s
+                elif res.kind != Object:
+                    return $(res)
+                # if `string` returned an Object, there's nothing
+                # sensible to stringify it with (it could even be
+                # `this` itself), so fall back to the default
 
-                result = "[" & items.join(" ") & "]"
+            var items: seq[string]
+            for key,value in v.o.objectPairs:
+                items.add(key  & ":" & $(value))
+
+            result = "[" & items.join(" ") & "]"
 
         of Store:
             ensureStoreIsLoaded(v.sto)
@@ -765,7 +772,8 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
             result &= v.p.map(proc (x: Value): string =
                 case x.kind:
                     of Word, Literal            : x.s
-                    of Integer, Floating, Block : codify(x, safeStrings=safeStrings)
+                    of Integer, Floating, Block,
+                       Inline                   : codify(x, safeStrings=safeStrings)
                     # anything else can only be read back as a computed field
                     else                        : "[" & codify(x, safeStrings=safeStrings) & "]"
             ).join("\\")

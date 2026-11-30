@@ -50,6 +50,10 @@ Hello, world
 This is a multiline File.
 :) :string
 
+>> read.binary - file doesn't exist
+
+passed!
+
 >> read.lines
 
 [ :block

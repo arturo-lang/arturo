@@ -61,3 +61,5 @@ n after: 5
 dyn: 1 4 9 
 var: 4 
 dyn2 set? false 
+dstr: 3 
+da set? false 

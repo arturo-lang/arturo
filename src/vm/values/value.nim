@@ -190,12 +190,19 @@ else:
     template isTrue*(val: Value): bool  = IsTrue in val.flags
 
 func canBeInlined(v: Value): bool  =
-    for item in v.a:
-        if item.kind == Label:
-            return false
-        elif item.kind == Block:
-            if not canBeInlined(item):
+    for i, item in v.a:
+        case item.kind:
+            of Label:
                 return false
+            of Symbol:
+                # `[a b]: ...` (destructuring)
+                if item.m == colon and i > 0 and v.a[i-1].kind == Block:
+                    return false
+            of Block, Inline:
+                if not canBeInlined(item):
+                    return false
+            else:
+                discard
     return true
 
 #=======================================
@@ -1154,6 +1161,8 @@ func asFloat*(v: Value): float  =
     of Integer:
         when defined(WEB):
             if v.iKind == BigInteger: return toFloat(v.bi)
+        elif defined(GMP):
+            if v.iKind == BigInteger: return toCDouble(newFloat(v.bi))
         result = float(v.i)
     of Rational:
         result = toFloat(v.rat)
@@ -1263,23 +1272,15 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             return true
         of Module: return consideredEqual(x.singleton, y.singleton)
         of Range: return x.rng == y.rng
-        of Dictionary:
-            if x.d.len != y.d.len: return false
-
-            for k,v in pairs(x.d):
-                if not y.d.hasKey(k): return false
-                if not consideredEqual(v,y.d[k]): return false
-
-            return true
-        of Object:
-            if x.o.len != y.o.len: return false
-            if x.proto != y.proto: return false
-
-            for k,v in pairs(x.o):
-                if not y.o.hasKey(k): return false
-                if not consideredEqual(v,y.o[k]): return false
-
-            return true
+        of Dictionary, Object:
+            # these are never literals, but actual values
+            # (e.g. from an evaluated `@[...]`): two different ones
+            # that just look the same must not be merged into one,
+            # and they may even reference themselves
+            when defined(NANBOX):
+                return x.bits == y.bits
+            else:
+                return system.`==`(x, y)
         of Function:
             if x.fnKind==UserFunction:
                 return x.params == y.params and consideredEqual(x.main, y.main) and x.exports == y.exports

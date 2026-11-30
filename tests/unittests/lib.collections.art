@@ -752,6 +752,26 @@ do [
 
 ]
 
+topic "insert - out of bounds"
+do [
+
+    ensure -> throws? [insert [1 2 3] 10 'x]
+    ensure -> throws? [insert [1 2 3] neg 1 'x]
+    ensure -> [1 2 3 'x] = insert [1 2 3] 3 'x
+    passed
+
+    ensure -> throws? [insert "abc" 10 "x"]
+    ensure -> throws? [insert "abc" neg 1 "x"]
+    ensure -> "abcx" = insert "abc" 3 "x"
+    passed
+
+    a: [1 2 3]
+    ensure -> throws? [insert 'a 10 5]
+    ensure -> [1 2 3] = a
+    passed
+
+]
+
 
 topic "get - :dictionary"
 do [
@@ -2544,6 +2564,22 @@ do [
     split 'b\b
 
     ensure -> a = b\b
+    passed
+
+]
+
+topic "split - .every with 0 or negative"
+do [
+
+    ensure -> throws? [split.every: 0 "abc"]
+    ensure -> throws? [split.every: 0 [1 2 3]]
+    ensure -> throws? [split.every: neg 1 "abc"]
+    ensure -> throws? [split.every: neg 1 [1 2 3]]
+    passed
+
+    a: [1 2 3]
+    ensure -> throws? [split.every: 0 'a]
+    ensure -> [1 2 3] = a
     passed
 
 ]

@@ -760,6 +760,8 @@ do [
     ensure -> 4 = 2 / a
     ensure -> expected = div a 2
     ensure -> 4 = div 2 a
+    ensure -> (to :rational [3 2]) = 3 / to :rational [2 1]
+    ensure -> rational? 3 / to :rational [2 1]
     passed
     
     ; :rational :integer
@@ -869,6 +871,8 @@ do [
     ensure -> 4.0 = 2.0 / a
     ensure -> expected = div a 2.0
     ensure -> 4.0 = div 2.0 a
+    ensure -> (to :rational [15 4]) = 7.5 / to :rational [2 1]
+    ensure -> rational? 7.5 / to :rational [2 1]
     passed
     
     ; :rational :integer

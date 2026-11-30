@@ -1020,12 +1020,18 @@ proc defineModule*(moduleName: string) =
                     of String: 
                         if zKind notin {String, Char}:
                             Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
+                        let strLen = InPlaced.s.runeLen()
+                        if y.i < 0 or y.i > strLen:
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String")
                         let at = InPlaced.s.runeToByteIndex(y.i)
                         if zKind==String: 
                             InPlaced.s.insert(z.s, at)
                         else:
                             InPlaced.s.insert($(z.c), at)
-                    of Block: InPlaced.a.insert(z, y.i)
+                    of Block: 
+                        if y.i < 0 or y.i > InPlaced.a.len:
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block")
+                        InPlaced.a.insert(z, y.i)
                     of Dictionary:
                         InPlaced.d[y.s] = z
                     else: discard
@@ -1035,6 +1041,9 @@ proc defineModule*(moduleName: string) =
                         if zKind notin {String, Char}:
                             Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
                         var copied = x.s
+                        let strLen = copied.runeLen()
+                        if y.i < 0 or y.i > strLen:
+                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String")
                         let at = copied.runeToByteIndex(y.i)
                         if zKind==String:
                             copied.insert(z.s, at)
@@ -1042,6 +1051,8 @@ proc defineModule*(moduleName: string) =
                             copied.insert($(z.c), at)
                         push(newString(copied))
                     of Block:
+                        if y.i < 0 or y.i > x.a.len:
+                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block")
                         var copied = x.a
                         copied.insert(z, y.i)
                         push(newBlock(copied))
@@ -1830,10 +1841,15 @@ proc defineModule*(moduleName: string) =
             ]
         """:
             #=======================================================
+            # constants (e.g. a literal `[]`) are copied, just like
+            # with normal assignments: otherwise, any in-place change
+            # to the field would alter the constant itself
+            let val = if unlikely(z.readonly): copyValue(z) else: z
+
             case xKind:
                 of Block:
                     if likely(yKind == Integer):
-                        SetArrayIndex(x, y.i, z)
+                        SetArrayIndex(x, y.i, val)
                     else:
                         Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(Integer)])
                 of Binary:
@@ -1874,29 +1890,29 @@ proc defineModule*(moduleName: string) =
                 of Dictionary:
                     case yKind:
                         of String, Word, Literal:
-                            x.d[y.s] = z
+                            x.d[y.s] = val
                         else:
-                            x.d[$(y)] = z
+                            x.d[$(y)] = val
                 of Object:
                     if x.magic.fetch(ChangingM):
                         mgk(@[x, y])
                     if (x.magic.fetch(SetM) and (not hadAttr("field")) and (y.kind in {String,Word,Literal,Label}) and (y.s notin toSeq(x.proto.fields.keys()))):
-                        mgk(@[x, y, z])
+                        mgk(@[x, y, val])
                     else:
                         case yKind:
                             of String, Word, Literal:
-                                x.o[y.s] = z
+                                x.o[y.s] = val
                             else:
-                                x.o[$(y)] = z
+                                x.o[$(y)] = val
                     if x.magic.fetch(ChangedM):
                         mgk(@[x, y])
                 of Store:
                     when not defined(WEB):
                         case yKind:
                             of String, Word, Literal:
-                                setStoreKey(x.sto, y.s, z)
+                                setStoreKey(x.sto, y.s, val)
                             else:
-                                setStoreKey(x.sto, $(y), z)
+                                setStoreKey(x.sto, $(y), val)
                 
                 of String:
                     if likely(yKind == Integer):
@@ -2272,6 +2288,8 @@ proc defineModule*(moduleName: string) =
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
+                        if aEvery.i < 1:
+                            Error_OperationNotPermitted("`.every:` expects a positive integer")
                         SetInPlaceAny(newStringBlock(splitEvery(InPlaced.s, aEvery.i)))
 
                     else:
@@ -2282,6 +2300,8 @@ proc defineModule*(moduleName: string) =
                         SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..aAt.i-1]),
                                 newBlock(InPlaced.a[aAt.i..^1])]))
                     elif checkAttr("every"):
+                        if aEvery.i < 1:
+                            Error_OperationNotPermitted("`.every:` expects a positive integer")
                         var ret: ValueArray
                         var length = InPlaced.a.len
                         var i = 0
@@ -2321,6 +2341,8 @@ proc defineModule*(moduleName: string) =
                 elif checkAttr("at"):
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
+                    if aEvery.i < 1:
+                        Error_OperationNotPermitted("`.every:` expects a positive integer")
                     push(newStringBlock(splitEvery(x.s, aEvery.i)))
                 
                 else:
@@ -2330,6 +2352,8 @@ proc defineModule*(moduleName: string) =
                     push(newBlock(@[newBlock(x.a[0..aAt.i-1]), newBlock(
                             x.a[aAt.i..^1])]))
                 elif checkAttr("every"):
+                    if aEvery.i < 1:
+                        Error_OperationNotPermitted("`.every:` expects a positive integer")
                     var ret: ValueArray
                     var length = x.a.len
                     var i = 0
