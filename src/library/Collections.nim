@@ -1020,12 +1020,18 @@ proc defineModule*(moduleName: string) =
                     of String: 
                         if zKind notin {String, Char}:
                             Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
+                        let strLen = InPlaced.s.runeLen()
+                        if y.i < 0 or y.i > strLen:
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String")
                         let at = InPlaced.s.runeToByteIndex(y.i)
                         if zKind==String: 
                             InPlaced.s.insert(z.s, at)
                         else:
                             InPlaced.s.insert($(z.c), at)
-                    of Block: InPlaced.a.insert(z, y.i)
+                    of Block: 
+                        if y.i < 0 or y.i > InPlaced.a.len:
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block")
+                        InPlaced.a.insert(z, y.i)
                     of Dictionary:
                         InPlaced.d[y.s] = z
                     else: discard
@@ -1035,6 +1041,9 @@ proc defineModule*(moduleName: string) =
                         if zKind notin {String, Char}:
                             Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
                         var copied = x.s
+                        let strLen = copied.runeLen()
+                        if y.i < 0 or y.i > strLen:
+                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String")
                         let at = copied.runeToByteIndex(y.i)
                         if zKind==String:
                             copied.insert(z.s, at)
@@ -1042,6 +1051,8 @@ proc defineModule*(moduleName: string) =
                             copied.insert($(z.c), at)
                         push(newString(copied))
                     of Block:
+                        if y.i < 0 or y.i > x.a.len:
+                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block")
                         var copied = x.a
                         copied.insert(z, y.i)
                         push(newBlock(copied))

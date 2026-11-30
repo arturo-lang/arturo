@@ -208,6 +208,11 @@
 >> insert - :string (pathLiteral)
 [+] passed!
 
+>> insert - out of bounds
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> get - :dictionary
 [+] passed!
 
