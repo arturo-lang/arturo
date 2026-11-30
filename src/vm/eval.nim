@@ -88,10 +88,11 @@ proc addConst(consts: var ValueArray, instructions: var VBinary, v: Value, op: O
     var indx = consts.indexOfValue(v)
     if indx == -1:
         let newv = v
-        # objects are never literals: when one ends up here
-        # (e.g. `this` for a method call), it's the object itself
+        # objects (& dictionaries) are never literals: when one
+        # ends up here (e.g. `this` for a method call, or a value
+        # from an evaluated `@[...]`), it's the value itself
         # - so, marking it would make it be copied on assignment
-        if newv.kind != Object:
+        if newv.kind notin {Object, Dictionary, Store}:
             newv.readonly = true
         consts.add(newv)
         indx = consts.len-1
@@ -102,8 +103,8 @@ proc addConstAndGetIndex(consts: var ValueArray, instructions: var VBinary, v: V
     result = consts.indexOfValue(v)
     if result == -1:
         let newv = v
-        # (objects: see above)
-        if newv.kind != Object:
+        # (objects & dictionaries: see above)
+        if newv.kind notin {Object, Dictionary, Store}:
             newv.readonly = true
         consts.add(newv)
         result = consts.len-1
