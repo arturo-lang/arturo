@@ -1347,5 +1347,8 @@
 >> definitions
 [+] passed!
 
+>> powers
+[+] passed!
+
 >> printing
 [+] passed!
