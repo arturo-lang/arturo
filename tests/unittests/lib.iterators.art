@@ -429,3 +429,17 @@ seen: []
 emptied: [1 2 3 4]
 loop emptied 'x [ 'seen ++ x, if x = 2 -> empty 'emptied ]
 ensure [equal? seen  [1 2]]
+
+; method calls on an iterator variable
+define :dog [
+    init: method [name][ this\name: name ]
+    hi: method [][ return ~"|this\name| says hi" ]
+    greet: method [who][ return ~"|this\name| greets |who|" ]
+]
+dogs: @[to :dog ["Dex"]! to :dog ["Rex"]!]
+ensure [equal? map dogs 'd [ d\hi ]  ["Dex says hi" "Rex says hi"]]
+ensure [equal? map dogs 'd [ d\greet "Bob" ]  ["Dex greets Bob" "Rex greets Bob"]]
+said: []
+loop dogs 'd [ 'said ++ d\hi ]
+ensure [equal? said  ["Dex says hi" "Rex says hi"]]
+ensure [equal? map.with:'i dogs 'd [ ~"|i|: |d\hi|" ]  ["0: Dex says hi" "1: Rex says hi"]]
