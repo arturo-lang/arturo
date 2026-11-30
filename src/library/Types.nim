@@ -22,6 +22,8 @@
 when not defined(WEB):
     import oids
 
+    import helpers/ffi
+
 import sequtils, strutils
 import sugar, tables, unicode
 
@@ -358,7 +360,8 @@ proc defineModule*(moduleName: string) =
             "unit"      : ({String,Literal},"use given unit (for quantities)"),
             "intrepid"  : ({Logical},"convert to bytecode without error-line tracking"),
             "hsl"       : ({Logical},"convert HSL block to color"),
-            "hsv"       : ({Logical},"convert HSV block to color")
+            "hsv"       : ({Logical},"convert HSV block to color"),
+            "size"      : ({Integer},"number of bytes (or items) to read (for pointers)")
         },
         returns     = {Any},
         example     = """
@@ -424,6 +427,12 @@ proc defineModule*(moduleName: string) =
             ; => #5C527A
         """:
             #=======================================================
+            when not defined(WEB):
+                if yKind==Pointer and not (xKind==Type and x.tpKind==BuiltinType and x.t in {Pointer, Any}):
+                    let size = if checkAttr("size"): aSize.i else: -1
+                    push readPointer(x, y, size)
+                    return
+
             if xKind==Type:
                 let tp = x.t
                 push convertedValueToType(x, y, tp, popAttr("format"))
@@ -1181,6 +1190,23 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             push(newLogical(xKind==Regex))
+
+    builtin "pointer?",
+        alias       = unaliased, 
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "checks if given value is of type :pointer",
+        args        = {
+            "value" : {Any}
+        },
+        attrs       = NoAttrs,
+        returns     = {Logical},
+        example     = """
+            pointer? allocate 16
+            ; => true
+        """:
+            #=======================================================
+            push(newLogical(xKind==Pointer))
 
     builtin "socket?",
         alias       = unaliased, 
