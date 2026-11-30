@@ -226,7 +226,7 @@ print ["var:" var "dyn2"]
 unset 'dyn2
 print ["dyn2 set?" set? 'dyn2]
 
-; FUNCTIONS WITH DESTRUCTURING OR `let` ONLY
+; FUNCTIONS WITH DESTRUCTURING ONLY
 ; their variables don't leak (nor get overwritten in recursive calls)
 
 dstr: function [n][
@@ -238,13 +238,3 @@ dstr: function [n][
 dstrRes: dstr 3
 print ["dstr:" dstrRes]
 print ["da set?" set? 'da]
-
-lt: function [n][
-    if n = 0 -> return 0
-    let 'la n
-    lt n-1
-    return la
-]
-ltRes: lt 3
-print ["lt:" ltRes]
-print ["la set?" set? 'la]

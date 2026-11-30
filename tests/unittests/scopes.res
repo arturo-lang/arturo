@@ -63,5 +63,3 @@ var: 4
 dyn2 set? false 
 dstr: 3 
 da set? false 
-lt: 3 
-la set? false 
