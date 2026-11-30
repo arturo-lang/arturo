@@ -219,7 +219,7 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
                 result[p] = newType(Any)
 
         let ensureW = newWord("ensure")
-        var i = 1
+        var i = 0
         while i < constructorMethod.mmain.a.len - 1:
             if (let ensureBlock = constructorMethod.mmain.a[i+1]; constructorMethod.mmain.a[i] == ensureW and ensureBlock.kind == Block):
                 let lastElement = ensureBlock.a[^1]
@@ -230,7 +230,9 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
                     let sublastElement = lastElement.a[^1]
                     if sublastElement.kind == Word and lastElement.a[^2].kind == Type:
                         result[sublastElement.s] = newBlock(lastElement.a.filter((x) => x.kind == Type))
-            i += 2
+                i += 2
+            else:
+                i += 1
 
 proc injectThis*(fun: Value) {.inline.} =
     if fun.mparams.len < 1 or fun.mparams[0] != ThisRef:
