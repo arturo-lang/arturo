@@ -336,11 +336,12 @@ func `+`*(x, y: VRational): VRational =
         if y.rKind == NormalRational:
             overflowGuard:
                 result = VRational()
-                let common = lcm(x.den, y.den)
                 result.rKind = NormalRational
                 #result.num = common div x.den * x.num + common div y.den * y.num
-                let part1 = common div x.den * x.num
-                let part2 = common div y.den * y.num
+                var common, part1, part2: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, part1)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, part2)
                 tryOp: addIntWithOverflow(part1, part2, result.num)
                 result.den = common
                 reduce(result)
@@ -401,10 +402,11 @@ func `+=`*(x: var VRational, y: VRational) =
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
             overflowGuard:
-                let common = lcm(x.den, y.den)
                 #x.num = common div x.den * x.num + common div y.den * y.num
-                let partOne = common div x.den * x.num
-                let partTwo = common div y.den * y.num
+                var common, partOne, partTwo: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, partOne)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, partTwo)
                 tryOp: addIntWithOverflowI(partOne, partTwo, x.num)
                 x.den = common
                 reduce(x)
@@ -467,10 +469,11 @@ func `-`*(x, y: VRational): VRational =
             overflowGuard:
                 result = VRational()
                 result.rKind = NormalRational
-                let common = lcm(x.den, y.den)
                 #result.num = common div x.den * x.num - common div y.den * y.num
-                let part1 = common div x.den * x.num
-                let part2 = common div y.den * y.num
+                var common, part1, part2: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, part1)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, part2)
                 tryOp: subIntWithOverflow(part1, part2, result.num)
                 result.den = common
                 reduce(result)
@@ -544,10 +547,11 @@ func `-=`*(x: var VRational, y: VRational) =
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
             overflowGuard:
-                let common = lcm(x.den, y.den)
                 #x.num = common div x.den * x.num - common div y.den * y.num
-                let partOne = common div x.den * x.num
-                let partTwo = common div y.den * y.num
+                var common, partOne, partTwo: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, partOne)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, partTwo)
                 tryOp: subIntWithOverflowI(partOne, partTwo, x.num)
                 x.den = common
                 reduce(x)
