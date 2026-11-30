@@ -19,6 +19,9 @@
 # Libraries
 #=======================================
 
+when not defined(GMP) and not defined(WEB):
+    import vm/errors
+
 import vm/lib
 
 #=======================================
@@ -172,16 +175,25 @@ proc defineModule*(moduleName: string) =
                 v.kind == Integer and v.iKind == NormalInteger and v.i != 0 and
                     (y.i >= 63 or ((v.i shl y.i) shr y.i) != v.i)
 
+            template shiftedBig(v: int): Value =
+                # (without big Integers, e.g. in MINI builds,
+                # the overflow is all we can report)
+                when defined(GMP) or defined(WEB):
+                    newBigInteger(v) << y
+                else:
+                    Error_IntegerOperationOverflow("shl", Dumper(newInteger(v)), Dumper(y))
+                    VNULL
+
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny();
                 if safe and overflows(InPlaced):
-                    SetInPlaceAny(newBigInteger(InPlaced.i) << y)
+                    SetInPlaceAny(shiftedBig(InPlaced.i))
                 else:
                     inPlaceDo(`<<=`, y)
                     commitInPlaceAny()
             elif normalIntegerOperation():
                 if safe and overflows(x):
-                    push(newBigInteger(x.i) << y)
+                    push(shiftedBig(x.i))
                 else:
                     push(normalIntegerShl(x.i, y.i))
             else:
