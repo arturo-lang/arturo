@@ -314,6 +314,15 @@ do [
 ]
 
 
+topic "read.binary - file doesn't exist"
+do [
+
+    ensure -> throws? [read.binary "temp/nonexistent.bin"]
+    print "passed!"
+
+]
+
+
 topic "read.lines"
 do [
 
