@@ -103,3 +103,31 @@ loop 1..2 'i [
     print x12
     f7 x12
 ]
+
+; ...nor when it's stored in a field and then
+; changed in-place, through a path
+
+define :queue [
+    init: method [][ this\items: [] ]
+    enqueue: method [item][ 'this\items ++ item ]
+]
+q1: to :queue []!
+q1\enqueue "first"
+q1\enqueue "second"
+print q1\items
+print size []
+q2: to :queue []!
+print size q2\items
+
+d13: #[]
+d13\items: []
+'d13\items ++ 1
+print d13\items
+print size []
+
+d14: #[]
+d14\items: [1 2]
+'d14\items ++ 3
+d15: #[]
+d15\items: [1 2]
+print d15\items
