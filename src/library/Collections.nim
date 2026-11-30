@@ -2272,6 +2272,8 @@ proc defineModule*(moduleName: string) =
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
+                        if aEvery.i < 1:
+                            Error_OperationNotPermitted("`.every:` expects a positive integer")
                         SetInPlaceAny(newStringBlock(splitEvery(InPlaced.s, aEvery.i)))
 
                     else:
@@ -2282,6 +2284,8 @@ proc defineModule*(moduleName: string) =
                         SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..aAt.i-1]),
                                 newBlock(InPlaced.a[aAt.i..^1])]))
                     elif checkAttr("every"):
+                        if aEvery.i < 1:
+                            Error_OperationNotPermitted("`.every:` expects a positive integer")
                         var ret: ValueArray
                         var length = InPlaced.a.len
                         var i = 0
@@ -2321,6 +2325,8 @@ proc defineModule*(moduleName: string) =
                 elif checkAttr("at"):
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
+                    if aEvery.i < 1:
+                        Error_OperationNotPermitted("`.every:` expects a positive integer")
                     push(newStringBlock(splitEvery(x.s, aEvery.i)))
                 
                 else:
@@ -2330,6 +2336,8 @@ proc defineModule*(moduleName: string) =
                     push(newBlock(@[newBlock(x.a[0..aAt.i-1]), newBlock(
                             x.a[aAt.i..^1])]))
                 elif checkAttr("every"):
+                    if aEvery.i < 1:
+                        Error_OperationNotPermitted("`.every:` expects a positive integer")
                     var ret: ValueArray
                     var length = x.a.len
                     var i = 0
