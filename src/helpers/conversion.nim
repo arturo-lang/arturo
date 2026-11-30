@@ -458,7 +458,12 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                     of String:
                         if y.magic.fetch(ToStringM):
                             mgk(@[y])
-                            return stack.pop()
+                            let res = stack.pop()
+                            if res.kind == String:
+                                return res
+                            elif res.kind != Object:
+                                return newString($(res))
+                            return newString($(y))
                         else:
                             return newString($(y))
                     of Integer:
