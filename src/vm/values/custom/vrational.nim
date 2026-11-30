@@ -58,17 +58,22 @@ when defined(GMP):
     func toBigRational*(x: int | Int | float): VRational
 
 func `/`*(x, y: VRational): VRational
+func `$`*(x: VRational): string
 
 #=======================================
 # Helpers
 #=======================================
 
-template overflowGuard(main: untyped, alternative: untyped): untyped {.dirty.} =
+template overflowGuard(op: string, main: untyped, alternative: untyped): untyped {.dirty.} =
     block overflowBlock:
         main
         return
 
-    alternative
+    when defined(GMP):
+        alternative
+    else:
+        # no big numbers to fall back to (e.g. in MINI builds)
+        Error_IntegerOperationOverflow(op, $(x), $(y))
 
 template tryOp(op: untyped): untyped =
     if unlikely(op): break overflowBlock
@@ -334,13 +339,14 @@ func `+`*(x, y: VRational): VRational =
     # add two VRationals
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
+            overflowGuard("add"):
                 result = VRational()
-                let common = lcm(x.den, y.den)
                 result.rKind = NormalRational
                 #result.num = common div x.den * x.num + common div y.den * y.num
-                let part1 = common div x.den * x.num
-                let part2 = common div y.den * y.num
+                var common, part1, part2: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, part1)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, part2)
                 tryOp: addIntWithOverflow(part1, part2, result.num)
                 result.den = common
                 reduce(result)
@@ -363,7 +369,7 @@ func `+`*(x, y: VRational): VRational =
 func `+`*(x: VRational, y: int): VRational =
     # add VRational and int
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("add"):
             result = VRational()
             result.rKind = NormalRational
             var m: int
@@ -400,11 +406,12 @@ func `+=`*(x: var VRational, y: VRational) =
     # add two VRationals, in-place
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
-                let common = lcm(x.den, y.den)
+            overflowGuard("add"):
                 #x.num = common div x.den * x.num + common div y.den * y.num
-                let partOne = common div x.den * x.num
-                let partTwo = common div y.den * y.num
+                var common, partOne, partTwo: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, partOne)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, partTwo)
                 tryOp: addIntWithOverflowI(partOne, partTwo, x.num)
                 x.den = common
                 reduce(x)
@@ -424,7 +431,7 @@ func `+=`*(x: var VRational, y: VRational) =
 func `+=`*(x: var VRational, y: int) =
     # add VRational and int, in-place
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("add"):
             #x.num += y * x.den
             var m: int
             tryOp: mulIntWithOverflow(y, x.den, m)
@@ -464,13 +471,14 @@ func `-`*(x, y: VRational): VRational =
     # subtract two VRationals
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
+            overflowGuard("sub"):
                 result = VRational()
                 result.rKind = NormalRational
-                let common = lcm(x.den, y.den)
                 #result.num = common div x.den * x.num - common div y.den * y.num
-                let part1 = common div x.den * x.num
-                let part2 = common div y.den * y.num
+                var common, part1, part2: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, part1)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, part2)
                 tryOp: subIntWithOverflow(part1, part2, result.num)
                 result.den = common
                 reduce(result)
@@ -493,7 +501,7 @@ func `-`*(x, y: VRational): VRational =
 func `-`*(x: VRational, y: int): VRational =
     # subtract int from VRational
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("sub"):
             result = VRational()
             result.rKind = NormalRational
             #result.num = x.num - y * x.den
@@ -515,7 +523,7 @@ func `-`*(x: VRational, y: float): VRational =
 func `-`*(x: int, y: VRational): VRational =
     # subtract VRational from int
     if y.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("sub"):
             result = VRational()
             result.rKind = NormalRational
             #result.num = x * y.den - y.num
@@ -543,11 +551,12 @@ func `-=`*(x: var VRational, y: VRational) =
     # subtract two VRationals, in-place
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
-                let common = lcm(x.den, y.den)
+            overflowGuard("sub"):
                 #x.num = common div x.den * x.num - common div y.den * y.num
-                let partOne = common div x.den * x.num
-                let partTwo = common div y.den * y.num
+                var common, partOne, partTwo: int
+                tryOp: mulIntWithOverflow(x.den div safeGcd(x.den, y.den), y.den, common)
+                tryOp: mulIntWithOverflow(common div x.den, x.num, partOne)
+                tryOp: mulIntWithOverflow(common div y.den, y.num, partTwo)
                 tryOp: subIntWithOverflowI(partOne, partTwo, x.num)
                 x.den = common
                 reduce(x)
@@ -567,7 +576,7 @@ func `-=`*(x: var VRational, y: VRational) =
 func `-=`*(x: var VRational, y: int) =
     # subtract int from VRational, in-place
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("sub"):
             # x.num -= y * x.den
             var m: int
             tryOp: mulIntWithOverflow(y, x.den, m)
@@ -592,7 +601,7 @@ func `*`*(x, y: VRational): VRational =
     # multiply two VRationals
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
+            overflowGuard("mul"):
                 result = VRational()
                 result.rKind = NormalRational
                 #result.num = x.num * y.num
@@ -619,7 +628,7 @@ func `*`*(x, y: VRational): VRational =
 func `*`*(x: VRational, y: int): VRational =
     # multiply VRational by int
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("mul"):
             result = VRational()
             result.rKind = NormalRational
             tryOp: mulIntWithOverflow(x.num, y, result.num)
@@ -658,7 +667,7 @@ func `*=`*(x: var VRational, y: VRational) =
     # multiply two VRationals, in-place
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
+            overflowGuard("mul"):
                 var num, den: int
                 #x.num *= y.num
                 tryOp: mulIntWithOverflow(x.num, y.num, num)
@@ -684,7 +693,7 @@ func `*=`*(x: var VRational, y: VRational) =
 func `*=`*(x: var VRational, y: int) =
     # multiply VRational by int, in-place
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("mul"):
             #x.num *= y
             tryOp: mulIntWithOverflowI(x.num, y, x.num)
             reduce(x)
@@ -708,7 +717,7 @@ func `/`*(x, y: VRational): VRational =
     # divide two VRationals
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
+            overflowGuard("div"):
                 result = VRational()
                 result.rKind = NormalRational
                 #result.num = x.num * y.den
@@ -735,7 +744,7 @@ func `/`*(x, y: VRational): VRational =
 func `/`*(x: VRational, y: int): VRational =
     # divide VRational by int
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("div"):
             result = VRational()
             result.rKind = NormalRational
             result.num = x.num
@@ -752,7 +761,7 @@ func `/`*(x: VRational, y: int): VRational =
 func `/`*(x: int, y: VRational): VRational =
     # divide int by VRational
     if y.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("div"):
             result = VRational()
             result.rKind = NormalRational
             #result.num = x * y.den
@@ -784,7 +793,7 @@ func `/=`*(x: var VRational, y: VRational) =
     # divide two VRationals, in-place
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            overflowGuard:
+            overflowGuard("div"):
                 var num, den: int
                 tryOp: mulIntWithOverflow(x.num, y.den, num)
                 tryOp: mulIntWithOverflow(x.den, y.num, den)
@@ -849,7 +858,7 @@ func `mod`*(x, y: VRational): VRational =
 func `^`*(x: VRational, y: int): VRational =
     # power of VRational with int exponent
     if x.rKind == NormalRational:
-        overflowGuard:
+        overflowGuard("pow"):
             result = VRational()
             result.rKind = NormalRational
             if y < 0:
@@ -888,7 +897,7 @@ func cmp*(x, y: VRational): int =
     # compare two VRationals
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num
+            result = sign(x - y)
         else:
             when defined(GMP):
                 result = cmp(toBigRational(x), y)
@@ -904,7 +913,7 @@ func `<`*(x, y: VRational): bool =
     # check if `x` is less than `y`
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num < 0
+            result = sign(x - y) < 0
         else:
             when defined(GMP):
                 result = toBigRational(x) < y
@@ -920,7 +929,7 @@ func `<=`*(x, y: VRational): bool =
     # check if `x` is less than or equal to `y`
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num <= 0
+            result = sign(x - y) <= 0
         else:
             when defined(GMP):
                 result = toBigRational(x) <= y
@@ -937,7 +946,7 @@ func `==`*(x, y: VRational): bool =
 
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num == 0
+            result = sign(x - y) == 0
         else:
             when defined(GMP):
                 result = toBigRational(x) == y
