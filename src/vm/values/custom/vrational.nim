@@ -892,7 +892,7 @@ func cmp*(x, y: VRational): int =
     # compare two VRationals
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num
+            result = sign(x - y)
         else:
             when defined(GMP):
                 result = cmp(toBigRational(x), y)
@@ -908,7 +908,7 @@ func `<`*(x, y: VRational): bool =
     # check if `x` is less than `y`
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num < 0
+            result = sign(x - y) < 0
         else:
             when defined(GMP):
                 result = toBigRational(x) < y
@@ -924,7 +924,7 @@ func `<=`*(x, y: VRational): bool =
     # check if `x` is less than or equal to `y`
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num <= 0
+            result = sign(x - y) <= 0
         else:
             when defined(GMP):
                 result = toBigRational(x) <= y
@@ -941,7 +941,7 @@ func `==`*(x, y: VRational): bool =
 
     if x.rKind == NormalRational:
         if y.rKind == NormalRational:
-            result = (x - y).num == 0
+            result = sign(x - y) == 0
         else:
             when defined(GMP):
                 result = toBigRational(x) == y
