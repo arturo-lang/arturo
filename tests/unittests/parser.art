@@ -18,3 +18,19 @@ inspect [_six:]
 inspect [4 \ 3]
 inspect [4 \\ 3]
 inspect [true \/ false]
+
+; unicode identifiers
+
+inspect [café αβγ 名前 привет_мир2 straße]
+inspect [café: :café 'café .café .café:]
+inspect [ñandú\straße \π 'ñandú\δ]
+inspect [ø ∅ ∞ ¬ ∈ øx xø]
+inspect ['é' 'ñ']
+
+café: 3
+λ: function [α][α * 2]
+print λ café
+
+d: #[ ñandú: 1 straße: "x" ]
+print d\ñandú
+print express d
