@@ -180,13 +180,20 @@ proc `$`*(v: Value): string {.inline.} =
         of Object:
             if v.magic.fetch(ToStringM):
                 mgk(@[v])
-                return stack.pop().s
-            else:
-                var items: seq[string]
-                for key,value in v.o.objectPairs:
-                    items.add(key  & ":" & $(value))
+                let res = stack.pop()
+                if res.kind == String:
+                    return res.s
+                elif res.kind != Object:
+                    return $(res)
+                # if `string` returned an Object, there's nothing
+                # sensible to stringify it with (it could even be
+                # `this` itself), so fall back to the default
 
-                result = "[" & items.join(" ") & "]"
+            var items: seq[string]
+            for key,value in v.o.objectPairs:
+                items.add(key  & ":" & $(value))
+
+            result = "[" & items.join(" ") & "]"
 
         of Store:
             ensureStoreIsLoaded(v.sto)
