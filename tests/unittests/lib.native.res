@@ -1,0 +1,98 @@
+
+>> native types
+true
+false
+false
+true
+false
+true
+false
+true
+true
+false
+
+>> native types (in functions)
+200
+true
+
+>> native types (in define)
+[x:1 y:2]
+true
+
+>> library
+1.0
+1024.0
+4.0
+1.0 4.0 9.0 16.0 
+
+>> library.lean
+:dictionary
+8.0
+
+>> integers, strings & logicals
+11
+0
+42
+1234
+A
+
+>> argument checks
+true
+true
+true
+true
+
+>> declaration errors
+true
+true
+true
+true
+true
+
+>> by reference
+0.5
+4
+0.5
+[e:6]
+
+>> by reference (undefined variable)
+255
+true
+
+>> structs (returned by value)
+[quot:3 rem:2]
+:divResult
+3 2 
+
+>> arrays & callbacks
+3 7 19 42 
+42 19 7 3 
+
+>> arrays & callbacks (no write-back)
+3 1 2 
+
+>> callback errors
+true
+true
+3 1 2 
+1 2 3 
+
+>> long-lived callbacks
+true
+7 8 9 
+
+>> variadic
+10
+42-abc-2.5
+3.00
+
+>> memory
+true
+8
+AAAA
+65
+0
+4
+16705 16705 
+true
+true

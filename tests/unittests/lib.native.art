@@ -1,0 +1,202 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+
+;------------------------------
+; Native types
+;------------------------------
+
+topic « native types
+print is? :u8 255
+print is? :u8 256
+print is? :u8 neg 1
+print is? :i8 neg 128
+print is? :i8 neg 129
+print is? :i32 2^31 - 1
+print is? :i32 2^31
+print is? :f32 3
+print is? :f64 1.5
+print is? :i64 "x"
+
+topic « native types (in functions)
+twice: function [x :u8][2 * x]
+print twice 100
+print error? try [twice 300]
+
+topic « native types (in define)
+define :point [x :i32 y :i32]
+p: to :point [1 2]
+print p
+print error? try [to :point [1 2^40]]
+
+;------------------------------
+; Libraries
+;------------------------------
+
+topic « library
+library "m" [
+    cos:  [x :f64] :f64
+    pow:  [x :f64 y :f64] :f64
+    sqrt: [x :f64] :f64
+]!
+
+print cos 0.0
+print pow 2 10
+print sqrt 16
+print map 1..4 'x -> pow x 2
+
+topic « library.lean
+m: library.lean "m" [
+    power: 'pow [x :f64 y :f64] :f64
+]!
+
+print type m
+print m\power 2 3
+
+topic « integers, strings & logicals
+library "c" [
+    strlen:  [s :string] :csize
+    abs:     [x :cint] :cint
+    atoi:    [s :string] :cint
+    toupper: [c :cint] :cint
+]!
+
+print strlen "hello world"
+print strlen ""
+print abs neg 42
+print atoi "1234"
+print to :char toupper 'a'
+
+topic « argument checks
+print error? try [abs 2^40]
+print error? try [abs "x"]
+print error? try [abs 1.5]
+print error? try [strlen 42]
+
+topic « declaration errors
+print error? try [library "c" [nope_nope_nope: [x :cint] :cint]]
+print error? try [library "no_such_library_anywhere" [abs: [x :cint] :cint]]
+print error? try [library "c" [abs: [x] :cint]]
+print error? try [library "c" [abs: [x :cint]]]
+print error? try [library "c" [abs: [x :nope] :cint]]
+
+;------------------------------
+; By reference
+;------------------------------
+
+topic « by reference
+library "m" [
+    frexp: [x :f64 'exp :cint] :f64
+]!
+
+e: 0
+print frexp 8.0 'e
+print e
+
+d: #[e: 0]
+print frexp 32.0 'd\e
+print d
+
+topic « by reference (undefined variable)
+library "c" [
+    strtol: [s :string 'end :pointer base :cint] :clong
+]!
+
+print strtol "ff" 'endPtr 16
+print pointer? endPtr
+
+;------------------------------
+; Structs
+;------------------------------
+
+topic « structs (returned by value)
+define :divResult [quot :cint rem :cint]
+
+library "c" [
+    divide: 'div [num :cint den :cint] :divResult
+]!
+
+r: divide 17 5
+print r
+print type r
+print [r\quot r\rem]
+
+;------------------------------
+; Arrays
+;------------------------------
+
+topic « arrays & callbacks
+library "c" [
+    qsort: ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+]!
+
+nums: [42 7 19 3]
+qsort 'nums 4 4 function [a b][a - b]
+print nums
+
+qsort 'nums 4 4 function [a b][b - a]
+print nums
+
+topic « arrays & callbacks (no write-back)
+library "c" [
+    qsortCopy: 'qsort [base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+]!
+
+nums: [3 1 2]
+qsortCopy nums 3 4 function [a b][a - b]
+print nums
+
+topic « callback errors
+print error? try [qsort 'nums 3 4 function [a][a]]
+print error? try [qsort 'nums 3 4 function [a b][throw "boom"]]
+print nums
+qsort 'nums 3 4 function [a b][a - b]
+print nums
+
+topic « long-lived callbacks
+cmp: callback [a :pointer b :pointer] :cint [
+    (to :i32 a) - (to :i32 b)
+]
+print pointer? cmp
+
+nums: [9 8 7]
+qsort 'nums 3 4 cmp
+print nums
+
+;------------------------------
+; Variadic functions
+;------------------------------
+
+topic « variadic
+library "c" [
+    sprintf: [buf :pointer format :string ...] :cint
+    sprintfF: 'sprintf [buf :pointer format :string ... f :f64] :cint
+]!
+
+buf: allocate 64
+n: sprintf buf "%d-%s-%.1f" [42 "abc" 2.5]
+print n
+print to :string buf
+
+n: sprintfF buf "%.2f" 3
+print to.size: n :string buf
+
+;------------------------------
+; Memory
+;------------------------------
+
+topic « memory
+library "c" [
+    memset: [p :pointer c :cint n :csize] :pointer
+]!
+
+p: allocate 8
+print pointer? p
+print size to :binary p
+memset p 65 4
+print to.size: 4 :string p
+print to :u8 p
+print to :u8 p + 4
+print (p + 4) - p
+print to.size: 2 [:u16] p
+release p
+print error? try [release p]
+print error? try [allocate 0]
