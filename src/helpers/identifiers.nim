@@ -25,6 +25,9 @@ const
 
     # runes that look like letters, but are reserved as symbols
     ReservedRunes           = [
+        Rune(0x00AB),       # «
+        Rune(0x00AC),       # ¬
+        Rune(0x00BB),       # »
         Rune(0x00F8)        # ø
     ]
 
@@ -76,7 +79,9 @@ func identifierCharLen*(s: openArray[char], pos: int, start: bool = false): int 
     let l = decodeRuneAt(s, pos, r)
     if l == 0: return 0
 
-    if r in ReservedRunes: return 0
+    # quick reject: Arturo's own unicode symbols (∅ ∞ ∈ ∑ ⊂ ¬ « ...)
+    # without going through the - much costlier - unicode tables
+    if (int(r) >= 0x2200 and int(r) <= 0x22FF) or r in ReservedRunes: return 0
 
     if r.isAlpha:
         return l
