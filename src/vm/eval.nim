@@ -454,10 +454,10 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                                 if iv.a.len == 0:
                                     addSingleCommand(opConstA)
                                     alreadyPut = true
-                            of Dictionary:
-                                if iv.d.len == 0:
-                                    addSingleCommand(opConstD)
-                                    alreadyPut = true
+                            # (no shortcut for empty Dictionaries: they're
+                            # never literals, but actual values - that may be
+                            # changed in-place; so we have to push the very
+                            # value, not a shared constant)
                             else:
                                 discard
 
