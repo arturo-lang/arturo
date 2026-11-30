@@ -88,6 +88,7 @@ const
     Symbols                     = {'~', '!', '@', '#', '$', '%', '^', '&', '*', '-', '=', '+', '<', '>', '/', '|', '?'}
     Letters                     = {'a'..'z', 'A'..'Z'}
     PermittedIdentifiers_Start  = Letters + {Underscore}
+    PermittedIdentifiers_In     = PermittedIdentifiers_Start + Numbers
     PermittedColorChars         = Letters + Numbers
     PermittedQuantityChars      = Letters + Numbers + {'.', '/'}
     
@@ -508,16 +509,25 @@ template parseSafeString(p: var Parser) =
 template parseIdentifier(p: var Parser, alsoAddCurrent: bool) =
     var pos = p.bufpos
     when alsoAddCurrent:
-        var idLen = identifierCharLen(p.buf, pos, start=true)
-        for i in 0..<idLen:
-            add(p.value, p.buf[pos+i])
-        inc(pos, idLen)
+        if p.buf[pos] < '\128':
+            add(p.value, p.buf[pos])
+            inc(pos)
+        else:
+            let startLen = identifierCharLen(p.buf, pos, start=true)
+            for i in 0..<startLen:
+                add(p.value, p.buf[pos+i])
+            inc(pos, startLen)
     else:
-        var idLen: int
         inc(pos)
     let initialPos = pos
     while true:
-        idLen = identifierCharLen(p.buf, pos)
+        # fast path: plain ASCII
+        while p.buf[pos] in PermittedIdentifiers_In:
+            add(p.value, p.buf[pos])
+            inc(pos)
+        if p.buf[pos] < '\128': break
+        # unicode letters
+        let idLen = identifierCharLen(p.buf, pos)
         if idLen == 0: break
         for i in 0..<idLen:
             add(p.value, p.buf[pos+i])
@@ -942,6 +952,11 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
         skip(p, scriptStr)
         tokenLine = if p.noLines: 0 else: lineMarker(p.lineNumber, p.fileId)
 
+        # identifiers starting with a non-ASCII letter
+        if unlikely(p.buf[p.bufpos] >= '\128') and isIdentifierStart(p.buf, p.bufpos):
+            parseAndAddIdentifier()
+            continue
+
         case p.buf[p.bufpos]
             of EOF:
                 if unlikely(level!=0): 
@@ -1150,9 +1165,7 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
             of RCurly:
                 Error_StrayClosingCurlyBracket()
             of '\194':
-                if isIdentifierStart(p.buf, p.bufpos):
-                    parseAndAddIdentifier()
-                elif p.buf[p.bufpos+1]=='\171': # got «
+                if p.buf[p.bufpos+1]=='\171': # got «
                     if p.buf[p.bufpos+2]=='\194' and p.buf[p.bufpos+3]=='\171':
                         parseSafeString(p)
                         AddToken newString(p.value)
@@ -1165,17 +1178,13 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                 else:
                     inc(p.bufpos)
             of '\195':
-                if isIdentifierStart(p.buf, p.bufpos):
-                    parseAndAddIdentifier()
-                elif p.buf[p.bufpos+1]=='\184': # ø
+                if p.buf[p.bufpos+1]=='\184': # ø
                     AddToken newSymbol(slashedzero)
                     inc(p.bufpos, 2)
                 else:
                     inc(p.bufpos)
             of '\226':
-                if isIdentifierStart(p.buf, p.bufpos):
-                    parseAndAddIdentifier()
-                elif p.buf[p.bufpos+1]=='\136': 
+                if p.buf[p.bufpos+1]=='\136': 
                     case p.buf[p.bufpos+2]:
                         of '\133': # ø
                             AddToken newSymbol(slashedzero)
@@ -1234,10 +1243,7 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                 else:
                     inc(p.bufpos)
             else:
-                if isIdentifierStart(p.buf, p.bufpos):
-                    parseAndAddIdentifier()
-                else:
-                    inc(p.bufpos)
+                inc(p.bufpos)
 
     if scriptStr!="":
         topBlock.data = parseDataBlock(doParse(scriptStr,false))
