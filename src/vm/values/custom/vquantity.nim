@@ -661,12 +661,19 @@ when defined(GMP):
         a = a // b
 
 proc `^`*(a: Quantity, b: int): Quantity =
+    if b == 0:
+        # anything to the power of 0 is 1 - with no units
+        return toQuantity(1, @[])
+
     result = a
 
     var i = 1
-    while i < b:
+    while i < abs(b):
         result = result * a
         inc i
+
+    if b < 0:
+        result = toQuantity(reciprocal(result.original), flatten(reverse(result.atoms)))
 
 proc `^=`*(a: var Quantity, b: int) =
     a = a ^ b
