@@ -948,6 +948,12 @@ when not defined(WEB):
     func `$`*(c: VChannel): string =
         "<channel:" & c.name & ">"
 
+when not defined(WEB):
+    proc newPointer*(address: pointer, size: int = 0, owner: RootRef = nil): Value {.inline.} =
+        ## create Pointer value from given address
+        ## (if `owner` is given, it's what keeps the memory alive)
+        ValueRef(kind: Pointer, pt: VPointer(address: address, size: size, owner: owner))
+
 proc newEvent*(evt: VEvent): Value {.inline.} =
     ## create Event value from VEvent
     ValueRef(kind: Event, evt: evt)
@@ -1142,6 +1148,10 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Channel:
             when not defined(WEB):
                 result = ValueRef(kind: Channel, chn: v.chn)
+
+        of Pointer:
+            when not defined(WEB):
+                result = ValueRef(kind: Pointer, pt: v.pt)
 
         of Nothing, Any:
             discard
@@ -1435,6 +1445,10 @@ func hash*(v: Value): Hash {.inline.} =
         of Channel:
             when not defined(WEB):
                 result = result !& hash(v.chn)
+
+        of Pointer:
+            when not defined(WEB):
+                result = result !& hash(cast[uint](v.pt.address))
 
         of Nothing      : discard
         of ANY          : discard

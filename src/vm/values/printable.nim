@@ -242,6 +242,10 @@ proc `$`*(v: Value): string {.inline.} =
             when not defined(WEB):
                 result = "<channel>" & "(" & v.chn.name & ")"
 
+        of Pointer:
+            when not defined(WEB):
+                result = "<pointer>" & "(" & fmt("{cast[uint](v.pt.address):#X}") & ")"
+
         of Nothing: discard
         of ANY: discard
 
@@ -548,6 +552,10 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
         of Channel      :
             when not defined(WEB):
                 dumpPrimitive(v.chn.name, v)
+
+        of Pointer      :
+            when not defined(WEB):
+                dumpPrimitive(fmt("{cast[uint](v.pt.address):#X}"), v)
 
         of Bytecode     : 
             dumpBlockStart(v)

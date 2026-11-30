@@ -120,9 +120,10 @@ type
         Task            = 40
         Event           = 41
         Channel         = 42
+        Pointer         = 43
 
-        Nothing         = 43
-        Any             = 44
+        Nothing         = 44
+        Any             = 45
 
     ValueSpec* = set[ValueKind]
 
@@ -293,6 +294,15 @@ type
             senders*     : Deque[tuple[v: Value, f: Future[void]]]  # parked while full
             receivers*   : Deque[Future[Value]]                # parked while empty
 
+    # A native (C) memory address, as handed to us by a foreign function
+    # or allocated by us. If `owner` is set, it is what keeps the memory
+    # (or the callback trampoline) alive: once the last :pointer value
+    # referring to it goes away, so does the memory.
+    VPointer* = ref object
+        address*    : pointer
+        size*       : int           # known size in bytes (0 = unknown)
+        owner*      : RootRef       # nil = not ours (we never free it)
+
     ValueRef* {.final,acyclic.} = ref object
         info*   : ValueInfo
 
@@ -394,6 +404,9 @@ type
             of Channel:
                 when not defined(WEB):
                     chn*: VChannel
+            of Pointer:
+                when not defined(WEB):
+                    pt*: VPointer
 
     ValueObj* = typeof(ValueRef()[])
 
@@ -657,7 +670,7 @@ when defined(NANBOX):
               l, e, eobj, n, a, data, cachedTrans, singleton, rng, d, proto, o, magic,
               sto, funcType, methType, dbKind, trans, tsk, evt)
     when defined(SQLITE): refFields(sqlitedb)
-    when not defined(WEB): refFields(sock, chn)
+    when not defined(WEB): refFields(sock, chn, pt)
 
 #=======================================
 # Constants

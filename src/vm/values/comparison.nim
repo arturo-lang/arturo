@@ -218,6 +218,9 @@ proc `==`*(x: Value, y: Value): bool =
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
         of Date:
             return x.eobj[] == y.eobj[]
+        of Pointer:
+            when not defined(WEB):
+                return x.pt.address == y.pt.address
         else:   
             return false
 

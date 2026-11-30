@@ -99,6 +99,7 @@ proc generateJsonNode*(n: Value): JsonNode =
            Task,
            Event,
            Channel,
+           Pointer,
            Nothing,
            Any          : result = newJNull()
 
@@ -190,6 +191,7 @@ when defined(WEB):
                Task,
                Event,
                Channel,
+               Pointer,
                Nothing,
                Any          : discard
 
