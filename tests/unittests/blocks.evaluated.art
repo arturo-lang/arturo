@@ -1,0 +1,41 @@
+; EVALUATED BLOCKS WITH ACTUAL VALUES
+; blocks containing Dictionaries or Objects
+; (e.g. from an evaluated `@[...]`) don't share them
+; with other blocks that just look the same
+
+define :n [edges]
+
+a: to :n @[#[]]
+b: to :n @[#[]]
+a\edges\x: 1
+print b\edges
+print a\edges
+
+f: function [d][ d\k: 1 ]
+f do @[#[]]
+print do @[#[]]
+
+; ...nor are two different ones merged into one
+
+d1: #[]
+d2: #[]
+blk: @[d1 d2]
+res: @blk
+res\0\z: 1
+print d2
+print d1
+
+; ...and they may even reference themselves
+
+define :node [value prev next]
+
+n1: to :node @[1 null null]
+n2: to :node @[2 n1 null]
+n1\next: n2
+n3: to :node @[3 n2 null]
+print n3\prev\prev\value
+print n3\prev\prev\next\value
+
+c: #[]
+c\self: c
+print size do @[c]

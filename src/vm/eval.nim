@@ -88,10 +88,11 @@ proc addConst(consts: var ValueArray, instructions: var VBinary, v: Value, op: O
     var indx = consts.indexOfValue(v)
     if indx == -1:
         let newv = v
-        # objects are never literals: when one ends up here
-        # (e.g. `this` for a method call), it's the object itself
+        # objects (& dictionaries) are never literals: when one
+        # ends up here (e.g. `this` for a method call, or a value
+        # from an evaluated `@[...]`), it's the value itself
         # - so, marking it would make it be copied on assignment
-        if newv.kind != Object:
+        if newv.kind notin {Object, Dictionary, Store}:
             newv.readonly = true
         consts.add(newv)
         indx = consts.len-1
@@ -102,8 +103,8 @@ proc addConstAndGetIndex(consts: var ValueArray, instructions: var VBinary, v: V
     result = consts.indexOfValue(v)
     if result == -1:
         let newv = v
-        # (objects: see above)
-        if newv.kind != Object:
+        # (objects & dictionaries: see above)
+        if newv.kind notin {Object, Dictionary, Store}:
             newv.readonly = true
         consts.add(newv)
         result = consts.len-1
@@ -453,10 +454,10 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                                 if iv.a.len == 0:
                                     addSingleCommand(opConstA)
                                     alreadyPut = true
-                            of Dictionary:
-                                if iv.d.len == 0:
-                                    addSingleCommand(opConstD)
-                                    alreadyPut = true
+                            # (no shortcut for empty Dictionaries: they're
+                            # never literals, but actual values - that may be
+                            # changed in-place; so we have to push the very
+                            # value, not a shared constant)
                             else:
                                 discard
 
@@ -490,6 +491,24 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
 
         i += 1
 
+func holdsReferenceValues(v: Value): bool =
+    ## Check whether given block contains values - not code -
+    ## that may be changed in-place, or even reference themselves:
+    ## e.g. a Dictionary or an Object, coming from an evaluated `@[...]`
+    ##
+    ## Such a block can be neither (safely) hashed, nor share its
+    ## translation with another one that just looks the same
+    for item in v.a:
+        case item.kind:
+            of Dictionary, Object, Store:
+                return true
+            of Block, Inline:
+                if holdsReferenceValues(item):
+                    return true
+            else:
+                discard
+    return false
+
 #=======================================
 # Main
 #=======================================
@@ -510,7 +529,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
         if cacheable and not root.cachedTrans.isNil:
             return (root.cachedTrans, true)
 
-        if not root.dynamic:
+        if not root.dynamic and not (root.kind in {Block, Inline} and holdsReferenceValues(root)):
             vhash = hash(root)
             if root.kind in {Block, Inline}:
                 for tok in root.a:
