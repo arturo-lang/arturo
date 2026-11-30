@@ -148,8 +148,8 @@ template iterateRangeWithLiteral(
                 setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
                 jr += step
 
-            if unlikely(preevaled.isNil):
-                preevaled = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -183,8 +183,8 @@ template iterateBlockWithLiteral(
             else:
                 setIterSym(iterLitId, blk[indx])
 
-            if unlikely(preevaled.isNil):
-                preevaled = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -262,8 +262,8 @@ template iterateRangeWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
-            if unlikely(preevaled.isNil):
-                preevaled = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -333,8 +333,8 @@ template iterateBlockWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
-            if unlikely(preevaled.isNil):
-                preevaled = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
     finally:
@@ -352,15 +352,19 @@ template fetchParamsBlock() {.dirty.} =
             item.requireValue({Literal, Word})
             params.add(item.s)
 
-proc evalIteratorBody(body: Value, params: Value, withIndex: Value): Translation =
+proc evalIteratorBody(body: Value, params: Value, withIndex: Value): (Translation, bool) =
     ## Iterator variables named after an existing function
     ## should shadow it within the body - as function params do:
     ## so, while compiling, we hide any such function
+    ##
+    ## Also returns whether the translation can be reused for all
+    ## iterations (it can't, if e.g. it contains a method call
+    ## on one of the iterator variables)
     if body.kind == Bytecode:
-        return body.trans
+        return (body.trans, true)
 
     if not body.cachedTrans.isNil:
-        return body.cachedTrans
+        return (body.cachedTrans, true)
 
     var hidden: seq[(string, Value)]
 
@@ -377,10 +381,10 @@ proc evalIteratorBody(body: Value, params: Value, withIndex: Value): Translation
         hide(params)
 
     if hidden.len == 0:
-        return doEval(body)
+        return doEvalAndCheckSafety(body)
 
     try:
-        result = doEval(body)
+        result = doEvalAndCheckSafety(body)
     finally:
         for (name, sym) in hidden:
             Syms[name] = sym
@@ -397,6 +401,7 @@ template prepareIteration(doesAcceptLiterals=true) {.dirty.} =
     # function's body is processed on its first call, with its params
     # set (e.g. `x\method` can then be recognized as a method call)
     var preevaled {.used.}: Translation = nil
+    var preevaledReusable {.used.} = true
     var iterable{.cursor.} = x
 
     when doesAcceptLiterals:
