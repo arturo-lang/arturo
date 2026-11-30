@@ -26,6 +26,7 @@ import sequtils, strutils
 import sugar, tables, unicode
 
 import helpers/conversion
+import helpers/natives
 import helpers/objects
 import helpers/ranges
 
@@ -812,12 +813,19 @@ proc defineModule*(moduleName: string) =
 
             is? [:string] ["one" "two"]     ; => true
             is? [:integer] [1 "two]         ; => false
+            ..........
+            is? :u8 200               ; => true
+            is? :u8 300               ; => false
+            is? :f32 1.5              ; => true
         """:
             #=======================================================
             if yKind != Object:
                 if xKind == Type:
                     if x.t == Any:
                         push(VTRUE)
+                    elif x.t == Object and x.tpKind == UserType and isNativeNumberName(x.tid):
+                        # native number types (`:i32`, `:u8`, `:f64`, ...)
+                        push(newLogical(fitsNative(x.tid, y)))
                     else:
                         push(newLogical(x.t == yKind))
                 else:
