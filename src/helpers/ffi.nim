@@ -1,0 +1,1047 @@
+#=======================================================
+# Arturo
+# Programming Language + Bytecode VM compiler
+# (c) 2019-2026 Yanis Zafirópulos
+#
+# @file: helpers/ffi.nim
+#=======================================================
+
+## Calling native (C) functions - and being called back by them.
+##
+## A native function is declared once, with a signature
+## (see: `library`), and then it's a normal Arturo function:
+## arguments are converted & checked according to the signature,
+## and the result is converted back into an Arturo value.
+##
+## Signature notation:
+##
+##   x :i32           int32_t x
+##   'x :i32          int32_t* x  (written back to the given variable)
+##   xs [:i32]        int32_t* xs (from a block - or a :binary)
+##   'xs [:i32]       same, written back to the given variable
+##   p :vector2       struct vector2 p   (a type defined with `define`)
+##   'p :vector2      struct vector2* p  (written back)
+##   cb [[a :i32] :i32]   int32_t (*cb)(int32_t a)
+##   ... t :f64       variadic arguments, with fixed types
+##   ...              variadic arguments: types from the values
+
+#=======================================
+# Libraries
+#=======================================
+
+import std/[dynlib, strutils, tables]
+
+import extras/libffi
+
+import helpers/natives
+import helpers/objects
+
+import vm/[errors, exec, globals, opcodes, stack]
+import vm/values/[comparison, value, printable]
+import vm/values/custom/[vrational, vsymbol]
+
+#=======================================
+# Types
+#=======================================
+
+type
+    NativeKind* = enum
+        nkVoid
+        nkNumber
+        nkBool
+        nkString
+        nkPointer
+        nkBinary
+        nkStruct
+        nkArray
+        nkCallback
+
+    NativeField* = object
+        name*       : string
+        t*          : NativeType
+        offset*     : int
+
+    NativeType* = ref object
+        name*       : string
+        size*       : int
+        align*      : int
+        ffi*        : ptr FfiType
+
+        case kind*: NativeKind:
+            of nkNumber:
+                num*        : NativeNumber
+            of nkStruct:
+                proto*      : Prototype
+                fields*     : seq[NativeField]
+                ffiStruct   : FfiType
+                ffiElements : seq[ptr FfiType]
+            of nkArray:
+                elem*       : NativeType
+            of nkCallback:
+                sig*        : NativeSignature
+            else:
+                discard
+
+    NativeParam* = object
+        name*       : string
+        t*          : NativeType
+        byRef*      : bool
+
+    NativeSignature* = ref object
+        params*     : seq[NativeParam]
+        ret*        : NativeType
+        variadic*   : bool          # there's a `...`
+        fixed*      : int           # number of parameters before the `...`
+        open*       : bool          # just `...`, at the end: the extra arguments come in a block
+        prepared    : bool
+        cif         : FfiCif
+        atypes      : seq[ptr FfiType]
+
+    NativeFunction* = ref object
+        name*       : string
+        symbol*     : string
+        library*    : string
+        address*    : pointer
+        sig*        : NativeSignature
+
+    # memory we allocated ourselves
+    # (freed along with the last :pointer value referring to it)
+    NativeMemoryObj = object of RootObj
+        address     : pointer
+
+    NativeMemory = ref NativeMemoryObj
+
+    # a C function pointer, calling an Arturo function
+    NativeCallbackObj = object of RootObj
+        sig         : NativeSignature
+        fun         : Value
+        closure     : pointer
+        code        : pointer
+        cif         : FfiCif
+        atypes      : seq[ptr FfiType]
+        arena       : seq[pointer]       # memory used by the last returned value
+
+    NativeCallback = ref NativeCallbackObj
+
+    # everything allocated during a call,
+    # to be freed when it's done
+    WriteBack = object
+        target      : Value             # the Literal/PathLiteral given
+        current     : Value             # its value, before the call
+        t           : NativeType
+        address     : pointer           # where the value is
+        count       : int               # for arrays: the number of items; -1 otherwise
+
+    CallContext = object
+        fn          : string
+        arena       : seq[pointer]
+        callbacks   : seq[NativeCallback]
+        writebacks  : seq[WriteBack]
+
+#=======================================
+# Globals
+#=======================================
+
+var
+    NativeLibraries     = initTable[string, LibHandle]()
+    NativeTypes         = initTable[string, NativeType]()
+
+    # an error raised by Arturo code, while running as a callback:
+    # we cannot let it go through C code, so we keep it here,
+    # and raise it again once we are back
+    PendingCallbackError: ref Exception = nil
+
+#=======================================
+# Destructors
+#=======================================
+
+proc `=destroy`(m: NativeMemoryObj) =
+    if not m.address.isNil:
+        dealloc(m.address)
+
+proc `=destroy`(cb: NativeCallbackObj) =
+    if not cb.closure.isNil:
+        ffi_closure_free(cb.closure)
+    for p in cb.arena:
+        dealloc(p)
+    `=destroy`(cb.arena)
+    `=destroy`(cb.atypes)
+    `=destroy`(cb.fun)
+    `=destroy`(cb.sig)
+
+#=======================================
+# Threads
+#=======================================
+
+when defined(windows):
+    proc GetCurrentThreadId(): uint32 {.importc, stdcall, dynlib: "kernel32".}
+    let MainThread = GetCurrentThreadId()
+    template onMainThread(): bool = GetCurrentThreadId() == MainThread
+else:
+    type PThread {.importc: "pthread_t", header: "<pthread.h>".} = object
+    proc pthread_self(): PThread {.importc, header: "<pthread.h>".}
+    proc pthread_equal(a, b: PThread): cint {.importc, header: "<pthread.h>".}
+    let MainThread = pthread_self()
+    template onMainThread(): bool = pthread_equal(pthread_self(), MainThread) != 0
+
+#=======================================
+# Helpers
+#=======================================
+
+template at(p: pointer, offset: int): pointer =
+    cast[pointer](cast[int](p) + offset)
+
+func alignedTo(n: int, align: int): int {.inline.} =
+    (n + align - 1) and not (align - 1)
+
+proc describe(v: Value): string =
+    if v.kind in {Null, Nothing}:
+        return ":" & ($(v.kind)).toLowerAscii()
+    result = $(v)
+    if result.len > 40:
+        result = result[0..36] & "..."
+    if v.kind == Object:
+        result &= " :" & v.proto.name
+    else:
+        result &= " :" & ($(v.kind)).toLowerAscii()
+
+proc describe*(t: NativeType): string =
+    case t.kind:
+        of nkArray      : "[:" & t.elem.name & "]"
+        of nkCallback   : ":function"
+        else            : ":" & t.name
+
+proc allocIn(ctx: var CallContext, size: int): pointer {.inline.} =
+    result = alloc0(max(size, 8))
+    ctx.arena.add(result)
+
+proc freeAll(ctx: var CallContext) =
+    for p in ctx.arena:
+        dealloc(p)
+    ctx.arena.setLen(0)
+    ctx.callbacks.setLen(0)
+    ctx.writebacks.setLen(0)
+
+proc toFloat(v: Value): float {.inline.} =
+    case v.kind:
+        of Floating     : v.f
+        of Rational     : toFloat(v.rat)
+        of Integer      :
+            if v.iKind == NormalInteger: float(v.i)
+            else: parseFloat($(v))
+        else            : 0.0
+
+#=======================================
+# Native types
+#=======================================
+
+proc newNumberType(name: string, n: NativeNumber): NativeType =
+    result = NativeType(kind: nkNumber, name: name, num: n, size: NativeSizes[n], align: NativeSizes[n])
+    result.ffi = case n:
+        of nnI8     : addr ffi_type_sint8
+        of nnI16    : addr ffi_type_sint16
+        of nnI32    : addr ffi_type_sint32
+        of nnI64    : addr ffi_type_sint64
+        of nnU8     : addr ffi_type_uint8
+        of nnU16    : addr ffi_type_uint16
+        of nnU32    : addr ffi_type_uint32
+        of nnU64    : addr ffi_type_uint64
+        of nnF32    : addr ffi_type_float
+        of nnF64    : addr ffi_type_double
+
+proc newPointerLike(kind: NativeKind, name: string): NativeType =
+    result = NativeType(kind: kind, name: name, size: sizeof(pointer), align: sizeof(pointer))
+    result.ffi = addr ffi_type_pointer
+
+proc builtinNativeType(t: ValueKind): NativeType =
+    case t:
+        of Integer      : newNumberType("integer", nnI64)
+        of Floating     : newNumberType("floating", nnF64)
+        of Logical      :
+            var res = NativeType(kind: nkBool, name: "logical", size: 1, align: 1)
+            res.ffi = addr ffi_type_uint8
+            res
+        of String       : newPointerLike(nkString, "string")
+        of Pointer      : newPointerLike(nkPointer, "pointer")
+        of Binary       : newPointerLike(nkBinary, "binary")
+        of Nothing      :
+            var res = NativeType(kind: nkVoid, name: "nothing", size: 0, align: 1)
+            res.ffi = addr ffi_type_void
+            res
+        else            :
+            Error_InvalidNativeType(($t).toLowerAscii(), "Supported Arturo types: :integer :floating :logical :string :pointer :binary :nothing")
+            nil
+
+proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature
+proc nativeTypeOf*(tp: Value): NativeType
+
+proc structNativeType(tid: string, proto: Prototype): NativeType =
+    result = NativeType(kind: nkStruct, name: tid, proto: proto)
+
+    var offset = 0
+    var align = 1
+
+    for fieldName, fieldType in proto.fields:
+        if fieldType.kind != Type or (fieldType.tpKind == BuiltinType and fieldType.t == Any):
+            Error_InvalidNativeType(tid, "Every field of a type used as a C struct must have a single type, e.g.: `define :" & tid & " [x :i32 y :i32]`")
+
+        let ft = nativeTypeOf(fieldType)
+        if ft.kind in {nkVoid, nkArray, nkCallback}:
+            Error_InvalidNativeType(tid, "Field `" & fieldName & "` cannot be of type " & describe(ft))
+
+        offset = alignedTo(offset, ft.align)
+        result.fields.add(NativeField(name: fieldName, t: ft, offset: offset))
+        offset += ft.size
+        align = max(align, ft.align)
+
+    if result.fields.len == 0:
+        Error_InvalidNativeType(tid, "A type used as a C struct must have typed fields, e.g.: `define :" & tid & " [x :i32 y :i32]`")
+
+    result.size = alignedTo(offset, align)
+    result.align = align
+
+    for f in result.fields:
+        result.ffiElements.add(f.t.ffi)
+    result.ffiElements.add(nil)
+
+    result.ffiStruct = FfiType(
+        size: 0, alignment: 0,
+        `type`: FFI_TYPE_STRUCT,
+        elements: addr result.ffiElements[0]
+    )
+    result.ffi = addr result.ffiStruct
+
+proc nativeTypeOf*(tp: Value): NativeType =
+    ## get the native type for given type specification:
+    ## a :type (`:i32`, `:string`, `:vector2`, ...),
+    ## `[:T]` for arrays, or `[[params] :ret]` for callbacks
+    if tp.kind == Block:
+        if tp.a.len == 1 and tp.a[0].kind == Type:
+            let elem = nativeTypeOf(tp.a[0])
+            if elem.kind in {nkVoid, nkArray, nkCallback}:
+                Error_InvalidNativeType("[" & $(tp.a[0]) & "]", "Arrays can only hold numbers, logicals, strings, pointers or structs")
+            result = newPointerLike(nkArray, "array")
+            result.elem = elem
+            return
+        elif tp.a.len == 2 and tp.a[0].kind == Block and tp.a[1].kind == Type:
+            result = newPointerLike(nkCallback, "function")
+            result.sig = parseSignature(tp.a[0], tp.a[1], "callback")
+            if result.sig.variadic:
+                Error_InvalidNativeType("function", "Callbacks cannot be variadic")
+            return
+        else:
+            Error_InvalidNativeType($(tp), "Use `[:T]` for arrays or `[[params] :T]` for callbacks")
+
+    if tp.kind != Type:
+        Error_InvalidNativeType($(tp))
+
+    if tp.tpKind == BuiltinType:
+        return builtinNativeType(tp.t)
+
+    let tid = tp.tid
+    var n: NativeNumber
+    if nativeNumber(tid, n):
+        if (let cached = NativeTypes.getOrDefault(tid, nil); not cached.isNil):
+            return cached
+        result = newNumberType(tid, n)
+        NativeTypes[tid] = result
+        return
+
+    let proto = getType(tid, safe=true)
+    if proto == NoPrototypeFound or proto.isNil:
+        Error_InvalidNativeType(tid, "Not a native type, nor a type defined with `define`")
+
+    # structs are cached, as long as their
+    # definition doesn't change
+    if (let cached = NativeTypes.getOrDefault(tid, nil); not cached.isNil and cached.kind == nkStruct and cached.proto == proto):
+        return cached
+
+    result = structNativeType(tid, proto)
+    NativeTypes[tid] = result
+
+#=======================================
+# Signatures
+#=======================================
+
+proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
+    ## parse a parameter block (`[x :i32 'y :f64 ...]`)
+    ## along with the return type
+    result = NativeSignature()
+
+    var i = 0
+    let items {.cursor.} = params.a
+    while i < items.len:
+        let item {.cursor.} = items[i]
+
+        if item.kind == Symbol and item.m == longellipsis:
+            if result.variadic:
+                Error_InvalidNativeDeclaration(name, "Only one `...` is allowed")
+            result.variadic = true
+            result.fixed = result.params.len
+            if result.fixed == 0:
+                Error_InvalidNativeDeclaration(name, "A variadic C function needs at least one parameter before `...`")
+            i += 1
+            continue
+
+        if item.kind notin {Word, Literal}:
+            Error_InvalidNativeDeclaration(name, "Expected a parameter name, found: " & $(item))
+
+        if i + 1 >= items.len or items[i+1].kind notin {Type, Block}:
+            Error_InvalidNativeDeclaration(name, "Parameter `" & item.s & "` needs a type, e.g. `" & item.s & " :i32`")
+
+        let t = nativeTypeOf(items[i+1])
+        if t.kind == nkVoid:
+            Error_InvalidNativeDeclaration(name, "Parameter `" & item.s & "` cannot be :nothing")
+
+        result.params.add(NativeParam(name: item.s, t: t, byRef: item.kind == Literal))
+        i += 2
+
+    if result.variadic and result.fixed == result.params.len:
+        result.open = true
+
+    result.ret = nativeTypeOf(ret)
+    if result.ret.kind in {nkArray, nkCallback, nkBinary}:
+        Error_InvalidNativeDeclaration(name, "Cannot return " & describe(result.ret) & " - use :pointer instead")
+
+proc paramFfiType(p: NativeParam): ptr FfiType {.inline.} =
+    if p.byRef: addr ffi_type_pointer
+    else: p.t.ffi
+
+proc prepare(sig: NativeSignature, extra: seq[ptr FfiType] = @[]) =
+    ## prepare the libffi call interface
+    ## (once - unless it's an "open" variadic function)
+    if sig.prepared and not sig.open:
+        return
+
+    sig.atypes.setLen(0)
+    for p in sig.params:
+        sig.atypes.add(paramFfiType(p))
+    for e in extra:
+        sig.atypes.add(e)
+
+    let argsPtr = if sig.atypes.len > 0: addr sig.atypes[0] else: nil
+
+    let status =
+        if sig.variadic:
+            ffi_prep_cif_var(addr sig.cif, FFI_DEFAULT_ABI, cuint(sig.fixed), cuint(sig.atypes.len), sig.ret.ffi, argsPtr)
+        else:
+            ffi_prep_cif(addr sig.cif, FFI_DEFAULT_ABI, cuint(sig.atypes.len), sig.ret.ffi, argsPtr)
+
+    if status != FFI_OK:
+        Error_InvalidNativeDeclaration("", "libffi couldn't prepare a call with this signature (status: " & $status & ")")
+
+    sig.prepared = true
+
+#=======================================
+# Reading native values
+#=======================================
+
+proc readNumber(src: pointer, n: NativeNumber): Value =
+    case n:
+        of nnI8     : newInteger(int(cast[ptr int8](src)[]))
+        of nnI16    : newInteger(int(cast[ptr int16](src)[]))
+        of nnI32    : newInteger(int(cast[ptr int32](src)[]))
+        of nnI64    : newInteger(int(cast[ptr int64](src)[]))
+        of nnU8     : newInteger(int(cast[ptr uint8](src)[]))
+        of nnU16    : newInteger(int(cast[ptr uint16](src)[]))
+        of nnU32    : newInteger(int(cast[ptr uint32](src)[]))
+        of nnU64    :
+            let u = cast[ptr uint64](src)[]
+            if u > uint64(high(int)): newInteger($u)
+            else: newInteger(int(u))
+        of nnF32    : newFloating(float(cast[ptr float32](src)[]))
+        of nnF64    : newFloating(cast[ptr float64](src)[])
+
+proc readNative*(src: pointer, t: NativeType): Value =
+    ## read a value of native type `t`, stored at `src`
+    case t.kind:
+        of nkVoid       : VNULL
+        of nkNumber     : readNumber(src, t.num)
+        of nkBool       : newLogical(cast[ptr uint8](src)[] != 0)
+        of nkString     :
+            let s = cast[ptr cstring](src)[]
+            if s.isNil: VNULL
+            else: newString($s)
+        of nkPointer,
+           nkBinary,
+           nkArray,
+           nkCallback   :
+            let p = cast[ptr pointer](src)[]
+            if p.isNil: VNULL
+            else: newPointer(p)
+        of nkStruct     :
+            var values: ValueArray
+            for f in t.fields:
+                values.add(readNative(at(src, f.offset), f.t))
+            generateNewObject(t.proto, values)
+
+#=======================================
+# Writing native values
+#=======================================
+
+proc writeNumber(dest: pointer, n: NativeNumber, bits: uint64) {.inline.} =
+    case n:
+        of nnI8, nnU8   : cast[ptr uint8](dest)[] = uint8(bits and 0xFF)
+        of nnI16, nnU16 : cast[ptr uint16](dest)[] = uint16(bits and 0xFFFF)
+        of nnI32, nnU32 : cast[ptr uint32](dest)[] = uint32(bits and 0xFFFF_FFFF'u64)
+        of nnI64, nnU64 : cast[ptr uint64](dest)[] = bits
+        else            : discard
+
+proc newCallback(sig: NativeSignature, fun: Value): NativeCallback
+
+proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, param: string) =
+    ## write Arturo value `v` as native type `t` at `dest`,
+    ## or complain if it's not possible
+    template wrong(hint: string = "") =
+        Error_InvalidNativeArgument(ctx.fn, param, describe(t), describe(v), hint)
+
+    case t.kind:
+        of nkVoid:
+            wrong()
+
+        of nkNumber:
+            if t.num in NativeFloats:
+                if v.kind notin {Integer, Floating, Rational}: wrong()
+                if t.num == nnF32: cast[ptr float32](dest)[] = float32(toFloat(v))
+                else: cast[ptr float64](dest)[] = toFloat(v)
+            else:
+                var bits: uint64
+                if v.kind notin {Integer, Char}: wrong()
+                if not nativeInteger(v, t.num, bits):
+                    wrong("The value doesn't fit in :" & t.name)
+                writeNumber(dest, t.num, bits)
+
+        of nkBool:
+            if v.kind != Logical or (v != VTRUE and v != VFALSE): wrong()
+            cast[ptr uint8](dest)[] = (if v == VTRUE: 1'u8 else: 0'u8)
+
+        of nkString:
+            case v.kind:
+                of Null     : cast[ptr pointer](dest)[] = nil
+                of String   :
+                    let buf = ctx.allocIn(v.s.len + 1)
+                    if v.s.len > 0: copyMem(buf, unsafeAddr v.s[0], v.s.len)
+                    cast[ptr pointer](dest)[] = buf
+                else        : wrong()
+
+        of nkPointer:
+            case v.kind:
+                of Null     : cast[ptr pointer](dest)[] = nil
+                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                of Binary   : cast[ptr pointer](dest)[] = (if v.n.len > 0: addr v.n[0] else: nil)
+                of String   :
+                    let buf = ctx.allocIn(v.s.len + 1)
+                    if v.s.len > 0: copyMem(buf, unsafeAddr v.s[0], v.s.len)
+                    cast[ptr pointer](dest)[] = buf
+                else        : wrong()
+
+        of nkBinary:
+            case v.kind:
+                of Null     : cast[ptr pointer](dest)[] = nil
+                of Binary   : cast[ptr pointer](dest)[] = (if v.n.len > 0: addr v.n[0] else: nil)
+                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                else        : wrong()
+
+        of nkStruct:
+            case v.kind:
+                of Object:
+                    if v.proto.name != t.name: wrong()
+                    for f in t.fields:
+                        writeNative(v.o.getOrDefault(f.name, VNULL), f.t, at(dest, f.offset), ctx, param & "\\" & f.name)
+                of Dictionary:
+                    for f in t.fields:
+                        if not v.d.hasKey(f.name): wrong("Missing field: " & f.name)
+                        writeNative(v.d[f.name], f.t, at(dest, f.offset), ctx, param & "\\" & f.name)
+                of Block:
+                    if v.a.len != t.fields.len:
+                        wrong("Expected " & $t.fields.len & " values")
+                    for i, f in t.fields:
+                        writeNative(v.a[i], f.t, at(dest, f.offset), ctx, param & "\\" & f.name)
+                else:
+                    wrong()
+
+        of nkArray:
+            case v.kind:
+                of Null     : cast[ptr pointer](dest)[] = nil
+                of Binary   : cast[ptr pointer](dest)[] = (if v.n.len > 0: addr v.n[0] else: nil)
+                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                of Block    :
+                    let elemSize = alignedTo(t.elem.size, t.elem.align)
+                    let buf = ctx.allocIn(elemSize * v.a.len)
+                    for i, item in v.a:
+                        writeNative(item, t.elem, at(buf, i * elemSize), ctx, param & "\\" & $i)
+                    cast[ptr pointer](dest)[] = buf
+                else        : wrong()
+
+        of nkCallback:
+            case v.kind:
+                of Null     : cast[ptr pointer](dest)[] = nil
+                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                of Function :
+                    if v.arity != t.sig.params.len:
+                        wrong("The function must take " & $t.sig.params.len & " arguments")
+                    let cb = newCallback(t.sig, v)
+                    ctx.callbacks.add(cb)
+                    cast[ptr pointer](dest)[] = cb.code
+                else        : wrong()
+
+#=======================================
+# Callbacks
+#=======================================
+
+proc callbackHandler(cif: ptr FfiCif, ret: pointer, args: ptr pointer, userData: pointer) {.cdecl.} =
+    if not onMainThread():
+        stderr.write "\nFatal: a native callback was called from another thread - this is not supported\n"
+        quit(1)
+
+    let cb = cast[NativeCallback](userData)
+    let sig = cb.sig
+
+    if not ret.isNil and sig.ret.kind != nkVoid:
+        zeroMem(ret, max(sig.ret.size, sizeof(uint64)))
+
+    # an earlier call failed:
+    # don't do anything until we're back
+    if not PendingCallbackError.isNil:
+        return
+
+    try:
+        for p in cb.arena: dealloc(p)
+        cb.arena.setLen(0)
+
+        let argv = cast[ptr UncheckedArray[pointer]](args)
+        var values: ValueArray
+        for i, p in sig.params:
+            var src = argv[i]
+            if p.byRef:
+                src = cast[ptr pointer](src)[]
+                if src.isNil:
+                    values.add(VNULL)
+                    continue
+            values.add(readNative(src, p.t))
+
+        let before = SP
+        callFunction(cb.fun, "<callback>", values)
+
+        if sig.ret.kind != nkVoid:
+            if SP <= before:
+                Error_InvalidNativeCallback("The function didn't return a value (expected " & describe(sig.ret) & ")")
+            let res = stack.pop()
+
+            var ctx = CallContext(fn: "<callback>")
+            if sig.ret.kind == nkNumber and sig.ret.num in NativeIntegers:
+                # libffi wants a full machine word here,
+                # sign-/zero-extended
+                var bits: uint64
+                if res.kind notin {Integer, Char} or not nativeInteger(res, sig.ret.num, bits):
+                    Error_InvalidNativeCallback("Expected a return value of type " & describe(sig.ret) & ", got: " & describe(res))
+                if sig.ret.num in NativeUnsigned:
+                    cast[ptr uint64](ret)[] = bits
+                else:
+                    let shift = 64 - 8 * NativeSizes[sig.ret.num]
+                    cast[ptr int64](ret)[] = (cast[int64](bits shl shift)) shr shift
+            else:
+                writeNative(res, sig.ret, ret, ctx, "<return value>")
+                # whatever got allocated, is valid
+                # until the next call
+                cb.arena = move ctx.arena
+    except Exception as e:
+        PendingCallbackError = e
+
+proc newCallback(sig: NativeSignature, fun: Value): NativeCallback =
+    result = NativeCallback(sig: sig, fun: fun)
+
+    for p in sig.params:
+        result.atypes.add(paramFfiType(p))
+
+    let argsPtr = if result.atypes.len > 0: addr result.atypes[0] else: nil
+    if ffi_prep_cif(addr result.cif, FFI_DEFAULT_ABI, cuint(result.atypes.len), sig.ret.ffi, argsPtr) != FFI_OK:
+        Error_InvalidNativeCallback("libffi couldn't prepare the callback")
+
+    result.closure = ffi_closure_alloc(FFI_CLOSURE_SIZE, addr result.code)
+    if result.closure.isNil:
+        Error_InvalidNativeCallback("Couldn't allocate the callback")
+
+    if ffi_prep_closure_loc(result.closure, addr result.cif, callbackHandler, cast[pointer](result), result.code) != FFI_OK:
+        Error_InvalidNativeCallback("libffi couldn't prepare the callback")
+
+proc newCallbackPointer*(sig: NativeSignature, fun: Value): Value =
+    ## a C function pointer calling given Arturo function,
+    ## alive for as long as the :pointer is
+    if fun.arity != sig.params.len:
+        Error_InvalidNativeCallback("The function must take " & $sig.params.len & " arguments")
+    let cb = newCallback(sig, fun)
+    newPointer(cb.code, 0, cb)
+
+#=======================================
+# Libraries
+#=======================================
+
+proc libraryCandidates(name: string): seq[string] =
+    if name.contains({'/', '\\'}) or name.endsWith(".dylib") or name.endsWith(".dll") or name.endsWith(".so") or name.contains(".so."):
+        return @[name]
+
+    when defined(windows):
+        if name in ["c", "m"]:
+            result.add("msvcrt.dll")
+        result.add(name & ".dll")
+        result.add("lib" & name & ".dll")
+    elif defined(macosx):
+        if name in ["c", "m"]:
+            result.add("/usr/lib/libSystem.B.dylib")
+        for prefix in ["", "/opt/homebrew/lib/", "/usr/local/lib/", "/opt/local/lib/"]:
+            result.add(prefix & "lib" & name & ".dylib")
+        result.add(name & ".framework/" & name)
+    else:
+        if name in ["c", "m"]:
+            result.add("lib" & name & ".so.6")
+        result.add("lib" & name & ".so")
+        for version in countdown(9, 0):
+            result.add("lib" & name & ".so." & $version)
+
+proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
+    ## load the first library found
+    ## (every library loaded stays loaded)
+    for name in names:
+        for candidate in libraryCandidates(name):
+            if (let handle = NativeLibraries.getOrDefault(candidate, nil); not handle.isNil):
+                return (candidate, handle)
+            let handle = loadLib(candidate)
+            if not handle.isNil:
+                NativeLibraries[candidate] = handle
+                return (candidate, handle)
+
+    Error_LibraryNotLoaded(names.join(", "))
+
+proc nativeSymbol*(lib: (string, LibHandle), symbol: string): pointer =
+    result = lib[1].symAddr(symbol.cstring)
+    if result.isNil:
+        Error_LibrarySymbolNotFound(lib[0], symbol)
+
+#=======================================
+# Calling
+#=======================================
+
+proc variadicType(v: Value, fn: string, i: int): NativeType =
+    ## the native type of a value passed as a variadic argument,
+    ## when the signature doesn't say (C's default promotions apply:
+    ## all integers are passed as 64 bits, all floats as doubles)
+    case v.kind:
+        of Integer, Char    : NativeTypes.mgetOrPut("i64", newNumberType("i64", nnI64))
+        of Floating,
+           Rational         : NativeTypes.mgetOrPut("f64", newNumberType("f64", nnF64))
+        of Logical          : NativeTypes.mgetOrPut("i64", newNumberType("i64", nnI64))
+        of String           : builtinNativeType(String)
+        of Null, Pointer,
+           Binary           : builtinNativeType(Pointer)
+        else                :
+            Error_InvalidNativeArgument(fn, "..." & $i, ":integer :floating :string :pointer :binary", describe(v))
+            nil
+
+proc fetchTarget(target: Value): Value {.inline.} =
+    if target.kind == Literal:
+        Syms.getOrDefault(target.s, nil)
+    else:
+        FetchPathSym(target.p)
+
+proc storeTarget(target: Value, v: Value) {.inline.} =
+    if target.kind == Literal:
+        SetSym(target.s, v)
+    else:
+        SetPathSym(target.p, v)
+
+proc prepareArgument(ctx: var CallContext, p: NativeParam, v: Value, slot: pointer) =
+    ## fill in the argument `slot` for parameter `p`, with value `v`
+    let t = p.t
+
+    if t.kind == nkArray:
+        # an array is always passed as a pointer:
+        # `'xs` just means "write it back"
+        var actual = v
+        if v.kind in {Literal, PathLiteral}:
+            if not p.byRef:
+                Error_InvalidNativeArgument(ctx.fn, p.name, describe(t), describe(v), "Declare the parameter as `'" & p.name & "` to pass a variable by reference")
+            actual = fetchTarget(v)
+            if actual.isNil: actual = VNULL
+
+        writeNative(actual, t, slot, ctx, p.name)
+
+        if v.kind in {Literal, PathLiteral} and actual.kind == Block:
+            ctx.writebacks.add(WriteBack(target: v, current: actual, t: t.elem, address: cast[ptr pointer](slot)[], count: actual.a.len))
+        return
+
+    if not p.byRef:
+        writeNative(v, t, slot, ctx, p.name)
+        return
+
+    # by reference: we pass a pointer
+    # to a copy of the value
+    case v.kind:
+        of Null:
+            cast[ptr pointer](slot)[] = nil
+        of Pointer:
+            cast[ptr pointer](slot)[] = v.pt.address
+        of Literal, PathLiteral:
+            let current = fetchTarget(v)
+            let target = ctx.allocIn(t.size)
+            if not current.isNil and current.kind != Null:
+                writeNative(current, t, target, ctx, p.name)
+            cast[ptr pointer](slot)[] = target
+            ctx.writebacks.add(WriteBack(target: v, current: current, t: t, address: target, count: -1))
+        else:
+            let target = ctx.allocIn(t.size)
+            writeNative(v, t, target, ctx, p.name)
+            cast[ptr pointer](slot)[] = target
+
+proc performWritebacks(ctx: var CallContext) =
+    for wb in ctx.writebacks:
+        if wb.count >= 0:
+            let elemSize = alignedTo(wb.t.size, wb.t.align)
+            var items: ValueArray
+            for i in 0..<wb.count:
+                items.add(readNative(at(wb.address, i * elemSize), wb.t))
+            storeTarget(wb.target, newBlock(items))
+        else:
+            let got = readNative(wb.address, wb.t)
+            if wb.t.kind == nkStruct and not wb.current.isNil and wb.current.kind == Object and wb.current.proto.name == wb.t.name:
+                # update the existing object, in place
+                for f in wb.t.fields:
+                    wb.current.o[f.name] = got.o[f.name]
+            else:
+                storeTarget(wb.target, got)
+
+proc callNative*(nf: NativeFunction) =
+    ## call given native function, with the
+    ## arguments on the stack, & push the result
+    let sig = nf.sig
+    var ctx = CallContext(fn: nf.name)
+
+    let arity = sig.params.len + (if sig.open: 1 else: 0)
+    var args = newSeq[Value](arity)
+    for i in 0..<arity:
+        args[i] = stack.pop()
+
+    try:
+        # the extra (variadic) arguments
+        var extraTypes: seq[NativeType]
+        var extraValues: ValueArray
+        if sig.open:
+            let extra = args[^1]
+            if extra.kind != Block:
+                Error_InvalidNativeArgument(nf.name, "...", ":block", describe(extra), "Variadic arguments are given in a block, e.g. `printf \"%d %s\" [3 \"apples\"]`")
+            extraValues = extra.a
+            for i, v in extraValues:
+                extraTypes.add(variadicType(v, nf.name, i))
+
+            var ffiExtra: seq[ptr FfiType]
+            for t in extraTypes: ffiExtra.add(t.ffi)
+            sig.prepare(ffiExtra)
+        else:
+            sig.prepare()
+
+        # the arguments
+        let total = sig.params.len + extraValues.len
+        var argPtrs = newSeq[pointer](total)
+
+        for i, p in sig.params:
+            let slot = ctx.allocIn(max(p.t.size, sizeof(pointer)))
+            ctx.prepareArgument(p, args[i], slot)
+            argPtrs[i] = slot
+
+        for i, v in extraValues:
+            let slot = ctx.allocIn(max(extraTypes[i].size, sizeof(pointer)))
+            writeNative(v, extraTypes[i], slot, ctx, "..." & $i)
+            argPtrs[sig.params.len + i] = slot
+
+        # the call
+        let ret = ctx.allocIn(max(sig.ret.size, 16))
+        PendingCallbackError = nil
+
+        ffi_call(addr sig.cif, cast[FfiFunction](nf.address), ret, (if total > 0: addr argPtrs[0] else: nil))
+
+        if not PendingCallbackError.isNil:
+            let e = PendingCallbackError
+            PendingCallbackError = nil
+            raise e
+
+        # the results
+        ctx.performWritebacks()
+
+        if sig.ret.kind != nkVoid:
+            push(readNative(ret, sig.ret))
+
+    finally:
+        ctx.freeAll()
+
+#=======================================
+# Memory
+#=======================================
+
+proc allocateNative*(size: int): Value =
+    ## allocate `size` bytes of (zeroed) native memory,
+    ## freed along with the last :pointer to it
+    if size <= 0:
+        Error_InvalidPointerOperation("Cannot allocate " & $size & " bytes")
+    let mem = NativeMemory(address: alloc0(size))
+    newPointer(mem.address, size, mem)
+
+proc releaseNative*(p: Value) =
+    ## free native memory (or a callback) right away
+    if p.pt.owner.isNil:
+        Error_InvalidPointerOperation("This :pointer doesn't point to memory we allocated (or a callback we created)")
+    if p.pt.owner of NativeMemory:
+        let mem = NativeMemory(p.pt.owner)
+        if not mem.address.isNil:
+            dealloc(mem.address)
+            mem.address = nil
+    elif p.pt.owner of NativeCallback:
+        let cb = NativeCallback(p.pt.owner)
+        if not cb.closure.isNil:
+            ffi_closure_free(cb.closure)
+            cb.closure = nil
+    p.pt.owner = nil
+    p.pt.size = 0
+
+proc readPointer*(tp: Value, p: Value, count: int): Value =
+    ## read a value of given type, at the address `p` points to:
+    ## used by `to` (e.g. `to :i32 p`, `to :vector2 p`,
+    ## `to.size: 16 :binary p`, `to.size: 3 [:i32] p`)
+    let address = p.pt.address
+    if address.isNil:
+        Error_InvalidPointerOperation("Cannot read from a NULL pointer")
+
+    if tp.kind == Block:
+        if count < 0:
+            Error_InvalidPointerOperation("To read an array, its size must be given, e.g. `to.size: 3 [:i32] p`")
+        let t = nativeTypeOf(tp.a[0])
+        let elemSize = alignedTo(t.size, t.align)
+        var items: ValueArray
+        for i in 0..<count:
+            items.add(readNative(at(address, i * elemSize), t))
+        return newBlock(items)
+
+    if tp.tpKind == BuiltinType:
+        case tp.t:
+            of Binary:
+                let size = if count >= 0: count else: p.pt.size
+                if size <= 0:
+                    Error_InvalidPointerOperation("The size of the memory pointed to is not known: give it with `.size:`, e.g. `to.size: 16 :binary p`")
+                var res = newSeq[byte](size)
+                copyMem(addr res[0], address, size)
+                return newBinary(res)
+            of String:
+                if count >= 0:
+                    var res = newString(count)
+                    if count > 0: copyMem(addr res[0], address, count)
+                    return newString(res)
+                return newString($(cast[cstring](address)))
+            of Integer:
+                if count < 0:
+                    return newInteger(cast[int](address))
+            of Pointer:
+                let got = cast[ptr pointer](address)[]
+                return (if got.isNil: VNULL else: newPointer(got))
+            else:
+                discard
+
+    let t = nativeTypeOf(tp)
+    if t.kind == nkVoid:
+        Error_InvalidPointerOperation("Cannot read :nothing")
+    return readNative(address, t)
+
+#=======================================
+# Native functions
+#=======================================
+
+proc acceptedKinds(p: NativeParam): ValueSpec =
+    ## what an Arturo function needs to know: 
+    ## which kinds of values each parameter accepts
+    result = case p.t.kind:
+        of nkVoid       : {}
+        of nkNumber     :
+            if p.t.num in NativeFloats: {Integer, Floating, Rational}
+            else: {Integer, Char}
+        of nkBool       : {Logical}
+        of nkString     : {String, Null}
+        of nkPointer    : {Pointer, Binary, String, Null}
+        of nkBinary     : {Binary, Pointer, Null}
+        of nkStruct     : {Object, Dictionary, Block}
+        of nkArray      : {Block, Binary, Pointer, Null}
+        of nkCallback   : {Function, Pointer, Null}
+
+    if p.byRef:
+        result = result + {Literal, PathLiteral, Pointer, Null}
+
+proc returnedKinds(t: NativeType): ValueSpec =
+    case t.kind:
+        of nkVoid       : {Nothing}
+        of nkNumber     : (if t.num in NativeFloats: {Floating} else: {Integer})
+        of nkBool       : {Logical}
+        of nkString     : {String, Null}
+        of nkStruct     : {Object}
+        else            : {Pointer, Null}
+
+proc nativeBuiltin*(nf: NativeFunction): Value =
+    ## turn given native function into an Arturo function
+    var args = initOrderedTable[string, ValueSpec]()
+    for p in nf.sig.params:
+        args[p.name] = acceptedKinds(p)
+    if nf.sig.open:
+        args["values"] = {Block}
+    if args.len == 0:
+        args[""] = {Nothing}
+
+    let arity = nf.sig.params.len + (if nf.sig.open: 1 else: 0)
+
+    newBuiltin(
+        "native function: " & nf.symbol & " (" & nf.library & ")",
+        "Native",
+        0,
+        int8(arity),
+        args,
+        initOrderedTable[string, (ValueSpec, string)](),
+        returnedKinds(nf.sig.ret),
+        "",
+        opNop,
+        proc () = callNative(nf)
+    )
+
+proc declareNativeFunctions*(names: seq[string], definitions: Value): OrderedTable[string, Value] =
+    ## process a `library` block: 
+    ##
+    ##     name: [params] :ret
+    ##     name: 'cSymbol [params] :ret
+    let lib = loadNativeLibrary(names)
+    result = initOrderedTable[string, Value]()
+
+    let defs {.cursor.} = definitions.a
+    var i = 0
+    while i < defs.len:
+        let lbl = defs[i]
+        if lbl.kind != Label:
+            Error_InvalidNativeDeclaration($(lbl), "Expected a label, e.g. `cos: [x :f64] :f64`")
+        i += 1
+
+        var symbol = lbl.s
+        if i < defs.len and defs[i].kind in {Literal, String}:
+            symbol = defs[i].s
+            i += 1
+
+        if i >= defs.len or defs[i].kind != Block:
+            Error_InvalidNativeDeclaration(lbl.s, "Expected a block of parameters, e.g. `" & lbl.s & ": [x :f64] :f64`")
+        let params = defs[i]
+        i += 1
+
+        if i >= defs.len or defs[i].kind != Type:
+            Error_InvalidNativeDeclaration(lbl.s, "Expected a return type (or :nothing), e.g. `" & lbl.s & ": [x :f64] :f64`")
+        let ret = defs[i]
+        i += 1
+
+        let nf = NativeFunction(
+            name: lbl.s,
+            symbol: symbol,
+            library: lib[0],
+            address: nativeSymbol(lib, symbol),
+            sig: parseSignature(params, ret, lbl.s)
+        )
+        result[lbl.s] = nativeBuiltin(nf)

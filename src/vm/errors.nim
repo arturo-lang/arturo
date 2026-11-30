@@ -1200,6 +1200,41 @@ func Error_ErrorLoadingLibrarySymbol*(path: string, sym: string) =
                 $#
         """ ~~ @[sym, path]
 
+func Error_InvalidNativeDeclaration*(name: string, hint: string) =
+    panic:
+        toError LibraryErr, """
+            Invalid native function declaration:
+                $#
+        """ ~~ @[name], hint
+
+func Error_InvalidNativeType*(tp: string, hint: string = "") =
+    panic:
+        toError LibraryErr, """
+            Not a valid native type:
+                :$#
+        """ ~~ @[tp], hint
+
+func Error_InvalidNativeArgument*(fn: string, param: string, expected: string, got: string, hint: string = "") =
+    panic:
+        toError LibraryErr, """
+            Cannot call native function: $#
+            Wrong argument: $#
+                expected: $#
+                got: $#
+        """ ~~ @[fn, param, expected, got], hint
+
+func Error_InvalidNativeCallback*(hint: string) =
+    panic:
+        toError LibraryErr, """
+            Invalid native callback
+        """, hint
+
+func Error_InvalidPointerOperation*(hint: string) =
+    panic:
+        toError LibraryErr, """
+            Invalid :pointer operation
+        """, hint
+
 # Program errors
 
 func ProgramError_panic*(message: string, code: int) =
