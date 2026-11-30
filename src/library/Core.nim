@@ -31,7 +31,6 @@ when not defined(WEB):
 when not defined(WEB):
     import oids, options, os
 
-    import helpers/ffi
     import vm/packager
 else:
     import random
@@ -173,10 +172,7 @@ proc defineModule*(moduleName: string) =
             "function"  : {String,Word,Literal,PathLiteral,Function,Method},
             "params"    : {Block}
         },
-        attrs       = {
-            "external"  : ({String},"path to external library"),
-            "expect"    : ({Type},"expect given return type")
-        },
+        attrs       = NoAttrs,
         returns     = {Any},
         example     = """
             multiply: function [x y][
@@ -186,80 +182,34 @@ proc defineModule*(moduleName: string) =
             call 'multiply [3 5]          ; => 15
             ..........
             call $[x][x+2] [5]            ; 7
-            ..........
-            ; Calling external (C code) functions
-            
-            ; compile with:
-            ; clang -c -w mylib.c
-            ; clang -shared -o libmylib.dylib mylib.o
-            ; 
-            ; NOTE:
-            ; * If you're using GCC, just replace `clang` by `gcc`
-            ; * If you're not on MacOS, replace your `dylib` by the right extension
-            ;   normally they can be `.so` or `.dll` in other Operational Systems.
-            
-            ; #include <stdio.h>
-            ;
-            ; void sayHello(char* name){
-            ;    printf("Hello %s!\n", name);
-            ; }
-            ;
-            ; int doubleNum(int num){
-            ;    return num * 2;
-            ;}
-
-            ; call an external function directly
-            call.external: "mylib" 'sayHello ["John"]
-
-            ; map an external function to a native one
-            doubleNum: function [num][
-                ensure -> integer? num
-                call .external: "mylib"
-                    .expect:   :integer
-                    'doubleNum @[num]
-            ]
-
-            loop 1..3 'x [
-                print ["The double of" x "is" doubleNum x]
-            ]
         """:
             #=======================================================
-            if checkAttr("external"):
-                when not defined(WEB):
-                    let externalLibrary = aExternal.s
+            var fun: Value
 
-                    var expected = Nothing
-                    if checkAttr("expect"):
-                        expected = aExpect.t
-
-                    push(execForeignMethod(externalLibrary, x.s, y.a, expected))
+            if xKind in {Literal, String, Word}:
+                fun = FetchSym(x.s)
+            elif xKind == PathLiteral:
+                fun = FetchPathSym(x.p)
             else:
-                var fun: Value
+                fun = x
 
-                if xKind in {Literal, String, Word}:
-                    fun = FetchSym(x.s)
-                elif xKind == PathLiteral:
-                    fun = FetchPathSym(x.p)
+            for v in y.a.reversed:
+                push(v)
+
+            if fun.kind == Function:
+                if fun.fnKind==UserFunction:
+                    var fid: Hash = 0
+                    if fun.memoize:
+                        if xKind in {Literal,String}:
+                            fid = hash(x.s)
+                        else:
+                            fid = hash(fun)
+
+                    execFunction(fun, fid)
                 else:
-                    fun = x
-
-                for v in y.a.reversed:
-                    push(v)
-
-                if fun.kind == Function:
-                    if fun.fnKind==UserFunction:
-                        var fid: Hash = 0
-                        if fun.memoize:
-                            if xKind in {Literal,String}:
-                                fid = hash(x.s)
-                            else:
-                                fid = hash(fun)
-
-                        execFunction(fun, fid)
-                    else:
-                        fun.action()()
-                else:
-                    execMethod(fun)
+                    fun.action()()
+            else:
+                execMethod(fun)
 
     # TODO(Core\case) could add `.match` option
     #  that would actually allow us to match and 
