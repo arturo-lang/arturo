@@ -614,6 +614,10 @@
 >> split - + .every (pathLiteral)
 [+] passed!
 
+>> split - .every with 0 or negative
+[+] passed!
+[+] passed!
+
 >> split - .words
 [+] passed!
 [+] passed!

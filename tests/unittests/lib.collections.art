@@ -2548,6 +2548,22 @@ do [
 
 ]
 
+topic "split - .every with 0 or negative"
+do [
+
+    ensure -> throws? [split.every: 0 "abc"]
+    ensure -> throws? [split.every: 0 [1 2 3]]
+    ensure -> throws? [split.every: neg 1 "abc"]
+    ensure -> throws? [split.every: neg 1 [1 2 3]]
+    passed
+
+    a: [1 2 3]
+    ensure -> throws? [split.every: 0 'a]
+    ensure -> [1 2 3] = a
+    passed
+
+]
+
 topic "split - .words"
 do [
 
