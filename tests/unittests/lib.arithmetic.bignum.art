@@ -82,3 +82,19 @@ print to :floating 2^70
 print to :floating 10^30
 print to :floating neg 2^70
 print sqrt 18446744073709551616
+
+; Rationals with big-ish numerators/denominators
+x: to :rational [350319504797410317 3008305720]
+y: to :rational [248463324791491537 1822766520]
+print x + y
+print x - neg y
+z: x
+'z + y
+print z
+print 3037000500:3037000499 + 1:3037000501
+
+x: 9223372036854775807:2
+y: 9223372036854775806:1
+print [x < y x > y x = y]
+print compare x y
+print compare y x

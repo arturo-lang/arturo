@@ -142,3 +142,13 @@ o: to :node [8 null]
 r: o
 r\value: 88
 print o\value
+
+; `string` magic method not returning a String
+define :sm [
+    init: constructor [x]
+    string: method [][ this\x * 5 ]
+]
+sm: to :sm [1]
+print sm
+print to :string sm
+print type to :string sm

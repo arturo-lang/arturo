@@ -354,7 +354,8 @@ proc defineModule*(moduleName: string) =
 
                 if (hadAttr("binary")):
                     var f: File
-                    discard f.open(x.s)
+                    if not f.open(x.s):
+                        Error_FileNotFound(x.s)
                     var b: seq[byte] = newSeq[byte](f.getFileSize())
                     discard f.readBytes(b, 0, f.getFileSize())
 

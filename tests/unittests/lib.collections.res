@@ -208,6 +208,11 @@
 >> insert - :string (pathLiteral)
 [+] passed!
 
+>> insert - out of bounds
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> get - :dictionary
 [+] passed!
 
@@ -612,6 +617,10 @@
 [+] passed!
 
 >> split - + .every (pathLiteral)
+[+] passed!
+
+>> split - .every with 0 or negative
+[+] passed!
 [+] passed!
 
 >> split - .words
