@@ -110,6 +110,11 @@ var
     PipeParent : Node
     CanStore   : bool
 
+    # the params of the function whose body we're processing:
+    # whatever they hold, they're not to be bound to a fixed builtin
+    # opcode, since the very same compiled body is used for every call
+    FunctionParams : seq[string]
+
 proc getArity(s: string): int8 {.inline.} =
     ## get the arity of given symbol, or -1 if it's not a function:
     ## first check what the code being compiled has (re)defined,
@@ -502,7 +507,7 @@ proc processBlock*(
 
         var op: OpCode = opNop
 
-        if (not fn.isNil) and fn.fnKind == BuiltinFunction:
+        if (not fn.isNil) and fn.fnKind == BuiltinFunction and name notin FunctionParams:
             if (op = fn.op; op != opNop):
                 callType = 
                     if op in {opIf, opUnless, opSwitch, opWhile}:
@@ -991,13 +996,14 @@ proc dumpNode*(node: Node, level = 0, single: static bool = false): string =
 # Main
 #=======================================
 
-proc generateAst*(parsed: Value, asDictionary=false, asFunction=false, reuseArities: static bool=false): (Node, bool) =
+proc generateAst*(parsed: Value, asDictionary=false, asFunction=false, reuseArities: static bool=false, params: seq[string] = @[]): (Node, bool) =
     var res = newRootNode()
 
     PipeParent = nil
     CanStore = true
 
     when not reuseArities:
+        FunctionParams = params
         TmpArities.clear()
 
     NodeLine = 0

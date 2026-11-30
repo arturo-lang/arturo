@@ -1,0 +1,31 @@
+; FUNCTIONS PASSED AS PARAMS
+; whatever the function param holds on the first call,
+; it must not stick for the subsequent ones
+
+f: function [op][ op 6 3 ]
+
+print f var 'add
+print f var 'sub
+print f var 'mul
+print f function [a b][ a * 10 + b ]
+print f var 'add
+
+; same, with an explicit body (and a label)
+
+g: function [op x][
+    y: x + 1
+    op y 3
+]
+
+print g var 'mul 1
+print g var 'sub 1
+print g var 'mul 1
+
+; same, for methods
+
+define :calc [
+    apply: method [op][ op 6 3 ]
+]
+c: to :calc []!
+print c\apply var 'add
+print c\apply var 'sub
