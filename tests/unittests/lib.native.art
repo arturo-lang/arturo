@@ -28,36 +28,34 @@ print p
 print error? try [to :point [1 2^40]]
 
 ;------------------------------
-; Libraries
+; Foreign functions
 ;------------------------------
 
-topic « library
-library "m" [
-    cos:  [x :f64] :f64
-    pow:  [x :f64 y :f64] :f64
-    sqrt: [x :f64] :f64
-]!
+topic « foreign
+cosine: foreign 'cos [x :f64] :f64
+power:  foreign 'pow [x :f64 y :f64] :f64
+root:   foreign 'sqrt [x :f64] :f64
 
-print cos 0.0
-print pow 2 10
-print sqrt 16
-print map 1..4 'x -> pow x 2
+print cosine 0.0
+print power 2 10
+print root 16
+print map 1..4 'x -> power x 2
 
-topic « library.lean
-m: library.lean "m" [
-    power: 'pow [x :f64 y :f64] :f64
-]!
+topic « foreign.from
+cube: foreign.from: "m" 'cbrt [x :f64] :f64
+print cube 27
 
-print type m
-print m\power 2 3
+topic « import.library
+import.library "m"
+import.library ["no_such_library_anywhere" "m"]
+floor: foreign 'floor [x :f64] :f64
+print floor 2.7
 
 topic « integers, strings & logicals
-library "c" [
-    strlen:  [s :string] :csize
-    abs:     [x :cint] :cint
-    atoi:    [s :string] :cint
-    toupper: [c :cint] :cint
-]!
+strlen:  foreign 'strlen [s :string] :csize
+abs:     foreign 'abs [x :cint] :cint
+atoi:    foreign 'atoi [s :string] :cint
+toupper: foreign 'toupper [c :cint] :cint
 
 print strlen "hello world"
 print strlen ""
@@ -72,20 +70,23 @@ print error? try [abs 1.5]
 print error? try [strlen 42]
 
 topic « declaration errors
-print error? try [library "c" [nope_nope_nope: [x :cint] :cint]]
-print error? try [library "no_such_library_anywhere" [abs: [x :cint] :cint]]
-print error? try [library "c" [abs: [x] :cint]]
-print error? try [library "c" [abs: [x :cint]]]
-print error? try [library "c" [abs: [x :nope] :cint]]
+print error? try [foreign 'nope_nope_nope [x :cint] :cint]
+print error? try [foreign.from: "no_such_library_anywhere" 'abs [x :cint] :cint]
+print error? try [import.library "no_such_library_anywhere"]
+print error? try [foreign 'abs [x] :cint]
+print error? try [foreign 'abs [x :nope] :cint]
 
-;------------------------------
-; By reference
-;------------------------------
+topic « in modules
+maths: module [
+    sinus: foreign 'sin [x :f64] :f64
+    zero: method.public [][ \sinus 0.0 ]
+]
+export maths!
+print zero
+print set? 'sinus
 
 topic « by reference
-library "m" [
-    frexp: [x :f64 'exp :cint] :f64
-]!
+frexp: foreign 'frexp [x :f64 'exp :cint] :f64
 
 e: 0
 print frexp 8.0 'e
@@ -96,9 +97,7 @@ print frexp 32.0 'd\e
 print d
 
 topic « by reference (undefined variable)
-library "c" [
-    strtol: [s :string 'end :pointer base :cint] :clong
-]!
+strtol: foreign 'strtol [s :string 'end :pointer base :cint] :clong
 
 print strtol "ff" 'endPtr 16
 print pointer? endPtr
@@ -110,9 +109,7 @@ print pointer? endPtr
 topic « structs (returned by value)
 define :divResult [quot :cint rem :cint]
 
-library "c" [
-    divide: 'div [num :cint den :cint] :divResult
-]!
+divide: foreign 'div [num :cint den :cint] :divResult
 
 r: divide 17 5
 print r
@@ -124,9 +121,7 @@ print [r\quot r\rem]
 ;------------------------------
 
 topic « arrays & callbacks
-library "c" [
-    qsort: ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
-]!
+qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
 
 nums: [42 7 19 3]
 qsort 'nums 4 4 function [a b][a - b]
@@ -136,9 +131,7 @@ qsort 'nums 4 4 function [a b][b - a]
 print nums
 
 topic « arrays & callbacks (no write-back)
-library "c" [
-    qsortCopy: 'qsort [base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
-]!
+qsortCopy: foreign 'qsort [base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
 
 nums: [3 1 2]
 qsortCopy nums 3 4 function [a b][a - b]
@@ -166,10 +159,8 @@ print nums
 ;------------------------------
 
 topic « variadic
-library "c" [
-    sprintf: [buf :pointer format :string ...] :cint
-    sprintfF: 'sprintf [buf :pointer format :string ... f :f64] :cint
-]!
+sprintf: foreign 'sprintf [buf :pointer format :string ...] :cint
+sprintfF: foreign 'sprintf [buf :pointer format :string ... f :f64] :cint
 
 buf: allocate 64
 n: sprintf buf "%d-%s-%.1f" [42 "abc" 2.5]
@@ -184,9 +175,7 @@ print to.size: n :string buf
 ;------------------------------
 
 topic « memory
-library "c" [
-    memset: [p :pointer c :cint n :csize] :pointer
-]!
+memset: foreign 'memset [p :pointer c :cint n :csize] :pointer
 
 p: allocate 8
 print pointer? p

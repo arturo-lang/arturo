@@ -19,15 +19,17 @@ true
 [x:1 y:2]
 true
 
->> library
+>> foreign
 1.0
 1024.0
 4.0
 1.0 4.0 9.0 16.0 
 
->> library.lean
-:dictionary
-8.0
+>> foreign.from
+3.0
+
+>> import.library
+2.0
 
 >> integers, strings & logicals
 11
@@ -48,6 +50,10 @@ true
 true
 true
 true
+
+>> in modules
+0.0
+false
 
 >> by reference
 0.5
