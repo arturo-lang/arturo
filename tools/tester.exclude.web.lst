@@ -5,7 +5,7 @@ error.messages
 error.positions
 events.pending
 lib.files
-lib.native
+lib.core.ffi
 lib.stores
 lib.stores.inplace
 parallelism
