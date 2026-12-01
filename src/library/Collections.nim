@@ -500,12 +500,12 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "remove first item from given collection",
         args        = {
-            "collection": {String, Block, Literal, PathLiteral}
+            "collection": {String, Block, Binary, Literal, PathLiteral}
         },
         attrs       = {
             "times"     : ({Integer}, "remove multiple items")
         },
-        returns     = {String, Block, Nothing},
+        returns     = {String, Block, Binary, Nothing},
         example     = """
             drop "xhello"               ; => "hello"
             drop drop "xhello"          ; => "ello"
@@ -553,6 +553,11 @@ proc defineModule*(moduleName: string) =
                         InPlaced.a = InPlaced.a.drop()
                     else:
                         InPlaced.a = newSeq[Value](0)
+                of Binary:
+                    if numberInRange(InPlaced.n):
+                        InPlaced.n = InPlaced.n.drop()
+                    else:
+                        InPlaced.n = @[]
                 else: discard
             else:
                 case x.kind
@@ -561,6 +566,9 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     if numberInRange(x.a): push(newBlock(x.a.drop()))
                     else: push(newBlock())
+                of Binary:
+                    if numberInRange(x.n): push(newBinary(x.n.drop()))
+                    else: push(newBinary())
                 else: discard
 
     builtin "empty",
