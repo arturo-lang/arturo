@@ -640,7 +640,8 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                 case tp:
                     of String:
                         return newString($(split(y.n.map((c) => chr(c)), [])).join)
-
+                    of Block:
+                        return newBlock(y.n.mapIt(newInteger(int(it))))
                     else:
                         throwCannotConvert()
             of Function,
