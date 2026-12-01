@@ -1722,12 +1722,12 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "reverse given collection",
         args        = {
-            "collection": {String, Block, Range, Literal, PathLiteral}
+            "collection": {String, Block, Range, Binary, Literal, PathLiteral}
         },
         attrs       = {
             "exact" : ({Logical}, "make sure the reverse range contains the same elements")
         },
-        returns     = {String, Block, Nothing},
+        returns     = {String, Block, Binary, Nothing},
         example     = """
             print reverse [1 2 3 4]           ; 4 3 2 1
             print reverse "Hello World"       ; dlroW olleH
@@ -1751,6 +1751,8 @@ proc defineModule*(moduleName: string) =
                     InPlaced.s.reverse()
                 elif InPlaced.kind == Range:
                     InPlaced.rng = InPlaced.rng.reversed(safe=exact)
+                elif InPlaced.kind == Binary:
+                    InPlaced.n.reverse()
                 else:
                     InPlaced.a.reverse()
             else:
@@ -1758,6 +1760,8 @@ proc defineModule*(moduleName: string) =
                     push(newBlock(x.a.reversed))
                 elif xKind == Range:
                     push(newRange(x.rng.reversed(safe=exact)))
+                elif xKind == Binary:
+                    push(newBinary(x.n.reversed))
                 else:
                     push(newString(reversed(x.s)))
 
