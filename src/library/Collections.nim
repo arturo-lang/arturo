@@ -1855,15 +1855,9 @@ proc defineModule*(moduleName: string) =
                 of Binary:
                     if likely(yKind == Integer):
                         if likely(y.i >= 0 and y.i < x.n.len):
-                            let bn = numberToBinary(z.i)
-                            if bn.len == 1:
-                                x.n[y.i] = bn[0]
-                            else:
-                                for bi, bt in bn:
-                                    if not (bi+y.i < x.n.len):
-                                        x.n.add(byte(0))
-
-                                    x.n[bi + y.i] = bt
+                            if unlikely(not (zKind == Integer and z.iKind == NormalInteger and z.i in 0..255)):
+                                Error_InvalidByte(codify(z))
+                            x.n[y.i] = byte(z.i)
                         else:
                             Error_OutOfBounds(y.i, Dumper(x), x.n.len-1, "Binary")
                     else: 
