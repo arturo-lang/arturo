@@ -76,11 +76,15 @@ when defined(WEB):
     func numberBytes(f: float): seq[byte] {.importjs: "Array.from(new Uint8Array(new Float64Array([#]).buffer))".}
 
 proc numberToBinary*(i: int | float): VBinary =
-    if i==0: return @[byte(0)]
+    when i is int:
+        if i==0: return @[byte(0)]
     when defined(WEB):
         var bytes = numberBytes(i).reversed
     else:
         var bytes = toSeq(cast[array[0..7, byte]](i)).reversed
+    when i is float:
+        # a :floating is always 8 bytes
+        return bytes
     var i=0
     while i < bytes.len and bytes[i] == 0:
         i += 1
