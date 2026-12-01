@@ -206,3 +206,29 @@ print to.size: 2 [:u16] p
 release p
 print error? try [release p]
 print error? try [allocate 0]
+
+topic « binaries (reading)
+b: to :binary [1 0 0 0 2 0]
+print to :u32 b
+print to :u8 b
+print to [:u16] b
+print to.size: 2 [:u16] b
+define :bytePair [a :u8 b :u8]
+print to :bytePair b
+print to [:bytePair] b
+print error? try [to [:u32] b]
+print error? try [to :u64 b]
+print error? try [to :string b] ; (not a native read)
+
+topic « binaries (writing)
+print to.as: :u32 :binary 1000
+print to.as: [:i16] :binary [1 2]
+print to.as: :i8 :binary neg 1
+print to :i8 to.as: :i8 :binary neg 1
+print to :f64 to.as: :f64 :binary 2.5
+print to.as: :bytePair :binary to :bytePair [7 8]
+print to :u64 to.as: :u64 :binary 18446744073709551615
+print error? try [to.as: :u8 :binary 256]
+print error? try [to.as: [:u8] :binary [1 300]]
+print error? try [to.as: :string :binary "x"]
+print error? try [to.as: :u8 :string 1]

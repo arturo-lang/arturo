@@ -107,3 +107,27 @@ AAAA
 16705 16705 
 true
 true
+
+>> binaries (reading)
+1
+1
+1 0 2 
+1 0 
+[a:1 b:0]
+[a:1 b:0] [a:0 b:0] [a:2 b:0] 
+true
+true
+false
+
+>> binaries (writing)
+E8 03 00 00
+01 00 02 00
+FF
+-1
+2.5
+07 08
+18446744073709551615
+true
+true
+true
+true
