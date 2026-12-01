@@ -2859,7 +2859,7 @@ proc defineModule*(moduleName: string) =
         description = "check if value exists in given collection",
         args        = {
             "value"     : {Any},
-            "collection": {String, Block, Range, Dictionary, Object}
+            "collection": {String, Block, Range, Dictionary, Object, Binary}
         },
         attrs       = {
             "at"    : ({Integer}, "check at given location within collection"),
@@ -2920,6 +2920,9 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(y.a[at] == x))
                     of Range:
                         push(newLogical(y.rng[at] == x))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(x, needle) and y.n.matchesAt(needle, at)))
                     of Dictionary:
                         let values = toSeq(y.d.values)
                         push(newLogical(values[at] == x))
@@ -2948,6 +2951,9 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(x in y.a))
                     of Range:
                         push(newLogical(x in y.rng))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(x, needle) and y.n.findBytes(needle) != -1))
                     of Dictionary:
                         if hadAttr("deep"):
                             let values: ValueArray = y.d.getValuesinDeep()
