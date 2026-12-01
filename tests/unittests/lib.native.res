@@ -26,7 +26,7 @@ true
 1.0 4.0 9.0 16.0 
 
 >> foreign.from
-3.0
+2.5
 
 >> import.library
 2.0

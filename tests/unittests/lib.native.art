@@ -42,8 +42,8 @@ print root 16
 print map 1..4 'x -> power x 2
 
 topic « foreign.from
-cube: foreign.from: "m" 'cbrt [x :f64] :f64
-print cube 27
+absolute: foreign.from: "m" 'fabs [x :f64] :f64
+print absolute neg 2.5
 
 topic « import.library
 import.library "m"
