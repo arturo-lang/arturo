@@ -43,7 +43,7 @@
 #include <stdint.h>
 #include <limits.h>
 
-#define PBN_VERSION "0.2.1"
+#define PBN_VERSION "0.2.2"
 
 #ifndef PBN_LIMB_BITS
 #  if UINTPTR_MAX > 0xFFFFFFFFu || defined(__SIZEOF_INT128__)
@@ -1469,6 +1469,7 @@ static pbn_limb pbn_n_rshift(pbn_limb *rp, const pbn_limb *ap, pbn_size n, unsig
 
 /* ---- single-limb division (Möller–Granlund, "Improved division by invariant integers") ---- */
 
+#if PBN_B != 64
 /* plain 2-by-1 division, d normalized, n1 < d (used only to compute inverses) */
 static pbn_limb pbn_udiv_qrnnd(pbn_limb *r, pbn_limb n1, pbn_limb n0, pbn_limb d) {
 #if defined(PBN_HAVE_DLIMB)
@@ -1493,6 +1494,7 @@ static pbn_limb pbn_udiv_qrnnd(pbn_limb *r, pbn_limb n1, pbn_limb n0, pbn_limb d
     return (q1 << H) | q0;
 #endif
 }
+#endif
 
 /* v = floor((B^2 - 1) / d) - B, d normalized */
 #if PBN_B == 64
@@ -4830,12 +4832,6 @@ static uint64_t pbn_getbits64(const pbn_limb *p, pbn_size n, pbn_bitcnt shift) {
     return r;
 }
 
-/* rp = |x*a - y*b| style 2x2 update helper: rp[0..n) = xa - yb where result >= 0 */
-static void pbn_lin2(pbn_limb *rp, pbn_limb x, const pbn_limb *ap, pbn_limb y, const pbn_limb *bp, pbn_size n) {
-    pbn_n_mul_1(rp, ap, n, x);
-    pbn_n_submul_1(rp, bp, n, y);
-}
-
 #define PBN_LEHMER_BITS (PBN_B - 2)
 
 #if PBN_B == 64 && defined(__SIZEOF_INT128__) && !defined(PBN_PORTABLE)
@@ -4879,6 +4875,12 @@ static void pbn_lin2x2(pbn_limb *na, pbn_limb *nb, const pbn_limb *ap, const pbn
         lo = u - v; c1p = (pbn_limb)(p1 >> 64); c1q = (pbn_limb)(q1 >> 64);
         nb[i] = lo - w1; w1 = (u < v) + (lo < w1);
     }
+}
+#else
+/* rp = |x*a - y*b| style 2x2 update helper: rp[0..n) = xa - yb where result >= 0 */
+static void pbn_lin2(pbn_limb *rp, pbn_limb x, const pbn_limb *ap, pbn_limb y, const pbn_limb *bp, pbn_size n) {
+    pbn_n_mul_1(rp, ap, n, x);
+    pbn_n_submul_1(rp, bp, n, y);
 }
 #endif
 
@@ -5085,17 +5087,6 @@ static void pbn_hmat_lmul(pbn_hmat *m, const pbn_hmat *a, pbz_ptr t) {
     pbz_mul(r[3], a->u[2], m->u[1]); pbz_mul(t, a->u[3], m->u[3]); pbz_add(r[3], r[3], t);
     for (i = 0; i < 4; i++) { pbz_swap(m->u[i], r[i]); pbz_clear(r[i]); }
     m->s *= a->s;
-}
-
-/* (a, b) <- T (a, b) if both results are >= 0 (returns 1), else leaves them (returns 0) */
-static int pbn_hmat_apply(const pbn_hmat *m, pbz_ptr a, pbz_ptr b, pbz_ptr t0, pbz_ptr t1, pbz_ptr t2) {
-    pbz_mul(t0, m->u[0], a); pbz_mul(t2, m->u[1], b); pbz_sub(t0, t0, t2);
-    pbz_mul(t1, m->u[3], b); pbz_mul(t2, m->u[2], a); pbz_sub(t1, t1, t2);
-    if (m->s < 0) { pbz_neg(t0, t0); pbz_neg(t1, t1); }
-    if (SIZ(t0) < 0 || SIZ(t1) < 0) return 0;
-    pbz_swap(a, t0);
-    pbz_swap(b, t1);
-    return 1;
 }
 
 /* (a, b) <- T (a, b) for a = ah' B^p + al, b = bh' B^p + bl, where (ah', bh') = T (ah, bh)
@@ -6761,6 +6752,128 @@ static int pbf_add1(pbf_ptr r, pbf_srcptr a, pbf_srcptr b, int bneg, pbf_rnd_t r
 }
 #endif
 
+/* ---- same-size add/sub: a, b regular and a, b, r all of n limbs (like MPFR's add1sp/sub1sp) ---- */
+
+#ifndef PBF_ADDSP_MAX
+#  define PBF_ADDSP_MAX 64      /* limbs: longer operands take the generic path */
+#endif
+
+/* Mantissas are aligned limb arrays, so b is shifted once into a window of n+1 limbs
+   (one extra limb x below a's last one, plus a sticky bit for anything further down),
+   added to or subtracted from a straight into r, and rounded in place. */
+static int pbf_addsp(pbf_ptr r, pbf_srcptr a0, pbf_srcptr b0, int bneg, pbf_rnd_t rnd, pbn_size n) {
+    pbn_limb bs[PBF_ADDSP_MAX + 1], *rp = FPTR(r), x, half, rest, cy;
+    const pbn_limb *ap = FPTR(a0), *bp = FPTR(b0);
+    long ea = FEXP(a0), eb = FEXP(b0), d;
+    int sa = FSIGN(a0), sb = bneg ? -FSIGN(b0) : FSIGN(b0), sticky = 0, inc, inexact;
+    unsigned low = (unsigned)((long)n * PBN_B - FPREC(r));
+    pbn_size i;
+
+    if (ea < eb || (ea == eb && sa != sb)) {
+        int c = ea < eb ? -1 : pbn_n_cmp(ap, bp, n);
+        if (c == 0) { pbf_set_zero(r, rnd == PBF_RNDD ? -1 : 1); return 0; }   /* x - x */
+        if (c < 0) {
+            const pbn_limb *tp = ap; long te = ea; int ts = sa;
+            ap = bp; ea = eb; sa = sb;
+            bp = tp; eb = te; sb = ts;
+        }
+    }
+    /* the result's exponent is within (ea - (n+1)*B, ea + 2] (a carry, then a rounding carry):
+       near the range's ends, the generic code */
+    if (ea >= PBF_EMAX - 1 || ea - (long)(n + 1) * PBN_B < PBF_EMIN)
+        return pbf_add_v(r, pbf_view_of(a0), bneg ? pbf_view_neg(pbf_view_of(b0)) : pbf_view_of(b0), rnd, 1);
+    if (rnd == PBF_RNDF || rnd == PBF_RNDNA) rnd = PBF_RNDN;
+
+    /* bs[0..n] = (b * 2^B) >> d: bs[1..n] lines up with a; sticky = any bit shifted out */
+    d = ea - eb;
+    if (d >= (long)(n + 1) * PBN_B) {
+        pbn_n_zero(bs, n + 1);
+        sticky = 1;
+    } else {
+        pbn_size q = (pbn_size)(d / PBN_B);
+        unsigned s = (unsigned)(d % PBN_B);
+        if (q == 0) {
+            if (s) bs[0] = pbn_n_rshift(bs + 1, bp, n, s);
+            else { bs[0] = 0; for (i = 0; i < n; i++) bs[i + 1] = bp[i]; }
+        } else {
+            /* limbs bp[q-1..n-1] land in bs[0..n-q] */
+            for (i = 0; i + 1 < q; i++) if (bp[i]) { sticky = 1; break; }
+            if (s) { if (pbn_n_rshift(bs, bp + q - 1, n - q + 1, s)) sticky = 1; }
+            else for (i = 0; i <= n - q; i++) bs[i] = bp[i + q - 1];
+            for (i = n - q + 1; i <= n; i++) bs[i] = 0;
+        }
+    }
+
+    if (sa == sb) {
+        x = bs[0];
+        if (pbn_n_add_n(rp, ap, bs + 1, n)) {
+            sticky |= (int)(x & 1);
+            x = (x >> 1) | (rp[0] << (PBN_B - 1));
+            pbn_n_rshift(rp, rp, n, 1);
+            rp[n - 1] |= PBN_HIGHBIT;
+            ea++;
+        }
+    } else {
+        /* (a:0) - (bs + sticky*eps) = (a:0) - bs - sticky + (1 - eps): sticky keeps its meaning */
+        x = pbn_subb(0, bs[0], (pbn_limb)sticky, &cy);
+        pbn_n_sub_n_c(rp, ap, bs + 1, n, cy);
+        if (!(rp[n - 1] & PBN_HIGHBIT)) {
+            if (rp[n - 1] >> (PBN_B - 2)) {
+                /* one bit (the usual case, and the only one with sticky set) */
+                pbn_n_lshift(rp, rp, n, 1);
+                rp[0] |= x >> (PBN_B - 1);
+                x <<= 1;
+                ea--;
+            } else {
+                /* more cancellation: only when d <= 1, and then the result is exact in n+1 limbs */
+                pbn_size k = n, m;
+                unsigned c;
+                bs[0] = x;
+                for (i = 0; i < n; i++) bs[i + 1] = rp[i];
+                while (bs[k] == 0) k--;
+                c = (unsigned)pbn_clz(bs[k]);
+                m = n - k;
+                if (m) {
+                    for (i = n; i >= m; i--) bs[i] = bs[i - m];
+                    pbn_n_zero(bs, m);
+                }
+                if (c) pbn_n_lshift(bs, bs, n + 1, c);
+                ea -= (long)m * PBN_B + c;
+                x = bs[0];
+                for (i = 0; i < n; i++) rp[i] = bs[i + 1];
+            }
+        }
+    }
+
+    if (low) {
+        pbn_limb mask = ((pbn_limb)1 << low) - 1;
+        half = (rp[0] >> (low - 1)) & 1;
+        rest = (rp[0] & (mask >> 1)) | x | (pbn_limb)sticky;
+        rp[0] &= ~mask;
+    } else {
+        half = x >> (PBN_B - 1);
+        rest = (x << 1) | (pbn_limb)sticky;
+    }
+    inexact = half || rest;
+    switch (rnd) {
+        case PBF_RNDZ: inc = 0; break;
+        case PBF_RNDA: inc = inexact; break;
+        case PBF_RNDU: inc = inexact && sa > 0; break;
+        case PBF_RNDD: inc = inexact && sa < 0; break;
+        default:       inc = half && (rest || ((rp[0] >> low) & 1)); break;
+    }
+    if (inc && pbn_n_add_1(rp, rp, n, (pbn_limb)1 << low)) {
+        rp[n - 1] = PBN_HIGHBIT;
+        ea++;
+    }
+    FEXP(r) = ea;
+    FSIGN(r) = sa;
+    return !inexact ? 0 : (inc ? sa : -sa);
+}
+
+#define PBF_ADDSP_OK(r, a, b, n) (FEXP(a) > PBF_EXP_INF && FEXP(b) > PBF_EXP_INF && (n) <= PBF_ADDSP_MAX && \
+                                  PBF_NLIMBS(FPREC(a)) == (n) && PBF_NLIMBS(FPREC(b)) == (n))
+
 PBN_DEF int pbf_neg(pbf_ptr r, pbf_srcptr a, pbf_rnd_t rnd) { return pbf_set_v(r, pbf_view_neg(pbf_view_of(a)), rnd, 1); }
 PBN_DEF int pbf_abs(pbf_ptr r, pbf_srcptr a, pbf_rnd_t rnd) {
     pbf_view v = pbf_view_of(a);
@@ -6772,6 +6885,10 @@ PBN_DEF int pbf_add(pbf_ptr r, pbf_srcptr a, pbf_srcptr b, pbf_rnd_t rnd) {
 #ifdef PBF_FAST
     if (PBF_ONE(a) && PBF_ONE(b) && FPREC(r) <= PBN_B) return pbf_add1(r, a, b, 0, rnd);
 #endif
+    {
+        pbn_size n = PBF_NLIMBS(FPREC(r));
+        if (PBF_ADDSP_OK(r, a, b, n)) return pbf_addsp(r, a, b, 0, rnd, n);
+    }
     return pbf_add_v(r, pbf_view_of(a), pbf_view_of(b), rnd, 1);
 }
 
@@ -6779,6 +6896,10 @@ PBN_DEF int pbf_sub(pbf_ptr r, pbf_srcptr a, pbf_srcptr b, pbf_rnd_t rnd) {
 #ifdef PBF_FAST
     if (PBF_ONE(a) && PBF_ONE(b) && FPREC(r) <= PBN_B) return pbf_add1(r, a, b, 1, rnd);
 #endif
+    {
+        pbn_size n = PBF_NLIMBS(FPREC(r));
+        if (PBF_ADDSP_OK(r, a, b, n)) return pbf_addsp(r, a, b, 1, rnd, n);
+    }
     return pbf_add_v(r, pbf_view_of(a), pbf_view_neg(pbf_view_of(b)), rnd, 1);
 }
 
