@@ -221,5 +221,6 @@ template constant*(n: string, alias: VSymbol, description: string, v: Value): un
             vInfo.line = static (instantiationInfo().line)
 
         GetSym(n).info = vInfo
+        ConstantInfo[n] = (value: GetSym(n), info: vInfo)
 
         registerAlias(n, alias, PrefixPrecedence)

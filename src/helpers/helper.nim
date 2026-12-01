@@ -22,6 +22,7 @@ when defined(DOCGEN):
 import helpers/sets
 import helpers/terminal
 
+import vm/globals
 import vm/values/[printable, value]
 
 
@@ -31,6 +32,10 @@ import vm/values/[printable, value]
 
 type
     ValueObj = tuple[name: string, val: Value]
+
+template info(obj: ValueObj): ValueInfo =
+    ## the object's info (see: `symbolInfo`)
+    symbolInfo(obj.name, obj.val)
 
 #=======================================
 # Constants
@@ -161,7 +166,7 @@ func getTypeString(valueSpec: ValueSpec): string =
 proc getUsageForFunction(obj: ValueObj): seq[string] =
     
     let 
-        args = toSeq(obj.val.info.args.pairs)
+        args = toSeq(obj.info.args.pairs)
         templateName = fmt"{bold()}{obj.name}{resetColor}"
         
     var 
@@ -242,7 +247,7 @@ proc getOptionsForFunction(value: Value): seq[string] =
                 result.add fmt"{spaceBefore}{line}"
 
 proc getReturnsForFunction(obj: ValueObj): seq[string] =
-    let lines = getShortData(getTypeString(obj.val.info.returns))
+    let lines = getShortData(getTypeString(obj.info.returns))
 
     for line in lines:
         result.add fmt"{fg(grayColor)}{line}{resetColor}"
@@ -333,7 +338,7 @@ proc insertFunctionInfo(
             funArgs[key] = spec.listTypes()
 
     if obj.val.validSpec(attrs):            
-        for key, objAttr in obj.val.info.attrs:
+        for key, objAttr in obj.info.attrs:
             var attribute = initOrderedTable[string,Value]()
             
             let spec      = objAttr[0]
@@ -345,8 +350,8 @@ proc insertFunctionInfo(
             
     info["args"]    = newDictionary(funArgs)
     info["attrs"]   = newDictionary(funAttrs)
-    info["returns"] = if obj.val.info.returns.len == 0: 
-        newBlock(@[newType(Nothing)]) else: obj.val.info.returns.listTypes()
+    info["returns"] = if obj.info.returns.len == 0: 
+        newBlock(@[newType(Nothing)]) else: obj.info.returns.listTypes()
 
     let alias = getAlias(obj.name, aliases)
     if alias[0] != "":
@@ -367,12 +372,12 @@ when defined(DOCGEN):
                    (if ArturoVersion.contains("-dev"): "master" else: "v" & ArturoVersion) &
                    "/src/library/"
         
-        info["example"] = newStringBlock(splitExamples(obj.val.info.example))
+        info["example"] = newStringBlock(splitExamples(obj.info.example))
         
-        if obj.val.info.line == 0:
+        if obj.info.line == 0:
             return
         
-        info["line"] = newInteger(obj.val.info.line)
+        info["line"] = newInteger(obj.info.line)
         info["source"] = newString(
                 repo & 
                 info["module"].s & 
@@ -386,8 +391,8 @@ proc printHeader(obj: ValueObj) {. inline .} =
         typeStr = valueKind(obj.val).alignLeft(30)
         address = addressOf(obj.val).align(32)
     
-    let data = if (not obj.val.info.isNil) and obj.val.info.module != "":
-        fmt"{typeStr}{fg(grayColor)}{align(obj.val.info.module, 32)}"
+    let data = if (not obj.info.isNil) and obj.info.module != "":
+        fmt"{typeStr}{fg(grayColor)}{align(obj.info.module, 32)}"
     else:
         fmt"{typeStr}{fg(grayColor)}{address}"
        
@@ -407,7 +412,7 @@ proc printAlias(obj: ValueObj, aliases: SymbolDict) {. inline .} =
 
 
 proc printDescription(obj: ValueObj) {. inline .} =
-    for decription in getShortData(obj.val.info.descr):
+    for decription in getShortData(obj.info.descr):
         printOneData("", decription)
         
         
@@ -443,15 +448,15 @@ proc getInfo*(objName: string, objValue: Value, aliases: SymbolDict): ValueDict 
     result["address"] = newString(addressOf(obj.val))
     result["type"]    = newType(obj.val.kind)
     
-    if obj.val.info.isNil:
+    if obj.info.isNil:
         return
     
     # ====> In case 'info attribute is present: 
     
-    if obj.val.info.descr  != "":  result["description"] = newString(obj.val.info.descr) 
-    if obj.val.info.module != "": result["module"]       = newString(obj.val.info.module)
+    if obj.info.descr  != "":  result["description"] = newString(obj.info.descr) 
+    if obj.info.module != "": result["module"]       = newString(obj.info.module)
 
-    if obj.val.info.kind in {Function,Method}:
+    if obj.info.kind in {Function,Method}:
         result.insertFunctionInfo(obj, aliases)
         
     when defined(DOCGEN):
@@ -473,7 +478,7 @@ proc printInfo*(objName: string, objValue: Value, aliases: SymbolDict) =
 
     # If it's a function or builtin constant,
     # print its description/info
-    if obj.val.info.isNil:
+    if obj.info.isNil:
         return
     
     obj.printDescription()
@@ -482,5 +487,5 @@ proc printInfo*(objName: string, objValue: Value, aliases: SymbolDict) =
 
     # If it's a function,
     # print more details
-    if obj.val.info.kind in {Function,Method}:
+    if obj.info.kind in {Function,Method}:
         obj.printFunction()

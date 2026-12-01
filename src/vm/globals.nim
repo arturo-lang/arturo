@@ -37,6 +37,12 @@ var
                                                             ## with all their associated variables
                                                             ## they point to
 
+    # builtin constants' info
+    ConstantInfo* {.global.}    : Table[string, tuple[value: Value, info: ValueInfo]]
+                                                            ## The info of all builtin constants, by name
+                                                            ## (values that aren't heap-allocated - e.g.
+                                                            ## with NaN-boxing - can't carry it themselves)
+
     # libraries 
     LibraryModules* {.global.}  : Table[string, ModuleDef]  ## The table of all builtin libraries
                                                             ## to be imported at startup
@@ -66,6 +72,23 @@ var
 
     # dump values (from anywhere!)
     Dumper* {.global.}          : proc (v:Value):string
+
+
+#=======================================
+# Info
+#=======================================
+
+proc symbolInfo*(name: string, v: Value): ValueInfo =
+    ## Returns the info of the given symbol's value: 
+    ## either its own, or - for a builtin constant that
+    ## can't carry it (e.g. with NaN-boxing) - the
+    ## constant's, as long as it's still its value
+    result = v.info
+    when defined(NANBOX):
+        if result.isNil:
+            let c = ConstantInfo.getOrDefault(name)
+            if (not c.info.isNil) and c.value.bits == v.bits:
+                result = c.info
 
 #=======================================
 # Helpers
