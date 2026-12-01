@@ -113,11 +113,11 @@ Here's how it compares to GMP 6.3 / MPFR 4.2.2: the ratio is PocketBignum's time
 | mpq get_d | 0.4–1.4× | 0.6–1.4× |
 | mpfr 53-bit add, sub, mul, mul_z, cmp, set_d, get_d, get_str, set_str | 0.3–1.4× | 0.3–1.4× |
 | mpfr 53-bit div, add_d | 1.3–1.5× | 1.1–1.2× |
-| mpfr 256-bit add, sub | 3.2–4.8× | 2.0–3.5× |
+| mpfr 256-bit add, sub | 0.8–1.1× | 0.7–1.2× |
 | mpfr 256-bit mul, div | 1.1–1.3× | 1.1× |
 | mpfr 256-bit add_d, mul_z, cmp, set_d, get_d, get_str, set_str | 0.4–1.8× | 0.4–1.5× |
 | mpfr pow, pow_z | 1.6–2.3× | 1.5–2.3× |
-| **all 103 benchmarks (geometric mean)** | **1.08×** | **1.08×** |
+| **all 103 benchmarks (geometric mean)** | **1.05×** | **1.06×** |
 
 > [!NOTE]
 > In whole programs - arithmetic loops, `powm`, primality tests, conversions, small rationals - that's within 0.8–1.2× of GMP. Where you'll actually notice the difference is with numbers of tens of thousands of limbs (e.g. `3^3000000`), or long sums of big fractions: there, it's 2–3× slower.
@@ -147,7 +147,7 @@ The fuzzers run under ASan + UBSan, comparing every result, ternary value and al
 - Mid-size multiplication (300–2000 limbs): it goes up to Toom-4 (no Toom-6/8) and is 1.5–1.8× slower
 - Assembly: only the `add_n` / `sub_n` / `mul_1` / `addmul_1` / `submul_1` kernels, on x86-64 (`mul_1` & co. with ADX, detected at runtime) and arm64, with GCC or Clang - everything else (and MSVC, 32-bit or `PBN_PORTABLE` builds) is plain C
 - Thresholds are tuned for the CPUs of the CI runners (amd64 & arm64) - for other ones, `tools/tune.sh` will find better values
-- Floats: there's no same-precision fast path for multi-limb add/sub ([#23](https://github.com/pocket-libs/pocket-bignum/issues/23)), and `pow` needs double-limb kernels to get to MPFR's speed ([#24](https://github.com/pocket-libs/pocket-bignum/issues/24))
+- Floats: `pow` needs double-limb kernels to get to MPFR's speed ([#24](https://github.com/pocket-libs/pocket-bignum/issues/24))
 - The memory functions (`pbn_set_memory_functions`) are global: set them before any thread uses the library
 - Not implemented: `mpf_*`, `mpn_*`, random numbers & `mpz_import/export` ([#47](https://github.com/pocket-libs/pocket-bignum/issues/47)), I/O streams, and MPFR's transcendentals (`exp`, `log`, trigonometric functions, etc. - `pow` is there: [#48](https://github.com/pocket-libs/pocket-bignum/issues/48))
 
