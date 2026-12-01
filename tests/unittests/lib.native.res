@@ -87,6 +87,10 @@ true
 true
 7 8 9 
 
+>> function pointers
+7
+true
+
 >> variadic
 10
 42-abc-2.5

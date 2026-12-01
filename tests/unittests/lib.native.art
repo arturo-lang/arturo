@@ -154,6 +154,16 @@ nums: [9 8 7]
 qsort 'nums 3 4 cmp
 print nums
 
+topic « function pointers
+compare: foreign cmp [a :pointer b :pointer] :cint
+x: allocate 4
+y: allocate 4
+memset: foreign 'memset [p :pointer c :cint n :csize] :pointer
+memset x 9 1
+memset y 2 1
+print compare x y
+print error? try [foreign.from: "c" cmp [a :pointer b :pointer] :cint]
+
 ;------------------------------
 ; Variadic functions
 ;------------------------------
