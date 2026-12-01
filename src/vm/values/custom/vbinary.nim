@@ -49,6 +49,21 @@ proc `xor`*(a: VBinary, b: VBinary): VBinary =
 proc `not`*(a: VBinary): VBinary =
     a.map((w) => not w)
 
+func compareBytes(a, b: VBinary): int =
+    # byte by byte - and if one of them is
+    # a prefix of the other, the shorter one
+    # comes first
+    for i in 0..<min(a.len, b.len):
+        if a[i] != b[i]:
+            return (if a[i] < b[i]: -1 else: 1)
+    cmp(a.len, b.len)
+
+func `<`*(a, b: VBinary): bool {.inline.} =
+    compareBytes(a, b) < 0
+
+func `>`*(a, b: VBinary): bool {.inline.} =
+    compareBytes(a, b) > 0
+
 func `$`*(a: VBinary): string =
     a.map((child) => fmt"{child:02X}").join(" ")
 
