@@ -439,6 +439,10 @@ template fetchIterableItems(doesAcceptLiterals=true, defaultReturn: untyped) {.d
             bloOwned = newSeqOfCap[Value](iterable.i)
             for i in 1..iterable.i: bloOwned.add(newInteger(i))
             bloPtr = addr bloOwned
+        of Binary:
+            bloOwned = newSeqOfCap[Value](iterable.n.len)
+            for b in iterable.n: bloOwned.add(newInteger(int(b)))
+            bloPtr = addr bloOwned
         else: # won't ever reach here
             bloOwned = @[VNULL]
             bloPtr = addr bloOwned
@@ -527,6 +531,7 @@ template fetchIterableItemsForParallel(defaultReturn: untyped) {.dirty.} =
             of Object:          iterable.o.flattenedObject()
             of String:          toSeq(runes(iterable.s)).map((w) => newChar(w))
             of Integer:         (toSeq(1..iterable.i)).map((w) => newInteger(w))
+            of Binary:          iterable.n.map((w) => newInteger(int(w)))
             else:               @[]
 
     if blo.len == 0:
@@ -1264,7 +1269,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "iterate through collection, executing given block for each item",
         args        = {
-            "collection"    : {Integer,String,Block,Range,Inline,Dictionary,Object},
+            "collection"    : {Integer,String,Block,Range,Inline,Dictionary,Object,Binary},
             "params"        : {Literal,Block,Null},
             "action"        : {Block,Bytecode}
         },
@@ -1344,7 +1349,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "map items in collection to values returned from given action",
         args        = {
-            "collection"    : {Integer,String,Block,Range,Inline,Dictionary,Object,Literal},
+            "collection"    : {Integer,String,Block,Range,Inline,Dictionary,Object,Binary,Literal},
             "params"        : {Literal,Block,Null},
             "action"        : {Block,Bytecode}
         },
