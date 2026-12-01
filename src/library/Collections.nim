@@ -1998,12 +1998,12 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "extract a sub-collection between given indices",
         args        = {
-            "collection": {String, Block, Literal, PathLiteral},
+            "collection": {String, Block, Binary, Literal, PathLiteral},
             "from"      : {Integer},
             "to"        : {Integer}
         },
         attrs       = NoAttrs,
-        returns     = {String, Block},
+        returns     = {String, Block, Binary},
         example     = """
             slice "Hello" 0 3             ; => "Hell"
             ..........
@@ -2018,6 +2018,9 @@ proc defineModule*(moduleName: string) =
                     else:
                         if y.i >= 0 and z.i <= InPlaced.s.runeLen:
                             SetInPlaceAny newString Inplaced.s.runeSubStr(y.i, z.i - y.i + 1)
+                elif InPlaced.kind == Binary:
+                    if y.i >= 0 and z.i <= InPlaced.n.len-1:
+                        InPlaced.n = InPlaced.n[y.i..z.i]
                 else:
                     if y.i >= 0 and z.i <= InPlaced.a.len-1:
                         InPlaced.a = InPlaced.a[y.i..z.i]
@@ -2028,6 +2031,11 @@ proc defineModule*(moduleName: string) =
                         push(newString(x.s.runeSubStr(y.i, z.i-y.i+1)))
                     else:
                         push(newString(""))
+            elif xKind == Binary:
+                if y.i >= 0 and z.i <= x.n.len-1:
+                    push(newBinary(x.n[y.i..z.i]))
+                else:
+                    push(newBinary())
             else:
                 if y.i >= 0 and z.i <= x.a.len-1:
                     push(newBlock(x.a[y.i..z.i]))
