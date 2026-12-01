@@ -69,6 +69,13 @@ print error? try [abs "x"]
 print error? try [abs 1.5]
 print error? try [strlen 42]
 
+lengths: module [
+    len: foreign 'strlen [s :string] :csize
+    broken: method.public [][ \len ]
+]
+export lengths!
+print error? try [broken]
+
 topic « declaration errors
 print error? try [foreign 'nope_nope_nope [x :cint] :cint]
 print error? try [foreign.from: "no_such_library_anywhere" 'abs [x :cint] :cint]

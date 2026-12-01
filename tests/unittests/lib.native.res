@@ -43,6 +43,7 @@ true
 true
 true
 true
+true
 
 >> declaration errors
 true
