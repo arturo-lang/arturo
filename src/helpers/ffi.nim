@@ -861,6 +861,9 @@ proc callNative*(nf: NativeFunction) =
     var ctx = CallContext(fn: nf.name)
 
     let arity = sig.params.len + (if sig.open: 1 else: 0)
+    if unlikely(SP < arity):
+        Error_NotEnoughArguments(nf.name, arity)
+
     var args = newSeq[Value](arity)
     for i in 0..<arity:
         args[i] = stack.pop()
