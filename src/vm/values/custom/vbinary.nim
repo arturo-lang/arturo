@@ -71,6 +71,22 @@ func `$`*(a: VBinary): string =
 # Methods
 #=======================================
 
+func matchesAt*(a: VBinary, needle: VBinary, at: int): bool =
+    ## does `needle` appear in `a`, at position `at`?
+    if at < 0 or at + needle.len > a.len:
+        return false
+    for j in 0..<needle.len:
+        if a[at+j] != needle[j]:
+            return false
+    return true
+
+func findBytes*(a: VBinary, needle: VBinary): int =
+    ## the position of `needle` in `a` (or -1)
+    for i in 0..a.len-needle.len:
+        if a.matchesAt(needle, i):
+            return i
+    return -1
+
 proc substitute*(a: VBinary, needle: VBinary, replacement: VBinary): VBinary =
     var i = 0
     let aLen = a.len

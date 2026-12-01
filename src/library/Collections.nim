@@ -55,6 +55,25 @@ when defined(BUNDLE):
     import vm/bundle/resources
 
 #=======================================
+# Helpers
+#=======================================
+
+func asBytes(v: Value, res: var VBinary): bool =
+    ## get a byte (an :integer within 0..255) or a :binary,
+    ## as something to look for in a :binary
+    case v.kind:
+        of Integer:
+            if v.iKind == NormalInteger and v.i in 0..255:
+                res = @[byte(v.i)]
+                return true
+        of Binary:
+            res = v.n
+            return true
+        else:
+            discard
+    return false
+
+#=======================================
 # Definitions
 #=======================================
 
@@ -954,7 +973,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "return first index of value in given collection",
         args        = {
-            "collection": {String, Block, Range, Dictionary},
+            "collection": {String, Block, Range, Dictionary, Binary},
             "value"     : {Any}
         },
         attrs       = NoAttrs,
@@ -981,6 +1000,11 @@ proc defineModule*(moduleName: string) =
                     else: push(VNULL)
                 of Range:
                     let indx = x.rng.find(y)
+                    if indx != -1: push(newInteger(indx))
+                    else: push(VNULL)
+                of Binary:
+                    var needle: VBinary
+                    let indx = if asBytes(y, needle): x.n.findBytes(needle) else: -1
                     if indx != -1: push(newInteger(indx))
                     else: push(VNULL)
                 of Dictionary:
