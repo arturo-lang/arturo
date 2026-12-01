@@ -1661,7 +1661,7 @@ proc defineModule*(moduleName: string) =
             "times" : {Integer}
         },
         attrs       = NoAttrs,
-        returns     = {String, Block},
+        returns     = {String, Block, Binary},
         example     = """
             print repeat "hello" 3
             ; hellohellohello
@@ -1682,6 +1682,8 @@ proc defineModule*(moduleName: string) =
                     SetInPlaceAny(newString(InPlaced.s.repeat(y.i)))
                 elif InPlaced.kind == Block:
                     SetInPlaceAny(newBlock(InPlaced.a.cycle(y.i)))
+                elif InPlaced.kind == Binary:
+                    SetInPlaceAny(newBinary(InPlaced.n.cycle(y.i)))
                 else:
                     SetInPlaceAny(newBlock(InPlaced.repeat(y.i)))
             else:
@@ -1689,6 +1691,8 @@ proc defineModule*(moduleName: string) =
                     push(newString(x.s.repeat(y.i)))
                 elif xKind == Block:
                     push(newBlock(safeCycle(x.a, y.i)))
+                elif xKind == Binary:
+                    push(newBinary(x.n.cycle(y.i)))
                 else:
                     push(newBlock(safeRepeat(x, y.i)))
 
