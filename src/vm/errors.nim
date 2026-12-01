@@ -1223,6 +1223,31 @@ func Error_InvalidNativeArgument*(fn: string, param: string, expected: string, g
                 got: $#
         """ ~~ @[fn, param, expected, got], hint
 
+func Error_InvalidNativeValue*(what: string, expected: string, got: string, hint: string = "") =
+    if what.len == 0:
+        panic:
+            toError ConversionErr, """
+                Cannot store value as native type
+                    expected: $#
+                    got: $#
+            """ ~~ @[expected, got], hint
+    else:
+        panic:
+            toError ConversionErr, """
+                Cannot store value as native type
+                Wrong value: $#
+                    expected: $#
+                    got: $#
+            """ ~~ @[what, expected, got], hint
+
+func Error_NotEnoughBytes*(tp: string, needed: int, got: int, hint: string = "") =
+    panic:
+        toError ConversionErr, """
+            Not enough bytes for $#
+                needed: $#
+                got: $#
+        """ ~~ @[tp, $needed, $got], hint
+
 func Error_InvalidNativeCallback*(hint: string) =
     panic:
         toError LibraryErr, """

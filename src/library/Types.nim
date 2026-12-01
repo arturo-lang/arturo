@@ -361,7 +361,8 @@ proc defineModule*(moduleName: string) =
             "intrepid"  : ({Logical},"convert to bytecode without error-line tracking"),
             "hsl"       : ({Logical},"convert HSL block to color"),
             "hsv"       : ({Logical},"convert HSV block to color"),
-            "size"      : ({Integer},"number of bytes (or items) to read (for pointers)")
+            "size"      : ({Integer},"number of bytes (or items) to read (for pointers & binaries)"),
+            "as"        : ({Type,Block},"store value as given native type (for binaries)")
         },
         returns     = {Any},
         example     = """
@@ -425,12 +426,38 @@ proc defineModule*(moduleName: string) =
 
             to :color .hsl [255 0.2 0.4]
             ; => #5C527A
+            ..........
+            ; reading native values from a :binary
+            ; (in native byte order)
+            b: to :binary [1 0 0 0 2 0]
+
+            to :u32 b                       ; 1
+            to [:u16] b                     ; [1 0 2]
+            to.size: 2 [:u16] b             ; [1 0]
+
+            define :pair [a :u8 b :u8]
+            to :pair b                      ; [a:1 b:0]
+            ..........
+            ; storing values as native types
+            to.as: :u32 :binary 1000        ; E8 03 00 00
+            to.as: [:i16] :binary [1 2]     ; 01 00 02 00
         """:
             #=======================================================
             when not defined(WEB):
                 if yKind==Pointer and not (xKind==Type and x.tpKind==BuiltinType and x.t in {Pointer, Any}):
                     let size = if checkAttr("size"): aSize.i else: -1
                     push readPointer(x, y, size)
+                    return
+
+                if yKind==Binary and ((xKind==Type and x.tpKind==UserType) or xKind==Block):
+                    let size = if checkAttr("size"): aSize.i else: -1
+                    push readBinary(x, y, size)
+                    return
+
+                if checkAttr("as"):
+                    if not (xKind==Type and x.tpKind==BuiltinType and x.t==Binary):
+                        Error_InvalidNativeType($(aAs), "`.as:` is only for converting to :binary, e.g. `to.as: :u32 :binary 1000`")
+                    push writeBinary(aAs, y)
                     return
 
             if xKind==Type:

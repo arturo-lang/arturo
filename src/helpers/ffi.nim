@@ -499,7 +499,11 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
     ## write Arturo value `v` as native type `t` at `dest`,
     ## or complain if it's not possible
     template wrong(hint: string = "") =
-        Error_InvalidNativeArgument(ctx.fn, param, describe(t), describe(v), hint)
+        if ctx.fn.len == 0:
+            # not for a call: for `to.as:`
+            Error_InvalidNativeValue(param, describe(t), describe(v), hint)
+        else:
+            Error_InvalidNativeArgument(ctx.fn, param, describe(t), describe(v), hint)
 
     case t.kind:
         of nkVoid:
@@ -553,16 +557,16 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
                 of Object:
                     if v.proto.name != t.name: wrong()
                     for f in t.fields:
-                        writeNative(v.o.getOrDefault(f.name, VNULL), f.t, at(dest, f.offset), ctx, param & "\\" & f.name)
+                        writeNative(v.o.getOrDefault(f.name, VNULL), f.t, at(dest, f.offset), ctx, (if param.len == 0: f.name else: param & "\\" & f.name))
                 of Dictionary:
                     for f in t.fields:
                         if not v.d.hasKey(f.name): wrong("Missing field: " & f.name)
-                        writeNative(v.d[f.name], f.t, at(dest, f.offset), ctx, param & "\\" & f.name)
+                        writeNative(v.d[f.name], f.t, at(dest, f.offset), ctx, (if param.len == 0: f.name else: param & "\\" & f.name))
                 of Block:
                     if v.a.len != t.fields.len:
                         wrong("Expected " & $t.fields.len & " values")
                     for i, f in t.fields:
-                        writeNative(v.a[i], f.t, at(dest, f.offset), ctx, param & "\\" & f.name)
+                        writeNative(v.a[i], f.t, at(dest, f.offset), ctx, (if param.len == 0: f.name else: param & "\\" & f.name))
                 else:
                     wrong()
 
@@ -995,6 +999,79 @@ proc readPointer*(tp: Value, p: Value, count: int): Value =
     if t.kind == nkVoid:
         Error_InvalidPointerOperation("Cannot read :nothing")
     return readNative(address, t)
+
+#=======================================
+# Binary values
+#=======================================
+
+proc plainBytes(t: NativeType): bool =
+    ## can a value of type `t` be stored inside a :binary?
+    ## (numbers, logicals & structs of them: no addresses)
+    case t.kind:
+        of nkNumber, nkBool : true
+        of nkStruct         :
+            for f in t.fields:
+                if not plainBytes(f.t): return false
+            true
+        else                : false
+
+proc bytesTypeOf(tp: Value, isArray: var bool): NativeType =
+    ## get the native type for given `:T` (or `[:T]`), to be
+    ## read from (or written to) a :binary
+    isArray = tp.kind == Block
+    if isArray and not (tp.a.len == 1 and tp.a[0].kind == Type):
+        Error_InvalidNativeType($(tp), "Use `[:T]` for arrays")
+
+    result = nativeTypeOf(if isArray: tp.a[0] else: tp)
+    if not plainBytes(result):
+        Error_InvalidNativeType(result.name, "Only numbers, logicals & structs of them can be stored in a :binary")
+
+proc readBinary*(tp: Value, b: Value, count: int): Value =
+    ## read a value of given type, from the bytes of :binary `b`
+    ## (native byte order) - used by `to` (e.g. `to :u32 b`,
+    ## `to :header b`, `to [:i16] b`, `to.size: 3 [:i16] b`)
+    var isArray: bool
+    let t = bytesTypeOf(tp, isArray)
+    let available = b.n.len
+
+    if isArray:
+        var n = count
+        if n < 0:
+            if available mod t.size != 0:
+                Error_NotEnoughBytes("[:" & t.name & "]", (available div t.size + 1) * t.size, available, "Give the number of items to read with `.size:`, e.g. `to.size: 3 [:" & t.name & "] b`")
+            n = available div t.size
+        if n * t.size > available:
+            Error_NotEnoughBytes("[:" & t.name & "]", n * t.size, available)
+
+        var items = newSeqOfCap[Value](n)
+        for i in 0..<n:
+            items.add(readNative(addr b.n[i * t.size], t))
+        return newBlock(items)
+    else:
+        if t.size > available:
+            Error_NotEnoughBytes(":" & t.name, t.size, available)
+        return readNative(addr b.n[0], t)
+
+proc writeBinary*(tp: Value, v: Value): Value =
+    ## get the bytes of value `v`, stored as given type
+    ## (native byte order) - used by `to` (e.g.
+    ## `to.as: :u32 :binary 1000`, `to.as: [:i16] :binary [1 2]`)
+    var isArray: bool
+    let t = bytesTypeOf(tp, isArray)
+    var ctx = CallContext(fn: "")
+
+    var res: seq[byte]
+    if isArray:
+        if v.kind != Block:
+            Error_InvalidNativeValue("", "[" & describe(t) & "]", describe(v))
+        res = newSeq[byte](v.a.len * t.size)
+        for i, item in v.a:
+            writeNative(item, t, addr res[i * t.size], ctx, "item " & $i)
+    else:
+        res = newSeq[byte](t.size)
+        writeNative(v, t, addr res[0], ctx, "")
+
+    newBinary(res)
 
 #=======================================
 # Native functions
