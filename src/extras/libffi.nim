@@ -9,25 +9,51 @@
 ## A thin wrapper around libffi:
 ## just what we need to call - and be called by - C functions
 
-# TODO(extras/libffi) vendor libffi
-#  right now, we link to the system's libffi (always there on macOS,
-#  `libffi-dev` or similar on Linux). For Windows (and for static Linux
-#  builds), we'll have to vendor it - like mimalloc or mbedtls: the
-#  C sources + the assembly for x86-64 (SysV & Win64) and aarch64, along
-#  with a hand-written `ffi.h`/`fficonfig.h` per platform. Only this file
-#  should have to change for that.
-#  labels: ffi, enhancement, windows, linux
-
 #=======================================
 # Compilation & Linking
 #=======================================
 
-when defined(macosx):
-    const ffiHeader = "<ffi/ffi.h>"
-else:
-    const ffiHeader = "<ffi.h>"
+# By default, we use our own copy of libffi (3.8.2):
+# the C sources, along with the assembly for amd64 & arm64,
+# and hand-written `ffi.h`, `ffitarget.h` & `fficonfig.h` 
+# instead of `configure`.
+#
+# With `-d:SYSTEM_LIBFFI` - or on any other architecture - 
+# we link to the system's one instead.
 
-{.passL: "-lffi".}
+when defined(SYSTEM_LIBFFI) or not (defined(amd64) or defined(arm64)):
+    when defined(macosx):
+        const ffiHeader = "<ffi/ffi.h>"
+    else:
+        const ffiHeader = "<ffi.h>"
+
+    {.passL: "-lffi".}
+else:
+    import std/os
+
+    const
+        libffiDir = parentDir(currentSourcePath()) / "libffi"
+        ffiHeader = "ffi.h"
+
+    {.passC: "-I" & libffiDir / "include".}
+
+    {.compile: "libffi/src/prep_cif.c".}
+    {.compile: "libffi/src/types.c".}
+    {.compile: "libffi/src/closures.c".}
+    {.compile: "libffi/src/tramp.c".}
+
+    when defined(amd64):
+        when defined(windows):
+            {.compile: "libffi/src/x86/ffiw64.c".}
+            {.compile: "libffi/src/x86/win64.S".}
+        else:
+            {.compile: "libffi/src/x86/ffi64.c".}
+            {.compile: "libffi/src/x86/unix64.S".}
+            {.compile: "libffi/src/x86/ffiw64.c".}
+            {.compile: "libffi/src/x86/win64.S".}
+    else:
+        {.compile: "libffi/src/aarch64/ffi.c".}
+        {.compile: "libffi/src/aarch64/sysv.S".}
 
 #=======================================
 # Types
