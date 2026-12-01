@@ -635,7 +635,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "return the first item of the given collection",
         args        = {
-            "collection": {String, Block, Range}
+            "collection": {String, Block, Range, Binary}
         },
         attrs       = {
             "n"     : ({Integer}, "get first *n* items")
@@ -663,6 +663,9 @@ proc defineModule*(moduleName: string) =
                         raise newException(ValueError, "negative number of elements")
                     else:
                         push(newRange(x.rng[0..min(aN.i, x.rng.len), true]))
+                elif xKind == Binary:
+                    if x.n.len == 0: push(newBinary())
+                    else: push(newBinary(x.n[0..min(aN.i-1, x.n.high)]))
                 else:
                     if x.a.len == 0: push(newBlock())
                     else: push(newBlock(x.a[0..min(aN.i-1, x.a.high)]))
@@ -672,6 +675,9 @@ proc defineModule*(moduleName: string) =
                     else: push(newChar(x.s.runeAt(0)))
                 elif xKind == Range:
                     push(x.rng[0])
+                elif xKind == Binary:
+                    if x.n.len == 0: push(VNULL)
+                    else: push(newInteger(int(x.n[0])))
                 else:
                     if x.a.len == 0: push(VNULL)
                     else: push(x.a[0])
