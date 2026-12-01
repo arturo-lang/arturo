@@ -91,7 +91,7 @@ The main goals are: expressiveness, brevity, performance and portability. (With 
 
 The list of things to fix and/or add could be endless. But here is one, a bit prioritized (even though, inherently, incomplete and messy):
 
-- [X] Add support for big number handling (via GMP)
+- [X] Add support for big number handling (via the bundled PocketBignum - or GMP & MPFR, with `--gmp`)
 - [ ] Enrich the system library
    - [X] Add built-in support for Databases (Sqlite, etc)
    - [X] Implement HTML module
@@ -152,7 +152,7 @@ choosenim 2.4.2
 
 ```sh
 sudo apt-get update
-sudo apt-get install libgtk-3-dev libmpfr-dev
+sudo apt-get install libgtk-3-dev
 ```
 
 Now, you need to add Webkit, but we have some little details to it.
@@ -233,8 +233,6 @@ Before compile, make sure you have all needed runtime dependencies at you `bin` 
 ```sh
 cp src/extras/webview/deps/dlls/x64/webview.dll bin
 cp src/extras/webview/deps/dlls/x64/WebView2Loader.dll bin
-curl -L https://arturo-lang.s3.amazonaws.com/deps/amd64/libgmp-10.dll -o bin/libgmp-10.dll
-curl -L https://arturo-lang.s3.amazonaws.com/deps/amd64/libmpfr-6.dll -o bin/libmpfr-6.dll
 curl -L https://arturo-lang.s3.amazonaws.com/deps/amd64/sqlite3_64.dll -o bin/sqlite3_64.dll
 curl -L https://arturo-lang.s3.amazonaws.com/deps/amd64/libgcc_s_seh-1.dll -o bin/libgcc_s_seh-1.dll
 cp /mingw64/bin/libwinpthread-1.dll bin
@@ -258,7 +256,7 @@ pkg install -y nim git
 **Install dependencies**
 
 ```sh
-pkg install -y gtk3 mpfr webkit2-gtk_41
+pkg install -y gtk3 webkit2-gtk_41
 ```
 
 ### Pull requests
