@@ -1,5 +1,0 @@
-; parsing: ascii identifiers, labels, literals, types & paths
-line: "someValue: 'otherThing\\field :string anotherOne? .attr x_1 [a b c] \"str\" 123 4.5\n"
-src: join map 1..2000 'i -> line
-loop 1..300 'i -> b: to :block src
-print size to :block src
