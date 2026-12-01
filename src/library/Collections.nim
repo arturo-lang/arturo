@@ -2703,7 +2703,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "check if collection contains given value",
         args        = {
-            "collection": {String, Block, Range, Dictionary, Object},
+            "collection": {String, Block, Range, Dictionary, Object, Binary},
             "value"     : {Any}
         },
         attrs       = {
@@ -2765,6 +2765,9 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(x.a[at] == y))
                     of Range:
                         push(newLogical(x.rng[at] == y))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(y, needle) and x.n.matchesAt(needle, at)))
                     of Dictionary:
                         let values = toSeq(x.d.values)
                         push(newLogical(values[at] == y))
@@ -2793,6 +2796,9 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(y in x.a))
                     of Range:
                         push(newLogical(y in x.rng))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(y, needle) and x.n.findBytes(needle) != -1))
                     of Dictionary:
                         if hadAttr("deep"):
                             let values: ValueArray = x.d.getValuesinDeep()
