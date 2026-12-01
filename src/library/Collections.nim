@@ -2798,7 +2798,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "check if given collection is empty",
         args        = {
-            "collection": {String, Block, Dictionary, Null}
+            "collection": {String, Block, Dictionary, Binary, Null}
         },
         attrs       = NoAttrs,
         returns     = {Logical},
@@ -2816,6 +2816,7 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     push(newLogical(x.a.len == 0))
                 of Dictionary: push(newLogical(x.d.len == 0))
+                of Binary: push(newLogical(x.n.len == 0))
                 else: discard
 
     # TODO(Collections\in?) add new `.key` option?
