@@ -144,6 +144,11 @@ type
 
 var
     NativeLibraries     = initTable[string, LibHandle]()
+
+    # the libraries `foreign` looks into
+    # (the ones loaded with `import.library`, in order)
+    SearchedLibraries   : seq[(string, LibHandle)]
+    ProcessLibrary      : LibHandle = nil
     NativeTypes         = initTable[string, NativeType]()
 
     # an error raised by Arturo code, while running as a callback:
@@ -718,6 +723,44 @@ proc nativeSymbol*(lib: (string, LibHandle), symbol: string): pointer =
     if result.isNil:
         Error_LibrarySymbolNotFound(lib[0], symbol)
 
+proc importNativeLibrary*(names: seq[string]) =
+    ## load given library (the first one found) 
+    ## & look into it for every `foreign` function from now on
+    let lib = loadNativeLibrary(names)
+    for searched in SearchedLibraries:
+        if searched[1] == lib[1]:
+            return
+    SearchedLibraries.add(lib)
+
+proc searchSymbol(symbol: string): (string, pointer) =
+    ## look for given symbol in every library imported,
+    ## and then in the process itself (libc, libm, ...)
+    for lib in SearchedLibraries:
+        let address = lib[1].symAddr(symbol.cstring)
+        if not address.isNil:
+            return (lib[0], address)
+
+    if ProcessLibrary.isNil:
+        ProcessLibrary = loadLib()
+    if not ProcessLibrary.isNil:
+        let address = ProcessLibrary.symAddr(symbol.cstring)
+        if not address.isNil:
+            return ("<process>", address)
+
+    when defined(windows):
+        # the C runtime is not part of the executable's
+        # own symbols on Windows: let's look there too
+        let crt = loadNativeLibrary(@["msvcrt.dll"])
+        let address = crt[1].symAddr(symbol.cstring)
+        if not address.isNil:
+            return (crt[0], address)
+
+    var searched: seq[string]
+    for lib in SearchedLibraries:
+        searched.add(lib[0])
+    searched.add("<process>")
+    Error_LibrarySymbolNotFound(searched.join(", "), symbol)
+
 #=======================================
 # Calling
 #=======================================
@@ -1006,42 +1049,24 @@ proc nativeBuiltin*(nf: NativeFunction): Value =
         proc () = callNative(nf)
     )
 
-proc declareNativeFunctions*(names: seq[string], definitions: Value): OrderedTable[string, Value] =
-    ## process a `library` block: 
-    ##
-    ##     name: [params] :ret
-    ##     name: 'cSymbol [params] :ret
-    let lib = loadNativeLibrary(names)
-    result = initOrderedTable[string, Value]()
+proc foreignFunction*(symbol: string, params: Value, ret: Value, fromLibrary: seq[string]): Value =
+    ## create an Arturo function, calling given C function:
+    ## from the given library, or wherever we find it
+    let sig = parseSignature(params, ret, symbol)
 
-    let defs {.cursor.} = definitions.a
-    var i = 0
-    while i < defs.len:
-        let lbl = defs[i]
-        if lbl.kind != Label:
-            Error_InvalidNativeDeclaration($(lbl), "Expected a label, e.g. `cos: [x :f64] :f64`")
-        i += 1
+    var library: string
+    var address: pointer
+    if fromLibrary.len > 0:
+        let lib = loadNativeLibrary(fromLibrary)
+        library = lib[0]
+        address = nativeSymbol(lib, symbol)
+    else:
+        (library, address) = searchSymbol(symbol)
 
-        var symbol = lbl.s
-        if i < defs.len and defs[i].kind in {Literal, String}:
-            symbol = defs[i].s
-            i += 1
-
-        if i >= defs.len or defs[i].kind != Block:
-            Error_InvalidNativeDeclaration(lbl.s, "Expected a block of parameters, e.g. `" & lbl.s & ": [x :f64] :f64`")
-        let params = defs[i]
-        i += 1
-
-        if i >= defs.len or defs[i].kind != Type:
-            Error_InvalidNativeDeclaration(lbl.s, "Expected a return type (or :nothing), e.g. `" & lbl.s & ": [x :f64] :f64`")
-        let ret = defs[i]
-        i += 1
-
-        let nf = NativeFunction(
-            name: lbl.s,
-            symbol: symbol,
-            library: lib[0],
-            address: nativeSymbol(lib, symbol),
-            sig: parseSignature(params, ret, lbl.s)
-        )
-        result[lbl.s] = nativeBuiltin(nf)
+    nativeBuiltin(NativeFunction(
+        name: symbol,
+        symbol: symbol,
+        library: library,
+        address: address,
+        sig: sig
+    ))

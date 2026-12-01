@@ -20,7 +20,7 @@
 #=======================================
 
 when not defined(WEB):
-    import sequtils, tables
+    import sequtils
 
     import helpers/ffi
 
@@ -86,9 +86,7 @@ proc defineModule*(moduleName: string) =
             ..........
             ; the function pointer is valid for as long as
             ; the callback is used (or until we `release` it)
-            library "mylib" [
-                setHandler: [h [[n :i32] :nothing]] :nothing
-            ]!
+            setHandler: foreign 'setHandler [h [[n :i32] :nothing]] :nothing
             setHandler onTick
             """:
                 #=======================================================
@@ -107,90 +105,73 @@ proc defineModule*(moduleName: string) =
 
                 push(newCallbackPointer(sig, fun))
 
-        builtin "library",
+        builtin "foreign",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "load native library & define given functions from it",
+            description = "create function calling given native (C) function",
             args        = {
-                "name"          : {String, Literal, Block},
-                "definitions"   : {Block}
+                "symbol"    : {String, Literal},
+                "params"    : {Block},
+                "returns"   : {Type}
             },
             attrs       = {
-                "lean"  : ({Logical},"return as a dictionary, instead of defining the functions in the current scope")
+                "from"  : ({String, Literal, Block},"look for the function only in given library")
             },
-            returns     = {Nothing, Dictionary},
+            returns     = {Function},
             example     = """
-            library "m" [
-                cos: [x :f64] :f64
-                pow: [x :f64 y :f64] :f64
-            ]!
-
-            print cos 0.5                   ; 0.8775825618903728
-            print pow 2 10                  ; 1024.0
+            ; functions from libc & libm are always there
+            cosine: foreign 'cos [x :f64] :f64
+            print cosine 0.5                ; 0.8775825618903728
             ..........
-            ; a different name than the C function's
-            ; & as a dictionary
-            m: library.lean "m" [
-                power: 'pow [x :f64 y :f64] :f64
-            ]!
+            ; from any other library, we have to import it first
+            import.library "sqlite3"
 
-            print m\power 2 3               ; 8.0
-            ..........
-            ; pointers & by-reference parameters
-            sql: library.lean "sqlite3" [
-                open:   'sqlite3_open   [file :string 'db :pointer] :i32
-                errmsg: 'sqlite3_errmsg [db :pointer] :string
-                close:  'sqlite3_close  [db :pointer] :i32
-            ]!
+            open:   foreign 'sqlite3_open   [file :string 'db :pointer] :i32
+            errmsg: foreign 'sqlite3_errmsg [db :pointer] :string
+            close:  foreign 'sqlite3_close  [db :pointer] :i32
 
             db: null
-            unless zero? sql\open "test.db" 'db ->
-                panic sql\errmsg db
-            sql\close db
+            unless zero? open "test.db" 'db ->
+                panic errmsg db
+            close db
+            ..........
+            ; or look for it in a specific library
+            compress: foreign.from: ["z" "zlib1"] 'compress2 [
+                dest :binary 'destLen :culong
+                src :binary srcLen :culong
+                level :i32
+            ] :i32
             ..........
             ; structs, arrays & callbacks
             define :divResult [quot :cint rem :cint]
-
-            library "c" [
-                divide: 'div [num :cint den :cint] :divResult
-                qsort:  ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
-            ]!
+            divide: foreign 'div [num :cint den :cint] :divResult
 
             r: divide 17 5
             print [r\quot r\rem]            ; 3 2
+
+            qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
 
             nums: [42 7 19 3]
             qsort 'nums 4 4 function [a b][a - b]
             print nums                      ; [3 7 19 42]
             ..........
             ; variadic functions
-            library "c" [
-                printf: [format :string ...] :cint
-            ]!
-
+            printf: foreign 'printf [format :string ...] :cint
             printf "%s is %d\n" ["Arturo" 7]
             """:
                 #=======================================================
-                var names: seq[string]
-                if xKind == Block:
-                    for item in x.a:
-                        if item.kind notin {String, Literal}:
-                            Error_InvalidNativeDeclaration($(item), "Library names must be strings")
-                        names.add(item.s)
-                else:
-                    names.add(x.s)
+                var fromLibrary: seq[string]
+                if checkAttr("from"):
+                    if aFrom.kind == Block:
+                        for item in aFrom.a:
+                            if item.kind notin {String, Literal}:
+                                Error_InvalidNativeDeclaration(x.s, "Library names must be strings")
+                            fromLibrary.add(item.s)
+                    else:
+                        fromLibrary.add(aFrom.s)
 
-                let functions = declareNativeFunctions(names, y)
-
-                if hadAttr("lean"):
-                    var dict = newOrderedTable[string, Value]()
-                    for k, v in functions:
-                        dict[k] = v
-                    push(newDictionary(dict))
-                else:
-                    for k, v in functions:
-                        SetSym(k, v)
+                push(foreignFunction(x.s, y, z, fromLibrary))
 
         builtin "release",
             alias       = unaliased,
