@@ -2445,11 +2445,11 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "keep first N elements from given collection",
         args        = {
-            "collection": {String, Block, Range, Literal, PathLiteral},
+            "collection": {String, Block, Range, Binary, Literal, PathLiteral},
             "number"    : {Integer}
         },
         attrs       = NoAttrs,
-        returns     = {String, Block, Nothing},
+        returns     = {String, Block, Binary, Nothing},
         example     = """
             str: "some text"
             take str 4              ; => some
@@ -2486,6 +2486,9 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     if InPlaced.a.len > 0:
                         InPlaced.a = InPlaced.a.take()
+                of Binary:
+                    if InPlaced.n.len > 0:
+                        InPlaced.n = InPlaced.n.take()
                 of Range:
                     if 0 < y.i:
                         let upperLimit: int = 
@@ -2511,6 +2514,10 @@ proc defineModule*(moduleName: string) =
                     if x.a.len == 0: push(newBlock())
                     else:
                         push(newBlock(x.a.take()))
+                of Binary:
+                    if x.n.len == 0: push(newBinary())
+                    else:
+                        push(newBinary(x.n.take()))
                 of Range:
                     if 0 < y.i:
                         let upperLimit: int = 
