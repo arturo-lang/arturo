@@ -109,9 +109,9 @@ proc defineModule*(moduleName: string) =
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "create function calling given native (C) function",
+            description = "create function calling given native (C) function (by name, or function pointer)",
             args        = {
-                "symbol"    : {String, Literal},
+                "symbol"    : {String, Literal, Pointer},
                 "params"    : {Block},
                 "returns"   : {Type}
             },
@@ -159,8 +159,22 @@ proc defineModule*(moduleName: string) =
             ; variadic functions
             printf: foreign 'printf [format :string ...] :cint
             printf "%s is %d\n" ["Arturo" 7]
+            ..........
+            ; C function pointers we get at runtime
+            define :api [initialize :pointer getVersion :pointer]
+            getApi: foreign 'get_api [] :pointer
+
+            api: to :api getApi
+            getVersion: foreign api\getVersion [] :string
+            print getVersion
             """:
                 #=======================================================
+                if xKind == Pointer:
+                    if hadAttr("from"):
+                        Error_InvalidNativeDeclaration("foreign", "A function pointer doesn't need `.from:`")
+                    push(foreignPointer(x, y, z))
+                    return
+
                 var fromLibrary: seq[string]
                 if checkAttr("from"):
                     if aFrom.kind == Block:

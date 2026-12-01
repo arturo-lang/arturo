@@ -103,6 +103,7 @@ type
         library*    : string
         address*    : pointer
         sig*        : NativeSignature
+        owner*      : RootRef           # whatever the address belongs to (when it's a :pointer we were given)
 
     # memory we allocated ourselves
     # (freed along with the last :pointer value referring to it)
@@ -1069,4 +1070,21 @@ proc foreignFunction*(symbol: string, params: Value, ret: Value, fromLibrary: se
         library: library,
         address: address,
         sig: sig
+    ))
+
+proc foreignPointer*(fp: Value, params: Value, ret: Value): Value =
+    ## create an Arturo function, calling the C function
+    ## given C function pointer points to
+    if fp.pt.address.isNil:
+        Error_InvalidPointerOperation("Cannot call a null function pointer")
+
+    let name = "0x" & toHex(cast[uint](fp.pt.address))
+
+    nativeBuiltin(NativeFunction(
+        name: name,
+        symbol: name,
+        library: "<pointer>",
+        address: fp.pt.address,
+        sig: parseSignature(params, ret, name),
+        owner: fp.pt.owner
     ))
