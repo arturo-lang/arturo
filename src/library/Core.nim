@@ -31,6 +31,8 @@ when not defined(WEB):
 when not defined(WEB):
     import oids, options, os
 
+    import helpers/ffi
+
     import vm/packager
 else:
     import random
@@ -919,7 +921,8 @@ proc defineModule*(moduleName: string) =
                 "latest"    : ({Logical},"always check for the latest version available"),
                 "lean"      : ({Logical},"return as a dictionary, instead of importing in main namespace"),
                 "only"      : ({Block},"import only selected symbols, if available"),
-                "verbose"   : ({Logical},"output extra information")
+                "verbose"   : ({Logical},"output extra information"),
+                "library"   : ({Logical},"import native (C) library, to look for `foreign` functions in (from a block: the first one found)")
             },
             returns     = {Nothing,Dictionary,Block},
             example     = """
@@ -952,9 +955,27 @@ proc defineModule*(moduleName: string) =
                 do [
                     print d\dummyFunc 10            ; works fine :)
                 ]
+                ..........
+                import.library "sqlite3"            ; import a native library
+                open: foreign 'sqlite3_open [file :string 'db :pointer] :i32
+
+                import.library ["z" "zlib1"]        ; the first one found
             """:
                 #=======================================================
-                
+
+                when not defined(WEB):
+                    if hadAttr("library"):
+                        if xKind == Block:
+                            var names: seq[string]
+                            for item in x.a:
+                                if item.kind notin {String, Literal}:
+                                    Error_LibraryNotLoaded($(item))
+                                names.add(item.s)
+                            importNativeLibrary(names)
+                        else:
+                            importNativeLibrary(@[x.s])
+                        return
+
                 var branch = "main"
                 let latest = hadAttr("latest")
                 let verbose = hadAttr("verbose")
