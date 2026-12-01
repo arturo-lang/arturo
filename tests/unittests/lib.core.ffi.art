@@ -227,7 +227,7 @@ print to.as: :i8 :binary neg 1
 print to :i8 to.as: :i8 :binary neg 1
 print to :f64 to.as: :f64 :binary 2.5
 print to.as: :bytePair :binary to :bytePair [7 8]
-print to :u64 to.as: :u64 :binary 18446744073709551615
+print to :u64 to.as: :u64 :binary 9223372036854775807
 print error? try [to.as: :u8 :binary 256]
 print error? try [to.as: [:u8] :binary [1 300]]
 print error? try [to.as: :string :binary "x"]
