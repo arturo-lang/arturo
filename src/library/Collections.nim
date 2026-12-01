@@ -1110,7 +1110,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "return the last item of the given collection",
         args        = {
-            "collection": {String, Block, Range}
+            "collection": {String, Block, Range, Binary}
         },
         attrs       = {
             "n"     : ({Integer}, "get last *n* items")
@@ -1141,6 +1141,9 @@ proc defineModule*(moduleName: string) =
                             raise newException(ValueError, "negative number of elements")
                         else:
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
+                elif xKind == Binary:
+                    if x.n.len == 0: push(newBinary())
+                    else: push(newBinary(x.n[max(x.n.len-aN.i, 0)..^1]))
                 else:
                     if x.a.len == 0: push(newBlock())
                     else: push(newBlock(x.a[max(x.a.len-aN.i, 0)..^1]))
@@ -1153,6 +1156,9 @@ proc defineModule*(moduleName: string) =
                         push(newFloating(Inf))
                     else:
                         push(x.rng[x.rng.len, true])
+                elif xKind == Binary:
+                    if x.n.len == 0: push(VNULL)
+                    else: push(newInteger(int(x.n[^1])))
                 else:
                     if x.a.len == 0: push(VNULL)
                     else: push(x.a[x.a.len-1])
