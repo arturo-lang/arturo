@@ -44,8 +44,11 @@ proc pgoFlags(generate: bool): seq[string] =
     if pgoUsesClang and not generate:
         # the same for clang: no profile-guided size optimizations (for
         # the compiler & - with LTO - for the linker, which generates the code)
-        result.add "--passC:'-mllvm -pgso=false'"
-        result.add "--passL:'-Wl,-mllvm,-pgso=false'"
+        # (no shell quoting: single quotes aren't quotes for Windows' cmd -
+        # each --passC value is added on its own, separated by a space)
+        result.add "--passC:-mllvm"
+        result.add "--passC:-pgso=false"
+        result.add "--passL:-Wl,-mllvm,-pgso=false"
 
 proc pgoFilesIn(dir: string, ext: string): seq[string] =
     for file in listFiles(dir):
