@@ -346,7 +346,7 @@ do [
     topic « compare - :binary
     
     ensure -> 0 = compare to :binary 0 to :binary 0
-    ; ensure -> (neg 1) = compare to :binary 0 to :binary 1
+    ensure -> (neg 1) = compare to :binary 0 to :binary 1
     ensure -> 1 = compare to :binary 1 to :binary 0
     passed
     
@@ -2124,7 +2124,7 @@ do [
     ensure -> not? greater? 
         to :binary "Arturo"
         to :binary "Hello world"
-    ensure -> not? greater? to :binary 1 to :binary 0
+    ensure -> greater? to :binary 1 to :binary 0
     ensure -> not? greater? to :binary 1 to :binary 1
     ensure -> not? greater? to :binary 1 to :binary 10
     ensure -> not? greater? to :binary 1 to :binary 5
@@ -3372,7 +3372,7 @@ do [
     ensure -> not? greaterOrEqual? 
         to :binary "Arturo"
         to :binary "Hello world"
-    ensure -> not? greaterOrEqual? to :binary 1 to :binary 0
+    ensure -> greaterOrEqual? to :binary 1 to :binary 0
     ensure -> greaterOrEqual? to :binary 1 to :binary 1
     ensure -> not? greaterOrEqual? to :binary 1 to :binary 10
     ensure -> not? greaterOrEqual? to :binary 1 to :binary 5
@@ -4578,13 +4578,13 @@ do [
     
     topic « less? - :binary
     
-    ensure -> not? less? 
+    ensure -> less? 
         to :binary "Arturo"
         to :binary "Hello world"
     ensure -> not? less? to :binary 1 to :binary 0
     ensure -> not? less? to :binary 1 to :binary 1
-    ensure -> not? less? to :binary 1 to :binary 10
-    ensure -> not? less? to :binary 1 to :binary 5
+    ensure -> less? to :binary 1 to :binary 10
+    ensure -> less? to :binary 1 to :binary 5
     passed
     
     
@@ -5827,13 +5827,13 @@ do [
     
     topic « lessOrEqual? - :binary
     
-    ensure -> not? lessOrEqual? 
+    ensure -> lessOrEqual? 
         to :binary "Arturo"
         to :binary "Hello world"
     ensure -> not? lessOrEqual? to :binary 1 to :binary 0
     ensure -> lessOrEqual? to :binary 1 to :binary 1
-    ensure -> not? lessOrEqual? to :binary 1 to :binary 10
-    ensure -> not? lessOrEqual? to :binary 1 to :binary 5
+    ensure -> lessOrEqual? to :binary 1 to :binary 10
+    ensure -> lessOrEqual? to :binary 1 to :binary 5
     passed
     
     

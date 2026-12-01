@@ -1375,7 +1375,7 @@ func hash*(v: Value): Hash {.inline.} =
 
         of Date         : discard
 
-        of Binary       : discard
+        of Binary       : result = result !& hash(v.n)
 
         of Inline,
            Block        :

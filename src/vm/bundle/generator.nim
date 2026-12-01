@@ -149,9 +149,9 @@ proc isRelativeCall(v: Value): bool =
     (v.kind == Symbol and v.m == dotslash) or 
     (v.kind == Word and v.s == RelativeCall)
 
-proc isStdlibSymbol(v: Value): bool =
+proc isStdlibSymbol(name: string, v: Value): bool =
     v.kind == Function or 
-    ((not v.info.isNil) and (v.info.module != ""))
+    (let info = symbolInfo(name, v); (not info.isNil) and (info.module != ""))
 
 proc configFile(conf: BundleConfig): string =
     conf.name & BundleSuffix
@@ -165,7 +165,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
         case item.kind:
             of Word:
                 if (let symv = Syms.getOrDefault(item.s, nil); not symv.isNil):
-                    if symv.isStdlibSymbol():
+                    if isStdlibSymbol(item.s, symv):
                         conf.symbols.add(item.s)
 
                 if MiniKillers.contains(item.s):
@@ -227,7 +227,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
             of Symbol:
                 if (let aliased = Aliases.getOrDefault(item.m, NoAliasBinding); aliased != NoAliasBinding):
                     if (let symv = Syms.getOrDefault(aliased.name.s, nil); not symv.isNil):
-                        if symv.isStdlibSymbol():
+                        if isStdlibSymbol(aliased.name.s, symv):
                             conf.symbols.add(aliased.name.s)
                 
                 if item.m in [sharp, at]:
@@ -247,7 +247,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                 if item.p[0].kind == Inline:
                     conf.analyzeBlock(filename, item.p[0].a)
                 elif (let symv = Syms.getOrDefault(item.p[0].s, nil); not symv.isNil):
-                    if symv.isStdlibSymbol():
+                    if isStdlibSymbol(item.p[0].s, symv):
                         conf.symbols.add(item.p[0].s)
 
             of PathLabel:
@@ -385,7 +385,7 @@ proc analyzeSources(filename: string, target: string): BundleConfig =
     result.symbols = sorted(deduplicate(result.symbols))
     result.modules = sorted(deduplicate(result.symbols.map(
         proc (z: string): string =
-            Syms[z].info.module
+            symbolInfo(z, Syms[z]).module
     )))
 
 proc saveConfiguration(conf: BundleConfig) =
