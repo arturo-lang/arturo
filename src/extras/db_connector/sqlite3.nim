@@ -24,11 +24,14 @@ else:
   const
     Lib = "libsqlite3.so(|.0)"
 
-when defined(staticSqlite):
-  {.pragma: mylib.}
-  {.compile("sqlite3.c", "-O3").}
-else:
+when defined(SYSTEMSQLITE):
+  # the system's SQLite, loaded at runtime
   {.pragma: mylib, dynlib: Lib.}
+else:
+  # the bundled SQLite amalgamation (see sqlite/), compiled in:
+  # optimized for size, since it's mostly I/O-bound anyway
+  {.pragma: mylib.}
+  {.compile("sqlite/sqlite3.c", "-Os").}
 
 const
   SQLITE_INTEGER* = 1
