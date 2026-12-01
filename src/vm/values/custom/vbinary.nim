@@ -49,12 +49,43 @@ proc `xor`*(a: VBinary, b: VBinary): VBinary =
 proc `not`*(a: VBinary): VBinary =
     a.map((w) => not w)
 
+func compareBytes(a, b: VBinary): int =
+    # byte by byte - and if one of them is
+    # a prefix of the other, the shorter one
+    # comes first
+    for i in 0..<min(a.len, b.len):
+        if a[i] != b[i]:
+            return (if a[i] < b[i]: -1 else: 1)
+    cmp(a.len, b.len)
+
+func `<`*(a, b: VBinary): bool {.inline.} =
+    compareBytes(a, b) < 0
+
+func `>`*(a, b: VBinary): bool {.inline.} =
+    compareBytes(a, b) > 0
+
 func `$`*(a: VBinary): string =
     a.map((child) => fmt"{child:02X}").join(" ")
 
 #=======================================
 # Methods
 #=======================================
+
+func matchesAt*(a: VBinary, needle: VBinary, at: int): bool =
+    ## does `needle` appear in `a`, at position `at`?
+    if at < 0 or at + needle.len > a.len:
+        return false
+    for j in 0..<needle.len:
+        if a[at+j] != needle[j]:
+            return false
+    return true
+
+func findBytes*(a: VBinary, needle: VBinary): int =
+    ## the position of `needle` in `a` (or -1)
+    for i in 0..a.len-needle.len:
+        if a.matchesAt(needle, i):
+            return i
+    return -1
 
 proc substitute*(a: VBinary, needle: VBinary, replacement: VBinary): VBinary =
     var i = 0
@@ -76,11 +107,15 @@ when defined(WEB):
     func numberBytes(f: float): seq[byte] {.importjs: "Array.from(new Uint8Array(new Float64Array([#]).buffer))".}
 
 proc numberToBinary*(i: int | float): VBinary =
-    if i==0: return @[byte(0)]
+    when i is int:
+        if i==0: return @[byte(0)]
     when defined(WEB):
         var bytes = numberBytes(i).reversed
     else:
         var bytes = toSeq(cast[array[0..7, byte]](i)).reversed
+    when i is float:
+        # a :floating is always 8 bytes
+        return bytes
     var i=0
     while i < bytes.len and bytes[i] == 0:
         i += 1

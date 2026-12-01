@@ -414,7 +414,10 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         for item in y.a:
                             requireValue(item, {Integer, Floating})
                             if item.kind==Integer:
-                                res &= numberToBinary(item.i)
+                                # one item = one byte
+                                if unlikely(not (item.iKind == NormalInteger and item.i in 0..255)):
+                                    Error_InvalidByte(codify(item))
+                                res.add(byte(item.i))
                             else:
                                 res &= numberToBinary(item.f)
 
@@ -637,7 +640,8 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                 case tp:
                     of String:
                         return newString($(split(y.n.map((c) => chr(c)), [])).join)
-
+                    of Block:
+                        return newBlock(y.n.mapIt(newInteger(int(it))))
                     else:
                         throwCannotConvert()
             of Function,

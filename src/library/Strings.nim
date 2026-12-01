@@ -332,7 +332,7 @@ proc defineModule*(moduleName: string) =
             "lines" : ({Logical},"join with newlines as separator."),
             "words" : ({Logical},"join with spaces as separator")
         },
-        returns     = {String,Nothing},
+        returns     = {String,Binary,Nothing},
         example     = """
             arr: ["one" "two" "three"]
             print join arr
@@ -349,6 +349,9 @@ proc defineModule*(moduleName: string) =
 
             print join @["1 + 2 = " 1+2]
             ; 1 + 2 = 3
+            ..........
+            print join @[to :binary [1 2] to :binary [3]]
+            ; 01 02 03
             ..........
             join.with:'-' ["Hello" "world"]
             ; => "Hello-world"
@@ -385,11 +388,23 @@ proc defineModule*(moduleName: string) =
                 else:
                     sep = ""
 
+                template joined(items: ValueArray): Value =
+                    if items.len > 0 and items.allIt(it.kind == Binary):
+                        # binaries are joined into a :binary
+                        var res: seq[byte]
+                        for i, item in items:
+                            if i > 0 and sep.len > 0:
+                                res.add(sep.toOpenArrayByte(0, sep.high))
+                            res.add(item.n)
+                        newBinary(res)
+                    else:
+                        newString(items.map(proc (v:Value):string = $(v)).join(sep))
+
                 if xKind in {Literal, PathLiteral}:
                     ensureInPlaceAny()
-                    SetInPlaceAny(newString(InPlaced.a.map(proc (v:Value):string = $(v)).join(sep)))
+                    SetInPlaceAny(joined(InPlaced.a))
                 else:
-                    push(newString(x.a.map(proc (v:Value):string = $(v)).join(sep)))
+                    push(joined(x.a))
 
     builtin "levenshtein",
         alias       = unaliased, 

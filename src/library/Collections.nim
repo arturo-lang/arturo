@@ -55,6 +55,25 @@ when defined(BUNDLE):
     import vm/bundle/resources
 
 #=======================================
+# Helpers
+#=======================================
+
+func asBytes(v: Value, res: var VBinary): bool =
+    ## get a byte (an :integer within 0..255) or a :binary,
+    ## as something to look for in a :binary
+    case v.kind:
+        of Integer:
+            if v.iKind == NormalInteger and v.i in 0..255:
+                res = @[byte(v.i)]
+                return true
+        of Binary:
+            res = v.n
+            return true
+        else:
+            discard
+    return false
+
+#=======================================
 # Definitions
 #=======================================
 
@@ -500,12 +519,12 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "remove first item from given collection",
         args        = {
-            "collection": {String, Block, Literal, PathLiteral}
+            "collection": {String, Block, Binary, Literal, PathLiteral}
         },
         attrs       = {
             "times"     : ({Integer}, "remove multiple items")
         },
-        returns     = {String, Block, Nothing},
+        returns     = {String, Block, Binary, Nothing},
         example     = """
             drop "xhello"               ; => "hello"
             drop drop "xhello"          ; => "ello"
@@ -553,6 +572,11 @@ proc defineModule*(moduleName: string) =
                         InPlaced.a = InPlaced.a.drop()
                     else:
                         InPlaced.a = newSeq[Value](0)
+                of Binary:
+                    if numberInRange(InPlaced.n):
+                        InPlaced.n = InPlaced.n.drop()
+                    else:
+                        InPlaced.n = @[]
                 else: discard
             else:
                 case x.kind
@@ -561,6 +585,9 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     if numberInRange(x.a): push(newBlock(x.a.drop()))
                     else: push(newBlock())
+                of Binary:
+                    if numberInRange(x.n): push(newBinary(x.n.drop()))
+                    else: push(newBinary())
                 else: discard
 
     builtin "empty",
@@ -627,7 +654,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "return the first item of the given collection",
         args        = {
-            "collection": {String, Block, Range}
+            "collection": {String, Block, Range, Binary}
         },
         attrs       = {
             "n"     : ({Integer}, "get first *n* items")
@@ -655,6 +682,9 @@ proc defineModule*(moduleName: string) =
                         raise newException(ValueError, "negative number of elements")
                     else:
                         push(newRange(x.rng[0..min(aN.i, x.rng.len), true]))
+                elif xKind == Binary:
+                    if x.n.len == 0: push(newBinary())
+                    else: push(newBinary(x.n[0..min(aN.i-1, x.n.high)]))
                 else:
                     if x.a.len == 0: push(newBlock())
                     else: push(newBlock(x.a[0..min(aN.i-1, x.a.high)]))
@@ -664,6 +694,9 @@ proc defineModule*(moduleName: string) =
                     else: push(newChar(x.s.runeAt(0)))
                 elif xKind == Range:
                     push(x.rng[0])
+                elif xKind == Binary:
+                    if x.n.len == 0: push(VNULL)
+                    else: push(newInteger(int(x.n[0])))
                 else:
                     if x.a.len == 0: push(VNULL)
                     else: push(x.a[0])
@@ -940,7 +973,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "return first index of value in given collection",
         args        = {
-            "collection": {String, Block, Range, Dictionary},
+            "collection": {String, Block, Range, Dictionary, Binary},
             "value"     : {Any}
         },
         attrs       = NoAttrs,
@@ -967,6 +1000,11 @@ proc defineModule*(moduleName: string) =
                     else: push(VNULL)
                 of Range:
                     let indx = x.rng.find(y)
+                    if indx != -1: push(newInteger(indx))
+                    else: push(VNULL)
+                of Binary:
+                    var needle: VBinary
+                    let indx = if asBytes(y, needle): x.n.findBytes(needle) else: -1
                     if indx != -1: push(newInteger(indx))
                     else: push(VNULL)
                 of Dictionary:
@@ -1096,7 +1134,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "return the last item of the given collection",
         args        = {
-            "collection": {String, Block, Range}
+            "collection": {String, Block, Range, Binary}
         },
         attrs       = {
             "n"     : ({Integer}, "get last *n* items")
@@ -1127,6 +1165,9 @@ proc defineModule*(moduleName: string) =
                             raise newException(ValueError, "negative number of elements")
                         else:
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
+                elif xKind == Binary:
+                    if x.n.len == 0: push(newBinary())
+                    else: push(newBinary(x.n[max(x.n.len-aN.i, 0)..^1]))
                 else:
                     if x.a.len == 0: push(newBlock())
                     else: push(newBlock(x.a[max(x.a.len-aN.i, 0)..^1]))
@@ -1139,6 +1180,9 @@ proc defineModule*(moduleName: string) =
                         push(newFloating(Inf))
                     else:
                         push(x.rng[x.rng.len, true])
+                elif xKind == Binary:
+                    if x.n.len == 0: push(VNULL)
+                    else: push(newInteger(int(x.n[^1])))
                 else:
                     if x.a.len == 0: push(VNULL)
                     else: push(x.a[x.a.len-1])
@@ -1661,7 +1705,7 @@ proc defineModule*(moduleName: string) =
             "times" : {Integer}
         },
         attrs       = NoAttrs,
-        returns     = {String, Block},
+        returns     = {String, Block, Binary},
         example     = """
             print repeat "hello" 3
             ; hellohellohello
@@ -1682,6 +1726,8 @@ proc defineModule*(moduleName: string) =
                     SetInPlaceAny(newString(InPlaced.s.repeat(y.i)))
                 elif InPlaced.kind == Block:
                     SetInPlaceAny(newBlock(InPlaced.a.cycle(y.i)))
+                elif InPlaced.kind == Binary:
+                    SetInPlaceAny(newBinary(InPlaced.n.cycle(y.i)))
                 else:
                     SetInPlaceAny(newBlock(InPlaced.repeat(y.i)))
             else:
@@ -1689,6 +1735,8 @@ proc defineModule*(moduleName: string) =
                     push(newString(x.s.repeat(y.i)))
                 elif xKind == Block:
                     push(newBlock(safeCycle(x.a, y.i)))
+                elif xKind == Binary:
+                    push(newBinary(x.n.cycle(y.i)))
                 else:
                     push(newBlock(safeRepeat(x, y.i)))
 
@@ -1698,12 +1746,12 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "reverse given collection",
         args        = {
-            "collection": {String, Block, Range, Literal, PathLiteral}
+            "collection": {String, Block, Range, Binary, Literal, PathLiteral}
         },
         attrs       = {
             "exact" : ({Logical}, "make sure the reverse range contains the same elements")
         },
-        returns     = {String, Block, Nothing},
+        returns     = {String, Block, Binary, Nothing},
         example     = """
             print reverse [1 2 3 4]           ; 4 3 2 1
             print reverse "Hello World"       ; dlroW olleH
@@ -1727,6 +1775,8 @@ proc defineModule*(moduleName: string) =
                     InPlaced.s.reverse()
                 elif InPlaced.kind == Range:
                     InPlaced.rng = InPlaced.rng.reversed(safe=exact)
+                elif InPlaced.kind == Binary:
+                    InPlaced.n.reverse()
                 else:
                     InPlaced.a.reverse()
             else:
@@ -1734,6 +1784,8 @@ proc defineModule*(moduleName: string) =
                     push(newBlock(x.a.reversed))
                 elif xKind == Range:
                     push(newRange(x.rng.reversed(safe=exact)))
+                elif xKind == Binary:
+                    push(newBinary(x.n.reversed))
                 else:
                     push(newString(reversed(x.s)))
 
@@ -1855,15 +1907,9 @@ proc defineModule*(moduleName: string) =
                 of Binary:
                     if likely(yKind == Integer):
                         if likely(y.i >= 0 and y.i < x.n.len):
-                            let bn = numberToBinary(z.i)
-                            if bn.len == 1:
-                                x.n[y.i] = bn[0]
-                            else:
-                                for bi, bt in bn:
-                                    if not (bi+y.i < x.n.len):
-                                        x.n.add(byte(0))
-
-                                    x.n[bi + y.i] = bt
+                            if unlikely(not (zKind == Integer and z.iKind == NormalInteger and z.i in 0..255)):
+                                Error_InvalidByte(codify(z))
+                            x.n[y.i] = byte(z.i)
                         else:
                             Error_OutOfBounds(y.i, Dumper(x), x.n.len-1, "Binary")
                     else: 
@@ -2000,12 +2046,12 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "extract a sub-collection between given indices",
         args        = {
-            "collection": {String, Block, Literal, PathLiteral},
+            "collection": {String, Block, Binary, Literal, PathLiteral},
             "from"      : {Integer},
             "to"        : {Integer}
         },
         attrs       = NoAttrs,
-        returns     = {String, Block},
+        returns     = {String, Block, Binary},
         example     = """
             slice "Hello" 0 3             ; => "Hell"
             ..........
@@ -2020,6 +2066,9 @@ proc defineModule*(moduleName: string) =
                     else:
                         if y.i >= 0 and z.i <= InPlaced.s.runeLen:
                             SetInPlaceAny newString Inplaced.s.runeSubStr(y.i, z.i - y.i + 1)
+                elif InPlaced.kind == Binary:
+                    if y.i >= 0 and z.i <= InPlaced.n.len-1:
+                        InPlaced.n = InPlaced.n[y.i..z.i]
                 else:
                     if y.i >= 0 and z.i <= InPlaced.a.len-1:
                         InPlaced.a = InPlaced.a[y.i..z.i]
@@ -2030,6 +2079,11 @@ proc defineModule*(moduleName: string) =
                         push(newString(x.s.runeSubStr(y.i, z.i-y.i+1)))
                     else:
                         push(newString(""))
+            elif xKind == Binary:
+                if y.i >= 0 and z.i <= x.n.len-1:
+                    push(newBinary(x.n[y.i..z.i]))
+                else:
+                    push(newBinary())
             else:
                 if y.i >= 0 and z.i <= x.a.len-1:
                     push(newBlock(x.a[y.i..z.i]))
@@ -2439,11 +2493,11 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "keep first N elements from given collection",
         args        = {
-            "collection": {String, Block, Range, Literal, PathLiteral},
+            "collection": {String, Block, Range, Binary, Literal, PathLiteral},
             "number"    : {Integer}
         },
         attrs       = NoAttrs,
-        returns     = {String, Block, Nothing},
+        returns     = {String, Block, Binary, Nothing},
         example     = """
             str: "some text"
             take str 4              ; => some
@@ -2480,6 +2534,9 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     if InPlaced.a.len > 0:
                         InPlaced.a = InPlaced.a.take()
+                of Binary:
+                    if InPlaced.n.len > 0:
+                        InPlaced.n = InPlaced.n.take()
                 of Range:
                     if 0 < y.i:
                         let upperLimit: int = 
@@ -2505,6 +2562,10 @@ proc defineModule*(moduleName: string) =
                     if x.a.len == 0: push(newBlock())
                     else:
                         push(newBlock(x.a.take()))
+                of Binary:
+                    if x.n.len == 0: push(newBinary())
+                    else:
+                        push(newBinary(x.n.take()))
                 of Range:
                     if 0 < y.i:
                         let upperLimit: int = 
@@ -2642,7 +2703,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "check if collection contains given value",
         args        = {
-            "collection": {String, Block, Range, Dictionary, Object},
+            "collection": {String, Block, Range, Dictionary, Object, Binary},
             "value"     : {Any}
         },
         attrs       = {
@@ -2704,6 +2765,9 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(x.a[at] == y))
                     of Range:
                         push(newLogical(x.rng[at] == y))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(y, needle) and x.n.matchesAt(needle, at)))
                     of Dictionary:
                         let values = toSeq(x.d.values)
                         push(newLogical(values[at] == y))
@@ -2732,6 +2796,9 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(y in x.a))
                     of Range:
                         push(newLogical(y in x.rng))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(y, needle) and x.n.findBytes(needle) != -1))
                     of Dictionary:
                         if hadAttr("deep"):
                             let values: ValueArray = x.d.getValuesinDeep()
@@ -2761,7 +2828,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "check if given collection is empty",
         args        = {
-            "collection": {String, Block, Dictionary, Null}
+            "collection": {String, Block, Dictionary, Binary, Null}
         },
         attrs       = NoAttrs,
         returns     = {Logical},
@@ -2779,6 +2846,7 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     push(newLogical(x.a.len == 0))
                 of Dictionary: push(newLogical(x.d.len == 0))
+                of Binary: push(newLogical(x.n.len == 0))
                 else: discard
 
     # TODO(Collections\in?) add new `.key` option?
@@ -2791,7 +2859,7 @@ proc defineModule*(moduleName: string) =
         description = "check if value exists in given collection",
         args        = {
             "value"     : {Any},
-            "collection": {String, Block, Range, Dictionary, Object}
+            "collection": {String, Block, Range, Dictionary, Object, Binary}
         },
         attrs       = {
             "at"    : ({Integer}, "check at given location within collection"),
@@ -2852,6 +2920,9 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(y.a[at] == x))
                     of Range:
                         push(newLogical(y.rng[at] == x))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(x, needle) and y.n.matchesAt(needle, at)))
                     of Dictionary:
                         let values = toSeq(y.d.values)
                         push(newLogical(values[at] == x))
@@ -2880,6 +2951,9 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(x in y.a))
                     of Range:
                         push(newLogical(x in y.rng))
+                    of Binary:
+                        var needle: VBinary
+                        push(newLogical(asBytes(x, needle) and y.n.findBytes(needle) != -1))
                     of Dictionary:
                         if hadAttr("deep"):
                             let values: ValueArray = y.d.getValuesinDeep()

@@ -1,0 +1,90 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+
+b: to :binary [1 2 3 4]
+
+topic « conversions
+print to :binary [1 2 3]
+print to :binary [0 255]
+print error? try [to :binary [255 256]]
+print error? try [to :binary [neg 1]]
+print to :binary 0.0
+print to :binary 0.5
+print to :binary 0
+print to :block b
+
+topic « set
+c: to :binary [1 2 3]
+c\1: 255
+print c
+print error? try [c\1: 256]
+print error? try [c\0: neg 1]
+print error? try [c\0: "a"]
+print c
+
+topic « comparison & hash
+print compare to :binary [1] to :binary [2]
+print compare to :binary [2] to :binary [1]
+print compare to :binary [1 2] to :binary [1 2]
+print (to :binary [1 2]) < to :binary [1 2 0]
+print (to :binary [2]) > to :binary [1 9]
+inspect sort @[to :binary [3] to :binary [1 5] to :binary [1]]
+print (hash to :binary [1]) <> hash to :binary [2]
+print size unique @[to :binary [1] to :binary [2] to :binary [1]]
+
+topic « join & repeat
+inspect join @[to :binary [1 2] to :binary [3]]
+print join.with:"," @[to :binary [1] to :binary [2]]
+inspect repeat to :binary [0 1] 3
+r: to :binary [7]
+repeat 'r 2
+print r
+
+topic « slice, take & drop
+print slice b 1 2
+print take b 2
+print take b neg 2
+print drop b
+print drop.times: 2 b
+print empty? drop.times: 10 b
+s: to :binary [9 8 7]
+slice 's 0 1
+print s
+take 's 1
+print s
+drop 's
+print empty? s
+
+topic « first & last
+print first b
+print first.n: 2 b
+print last b
+print last.n: 2 b
+print null? first to :binary []
+
+topic « reverse & empty?
+print reverse b
+d: to :binary [1 2 3]
+reverse 'd
+print d
+print empty? b
+print empty? to :binary []
+
+topic « index, contains? & in?
+print index b 3
+print index b to :binary [3 4]
+print null? index b 9
+print null? index b 300
+print contains? b 2
+print contains? b to :binary [2 3]
+print contains? b to :binary [3 2]
+print contains? b "x"
+print contains?.at: 1 b 2
+print contains?.at: 2 b to :binary [3 4]
+print in? 4 b
+print in? to :binary [4 5] b
+
+topic « loop & map
+loop b 'x -> print x
+print map b 'x -> x * 2
+
+print b

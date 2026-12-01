@@ -24,7 +24,7 @@ import vm/stack
 import vm/values/types
 import vm/values/value
 
-import vm/values/custom/[vcolor, vcomplex, vlogical, vquantity, vrange, vrational, vregex, vversion]
+import vm/values/custom/[vbinary, vcolor, vcomplex, vlogical, vquantity, vrange, vrational, vregex, vversion]
 
 #=======================================
 # Constants
@@ -264,13 +264,6 @@ proc `==`*(x: Value, y: Value): bool =
 #  and then link the method here :-)
 #  labels: bug,values,open discussion
 
-# TODO(VM/values/comparison) add `<`/`>` support for Binary values
-#  currently, `=` is supported but not `<` and `>`!
-#  Preferrably, the implementation should go to values/custom/vbinary
-#  and then integrate it here.
-#  see also: https://github.com/arturo-lang/arturo/pull/1139
-#  labels: bug,values,easy
-
 # TODO(VM/values/comparison) add `<`/`>` support for Range values
 #  currently, `=` is supported but not `<` and `>`!
 #  Preferrably, the implementation should go to values/custom/vrange
@@ -347,6 +340,8 @@ proc `<`*(x: Value, y: Value): bool {.inline.}=
             return $(x.c) < $(y.c)
         of String, Word, Label, Literal, Attribute, AttributeLabel: 
             return x.s < y.s
+        of Binary:
+            return x.n < y.n
         of Inline, Block: 
             return x.a.len < y.a.len
         of Object:
@@ -429,6 +424,8 @@ proc `>`*(x: Value, y: Value): bool {.inline.}=
             return $(x.c) > $(y.c)
         of String, Word, Label, Literal, Attribute, AttributeLabel:   
             return x.s > y.s
+        of Binary:
+            return x.n > y.n
         of Inline, Block:   
             return x.a.len > y.a.len
         of Object:

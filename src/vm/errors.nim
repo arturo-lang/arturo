@@ -1041,6 +1041,15 @@ func Error_IncompatibleQuantityOperation*(operation: string, argA, argB, kindA, 
                 $#
         """ ~~ @[operation, truncate(argA & " (" & kindA & ") " & argB & " (" & kindB & ")", 60)]
 
+func Error_InvalidByte*(value: string) =
+    panic:
+        toError ValueErr, """
+            Not a valid byte
+
+            Got:
+                $$
+        """ ~~ @[value], "A :binary value can only hold integers within 0..255"
+
 func Error_UnitExponentOutOfRange*(unit: string, exponent: int) =
     panic:
         toError ValueErr, """
