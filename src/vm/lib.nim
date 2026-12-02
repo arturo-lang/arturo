@@ -75,7 +75,7 @@ template makeBuiltin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKin
     else:
         const argsLen = static args.len
 
-    when defined(DOCGEN):
+    when not defined(WEB):
         const cleanExample = replace(strutils.strip(example), "\n            ", "\n")
     else:
         const cleanExample = ""
@@ -213,7 +213,7 @@ template constant*(n: string, alias: VSymbol, description: string, v: Value): un
             kind: v.kind
         )
 
-        when defined(DOCGEN):
+        when not defined(WEB):
             vInfo.line = static (instantiationInfo().line)
 
         GetSym(n).info = vInfo

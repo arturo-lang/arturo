@@ -757,7 +757,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
                         returns.incl(tp.t)
                     result.info.returns = returns
 
-            when defined(DOCGEN):
+            when not defined(WEB):
                 if (let exampleData = main.data.d.getOrDefault("example", nil); not exampleData.isNil):
                     result.info.example = exampleData.s
 
@@ -872,7 +872,7 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
                         returns.incl(tp.t)
                     result.info.returns = returns
 
-            when defined(DOCGEN):
+            when not defined(WEB):
                 if (let exampleData = main.data.d.getOrDefault("example", nil); not exampleData.isNil):
                     result.info.example = exampleData.s
 
@@ -898,7 +898,7 @@ func newBuiltin*(desc: sink string, modl: sink string, line: int, ar: int8, ag: 
             action: act
         )
     )
-    when defined(DOCGEN):
+    when not defined(WEB):
         result.info.example = exa
         result.info.line = line
 
@@ -1107,7 +1107,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                     result.info = ValueInfo()
                     result.info[] = v.info[]
             else:
-                when defined(DOCGEN):
+                when not defined(WEB):
                     result = newBuiltin(v.info.descr, v.info.module, v.info.line, v.arity, v.info.args, v.info.attrs, v.info.returns, v.info.example, v.op, v.action)
                 else:
                     result = newBuiltin(v.info.descr, v.info.module, 0, v.arity, v.info.args, v.info.attrs, v.info.returns, "", v.op, v.action)

@@ -217,7 +217,7 @@ type
         descr*          : string
         module*         : string
 
-        when defined(DOCGEN):
+        when not defined(WEB):
             line*       : int
 
         case kind*: ValueKind:
@@ -225,7 +225,7 @@ type
                 args*       : OrderedTable[string,ValueSpec]
                 attrs*      : OrderedTable[string,(ValueSpec,string)]
                 returns*    : ValueSpec
-                when defined(DOCGEN):
+                when not defined(WEB):
                     example*    : string
                 path*       : ref string
             else:
@@ -737,7 +737,7 @@ makeAccessor(info, module)
 makeAccessor(info, args)
 makeAccessor(info, attrs)
 makeAccessor(info, returns)
-when defined(DOCGEN):
+when not defined(WEB):
     makeAccessor(info, example)
 makeAccessor(info, path)
 

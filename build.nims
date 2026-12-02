@@ -611,7 +611,6 @@ cmd docs, "Build the internal documentation":
     ##
     ##     --help
 
-    --define:DOCGEN
     buildDocs()
 
 cmd test, "Run test suite":

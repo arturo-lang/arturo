@@ -14,7 +14,7 @@ import math, sequtils, strformat
 import strutils, tables
 import sugar
 
-when defined(DOCGEN):
+when not defined(WEB):
     import re
 
     import vm/version
@@ -252,7 +252,7 @@ proc getReturnsForFunction(obj: ValueObj): seq[string] =
     for line in lines:
         result.add fmt"{fg(grayColor)}{line}{resetColor}"
 
-when defined(DOCGEN):
+when not defined(WEB):
     
     proc splitExamples*(example: string): seq[string] =
         var currentExample: string
@@ -359,7 +359,7 @@ proc insertFunctionInfo(
         info["infix?"] = newLogical(alias[1] == InfixPrecedence)
         
 
-when defined(DOCGEN):
+when not defined(WEB):
     
     proc insertDocumentationInfo(
             info: var ValueDict, 
@@ -459,7 +459,7 @@ proc getInfo*(objName: string, objValue: Value, aliases: SymbolDict): ValueDict 
     if obj.info.kind in {Function,Method}:
         result.insertFunctionInfo(obj, aliases)
         
-    when defined(DOCGEN):
+    when not defined(WEB):
        result.insertDocumentationInfo(obj) 
 
 

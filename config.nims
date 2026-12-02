@@ -86,7 +86,6 @@ proc configFeatures() =
 
     --define:SQLITE
     --define:PARSERS
-    --define:DOCGEN
 
 proc configSSL() =
     # TLS: in every native build
