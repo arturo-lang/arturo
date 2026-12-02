@@ -61,6 +61,7 @@ type
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
+        closed*: bool               # module code (see: `IsClosed`)
 
     IntArray*   = seq[int]
 
@@ -713,6 +714,15 @@ else:
     template dynamic*(val: Value): bool = IsDynamic in val.flags
 template `dynamic=`*(val: Value, newVal: bool) =
     var fl = val.flags; fl[IsDynamic] = newVal; val.flags = fl
+
+when defined(NANBOX):
+    template closed*(val: Value): bool =
+        let v = val
+        isRef(v) and IsClosed in heapObj(v).flags
+else:
+    template closed*(val: Value): bool = IsClosed in val.flags
+template `closed=`*(val: Value, newVal: bool) =
+    var fl = val.flags; fl[IsClosed] = newVal; val.flags = fl
 
 when defined(NANBOX):
     # (Logicals are held inline: no need to go through the flags)
