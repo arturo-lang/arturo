@@ -104,9 +104,9 @@ proc configSSL() =
 proc configPlatform() =
     if hostOS == "macosx":
         # Minimum macOS version (otherwise, it'd be the one of the SDK
-        # we build with): 11.0 on arm64 (the first one there), 10.15 on
-        # amd64 (our PCRE needs ___chkstk_darwin, which came with 10.15)
-        let macosMin = (if defined(arm64): "11.0" else: "10.15")
+        # we build with): 11.0 on arm64 (the first one there), 10.13 on
+        # amd64 (the oldest one current Xcode versions can target)
+        let macosMin = (if defined(arm64): "11.0" else: "10.13")
         switch "passC", "-mmacosx-version-min=" & macosMin
         switch "passL", "-mmacosx-version-min=" & macosMin
 
