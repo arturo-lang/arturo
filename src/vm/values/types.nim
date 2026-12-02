@@ -715,13 +715,13 @@ template `dynamic=`*(val: Value, newVal: bool) =
     var fl = val.flags; fl[IsDynamic] = newVal; val.flags = fl
 
 when defined(NANBOX):
-    template closed*(val: Value): bool =
+    template scoped*(val: Value): bool =
         let v = val
-        isRef(v) and IsClosed in heapObj(v).flags
+        isRef(v) and IsScoped in heapObj(v).flags
 else:
-    template closed*(val: Value): bool = IsClosed in val.flags
-template `closed=`*(val: Value, newVal: bool) =
-    var fl = val.flags; fl[IsClosed] = newVal; val.flags = fl
+    template scoped*(val: Value): bool = IsScoped in val.flags
+template `scoped=`*(val: Value, newVal: bool) =
+    var fl = val.flags; fl[IsScoped] = newVal; val.flags = fl
 
 when defined(NANBOX):
     # (Logicals are held inline: no need to go through the flags)

@@ -128,8 +128,8 @@ proc addVariableLoad(consts: var ValueArray, instructions: var VBinary, nd: Node
             instructions[previousStorePos-2] = byte(opStorl)
         else:
             instructions[previousStorePos-3] = byte(opStorlX)
-    elif unlikely(ClosedCode):
-        instructions.addOpWithNumber(opLoadC, indx, hasShortcut=false)
+    elif unlikely(ScopedCode):
+        instructions.addOpWithNumber(opLoadS, indx, hasShortcut=false)
     else:
         instructions.addOpWithNumber(opLoad, indx, hasShortcut=true)
 
@@ -478,8 +478,8 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                             lastOpStorePos = it.len
                     of OtherCall:
                         addEol(instruction)
-                        if unlikely(ClosedCode):
-                            addConst(instruction.value, opCallC, hasShortcut=false)
+                        if unlikely(ScopedCode):
+                            addConst(instruction.value, opCallS, hasShortcut=false)
                         else:
                             addConst(instruction.value, opCall)
                     of BuiltinCall:
@@ -542,8 +542,8 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
                 # same body, different params => different translation
                 for param in params:
                     vhash = vhash !& hash(param)
-                # closed code => different translation
-                if root.closed:
+                # scoped code => different translation
+                if root.scoped:
                     vhash = vhash !& 1
                 vhash = !$vhash
             if (let storedTranslation = StoredTranslations.getOrDefault(vhash, nil); not storedTranslation.isNil):
@@ -553,8 +553,8 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
     var consts: ValueArray
     var it: VBinary
 
-    let wasClosed = ClosedCode
-    ClosedCode = root.closed
+    let wasScoped = ScopedCode
+    ScopedCode = root.scoped
     var canStore {.used.}: bool
     try:
         var astNode: Node
@@ -562,7 +562,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
         InlinedCanStore = true
         evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
     finally:
-        ClosedCode = wasClosed
+        ScopedCode = wasScoped
     canStore = canStore and InlinedCanStore
     it.add(byte(opEnd))
 

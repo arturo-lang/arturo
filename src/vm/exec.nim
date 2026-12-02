@@ -140,8 +140,8 @@ template loadByIndex(idx: int):untyped =
     hookProcProfiler("exec/loadByIndex"):
         stack.push(FetchSymById(cnst[idx]))
 
-template loadClosedByIndex(idx: int):untyped =
-    stack.push(FetchClosedSymById(cnst[idx]))
+template loadScopedByIndex(idx: int):untyped =
+    stack.push(FetchScopedSymById(cnst[idx]))
 
 template checkRecursion() =
     ## A runaway recursion is an error (that can be caught),
@@ -219,8 +219,8 @@ template callByIndex(idx: int):untyped =
         let fun = FetchSymById(cnst[idx])
         callFunction(fun, cnst[idx].s)
 
-template callClosedByIndex(idx: int):untyped =
-    callFunction(FetchClosedSymById(cnst[idx]), cnst[idx].s)
+template callScopedByIndex(idx: int):untyped =
+    callFunction(FetchScopedSymById(cnst[idx]), cnst[idx].s)
 
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
@@ -423,14 +423,14 @@ when not defined(WEB):
 
 template enterCode(main: Value) {.dirty.} =
     ## Entering a function/method body - in the frame
-    ## just pushed: if it's closed code, it's that frame
+    ## just pushed: if it's scoped code, it's that frame
     ## its symbols are looked up from (see: `unshadowed`)
-    let wasScope = ClosedScope
-    if main.closed:
-        ClosedScope = ScopeStack[^1].serial
+    let wasScope = ScopedFrame
+    if main.scoped:
+        ScopedFrame = ScopeStack[^1].serial
 
 template leaveCode() {.dirty.} =
-    ClosedScope = wasScope
+    ScopedFrame = wasScope
 
 proc execFunction*(fun: Value, fid: Hash) =
     ## Execute given Function value with scoping
@@ -860,11 +860,11 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 of opGet                : DoGet()
                 of opSet                : DoSet()
 
-                of opLoadC              : i += 1; loadClosedByIndex(int(it[i]))
-                of opLoadCX             : i += 2; loadClosedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
-                of opCallC              : i += 1; callClosedByIndex(int(it[i]))
-                of opCallCX             : i += 2; callClosedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
-                of RSRV8                : discard
+                of opLoadS              : i += 1; loadScopedByIndex(int(it[i]))
+                of opLoadSX             : i += 2; loadScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
+                of opCallS              : i += 1; callScopedByIndex(int(it[i]))
+                of opCallSX             : i += 2; callScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
+                of RSRV4                : discard
 
                 # [0xA0-0xAF]
                 # branching

@@ -71,10 +71,10 @@ var
     InlineShadows* {.global.}   : seq[InlineShadow]             ## What the params of the inline functions
                                                                 ## running replaced (no frame of their own)
 
-    # closed code (a module's or a custom type's methods)
-    ClosedCode* {.global.}      : bool                          ## Are we compiling closed code?
+    # scoped code (a module's or a custom type's methods)
+    ScopedCode* {.global.}      : bool                          ## Are we compiling scoped code?
                                                                 ## (if so: it gets loads & calls of its own)
-    ClosedScope* {.global.}     : uint64                        ## ...and the frame of the
+    ScopedFrame* {.global.}     : uint64                        ## ...and the frame of the
                                                                 ## method it belongs to
 
     Stores* {.global.}          : seq[VStore]               ## The list of active stores to be stored
@@ -185,20 +185,20 @@ proc growScopeStamps(id: int32) {.noinline.}
 
 template setByCaller(id: int32): bool =
     ## Has this symbol been set by one of the callers
-    ## of the closed code running (in a frame older than its own)?
-    id < ScopeStamps.len and ScopeStamps[id] != 0 and ScopeStamps[id] < ClosedScope
+    ## of the scoped code running (in a frame older than its own)?
+    id < ScopeStamps.len and ScopeStamps[id] != 0 and ScopeStamps[id] < ScopedFrame
 
 proc unshadowed*(id: int32, current: Value): Value {.noinline.} =
-    ## What closed code sees: a symbol set by one of its callers,
+    ## What scoped code sees: a symbol set by one of its callers,
     ## as it was before any of them touched it
     result = current
     if not setByCaller(id): return
 
     # the oldest of them knows
-    var oldest = ClosedScope
+    var oldest = ScopedFrame
     block frames:
         for frame in ScopeStack:
-            if frame.serial >= ClosedScope: break
+            if frame.serial >= ScopedFrame: break
             for entry in frame.entries:
                 if entry.id == id:
                     result = entry.prev
@@ -233,8 +233,8 @@ proc FetchSymById*(v: Value): Value {.inline.} =
     if (result = Syms.getById(symIdOf(v)); unlikely(result.isNil)):
         Error_SymbolNotFound(v.s, suggestAlternative(v.s))
 
-proc FetchClosedSymById*(v: Value): Value {.inline.} =
-    ## Same as `FetchSymById`, from closed code (see: `unshadowed`)
+proc FetchScopedSymById*(v: Value): Value {.inline.} =
+    ## Same as `FetchSymById`, from scoped code (see: `unshadowed`)
     let id = symIdOf(v)
     result = Syms.getById(id)
     if setByCaller(id):

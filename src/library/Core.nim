@@ -791,8 +791,8 @@ proc defineModule*(moduleName: string) =
                             new(inPath)
                             inPath[] = methodPath[]
 
-                        if v.mmain.closed:
-                            markAsClosedCode(newBody)
+                        if v.mmain.scoped:
+                            markAsScopedCode(newBody)
 
                         exported[k] = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
 
@@ -1414,7 +1414,7 @@ proc defineModule*(moduleName: string) =
             #  magic methods are of no use in that case
             #  labels: vm, error handling
 
-            closeMethods(definitions)
+            scopeMethods(definitions)
             
             # Get fields
             let fieldTable = getFieldTable(definitions)

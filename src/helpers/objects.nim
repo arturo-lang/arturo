@@ -232,21 +232,21 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
                         result[sublastElement.s] = newBlock(lastElement.a.filter((x) => x.kind == Type))
             i += 2
 
-proc markAsClosedCode*(blk: Value) =
-    ## Mark given block - and the ones in it - as closed code:
+proc markAsScopedCode*(blk: Value) =
+    ## Mark given block - and the ones in it - as scoped code:
     ## it won't see the variables of whoever calls it
     if blk.isNil or blk.kind notin {Block, Inline}: return
-    blk.closed = true
+    blk.scoped = true
     blk.cachedTrans = nil
     for item in blk.a:
         if item.kind in {Block, Inline}:
-            markAsClosedCode(item)
+            markAsScopedCode(item)
 
-proc closeMethods*(definitions: ValueDict) =
-    ## The methods of a module - or a custom type - are closed code
+proc scopeMethods*(definitions: ValueDict) =
+    ## The methods of a module - or a custom type - are scoped code
     for v in definitions.values:
         if v.kind == Method:
-            markAsClosedCode(v.mmain)
+            markAsScopedCode(v.mmain)
 
 proc injectThis*(fun: Value) {.inline.} =
     if fun.mparams.len < 1 or fun.mparams[0] != ThisRef:

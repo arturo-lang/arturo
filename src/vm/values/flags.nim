@@ -25,7 +25,7 @@ type
         IsDynamic       # For blocks: it has to be re-evaluated
                         #             prior to execution
 
-        IsClosed        # For blocks: closed code (a module's or a custom
+        IsScoped        # For blocks: scoped code (a module's or a custom
                         #             type's methods) - it doesn't see
                         #             its callers' variables
                     

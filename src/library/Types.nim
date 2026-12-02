@@ -185,7 +185,7 @@ proc defineModule*(moduleName: string) =
                     discard
 
             # Its methods don't see their callers' variables
-            closeMethods(definitions)
+            scopeMethods(definitions)
 
             # Get fields
             let fieldTable = getFieldTable(definitions)
