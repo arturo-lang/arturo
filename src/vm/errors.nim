@@ -936,6 +936,14 @@ func Error_AliasNotFound*(sym: string) =
                 _$#_
         """ ~~ @[sym]
 
+func Error_SymbolsAlreadySet*(syms: seq[string]) =
+    let hint = "Use `.safe: #[name: 'newName]` to set them under different names"
+    panic:
+        toError NameErr, """
+            Cannot overwrite existing symbol(s):
+                _$#_
+        """ ~~ @[syms.join(", ")], hint
+
 func Error_ColorNameNotFound*(color: string, alter: seq[string]) =
     let sep = "\n" & "\b\b\b\b\b\bor... "
     let hint = "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
