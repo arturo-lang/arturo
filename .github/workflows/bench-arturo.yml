@@ -81,14 +81,22 @@ jobs:
                 else cp -R "$arturoDistPath"/. bins/branch/; fi
                 bins/branch/arturo -v
 
+            # (download only, into a folder of its own: installing it would collide
+            # with the builds above - and its unzip would wait for an answer)
             - name: Arturo 0.10.0 (as released)
               uses: arturo-lang/setup-arturo@v2
               with:
                 do: fetch
                 from: stable
+                artifacts_only: 'true'
                 token: ${{ secrets.GITHUB_TOKEN }}
                 os: ${{ matrix.os }}
                 arch: ${{ matrix.arch }}
+
+            - name: Its dependencies (Linux)
+              # (0.10.0 still links the system's MPFR)
+              if: matrix.os == 'linux'
+              run: sudo apt-get install -y libmpfr6
 
             - name: Keep it
               run: |
