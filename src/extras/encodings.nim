@@ -290,7 +290,9 @@ when defined(windows):
       stdcall, importc: "WideCharToMultiByte", dynlib: "kernel32".}
 
 else:
-  when defined(macosx):
+  when defined(haiku):
+    const iconvDll = "libiconv.so"
+  elif defined(macosx):
     const iconvDll = "(/usr/lib/libiconv.dylib|libiconv.dylib)"
   else:
     const iconvDll = "(libc.so.6|libiconv.so)"
@@ -302,8 +304,12 @@ else:
     const EILSEQ = 84.cint
   elif defined(macosx):
     const EILSEQ = 92.cint
-  elif defined(freebsd):
+  elif defined(bsd):
     const EILSEQ = 86.cint
+  elif defined(solaris):
+    const EILSEQ = 88.cint
+  elif defined(haiku):
+    const EILSEQ = -2147454938.cint
 
   var errno {.importc, header: "<errno.h>".}: cint
 
@@ -311,6 +317,10 @@ else:
     # libc's own iconv - without <iconv.h>, since the one from
     # ports (in /usr/local/include) would point us to libiconv
     {.pragma: importIconv, cdecl.}
+  elif defined(bsd):
+    {.pragma: importIconv, cdecl, header: "<iconv.h>".}
+    when defined(openbsd):
+      {.passL: "-liconv".}
   else:
     {.pragma: importIconv, cdecl, dynlib: iconvDll.}
 
