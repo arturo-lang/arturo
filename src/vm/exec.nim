@@ -336,7 +336,7 @@ template handleBranching*(tryDoing, finalize: untyped): untyped =
 #=======================================
 
 proc runSwitching*(trans: Translation) {.noinline.} =
-    ## Run given bytecode, from module code to not
+    ## Run given bytecode, from closed code to not
     ## (or the other way round)
     let wasClosed = ClosedCode
     ClosedCode = trans.closed
@@ -346,7 +346,7 @@ proc runSwitching*(trans: Translation) {.noinline.} =
         ClosedCode = wasClosed
 
 template runTranslation(trans: Translation) =
-    ## Run given bytecode, as module code or not
+    ## Run given bytecode, as closed code or not
     ## (whatever it is, depending on where it came from)
     if likely(trans.closed == ClosedCode):
         ExecLoop(trans.constants, trans.instructions)
@@ -435,7 +435,7 @@ when not defined(WEB):
 
 template enterCode(main: Value) {.dirty.} =
     ## Entering a function/method body - in the frame
-    ## just pushed: if it's module code, it's that frame
+    ## just pushed: if it's closed code, it's that frame
     ## its symbols are looked up from (see: `unshadowed`)
     let wasClosed = ClosedCode
     let wasScope = ClosedScope

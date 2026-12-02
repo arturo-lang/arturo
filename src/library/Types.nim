@@ -184,6 +184,9 @@ proc defineModule*(moduleName: string) =
                     #  labels: error handling, enhancement
                     discard
 
+            # Its methods don't see their callers' variables
+            closeMethods(definitions)
+
             # Get fields
             let fieldTable = getFieldTable(definitions)
             setType(x.tid, newPrototype(x.tid, definitions, inherits, fieldTable, super))

@@ -74,3 +74,10 @@ b = 2
 outer
 ------- Looping -------
 ------- Looping -------
+----- Ruled -----
+----- Ruled -----
+----- Ruled -----
+item: 1 score: 20 
+item: 2 score: 20 
+----- Ruled -----
+----- Ruled -----
