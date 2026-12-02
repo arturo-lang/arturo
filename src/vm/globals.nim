@@ -210,21 +210,12 @@ proc unshadowed*(id: int32, current: Value): Value {.noinline.} =
         if shadow.id == id:
             return shadow.prev
 
-proc shadowParams*(ids: seq[int32]): int {.inline.} =
-    ## Save what the params of an inline function
-    ## are about to replace (and where they start)
-    result = InlineShadows.len
-    inc ScopeSerial
-    for id in ids:
-        InlineShadows.add((id, Syms.getById(id), 0'u64, ScopeSerial))
-
-proc stampParams*(start: int) {.inline.} =
-    ## ...once they're set: they're that function's
-    for i in start ..< InlineShadows.len:
-        let id = InlineShadows[i].id
-        if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
-        InlineShadows[i].stamp = ScopeStamps[id]
-        ScopeStamps[id] = InlineShadows[i].serial
+proc shadowParam*(id: int32, prev: Value) {.inline.} =
+    ## An inline function's param has just been set (replacing `prev`):
+    ## it's that function's, for as long as it runs
+    if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
+    InlineShadows.add((id, prev, ScopeStamps[id], ScopeSerial))
+    ScopeStamps[id] = ScopeSerial
 
 proc unshadowParams*(start: int) {.inline.} =
     ## ...and put everything back

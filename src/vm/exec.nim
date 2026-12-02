@@ -92,6 +92,18 @@ template setParams(names: seq[string], ids: untyped): untyped =
     for paramId in paramIds:
         SetSymById(paramId, argValue(stack.pop()))
 
+template setInlineParams(names: seq[string], ids: untyped): untyped =
+    ## Same as `setParams`, for inline functions (no frame of their own):
+    ## what they replace is kept aside (see: `shadowParam`)
+    if unlikely(ids.len != names.len):
+        ids = symIds(names)
+    inc ScopeSerial
+    let paramIds {.cursor.} = ids
+    for paramId in paramIds:
+        let prev = Syms.getById(paramId)
+        SetSymById(paramId, argValue(stack.pop()))
+        shadowParam(paramId, prev)
+
 template pushByIndex(idx: int):untyped =
     stack.push(cnst[idx])
 
@@ -574,13 +586,12 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     if unlikely(fun.paramIds.len != argsL):
         fun.paramIds = symIds(fun.params)
 
-    let shadowsAt = shadowParams(fun.paramIds)
+    let shadowsAt = InlineShadows.len
 
     let wasClosed = ClosedCode
     ClosedCode = false
 
-    setParams(fun.params, fun.paramIds)
-    stampParams(shadowsAt)
+    setInlineParams(fun.params, fun.paramIds)
 
     try:
         if not fun.bcode.isNil:
