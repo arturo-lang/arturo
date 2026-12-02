@@ -873,9 +873,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 of opSwitch             : DoSwitch()
                 of opWhile              : DoWhile()
 
-                of RSRV9                : discard
-                of RSRV10               : discard
-                of RSRV11               : discard
+                of RSRV5                : discard
+                of RSRV6                : discard
+                of RSRV7                : discard
 
                 of opReturn             : DoReturn()
                 of opBreak              : DoBreak()
@@ -890,9 +890,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                     stack.push(VINTEGERT)
                     DoTo()
 
-                of RSRV12               : discard
-                of RSRV13               : discard
-                of RSRV14               : discard
+                of RSRV8                : discard
+                of RSRV9                : discard
+                of RSRV10               : discard
 
                 # [0xB0-0xBF]
                 # generators          
@@ -917,8 +917,8 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 # i/o operations
                 of opPrint              : DoPrint()
 
-                of RSRV15               : discard
-                of RSRV16               : discard
+                of RSRV11               : discard
+                of RSRV12               : discard
 
                 #---------------------------------
                 # LOW-LEVEL OPERATIONS
