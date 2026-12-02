@@ -10,7 +10,6 @@ proc webBuildConfig() =
 proc fullBuildConfig(withUI = true) =
     --define:DOCGEN
 
-    --define:PARSERS
 
     if withUI:
         --define:CLIPBOARD
