@@ -85,6 +85,7 @@ proc configFeatures() =
         return
 
     --define:BIGNUMS
+    --define:SQLITE
 
 proc configSSL() =
     # TLS: in every native build

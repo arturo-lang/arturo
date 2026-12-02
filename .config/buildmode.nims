@@ -11,7 +11,6 @@ proc fullBuildConfig(withUI = true) =
     --define:DOCGEN
 
     --define:PARSERS
-    --define:SQLITE
 
     if withUI:
         --define:CLIPBOARD
