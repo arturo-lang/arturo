@@ -202,6 +202,12 @@ proc CheckCallablePath*(pl: ValueArray): Value =
             of Object:      
                 if p.kind notin {String,Literal,Word}: return nil
                 result = result.o.getOrDefault(p.s, nil)
+            of Module:
+                # from the outside: only public methods
+                if p.kind notin {String,Literal,Word}: return nil
+                result = result.singleton.o.getOrDefault(p.s, nil)
+                if result.isNil or result.kind != Method or not result.mpublic:
+                    return nil
             else: 
                 return nil
 

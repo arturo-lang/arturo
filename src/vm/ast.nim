@@ -596,7 +596,11 @@ proc processBlock*(
                     limitArity = 2
                     methodInvocation = newCallNode(BuiltinCall, ar + 1, nil, opInvokeM)
                     methodInvocation.addChild(newConstant(actualMethod))
-                    methodInvocation.addChild(newConstant(FetchPathSym(val.p[0..^2])))
+                    var owner = FetchPathSym(val.p[0..^2])
+                    if owner.kind == Module:
+                        # the method runs on the module's object
+                        owner = owner.singleton
+                    methodInvocation.addChild(newConstant(owner))
                 else:
                     ar = actualMethod.arity
                     limitArity = 1
