@@ -10,8 +10,6 @@ proc webBuildConfig() =
 proc fullBuildConfig(withUI = true) =
     if withUI:
         --define:UI
-    else:
-        --define:NOUI
 
 proc bundleConfig() =
     --define:BUNDLE

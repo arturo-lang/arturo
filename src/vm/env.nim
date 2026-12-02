@@ -111,7 +111,7 @@ proc getSystemInfo*(): ValueDict =
             "release"   : 
                 when defined(MINI):
                     newLiteral("mini")
-                elif defined(NOUI):
+                elif not defined(UI):
                     newLiteral("noui")
                 else:
                     newLiteral("full")
