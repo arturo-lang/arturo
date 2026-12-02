@@ -32,7 +32,7 @@ when defined(WEBVIEW):
 
     import vm/[errors, exec, parse, values/custom/verror]
 
-when defined(CLIPBOARD):
+when defined(UI):
     import helpers/clipboard
 
 when defined(DIALOGS):
@@ -90,7 +90,7 @@ proc defineModule*(moduleName: string) =
 
             showAlertDialog(x.s, y.s, alertIcon)
 
-    builtinWhen defined(CLIPBOARD), "clip",
+    builtinWhen defined(UI), "clip",
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -207,7 +207,7 @@ proc defineModule*(moduleName: string) =
             else:
                 push newLogical(getBooleanDialogResult(popupType, res))
 
-    builtinWhen defined(CLIPBOARD), "unclip",
+    builtinWhen defined(UI), "unclip",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,

@@ -9,7 +9,7 @@ proc webBuildConfig() =
 
 proc fullBuildConfig(withUI = true) =
     if withUI:
-        --define:CLIPBOARD
+        --define:UI
         --define:DIALOGS
         --define:WEBVIEW
     else:
