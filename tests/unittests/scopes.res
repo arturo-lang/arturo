@@ -63,3 +63,8 @@ var: 4
 dyn2 set? false 
 dstr: 3 
 da set? false 
+------ Totals ------
+------ Totals ------
+-------- Builtins --------
+item: 1 score: 10 
+item: 2 score: 10 

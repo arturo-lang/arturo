@@ -238,3 +238,32 @@ dstr: function [n][
 dstrRes: dstr 3
 print ["dstr:" dstrRes]
 print ["da set?" set? 'da]
+
+; MODULES
+; their code doesn't see its callers' variables
+; (but blocks passed by a caller still do)
+
+separator: "-"
+
+text: module [
+    banner: method.public [title :string][
+        line: repeat separator size title
+        ~"|line| |title| |line|"
+    ]
+    each: method.public [items :block action :block][
+        loop items 'item action
+    ]
+]!
+export text!
+
+report: function [separator][ print banner "Totals" ]
+shadowing: function [size repeat][ print text\banner "Builtins" ]
+scored: function [][
+    score: 10
+    each [1 2] [ print ["item:" item "score:" score] ]
+]
+
+report "="
+report 42
+shadowing 1 2
+scored
