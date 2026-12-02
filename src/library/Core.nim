@@ -79,6 +79,38 @@ when not defined(WEB):
             discardFrame()
             discard ImportsInProgress.pop()
 
+proc setSymbols(syms: ValueDict, safe: Value) =
+    ## Set given symbols - and with `.safe`, overwrite nothing:
+    ## if any of them is already set, set none of them
+    ## (unless it's been given a new name to use instead)
+    if safe.isNil:
+        for k,v in syms.pairs:
+            SetSym(k, v)
+        return
+
+    var renamed = newOrderedTable[string,Value]()
+    var clashes: seq[string]
+    for k,v in syms.pairs:
+        var name = k
+        if safe.kind == Dictionary and (let to = safe.d.getOrDefault(k, nil); not to.isNil and to.kind in {String,Literal,Word}):
+            name = to.s
+        if Syms.hasKey(name):
+            clashes.add(name)
+        renamed[name] = v
+
+    if clashes.len > 0:
+        Error_SymbolsAlreadySet(clashes)
+
+    for k,v in renamed.pairs:
+        SetSym(k, v)
+
+template safeAttr(): Value =
+    ## The `.safe` attribute, if given (and not `false`)
+    var safe: Value = nil
+    if checkAttr("safe") and (aSafe.kind == Dictionary or isTrue(aSafe)):
+        safe = aSafe
+    safe
+
 #=======================================
 # Definitions
 #=======================================
@@ -651,7 +683,8 @@ proc defineModule*(moduleName: string) =
             "module"     : {Module, Dictionary, Object}
         },
         attrs       = {
-            "all"   : ({Logical},"export everything, regardless of whether it's been marked as public (makes sense only for modules)")
+            "all"   : ({Logical},"export everything, regardless of whether it's been marked as public (makes sense only for modules)"),
+            "safe"  : ({Logical,Dictionary},"don't overwrite existing symbols: throw an error, or use the new names given for them")
         },
         returns     = {Nothing},
         example     = """
@@ -703,9 +736,24 @@ proc defineModule*(moduleName: string) =
         export.all greeting!
 
         greet "Anonymous" ; Bye, bye, Anonymous!
+        ..........
+        ; With `.safe`, nothing already set gets overwritten
+        shapes: module [
+            size: method.public [x][ ~"shape of size |x|" ]
+        ]
+
+        export.safe shapes!
+        ; Cannot overwrite existing symbol(s):
+        ;     size
+
+        export.safe: #[size: 'shapeSize] shapes!
+
+        shapeSize 3         ; => "shape of size 3"
+        size [1 2 3]        ; => 3
         """:
             #=======================================================
             let exportAll = hadAttr("all")
+            let safe = safeAttr()
 
             if xKind in {Module, Object}:
 
@@ -726,6 +774,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         x.o
 
+                var exported = newOrderedTable[string,Value]()
                 for k,v in valuePairs.pairs:
                     if v.kind == Method and (exportAll or v.mpublic):
                         let newParams = v.mparams.filter((prm) => prm != "this").map((prm) => newString(prm))
@@ -745,12 +794,11 @@ proc defineModule*(moduleName: string) =
                         if v.mmain.closed:
                             markAsClosedCode(newBody)
 
-                        let fnc = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
+                        exported[k] = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
 
-                        SetSym(k, fnc)
+                setSymbols(exported, safe)
             else:
-                for k,v in x.d.pairs:
-                    SetSym(k, v)
+                setSymbols(x.d, safe)
 
     builtin "express",
         alias       = unaliased,
@@ -972,6 +1020,7 @@ proc defineModule*(moduleName: string) =
                 "latest"    : ({Logical},"always check for the latest version available"),
                 "lean"      : ({Logical},"return as a dictionary, instead of importing in main namespace"),
                 "only"      : ({Block},"import only selected symbols, if available"),
+                "safe"      : ({Logical,Dictionary},"don't overwrite existing symbols: throw an error, or use the new names given for them"),
                 "verbose"   : ({Logical},"output extra information")
             },
             returns     = {Nothing,Dictionary,Block},
@@ -1005,6 +1054,12 @@ proc defineModule*(moduleName: string) =
                 do [
                     print d\dummyFunc 10            ; works fine :)
                 ]
+                ..........
+                import.safe "dummy"                 ; throws an error, if importing it
+                                                    ; would overwrite any existing symbol
+
+                import.safe: #[dummyFunc: 'myFunc] "dummy"
+                                                    ; or set it under a different name
             """:
                 #=======================================================
                 
@@ -1012,6 +1067,7 @@ proc defineModule*(moduleName: string) =
                 let latest = hadAttr("latest")
                 let verbose = hadAttr("verbose")
                 let lean = hadAttr("lean")
+                let safe = safeAttr()
                 var importOnly: seq[string] = @[]
 
                 when defined(BUNDLE):
@@ -1019,11 +1075,8 @@ proc defineModule*(moduleName: string) =
                     importingFile(path, x.s):
                         let parsed = doParse(src, isFile=false, inFile=true)
                         if not parsed.isNil:
-                            if importOnly.len > 0:
-                                let got = execScopedModule(parsed, importOnly)
-                                for k,v in got.pairs:
-                                    if importOnly.contains(k) or k.startsWith("__module"):
-                                        SetSym(k, v)
+                            if importOnly.len > 0 or not safe.isNil:
+                                setSymbols(execScopedModule(parsed, importOnly), safe)
                             else:
                                 execUnscoped(parsed)
                 else:
@@ -1062,11 +1115,8 @@ proc defineModule*(moduleName: string) =
                                 if not lean:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
-                                        if importOnly.len > 0:
-                                            let got = execScopedModule(parsed, importOnly)
-                                            for k,v in got.pairs:
-                                                if importOnly.contains(k) or k.startsWith("__module"):
-                                                    SetSym(k, v)
+                                        if importOnly.len > 0 or not safe.isNil:
+                                            setSymbols(execScopedModule(parsed, importOnly), safe)
                                         else:
                                             execUnscoped(parsed)
                                 else:
