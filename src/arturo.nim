@@ -265,11 +265,7 @@ when isMainModule and not defined(WEB):
         case action:
             of execFile, evalCode:
 
-                when defined(BENCHMARK):
-                    benchmark "doParse / doEval":
-                        discard run(code, arguments, action==execFile)
-                else:
-                    discard run(code, arguments, action==execFile)
+                discard run(code, arguments, action==execFile)
                     
             of writeBcode:
                 var target = code & ".bcode"
