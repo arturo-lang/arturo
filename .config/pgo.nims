@@ -17,7 +17,7 @@
 {. push used .}
 
 let
-    pgoUsesClang = hostOS in ["macosx", "freebsd", "openbsd"] or (hostOS == "windows" and findExe("gcc") == "")
+    pgoUsesClang = hostOS in ["macosx", "freebsd"] or (hostOS == "windows" and findExe("gcc") == "")
     pgoCacheDir = getCurrentDir()/".cache"
     pgoDir = pgoCacheDir/"pgo"
     pgoProfile = pgoDir/"arturo.profdata"
