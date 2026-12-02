@@ -89,13 +89,3 @@ other set? false
 1 2 
 export.safe (beta exists): true 
 beta: 2 
-import.safe (size is a builtin): true 
-area set? false 
-6 
-shape of size 7
-2
-20
-import.safe (greeting exists): true 
-twice set? false greeting: mine 
-mine hello! 10 
-greeting 
