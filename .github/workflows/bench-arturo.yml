@@ -1,4 +1,4 @@
-# TEMPORARY (module-improvements): master vs this branch (both as published: release builds,
+# TEMPORARY (module-improvements): 0.10.0 (as released) vs master vs this branch (both as published: release builds,
 # with PGO), on every platform - tools/bench-arturo
 name: Benchmark Arturo
 
@@ -81,11 +81,32 @@ jobs:
                 else cp -R "$arturoDistPath"/. bins/branch/; fi
                 bins/branch/arturo -v
 
+            - name: Arturo 0.10.0 (as released)
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: fetch
+                from: stable
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: ${{ matrix.os }}
+                arch: ${{ matrix.arch }}
+
+            - name: Keep it
+              run: |
+                src="$arturoDistPath"
+                command -v cygpath >/dev/null && src=$(cygpath -u "$src")
+                mkdir -p bins/0.10.0
+                cp -R "$src"/. bins/0.10.0/
+                ls bins/0.10.0
+                v=$(bins/0.10.0/arturo -v)
+                echo "$v"
+                case "$v" in *0.10.0*) ;; *) echo "not 0.10.0"; exit 1 ;; esac
+
             - name: Benchmarks
               run: |
                 exe=""; [ "${{ matrix.os }}" = "windows" ] && exe=".exe"
                 py=$(command -v python3 || command -v python)
                 "$py" bench-src/tools/bench-arturo/run.py \
+                    --bin "0.10.0=bins/0.10.0/arturo$exe" \
                     --bin "master=bins/master/arturo$exe" \
                     --bin "module-improvements=bins/branch/arturo$exe" \
                     --runs "${{ github.event.inputs.runs || '10' }}" \
