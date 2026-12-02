@@ -140,6 +140,9 @@ template loadByIndex(idx: int):untyped =
     hookProcProfiler("exec/loadByIndex"):
         stack.push(FetchSymById(cnst[idx]))
 
+template loadClosedByIndex(idx: int):untyped =
+    stack.push(FetchClosedSymById(cnst[idx]))
+
 template checkRecursion() =
     ## A runaway recursion is an error (that can be caught),
     ## not a crash - in a fiber too
@@ -215,6 +218,9 @@ template callByIndex(idx: int):untyped =
     hookProcProfiler("exec/callByIndex"):
         let fun = FetchSymById(cnst[idx])
         callFunction(fun, cnst[idx].s)
+
+template callClosedByIndex(idx: int):untyped =
+    callFunction(FetchClosedSymById(cnst[idx]), cnst[idx].s)
 
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
@@ -335,24 +341,6 @@ template handleBranching*(tryDoing, finalize: untyped): untyped =
 # Methods
 #=======================================
 
-proc runSwitching*(trans: Translation) {.noinline.} =
-    ## Run given bytecode, from closed code to not
-    ## (or the other way round)
-    let wasClosed = ClosedCode
-    ClosedCode = trans.closed
-    try:
-        ExecLoop(trans.constants, trans.instructions)
-    finally:
-        ClosedCode = wasClosed
-
-template runTranslation(trans: Translation) =
-    ## Run given bytecode, as closed code or not
-    ## (whatever it is, depending on where it came from)
-    if likely(trans.closed == ClosedCode):
-        ExecLoop(trans.constants, trans.instructions)
-    else:
-        runSwitching(trans)
-
 template execUnscoped*(input: Translation or Value) =
     ## Execute given bytecode without scoping
     ## 
@@ -363,10 +351,10 @@ template execUnscoped*(input: Translation or Value) =
     ##   the value in the outer scope (if it exists)
     
     when input is Translation:
-        runTranslation(input)
+        ExecLoop(input.constants, input.instructions)
     else:
         let preevaled = evalOrGet(input)
-        runTranslation(preevaled)
+        ExecLoop(preevaled.constants, preevaled.instructions)
 
 template execInternal*(path: string) =
     ## Execute internal script using given path
@@ -437,14 +425,11 @@ template enterCode(main: Value) {.dirty.} =
     ## Entering a function/method body - in the frame
     ## just pushed: if it's closed code, it's that frame
     ## its symbols are looked up from (see: `unshadowed`)
-    let wasClosed = ClosedCode
     let wasScope = ClosedScope
-    ClosedCode = main.closed
-    if ClosedCode:
+    if main.closed:
         ClosedScope = ScopeStack[^1].serial
 
 template leaveCode() {.dirty.} =
-    ClosedCode = wasClosed
     ClosedScope = wasScope
 
 proc execFunction*(fun: Value, fid: Hash) =
@@ -563,9 +548,6 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
 
     let shadowsAt = InlineShadows.len
 
-    let wasClosed = ClosedCode
-    ClosedCode = false
-
     setInlineParams(fun.params, fun.paramIds)
 
     try:
@@ -585,7 +567,6 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
-        ClosedCode = wasClosed
         unshadowParams(shadowsAt)
 
     # (only if it didn't fail)
@@ -879,10 +860,10 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 of opGet                : DoGet()
                 of opSet                : DoSet()
 
-                of RSRV4                : discard
-                of RSRV5                : discard   
-                of RSRV6                : discard
-                of RSRV7                : discard
+                of opLoadC              : i += 1; loadClosedByIndex(int(it[i]))
+                of opLoadCX             : i += 2; loadClosedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
+                of opCallC              : i += 1; callClosedByIndex(int(it[i]))
+                of opCallCX             : i += 2; callClosedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
                 of RSRV8                : discard
 
                 # [0xA0-0xAF]

@@ -128,6 +128,8 @@ proc addVariableLoad(consts: var ValueArray, instructions: var VBinary, nd: Node
             instructions[previousStorePos-2] = byte(opStorl)
         else:
             instructions[previousStorePos-3] = byte(opStorlX)
+    elif unlikely(ClosedCode):
+        instructions.addOpWithNumber(opLoadC, indx, hasShortcut=false)
     else:
         instructions.addOpWithNumber(opLoad, indx, hasShortcut=true)
 
@@ -476,7 +478,10 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                             lastOpStorePos = it.len
                     of OtherCall:
                         addEol(instruction)
-                        addConst(instruction.value, opCall)
+                        if unlikely(ClosedCode):
+                            addConst(instruction.value, opCallC, hasShortcut=false)
+                        else:
+                            addConst(instruction.value, opCall)
                     of BuiltinCall:
                         addEol(instruction)
                         addSingleCommand(instruction.op)
@@ -550,15 +555,18 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
 
     let wasClosed = ClosedCode
     ClosedCode = root.closed
-    var (astNode, canStore {.used.})  = 
-        try: generateAst(root, asDictionary=isDictionary, asFunction=isFunctionBlock, params=params)
-        finally: ClosedCode = wasClosed
-    InlinedCanStore = true
-    evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
+    var canStore {.used.}: bool
+    try:
+        var astNode: Node
+        (astNode, canStore) = generateAst(root, asDictionary=isDictionary, asFunction=isFunctionBlock, params=params)
+        InlinedCanStore = true
+        evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
+    finally:
+        ClosedCode = wasClosed
     canStore = canStore and InlinedCanStore
     it.add(byte(opEnd))
 
-    var res = Translation(constants: consts, instructions: it, closed: root.closed)
+    var res = Translation(constants: consts, instructions: it)
 
     #dump(newBytecode(result))
     when useStored:

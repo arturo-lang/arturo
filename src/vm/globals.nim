@@ -72,8 +72,8 @@ var
                                                                 ## running replaced (no frame of their own)
 
     # closed code (a module's or a custom type's methods)
-    ClosedCode* {.global.}      : bool                          ## Are we running (or compiling)
-                                                                ## closed code?
+    ClosedCode* {.global.}      : bool                          ## Are we compiling closed code?
+                                                                ## (if so: it gets loads & calls of its own)
     ClosedScope* {.global.}     : uint64                        ## ...and the frame of the
                                                                 ## method it belongs to
 
@@ -230,9 +230,14 @@ proc unshadowParams*(start: int) {.inline.} =
 
 proc FetchSymById*(v: Value): Value {.inline.} =
     ## Same as `FetchSym`, for a Word/Literal/... value
+    if (result = Syms.getById(symIdOf(v)); unlikely(result.isNil)):
+        Error_SymbolNotFound(v.s, suggestAlternative(v.s))
+
+proc FetchClosedSymById*(v: Value): Value {.inline.} =
+    ## Same as `FetchSymById`, from closed code (see: `unshadowed`)
     let id = symIdOf(v)
     result = Syms.getById(id)
-    if unlikely(ClosedCode) and setByCaller(id):
+    if setByCaller(id):
         result = unshadowed(id, result)
     if unlikely(result.isNil):
         Error_SymbolNotFound(v.s, suggestAlternative(v.s))

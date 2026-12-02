@@ -61,7 +61,6 @@ type
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
-        closed*: bool               # closed code (see: `IsClosed`)
 
     IntArray*   = seq[int]
 
