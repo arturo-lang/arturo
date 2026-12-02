@@ -22,9 +22,6 @@ when not defined(WEB):
 else:
     import jsffi
 
-when defined(PROFILE):
-    import nimprof
-
 when defined(BUNDLE):
     import os
 
