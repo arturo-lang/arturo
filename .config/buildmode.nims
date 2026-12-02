@@ -8,7 +8,6 @@ proc webBuildConfig() =
     --define:WEB
 
 proc fullBuildConfig(withUI = true) =
-    --define:BIGNUMS
     --define:DOCGEN
 
     --define:PARSERS

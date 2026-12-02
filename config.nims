@@ -78,6 +78,14 @@ proc configWebkit() =
 
     switch "define", "webkitVersion=" & getWebkitVersion()
 
+proc configFeatures() =
+    # in every native build
+    # (Web builds have their own)
+    if defined(WEB):
+        return
+
+    --define:BIGNUMS
+
 proc configSSL() =
     # TLS: in every native build
     # (Web builds go through the browser's)
@@ -187,6 +195,7 @@ proc main() =
     configWebTimes()
     configWebkit()
     configPCRE()
+    configFeatures()
     configSSL()
     configPlatform()
 
