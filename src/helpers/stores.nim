@@ -16,7 +16,7 @@
 
 import os, strutils, tables
 
-when defined(SQLITE):
+when not defined(WEB):
     import extras/db_connector/db_sqlite as sqlite
     import helpers/database
 
@@ -93,7 +93,7 @@ template savePendingStores*(): untyped =
                 store.saveStore()
 
                 if store.kind == SqliteStore:
-                    when defined(SQLITE):
+                    when not defined(WEB):
                         closeSqliteDb(store.db)
                     else:
                         Error_SqliteDisabled()
@@ -116,7 +116,7 @@ proc saveStore*(store: VStore, one = false, key: string = "") =
         of JsonStore:
             store.path.writeIfChanged(jsonFromValueDict(store.data, pretty=true))
         of SqliteStore:
-            when defined(SQLITE):
+            when not defined(WEB):
                 if one:
                     let value = store.data[key]
                     let kind = $(value.kind)
@@ -144,7 +144,7 @@ proc loadStore*(store: VStore, justCreated=false) =
             of JsonStore:
                 store.data = valueFromJson(readFile(store.path)).d
             of SqliteStore:
-                when defined(SQLITE):
+                when not defined(WEB):
                     store.data = newOrderedTable[string, Value]()
                     for row in store.db.rows(sql("SELECT * FROM store;"), @[]):
                         store.data[row[0]] = valueFromJson(row[2])
@@ -167,7 +167,7 @@ proc createEmptyStoreOnDisk*(store: VStore) =
                 createDir(dir)
             writeToFile(store.path, "{}")
         of SqliteStore:
-            when defined(SQLITE):
+            when not defined(WEB):
                 discard store.db.execManySqliteDb(@[
                     "DROP TABLE IF EXISTS store;",
                     "CREATE TABLE store (key TEXT, kind TEXT, value JSON NOT NULL);",
@@ -238,7 +238,7 @@ proc initStore*(
     )
 
     if storeKind == SqliteStore:
-        when defined(SQLITE):
+        when not defined(WEB):
             result.db = openSqliteDb(storePath)
         else:
             Error_SqliteDisabled()

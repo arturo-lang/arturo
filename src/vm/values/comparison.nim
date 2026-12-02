@@ -203,7 +203,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Database:
             if x.dbKind != y.dbKind: 
                 return false
-            when defined(SQLITE):
+            when not defined(WEB):
                 if x.dbKind==SqliteDatabase: 
                     return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)

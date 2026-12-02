@@ -218,7 +218,7 @@ proc `$`*(v: Value): string {.inline.} =
             result &= "(" & fmt("{cast[uint](v.mmain):#X}") & ")"
 
         of Database:
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = fmt("<database>({cast[uint](v.sqlitedb):#X})")
                 #elif v.dbKind==MysqlDatabase: result = fmt("[mysql db] {cast[uint](v.mysqldb):#X}")
         
@@ -522,7 +522,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             dumpBlockEnd()
 
         of Database     :
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind==SqliteDatabase:
                     dumpPrimitive(fmt("[sqlite] {cast[uint](v.sqlitedb):#X}"), v)
                 #elif v.dbKind==MysqlDatabase:

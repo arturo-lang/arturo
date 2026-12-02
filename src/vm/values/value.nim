@@ -19,7 +19,6 @@ import tables, times, unicode
 when not defined(WEB):
     import net except Socket
 
-when defined(SQLITE):
     import extras/db_connector/db_sqlite as sqlite
     #import db_mysql as mysql
 
@@ -902,12 +901,11 @@ func newBuiltin*(desc: sink string, modl: sink string, line: int, ar: int8, ag: 
         result.info.example = exa
         result.info.line = line
 
-when defined(SQLITE):
+when not defined(WEB):
     proc newDatabase*(db: sqlite.DbConn): Value {.inline.} =
         ## create Database value from DbConn
         ValueRef(kind: Database, dbKind: SqliteDatabase, sqlitedb: db)
 
-when not defined(WEB):
     proc newSocket*(sock: VSocket): Value {.inline.} =
         ## create Socket value from Socket
         ValueRef(kind: Socket, sock: sock)
@@ -1118,7 +1116,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                 result.info[] = v.info[]
 
         of Database:    
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind == SqliteDatabase: result = newDatabase(v.sqlitedb)
                 #elif v.dbKind == MysqlDatabase: result = newDatabase(v.mysqldb)
 
@@ -1284,7 +1282,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             return x.trans == y.trans
         of Database:
             if x.dbKind != y.dbKind: return false
-            when defined(SQLITE):
+            when not defined(WEB):
                 if x.dbKind==SqliteDatabase: return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
         of Date:
@@ -1406,7 +1404,7 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.mpublic)
 
         of Database:
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = result !& cast[Hash](cast[uint](v.sqlitedb))
                 #elif v.dbKind==MysqlDatabase: result = cast[Hash](cast[uint](v.mysqldb))
 

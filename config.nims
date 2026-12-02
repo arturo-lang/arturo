@@ -84,7 +84,6 @@ proc configFeatures() =
     if defined(WEB):
         return
 
-    --define:SQLITE
 
 proc configSSL() =
     # TLS: in every native build

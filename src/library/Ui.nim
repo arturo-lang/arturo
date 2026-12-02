@@ -56,7 +56,7 @@ proc defineModule*(moduleName: string) =
     # Functions
     #----------------------------
 
-    builtinWhen DIALOGS, "alert",
+    builtinWhen defined(DIALOGS), "alert",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -90,7 +90,7 @@ proc defineModule*(moduleName: string) =
 
             showAlertDialog(x.s, y.s, alertIcon)
 
-    builtinWhen CLIPBOARD, "clip",
+    builtinWhen defined(CLIPBOARD), "clip",
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -106,7 +106,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             setClipboard(x.s)
 
-    builtinWhen DIALOGS, "dialog",
+    builtinWhen defined(DIALOGS), "dialog",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -134,7 +134,7 @@ proc defineModule*(moduleName: string) =
 
             push newString(showSelectionDialog(x.s, path, selectFiles))
 
-    builtinWhen DIALOGS, "popup",
+    builtinWhen defined(DIALOGS), "popup",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -207,7 +207,7 @@ proc defineModule*(moduleName: string) =
             else:
                 push newLogical(getBooleanDialogResult(popupType, res))
 
-    builtinWhen CLIPBOARD, "unclip",
+    builtinWhen defined(CLIPBOARD), "unclip",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -226,7 +226,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             push newString(getClipboard())
 
-    builtinWhen WEBVIEW, "webview",
+    builtinWhen defined(WEBVIEW), "webview",
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,

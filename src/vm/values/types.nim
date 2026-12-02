@@ -17,7 +17,6 @@ import std/[deques, tables, times, unicode, setutils]
 when not defined(WEB):
     import std/asyncfutures, std/osproc
 
-when defined(SQLITE):
     import extras/db_connector/db_sqlite as sqlite
 
 when defined(WEB):
@@ -270,7 +269,7 @@ type
 
         case kind*: StoreKind:
             of SqliteStore:
-                when defined(SQLITE):
+                when not defined(WEB):
                     db* : sqlite.DbConn
             else:
                 discard
@@ -375,7 +374,7 @@ type
             of Database:
                 case dbKind*: DatabaseKind:
                     of SqliteDatabase:
-                        when defined(SQLITE):
+                        when not defined(WEB):
                             sqlitedb*: sqlite.DbConn
                     of MysqlDatabase: discard
                     #mysqldb*: mysql.DbConn
@@ -653,8 +652,7 @@ when defined(NANBOX):
     refFields(bi, z, rat, version, s, sid, p, m, rx, u, q, err, errKind,
               l, e, eobj, n, a, data, cachedTrans, singleton, rng, d, proto, o, magic,
               sto, funcType, methType, dbKind, trans, tsk, evt)
-    when defined(SQLITE): refFields(sqlitedb)
-    when not defined(WEB): refFields(sock, chn)
+    when not defined(WEB): refFields(sqlitedb, sock, chn)
 
 #=======================================
 # Constants
