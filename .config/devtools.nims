@@ -2,7 +2,6 @@
 {. push used .}
 
 proc debugConfig() =
-    --define:DEBUG
     --debugger:on
     --debuginfo
     --linedir:on
