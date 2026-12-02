@@ -210,16 +210,10 @@ proc unshadowed*(id: int32, current: Value): Value {.noinline.} =
         if shadow.id == id:
             return shadow.prev
 
-proc stampHere*(id: int32): uint64 {.inline.} =
-    ## Mark symbol as set by the code running now - for the ones
-    ## set directly (e.g. loop variables); returns its older stamp
-    if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
-    result = ScopeStamps[id]
-    ScopeStamps[id] = ScopeSerial
-
 proc shadowParam*(id: int32, prev: Value) {.inline.} =
-    ## An inline function's param has just been set (replacing `prev`):
-    ## it's that function's, for as long as it runs
+    ## An inline function's param - or a loop variable - gets set
+    ## (replacing `prev`): it's the running code's own, for as long
+    ## as it runs
     if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
     InlineShadows.add((id, prev, ScopeStamps[id], ScopeSerial))
     ScopeStamps[id] = ScopeSerial

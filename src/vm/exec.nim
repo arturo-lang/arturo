@@ -280,73 +280,38 @@ template leaklessId*(keys: seq[int32] | seq[string] | ValueArray, i: int): int32
     else: symId(keys[i])
 
 template prepareLeakless*(protected: seq[int32] | seq[string] | ValueArray): untyped =
-    ## Prepare for leak-less block execution
+    ## Prepare for leak-less block execution: the given symbols
+    ## are the running code's own (see: `shadowParam`), until
+    ## `finalizeLeakless` puts back whatever they replaced
 
-    let toRestoreKeys {.inject, cursor.} = protected
-    var toRestoreOne {.inject.}: Value = nil
-    var toRestoreId {.inject.}: int32
-    var toRestoreStamp {.inject.}: uint64
-    var toRestore {.inject.}: seq[Value]
-    var toRestoreStamps {.inject.}: seq[uint64]
-    when protected isnot seq[int32]:
-        var toRestoreIds {.inject.}: seq[int32]
-
-    # the symbol ids are resolved just once, right here
-    if toRestoreKeys.len == 1:
-        toRestoreId = leaklessId(toRestoreKeys, 0)
-        toRestoreOne = Syms.getById(toRestoreId)
-        toRestoreStamp = stampHere(toRestoreId)
-    else:
-        toRestore = newSeq[Value](toRestoreKeys.len)
-        toRestoreStamps = newSeq[uint64](toRestoreKeys.len)
-        when protected is seq[int32]:
-            for li in 0 ..< toRestoreKeys.len:
-                toRestore[li] = Syms.getById(toRestoreKeys[li])
-                toRestoreStamps[li] = stampHere(toRestoreKeys[li])
-        else:
-            toRestoreIds = newSeq[int32](toRestoreKeys.len)
-            for li in 0 ..< toRestoreKeys.len:
-                toRestoreIds[li] = leaklessId(toRestoreKeys, li)
-                toRestore[li] = Syms.getById(toRestoreIds[li])
-                toRestoreStamps[li] = stampHere(toRestoreIds[li])
+    let toRestoreAt {.inject.} = InlineShadows.len
+    inc ScopeSerial
+    for li in 0 ..< protected.len:
+        let protectedId = leaklessId(protected, li)
+        shadowParam(protectedId, Syms.getById(protectedId))
 
 template finalizeLeakless*(): untyped =
     ## Finalize leak-less block execution
 
-    if toRestoreKeys.len == 1:
-        ScopeStamps[toRestoreId] = toRestoreStamp
-        if toRestoreOne.isNil: Syms.delById(toRestoreId)
-        else: Syms.setById(toRestoreId, move toRestoreOne)
-    else:
-        for li in 0 ..< toRestore.len:
-            let restoreId =
-                when toRestoreKeys is seq[int32]: toRestoreKeys[li]
-                else: toRestoreIds[li]
-            ScopeStamps[restoreId] = toRestoreStamps[li]
-            if toRestore[li].isNil: Syms.delById(restoreId)
-            else: Syms.setById(restoreId, move toRestore[li])
+    unshadowParams(toRestoreAt)
 
 template prepareLeaklessOne*(protected: int32 | string | Value): untyped =
     ## Prepare for leak-less block execution
     ## with a single protected argument
 
-    let toRestoreId {.inject.}: int32 =
+    let toRestoreAt {.inject.} = InlineShadows.len
+    let toRestoreId: int32 =
         when protected is int32: protected
         elif protected is Value: symIdOf(protected)
         else: symId(protected)
-
-    var toRestoreVal {.inject.} = Syms.getById(toRestoreId)
-    let toRestoreStamp {.inject.} = stampHere(toRestoreId)
+    inc ScopeSerial
+    shadowParam(toRestoreId, Syms.getById(toRestoreId))
 
 template finalizeLeaklessOne*(): untyped =
     ## Finalize leak-less block execution
     ## with a single protected argument
 
-    ScopeStamps[toRestoreId] = toRestoreStamp
-    if toRestoreVal.isNil:
-        Syms.delById(toRestoreId)
-    else:
-        Syms.setById(toRestoreId, move toRestoreVal)
+    unshadowParams(toRestoreAt)
 
 # TODO(VM/exec) Should also catch any *CatchableError* in `handleBranching`?
 #  labels: vm, execution, error handling
