@@ -21,7 +21,7 @@
 
 import vm/lib
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums as BignumsHelper
 
 #=======================================

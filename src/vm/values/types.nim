@@ -23,7 +23,7 @@ when defined(SQLITE):
 when defined(WEB):
     import std/jsbigints
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums
 
 import vm/opcodes
@@ -314,7 +314,7 @@ type
                     of BigInteger:
                         when defined(WEB):
                             bi* : JsBigInt
-                        elif defined(GMP):
+                        elif defined(BIGNUMS):
                             bi* : Int
                         else:
                             discard

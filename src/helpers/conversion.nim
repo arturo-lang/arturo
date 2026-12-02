@@ -15,7 +15,7 @@ import algorithm, parseutils, sequtils, strformat, strutils, sugar, tables, time
 when defined(WEB):
     import helpers/jsbignums
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums
 
 import helpers/objects
@@ -92,7 +92,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         if y.iKind == NormalInteger:
                             return newRational(y.i)
                         else:
-                            when defined(GMP):
+                            when defined(BIGNUMS):
                                 return newRational(y.bi)
                     of Char: return newChar(toUTF8(Rune(y.i)))
                     of String:
@@ -107,7 +107,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                             else:
                                 return newString($(y.i))
                         else:
-                            when defined(GMP):
+                            when defined(BIGNUMS):
                                 return newString($(y.bi))
                             elif defined(WEB):
                                 return newString(toString(y.bi))

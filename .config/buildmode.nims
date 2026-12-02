@@ -8,7 +8,7 @@ proc webBuildConfig() =
     --define:WEB
 
 proc fullBuildConfig(withUI = true) =
-    --define:GMP
+    --define:BIGNUMS
     --define:useOpenssl3
     --define:ssl
     --define:DOCGEN

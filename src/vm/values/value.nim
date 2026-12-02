@@ -26,7 +26,7 @@ when defined(SQLITE):
 when defined(WEB):
     import helpers/jsbignums
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums as BignumsHelper
 
 when not defined(WEB):
@@ -239,7 +239,7 @@ when defined(WEB):
         else:
             result = ValueRef(kind: Integer, iKind: BigInteger, bi: bi)
 
-when defined(GMP):
+when defined(BIGNUMS):
     proc newInteger*(bi: Int): Value {.inline.} =
         # results that fit in a normal Integer
         # shouldn't remain "big"
@@ -267,7 +267,7 @@ proc newInteger*(i: string, lineno: int = 1): Value {.inline.} =
     except ValueError:
         when defined(WEB):
             return newInteger(big(i.cstring))
-        elif defined(GMP):
+        elif defined(BIGNUMS):
             return newInteger(newInt(i))
         else:
             Error_IntegerParsingOverflow(i)
@@ -276,7 +276,7 @@ func newBigInteger*(i: int): Value {.inline.} =
     ## create Integer (BigInteger) value from int
     when defined(WEB):
         result = ValueRef(kind: Integer, iKind: BigInteger, bi: big(i))
-    elif defined(GMP):
+    elif defined(BIGNUMS):
         result = ValueRef(kind: Integer, iKind: BigInteger, bi: newInt(i))
 
 func newFloating*(f: float): Value {.inline.} =
@@ -319,7 +319,7 @@ func newRational*(rat: VRational): Value {.inline.} =
     ## create Rational value from VRational
     ValueRef(kind: Rational, rat: rat)
 
-when defined(GMP):
+when defined(BIGNUMS):
     func newRational*(n: int | float | Int): Value {.inline.} =
         ## create Rational value from int, float or Int
         ValueRef(kind: Rational, rat: toRational(n))
@@ -347,10 +347,10 @@ func newRational*(num: Value, den: Value): Value {.inline.} =
             if den.iKind == NormalInteger:
                 return newRational(num.i, den.i)
             else:
-                when defined(GMP):
+                when defined(BIGNUMS):
                     return newRational(num.i, den.bi)
         else:
-            when defined(GMP):
+            when defined(BIGNUMS):
                 if den.iKind == NormalInteger:
                     return newRational(num.bi, den.i)
                 else:
@@ -360,14 +360,14 @@ func newRational*(num: Value, den: Value): Value {.inline.} =
             if num.iKind == NormalInteger:
                 return newRational(num.i, den.f)
             else:
-                when defined(GMP):
+                when defined(BIGNUMS):
                     return newRational(num.bi, den.f)
         else:
             if den.kind == Integer:
                 if den.iKind == NormalInteger:
                     return newRational(num.f, den.i)
                 else:
-                    when defined(GMP):
+                    when defined(BIGNUMS):
                         return newRational(num.f, den.bi)
             else:
                 return newRational(num.f, den.f)
@@ -485,7 +485,7 @@ proc newQuantity*(v: Value, atoms: VUnit): Value {.inline.} =
         if v.iKind == NormalInteger:
             result.q = toQuantity(v.i, atoms)
         else:
-            when defined(GMP):
+            when defined(BIGNUMS):
                 result.q = toQuantity(v.bi, atoms)
     elif v.kind == Floating:
         result.q = toQuantity(v.f, atoms)
@@ -1046,7 +1046,7 @@ proc copyValue*(v: Value): Value {.inline.} =
             if likely(v.iKind == NormalInteger): 
                 result = newInteger(v.i)
             else:
-                when defined(GMP): 
+                when defined(BIGNUMS): 
                     result = newInteger(copyInt(v.bi))
                 else:
                     when defined(WEB):
@@ -1161,7 +1161,7 @@ func asFloat*(v: Value): float  =
     of Integer:
         when defined(WEB):
             if v.iKind == BigInteger: return toFloat(v.bi)
-        elif defined(GMP):
+        elif defined(BIGNUMS):
             if v.iKind == BigInteger: return toCDouble(newFloat(v.bi))
         result = float(v.i)
     of Rational:
@@ -1194,7 +1194,7 @@ func valueAsString*(v: Value): string {.inline.} =
             if likely(v.iKind == NormalInteger): 
                 result = $v.i
             else:
-                when defined(WEB) or defined(GMP): 
+                when defined(WEB) or defined(BIGNUMS): 
                     result = $v.bi
         of Floating:
             result = $v.f
@@ -1227,7 +1227,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
     case xKind:
         of Integer:
             if x.iKind != y.iKind: return false
-            when defined(GMP) or defined(WEB):
+            when defined(BIGNUMS) or defined(WEB):
                 if likely(x.iKind == NormalInteger):
                     return x.i == y.i
                 else:
@@ -1315,7 +1315,7 @@ func hash*(v: Value): Hash {.inline.} =
         of Integer      : 
             if likely(v.iKind==NormalInteger): result = result !& cast[Hash](v.i)
             else: 
-                when defined(WEB) or defined(GMP):
+                when defined(WEB) or defined(BIGNUMS):
                     result = result !& cast[Hash](v.bi)
         of Floating     : result = result !& hash(v.f)
         of Complex      : 

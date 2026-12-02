@@ -19,7 +19,7 @@
 # Libraries
 #=======================================
 
-when not defined(GMP) and not defined(WEB):
+when not defined(BIGNUMS) and not defined(WEB):
     import vm/errors
 
 import vm/lib
@@ -178,7 +178,7 @@ proc defineModule*(moduleName: string) =
             template shiftedBig(v: int): Value =
                 # (without big Integers, e.g. in MINI builds,
                 # the overflow is all we can report)
-                when defined(GMP) or defined(WEB):
+                when defined(BIGNUMS) or defined(WEB):
                     newBigInteger(v) << y
                 else:
                     Error_IntegerOperationOverflow("shl", Dumper(newInteger(v)), Dumper(y))

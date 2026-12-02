@@ -17,7 +17,7 @@ import tables, times, unicode
 when defined(WEB):
     import helpers/jsbignums
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums as BignumsHelper
 
 import vm/stack
@@ -31,8 +31,8 @@ import vm/values/custom/[vbinary, vcolor, vcomplex, vlogical, vquantity, vrange,
 #=======================================
 
 const
-    GMP = defined(GMP)
-    BignumSupport = defined(GMP) or defined(WEB)
+    BIGNUMS = defined(BIGNUMS)
+    BignumSupport = defined(BIGNUMS) or defined(WEB)
 
 #=======================================
 # Helpers
@@ -57,7 +57,7 @@ proc `==`*(x: ValueArray, y: ValueArray): bool {.inline.} =
         if not (child==y[i]): return false
     return true
 
-when defined(GMP):
+when defined(BIGNUMS):
     template toBig(v: untyped): untyped = v
 
 #=======================================
@@ -114,12 +114,12 @@ proc `==`*(x: Value, y: Value): bool =
             of BigInteger || Integer   : (when BignumSupport: return x.bi == toBig(y.i))
             of BigInteger || Rational  : return false
             of BigInteger || Floating  : (when BignumSupport: return x.bi == y.f)
-            of BigInteger || Quantity  : (when GMP: return x.bi == y.q)
+            of BigInteger || Quantity  : (when BIGNUMS: return x.bi == y.q)
 
             of Integer    || BigInteger: (when BignumSupport: return toBig(x.i) == y.bi)
-            of Rational   || BigInteger: (when GMP: return x.rat == toRational(y.bi))
+            of Rational   || BigInteger: (when BIGNUMS: return x.rat == toRational(y.bi))
             of Floating   || BigInteger: (when BignumSupport: return x.f == y.bi)
-            of Quantity   || BigInteger: (when GMP: return x.q == y.bi)
+            of Quantity   || BigInteger: (when BIGNUMS: return x.q == y.bi)
 
             of Error      || ErrorKind : return x.err.kind == y.errkind
             of ErrorKind  || Error     : return x.errkind  == y.err.kind
@@ -313,12 +313,12 @@ proc `<`*(x: Value, y: Value): bool {.inline.}=
             of BigInteger || Integer   :   (when BignumSupport: return x.bi < toBig(y.i))
             of BigInteger || Rational  :   return false
             of BigInteger || Floating  :   (when BignumSupport: return x.bi < y.f)
-            of BigInteger || Quantity  :   (when GMP: return x.bi < y.q)
+            of BigInteger || Quantity  :   (when BIGNUMS: return x.bi < y.q)
 
             of Integer    || BigInteger:   (when BignumSupport: return toBig(x.i)      < y.bi)
-            of Rational   || BigInteger:   (when GMP: return x.rat           < toRational(y.bi))
+            of Rational   || BigInteger:   (when BIGNUMS: return x.rat           < toRational(y.bi))
             of Floating   || BigInteger:   (when BignumSupport: return x.f             < y.bi)
-            of Quantity   || BigInteger:   (when GMP: return x.q             < y.bi)
+            of Quantity   || BigInteger:   (when BIGNUMS: return x.q             < y.bi)
             else:
                 discard
 
@@ -397,12 +397,12 @@ proc `>`*(x: Value, y: Value): bool {.inline.}=
             of BigInteger || Integer   :   (when BignumSupport: return x.bi > toBig(y.i))
             of BigInteger || Rational  :   return false
             of BigInteger || Floating  :   (when BignumSupport: return x.bi > y.f)
-            of BigInteger || Quantity  :   (when GMP: return x.bi > y.q)
+            of BigInteger || Quantity  :   (when BIGNUMS: return x.bi > y.q)
 
             of Integer    || BigInteger:   (when BignumSupport: return toBig(x.i)      > y.bi)
-            of Rational   || BigInteger:   (when GMP: return x.rat           > toRational(y.bi))
+            of Rational   || BigInteger:   (when BIGNUMS: return x.rat           > toRational(y.bi))
             of Floating   || BigInteger:   (when BignumSupport: return x.f             > y.bi)
-            of Quantity   || BigInteger:   (when GMP: return x.q             > y.bi)
+            of Quantity   || BigInteger:   (when BIGNUMS: return x.q             > y.bi)
             else:
                 discard
 

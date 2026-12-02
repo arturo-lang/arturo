@@ -24,7 +24,7 @@ import math, random, sequtils, sugar
 when defined(WEB):
     import helpers/jsbignums
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums as BignumsHelper
 
 import helpers/intrinsics
@@ -86,7 +86,7 @@ proc defineModule*(moduleName: string) =
                     if unlikely(x.i == low(int)): push(normalIntegerNeg(x.i))
                     else: push(newInteger(abs(x.i)))
                 else:
-                    when defined(WEB) or defined(GMP):
+                    when defined(WEB) or defined(BIGNUMS):
                         push(newInteger(abs(x.bi)))
             elif xKind==Floating:
                 push(newFloating(abs(x.f)))
@@ -674,7 +674,7 @@ proc defineModule*(moduleName: string) =
                 if x.iKind == NormalInteger:
                     push newBlock(getDigits(x.i, base).map((z)=>newInteger(z)))
                 else:
-                    when defined(WEB) or defined(GMP):
+                    when defined(WEB) or defined(BIGNUMS):
                         push newBlock(getDigits(x.bi, base).map((z)=>newInteger(z)))
 
     builtin "exp",
@@ -751,7 +751,7 @@ proc defineModule*(moduleName: string) =
                 else:
                     push(newBlock(factors(x.i).map((x)=>newInteger(x))))
             else:
-                when defined(WEB) or defined(GMP):
+                when defined(WEB) or defined(BIGNUMS):
                     if prime:
                         push(newBlock(primeFactorization(x.bi).map((x)=>newInteger(x))))
                     else:
@@ -820,10 +820,10 @@ proc defineModule*(moduleName: string) =
 
                 if current.iKind==NormalInteger:
                     if elem.iKind==BigInteger:
-                        when defined(GMP) or defined(WEB):
+                        when defined(BIGNUMS) or defined(WEB):
                             current = newInteger(gcd(current.i, elem.bi))
                     else:
-                        when defined(GMP):
+                        when defined(BIGNUMS):
                             # the smallest Integer has no positive counterpart
                             if unlikely(current.i == low(int) or elem.i == low(int)):
                                 current = newInteger(gcd(current.i, newInt(elem.i)))
@@ -832,7 +832,7 @@ proc defineModule*(moduleName: string) =
                         else:
                             current = newInteger(safeGcd(current.i, elem.i))
                 else:
-                    when defined(GMP) or defined(WEB):
+                    when defined(BIGNUMS) or defined(WEB):
                         if elem.iKind==BigInteger:
                             current = newInteger(gcd(current.bi, elem.bi))
                         else:
@@ -886,10 +886,10 @@ proc defineModule*(moduleName: string) =
 
                 if current.iKind==NormalInteger:
                     if elem.iKind==BigInteger:
-                        when defined(GMP) or defined(WEB):
+                        when defined(BIGNUMS) or defined(WEB):
                             current = newInteger(lcm(current.i, elem.bi))
                     else:
-                        when defined(GMP):
+                        when defined(BIGNUMS):
                             # the smallest Integer has no positive counterpart
                             if unlikely(current.i == low(int) or elem.i == low(int)):
                                 current = newInteger(lcm(current.i, newInt(elem.i)))
@@ -898,7 +898,7 @@ proc defineModule*(moduleName: string) =
                         else:
                             current = newInteger(safeLcm(current.i, elem.i))
                 else:
-                    when defined(GMP) or defined(WEB):
+                    when defined(BIGNUMS) or defined(WEB):
                         if elem.iKind==BigInteger:
                             current = newInteger(lcm(current.bi, elem.bi))
                         else:
@@ -982,7 +982,7 @@ proc defineModule*(moduleName: string) =
             else:
                 push(newInteger(getNumerator(rat, big=true)))
 
-    when defined(GMP) or defined(WEB):
+    when defined(BIGNUMS) or defined(WEB):
         builtin "powmod",
             alias       = unaliased, 
             op          = opNop,
@@ -1205,7 +1205,7 @@ proc defineModule*(moduleName: string) =
                         if x.bi > big(0): push(newInteger(1))
                         elif x.bi < big(0): push(newInteger(-1))
                         else: push(newInteger(0))
-                    elif defined(GMP):
+                    elif defined(BIGNUMS):
                         push(newInteger(int(sign(x.bi))))
             elif xKind==Floating:
                 push(newInteger(sgn(x.f)))
@@ -1285,7 +1285,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("integer")):
-                when defined(WEB) or defined(GMP):
+                when defined(WEB) or defined(BIGNUMS):
                     if x.iKind == NormalInteger:
                         push(newInteger(isqrt(x.i)))
                     else:
@@ -1435,7 +1435,7 @@ proc defineModule*(moduleName: string) =
                 if x.iKind==BigInteger:
                     when defined(WEB):
                         push(newLogical(x.bi < big(0)))
-                    elif defined(GMP):
+                    elif defined(BIGNUMS):
                         push(newLogical(negative(x.bi)))
                 else:
                     push(newLogical(x < I0))
@@ -1484,7 +1484,7 @@ proc defineModule*(moduleName: string) =
                 if x.iKind==BigInteger:
                     when defined(WEB):
                         push(newLogical(x.bi > big(0)))
-                    elif defined(GMP):
+                    elif defined(BIGNUMS):
                         push(newLogical(positive(x.bi)))
                 else:
                     push(newLogical(x > I0))
@@ -1521,7 +1521,7 @@ proc defineModule*(moduleName: string) =
             if x.iKind==NormalInteger:
                 push(newLogical(isPrime(x.i.uint64)))
             else:
-                when defined(GMP) or defined(WEB):
+                when defined(BIGNUMS) or defined(WEB):
                     push(newLogical(probablyPrime(x.bi,25)>0))
 
     #----------------------------

@@ -15,7 +15,7 @@ when not defined(WEB):
     import cpuinfo, nativesockets
     import parseopt, sequtils, strutils, sugar
 
-when defined(GMP):
+when defined(BIGNUMS):
     import extras/gmp
     import extras/mpfr
 
@@ -132,7 +132,7 @@ proc getSystemInfo*(): ValueDict =
         when not defined(WEB):
             result["hostname"] = newString(getHostname())
 
-        when defined(GMP):
+        when defined(BIGNUMS):
             result["deps"].d["gmp"] = newVersion($(gmpVersion))
             result["deps"].d["mpfr"] = newVersion($(mpfr_get_version()))
 

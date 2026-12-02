@@ -18,7 +18,7 @@ import sugar, tables, times, unicode
 when defined(WEB):
     import helpers/jsbignums
 
-when defined(GMP):
+when defined(BIGNUMS):
     import helpers/bignums as BignumsHelper
 
 import helpers/identifiers
@@ -109,7 +109,7 @@ proc `$`*(v: Value): string {.inline.} =
         of Integer      : 
             if likely(v.iKind==NormalInteger): return $(v.i)
             else:
-                when defined(GMP): 
+                when defined(BIGNUMS): 
                     return $(v.bi)
                 elif defined(WEB):
                     return toString(v.bi)
@@ -119,7 +119,7 @@ proc `$`*(v: Value): string {.inline.} =
             elif v.f==NegInf: return "-∞"
             else: return $(v.f)
             # else:
-            #     when not defined(WEB) and defined(GMP): 
+            #     when not defined(WEB) and defined(BIGNUMS): 
             #         return "BIG:" & $(v.bf)
         of Complex      : 
             return $(v.z.re) & (if v.z.im >= 0: "+" else: "") & $(v.z.im) & "i"
@@ -321,7 +321,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
         of Integer      : 
             if likely(v.iKind==NormalInteger): dumpPrimitive($(v.i), v)
             else: 
-                when defined(GMP):
+                when defined(BIGNUMS):
                     dumpPrimitive($(v.bi), v)
                 elif defined(WEB):
                     dumpPrimitive(toString(v.bi), v)
@@ -331,7 +331,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             elif v.f==NegInf: dumpPrimitive("-∞", v)
             else: dumpPrimitive($(v.f), v)
             # else:
-            #     when not defined(WEB) and defined(GMP): 
+            #     when not defined(WEB) and defined(BIGNUMS): 
             #         dumpPrimitive($(v.bf), v)
         of Complex      : dumpPrimitive($(v.z.re) & (if v.z.im >= 0: "+" else: "") & $(v.z.im) & "i", v)
         of Rational     : dumpPrimitive($(v.rat), v)
@@ -700,7 +700,7 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
         of Integer      :
             if likely(v.iKind==NormalInteger): result &= negated($(v.i))
             else: 
-                when defined(GMP):
+                when defined(BIGNUMS):
                     result &= negated($(v.bi))
                 elif defined(WEB):
                     result &= negated(toString(v.bi))

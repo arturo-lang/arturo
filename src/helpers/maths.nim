@@ -17,10 +17,10 @@ import algorithm, bitops, std/math, sequtils, sugar
 
 when defined(WEB):
     import helpers/jsbignums
-elif defined(GMP):
+elif defined(BIGNUMS):
     import helpers/bignums as BignumsHelper
 
-when (not defined(GMP)) and (not defined(WEB)):
+when (not defined(BIGNUMS)) and (not defined(WEB)):
     import vm/globals
     import vm/errors
     
@@ -109,7 +109,7 @@ func isPrime*[T: SomeInteger](n: T): bool =
     let witnesses = selectWitnesses(n)
     miller_rabin_test(n, witnesses)
 
-when defined(GMP):
+when defined(BIGNUMS):
     func pollardG*(n: var Int, m: Int) {.inline.} =
         discard mul(n,n,n)
         discard add(n,n,1)
@@ -298,7 +298,7 @@ when defined(WEB):
 
         newInteger(exp(X, Y, Z))
 
-elif defined(GMP):
+elif defined(BIGNUMS):
     func getDigits*(n: Int, base: int = 10): seq[int] =
         if n == 0: return @[0]
 
@@ -447,7 +447,7 @@ proc factorial*(x: int): Value =
             for item in items:
                 res = res * item
             return res
-        elif not defined(GMP):
+        elif not defined(BIGNUMS):
             Error_NumberOutOfSupportedRange("factorial", Dumper(newInteger(x)))
         else:
             return newInteger(BignumsHelper.fac(x))
