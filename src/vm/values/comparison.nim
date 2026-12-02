@@ -204,7 +204,8 @@ proc `==`*(x: Value, y: Value): bool =
             return x.l == y.l
         of Function:
             if x.fnKind==UserFunction:
-                return x.params == y.params and x.main == y.main and x.exports == y.exports
+                if x.exports.isNil != y.exports.isNil: return false
+                return x.params == y.params and x.main == y.main and (x.exports.isNil or x.exports == y.exports)
             else:
                 return x.action == y.action
         of Method:
