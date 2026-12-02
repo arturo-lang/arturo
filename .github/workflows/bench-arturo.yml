@@ -1,5 +1,5 @@
-# TEMPORARY (module-improvements): 0.10.0 (as released) vs master vs this branch (both as published: release builds,
-# with PGO), on every platform - tools/bench-arturo
+# TEMPORARY (module-improvements): 0.10.0 (as released) vs master vs this branch - right before the loop-variable
+# fix (a5d22be6e) & now (all three as published: release builds, with PGO), on every platform - tools/bench-arturo
 name: Benchmark Arturo
 
 on:
@@ -55,9 +55,36 @@ jobs:
                 # (setup-arturo can't install Nim twice in the same place)
                 rm -rf nim
 
-            - name: Clean up after the first build (Windows)
-              # (setup-arturo installs MSYS2 & creates bin/ anew: it can't with them there; the second
-              # setup installs the same MSYS2 packages, so both builds find their DLLs later)
+            - name: Clean up after the previous build (Windows)
+              # (setup-arturo installs MSYS2 & creates bin/ anew: it can't with them there; the next
+              # setup installs the same MSYS2 packages, so all builds find their DLLs later)
+              if: matrix.os == 'windows'
+              shell: pwsh
+              run: |
+                Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
+
+            - name: Arturo module-improvements, before the loop-variable fix (release, PGO)
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: compile
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: ${{ matrix.os }}
+                arch: ${{ matrix.arch }}
+                src: a5d22be6e47308314c45d55ed7471b1ab126aa01
+                release: 'true'
+                pgo: 'true'
+
+            - name: Keep it
+              run: |
+                mkdir -p bins/before
+                if [ "${{ matrix.os }}" = "windows" ]; then cp bin/arturo.exe bins/before/
+                else cp -R "$arturoDistPath"/. bins/before/; fi
+                bins/before/arturo -v
+                rm -rf nim
+
+            - name: Clean up after the previous build (Windows)
+              # (setup-arturo installs MSYS2 & creates bin/ anew: it can't with them there; the next
+              # setup installs the same MSYS2 packages, so all builds find their DLLs later)
               if: matrix.os == 'windows'
               shell: pwsh
               run: |
@@ -116,6 +143,7 @@ jobs:
                 "$py" bench-src/tools/bench-arturo/run.py \
                     --bin "0.10.0=bins/0.10.0/arturo$exe" \
                     --bin "master=bins/master/arturo$exe" \
+                    --bin "before-fix=bins/before/arturo$exe" \
                     --bin "module-improvements=bins/branch/arturo$exe" \
                     --runs "${{ github.event.inputs.runs || '10' }}" \
                     --prefix "${{ matrix.prefix }}" \
