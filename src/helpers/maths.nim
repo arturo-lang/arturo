@@ -17,13 +17,9 @@ import algorithm, bitops, std/math, sequtils, sugar
 
 when defined(WEB):
     import helpers/jsbignums
-elif defined(BIGNUMS):
+else:
     import helpers/bignums as BignumsHelper
 
-when (not defined(BIGNUMS)) and (not defined(WEB)):
-    import vm/globals
-    import vm/errors
-    
 import vm/values/value
 
 when defined(WEB):
@@ -109,7 +105,7 @@ func isPrime*[T: SomeInteger](n: T): bool =
     let witnesses = selectWitnesses(n)
     miller_rabin_test(n, witnesses)
 
-when defined(BIGNUMS):
+when not defined(WEB):
     func pollardG*(n: var Int, m: Int) {.inline.} =
         discard mul(n,n,n)
         discard add(n,n,1)
@@ -298,7 +294,7 @@ when defined(WEB):
 
         newInteger(exp(X, Y, Z))
 
-elif defined(BIGNUMS):
+else:
     func getDigits*(n: Int, base: int = 10): seq[int] =
         if n == 0: return @[0]
 
@@ -401,22 +397,6 @@ elif defined(BIGNUMS):
             newInteger(exp(X.bi, culong(y.i), Z.bi))
         else:
             newInteger(exp(X.bi, y.bi, Z.bi))
-else:
-    func isqrt*(x: int): int =
-        result = 0
-        var q = 1
-    
-        while q <= x:
-            q = q shl 2
-    
-        var z = x
-        while q > 1:
-            q = q shr 2
-            let t = z - result - q
-            result = result shr 1
-            if t >= 0:
-                z = t
-                result += q
 
 proc cartesianProduct*[T](a: varargs[seq[T]]): seq[seq[T]] =
     if a.len == 1:
@@ -447,7 +427,5 @@ proc factorial*(x: int): Value =
             for item in items:
                 res = res * item
             return res
-        elif not defined(BIGNUMS):
-            Error_NumberOutOfSupportedRange("factorial", Dumper(newInteger(x)))
         else:
             return newInteger(BignumsHelper.fac(x))

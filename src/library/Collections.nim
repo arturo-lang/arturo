@@ -28,7 +28,7 @@ else:
     # 8 hex digits of timestamp + 16 random ones)
     func withWebOid(prefix: cstring): cstring {.importjs: "(# + Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') + Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join(''))".}
 
-when defined(BIGNUMS):
+when not defined(WEB):
     import helpers/bignums as BignumsHelper
 
 import algorithm, os, random, sequtils
@@ -3049,7 +3049,7 @@ proc defineModule*(moduleName: string) =
                     if x.iKind == BigInteger:
                         when defined(WEB):
                             push(newLogical(x.bi==big(1)))
-                        elif defined(BIGNUMS):
+                        else:
                             push(newLogical(x.bi==newInt(1)))
                     else:
                         push(newLogical(x.i == 1))
@@ -3130,7 +3130,7 @@ proc defineModule*(moduleName: string) =
                     if x.iKind == BigInteger:
                         when defined(WEB):
                             push(newLogical(x.bi==big(0)))
-                        elif defined(BIGNUMS):
+                        else:
                             push(newLogical(isZero(x.bi)))
                     else:
                         push(newLogical(x.i == 0))

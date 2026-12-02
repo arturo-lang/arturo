@@ -84,7 +84,6 @@ proc configFeatures() =
     if defined(WEB):
         return
 
-    --define:BIGNUMS
     --define:SQLITE
     --define:PARSERS
     --define:DOCGEN

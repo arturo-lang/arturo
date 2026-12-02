@@ -17,8 +17,7 @@ import sugar, tables, times, unicode
 
 when defined(WEB):
     import helpers/jsbignums
-
-when defined(BIGNUMS):
+else:
     import helpers/bignums as BignumsHelper
 
 import helpers/identifiers
@@ -109,9 +108,9 @@ proc `$`*(v: Value): string {.inline.} =
         of Integer      : 
             if likely(v.iKind==NormalInteger): return $(v.i)
             else:
-                when defined(BIGNUMS): 
+                when not defined(WEB):
                     return $(v.bi)
-                elif defined(WEB):
+                else:
                     return toString(v.bi)
         of Floating     : 
             #if v.fKind==NormalFloating: 
@@ -119,7 +118,7 @@ proc `$`*(v: Value): string {.inline.} =
             elif v.f==NegInf: return "-∞"
             else: return $(v.f)
             # else:
-            #     when not defined(WEB) and defined(BIGNUMS): 
+            #     when not defined(WEB): 
             #         return "BIG:" & $(v.bf)
         of Complex      : 
             return $(v.z.re) & (if v.z.im >= 0: "+" else: "") & $(v.z.im) & "i"
@@ -321,9 +320,9 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
         of Integer      : 
             if likely(v.iKind==NormalInteger): dumpPrimitive($(v.i), v)
             else: 
-                when defined(BIGNUMS):
+                when not defined(WEB):
                     dumpPrimitive($(v.bi), v)
-                elif defined(WEB):
+                else:
                     dumpPrimitive(toString(v.bi), v)
         of Floating     :
             #if v.fKind==NormalFloating:
@@ -331,7 +330,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             elif v.f==NegInf: dumpPrimitive("-∞", v)
             else: dumpPrimitive($(v.f), v)
             # else:
-            #     when not defined(WEB) and defined(BIGNUMS): 
+            #     when not defined(WEB): 
             #         dumpPrimitive($(v.bf), v)
         of Complex      : dumpPrimitive($(v.z.re) & (if v.z.im >= 0: "+" else: "") & $(v.z.im) & "i", v)
         of Rational     : dumpPrimitive($(v.rat), v)
@@ -700,9 +699,9 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
         of Integer      :
             if likely(v.iKind==NormalInteger): result &= negated($(v.i))
             else: 
-                when defined(BIGNUMS):
+                when not defined(WEB):
                     result &= negated($(v.bi))
-                elif defined(WEB):
+                else:
                     result &= negated(toString(v.bi))
         of Floating     :
             if v.f==Inf: result &= "infinite"

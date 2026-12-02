@@ -22,8 +22,7 @@ when defined(SQLITE):
 
 when defined(WEB):
     import std/jsbigints
-
-when defined(BIGNUMS):
+else:
     import helpers/bignums
 
 import vm/opcodes
@@ -314,10 +313,8 @@ type
                     of BigInteger:
                         when defined(WEB):
                             bi* : JsBigInt
-                        elif defined(BIGNUMS):
-                            bi* : Int
                         else:
-                            discard
+                            bi* : Int
             of Floating: f*: float
             of Complex:     z*  : VComplex
             of Rational:    rat*  : VRational
