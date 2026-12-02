@@ -40,8 +40,6 @@ import vm/[globals, values/value, values/comparison, values/operators, values/ty
 import vm/values/printable
 import vm/values/custom/[vbinary, vcolor, vlogical, vquantity, vsymbol, vversion]
 
-import vm/profiler
-
 import vm/bytecode
 #=======================================
 # Types
@@ -297,18 +295,15 @@ proc processBlock*(
         if left.kind == ConstantValue and left.value.kind in {Integer, Floating}:
             # Constant folding
             if right.kind == ConstantValue and right.value.kind in {Integer, Floating}:
-                hookOptimProfiler("add (CF)")
                 target.replaceNode(newConstant(left.value + right.value))
             # Convert 1 + X -> inc X
             elif right.kind==VariableLoad and left.kind==ConstantValue and left.value == I1:
-                hookOptimProfiler("add (inc)")
                 target.op = opInc
                 target.arity = 1
                 target.setOnlyChild(right)
         
         # Convert X + 1 -> inc X
         elif left.kind==VariableLoad and right.kind==ConstantValue and right.value == I1:
-            hookOptimProfiler("add (inc)")
             target.op = opInc
             target.arity = 1
             target.setOnlyChild(left)
@@ -317,7 +312,6 @@ proc processBlock*(
         #         X + Y * X -> X * (Y + 1)
         elif left.kind == VariableLoad and right.op == opMul:
             if right.children[0].kind == VariableLoad and right.children[0].value == left.value:
-                hookOptimProfiler("add (distributive)")
                 target.op = opMul
                 if right.children[1].kind == ConstantValue and right.children[1].value.kind in {Integer, Floating}:
                     right.replaceNode(newConstant(right.children[1].value + I1))
@@ -326,7 +320,6 @@ proc processBlock*(
                     right.children[0].kind = ConstantValue
                     right.children[0].value = newInteger(1)
             elif right.children[1].kind == VariableLoad and right.children[1].value == left.value:
-                hookOptimProfiler("add (distributive)")
                 target.op = opMul
                 if right.children[0].kind == ConstantValue and right.children[0].value.kind in {Integer, Floating}:
                     right.replaceNode(newConstant(right.children[0].value + I1))
@@ -339,7 +332,6 @@ proc processBlock*(
         #         (Y * X) + X -> (Y + 1) * X
         elif right.kind == VariableLoad and left.op == opMul:
             if left.children[0].kind == VariableLoad and left.children[0].value == right.value:
-                hookOptimProfiler("add (distributive)")
                 target.op = opMul
                 if left.children[1].kind == ConstantValue and left.children[1].value.kind in {Integer, Floating}:
                     left.replaceNode(newConstant(left.children[1].value + I1))
@@ -348,7 +340,6 @@ proc processBlock*(
                     left.children[0].kind = ConstantValue
                     left.children[0].value = newInteger(1)
             elif left.children[1].kind == VariableLoad and left.children[1].value == right.value:
-                hookOptimProfiler("add (distributive)")
                 target.op = opMul
                 if left.children[0].kind == ConstantValue and left.children[0].value.kind in {Integer, Floating}:
                     left.replaceNode(newConstant(left.children[0].value + I1))
@@ -362,11 +353,9 @@ proc processBlock*(
         var right = target.children[1]
 
         if left.kind == ConstantValue and left.value.kind in {Integer,Floating} and right.kind == ConstantValue and right.value.kind in {Integer,Floating}:
-            hookOptimProfiler("sub (CF)")
             # Constant folding
             target.replaceNode(newConstant(left.value - right.value))
         elif left.kind == VariableLoad and right.kind == ConstantValue and right.value == I1:
-            hookOptimProfiler("sub (dec)")
             # Convert X - 1 -> dec X
             target.op = opDec
             target.arity = 1
@@ -378,7 +367,6 @@ proc processBlock*(
 
         if left.kind == ConstantValue and left.value.kind in {Integer,Floating} and 
            right.kind == ConstantValue and right.value.kind in {Integer,Floating}:
-            hookOptimProfiler("other (CF)")
             target.replaceNode(newConstant(op(left.value,right.value)))
 
     proc optimizeAppend(target: var Node)  =
@@ -388,7 +376,6 @@ proc processBlock*(
         if left.kind == ConstantValue and left.value.kind == String:
             # Constant folding
             if right.kind == ConstantValue and right.value.kind == String:
-                hookOptimProfiler("append (CF)")
                 target.replaceNode(newConstant(newString(left.value.s & right.value.s)))
 
     proc optimizeTo(target: var Node)  =
@@ -396,13 +383,11 @@ proc processBlock*(
 
         if left.kind == ConstantValue and left.value.kind==Type:
             if left.value.t == Integer:
-                hookOptimProfiler("to (:integer)")
                 # convert `to :integer` -> opToI
                 target.op = opToI
                 target.arity = 1
                 target.children.delete(0)
             elif left.value.t == String:
-                hookOptimProfiler("To (:string)")
                 # convert `to :string` -> opToS
                 target.op = opToS
                 target.arity = 1
@@ -410,7 +395,6 @@ proc processBlock*(
 
     proc optimizeReturn(target: var Node)  =
         if isLastChild(target):
-            hookOptimProfiler("return (eliminate last)")
             # Replace last return
             var left = target.children[0]
             target.replaceNode(left)

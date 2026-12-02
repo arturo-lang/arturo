@@ -13,11 +13,6 @@ proc profileConfig() =
     
 proc nativeProfileConfig() =
     --debugger:native
-
-proc profilerConfig() =
-    --define:PROFILER 
-    --profiler:on 
-    --stackTrace:on
     
 proc memProfileConfig() =
     --define:PROFILE 

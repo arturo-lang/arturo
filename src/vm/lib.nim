@@ -23,8 +23,6 @@ export vcolor, vcomplex, vlogical, vquantity, vrational, vregex, vsymbol
 
 import vm/bundle/resources
 
-import vm/profiler
-
 #=======================================
 # Constants
 #=======================================
@@ -93,16 +91,14 @@ template makeBuiltin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKin
         cleanExample,
         op,
         proc () =
-            hookProcProfiler("lib/require"):
-                require(n, args)
+            require(n, args)
 
             when attrs != NoAttrs:
                 addAttrTypes(attrs)
 
             {.emit: "////implementation: " & (static (instantiationInfo().filename.replace(".nim"))) & "/" & n .}
 
-            hookFunctionProfiler(n):
-                act
+            act
 
             {.emit: "////end: " & (static (instantiationInfo().filename.replace(".nim"))) & "/" & n .}
     )

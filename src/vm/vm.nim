@@ -44,9 +44,6 @@ import vm/[
     values/custom/verror
 ]
 
-when not defined(WEB):
-    import vm/profiler
-
 #=======================================
 # Packaging setup
 #=======================================
@@ -258,8 +255,6 @@ when not defined(WEB):
             #  will it even matter at all?
             #  labels: vm, open discussion, benchmark, performance
 
-            initProfiler()
-            
             let mainCode = doParse(code, isFile=isFile)
 
             if not initialized:
@@ -275,8 +270,6 @@ when not defined(WEB):
 
             if doExecute:
                 execUnscoped(evaled)
-
-            showProfilerData()
 
             savePendingStores()
 
