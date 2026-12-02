@@ -35,7 +35,7 @@ when defined(WEBVIEW):
 when defined(UI):
     import helpers/clipboard
 
-when defined(DIALOGS):
+when defined(UI):
     import helpers/dialogs
 
 #=======================================
@@ -56,7 +56,7 @@ proc defineModule*(moduleName: string) =
     # Functions
     #----------------------------
 
-    builtinWhen defined(DIALOGS), "alert",
+    builtinWhen defined(UI), "alert",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -106,7 +106,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             setClipboard(x.s)
 
-    builtinWhen defined(DIALOGS), "dialog",
+    builtinWhen defined(UI), "dialog",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -134,7 +134,7 @@ proc defineModule*(moduleName: string) =
 
             push newString(showSelectionDialog(x.s, path, selectFiles))
 
-    builtinWhen defined(DIALOGS), "popup",
+    builtinWhen defined(UI), "popup",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
