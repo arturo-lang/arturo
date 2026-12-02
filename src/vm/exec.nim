@@ -348,18 +348,23 @@ template handleBranching*(tryDoing, finalize: untyped): untyped =
 # Methods
 #=======================================
 
+proc runSwitching*(trans: Translation) {.noinline.} =
+    ## Run given bytecode, from module code to not
+    ## (or the other way round)
+    let wasClosed = ClosedCode
+    ClosedCode = trans.closed
+    try:
+        ExecLoop(trans.constants, trans.instructions)
+    finally:
+        ClosedCode = wasClosed
+
 template runTranslation(trans: Translation) =
     ## Run given bytecode, as module code or not
     ## (whatever it is, depending on where it came from)
     if likely(trans.closed == ClosedCode):
         ExecLoop(trans.constants, trans.instructions)
     else:
-        let wasClosed = ClosedCode
-        ClosedCode = trans.closed
-        try:
-            ExecLoop(trans.constants, trans.instructions)
-        finally:
-            ClosedCode = wasClosed
+        runSwitching(trans)
 
 template execUnscoped*(input: Translation or Value) =
     ## Execute given bytecode without scoping
