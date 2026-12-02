@@ -1,0 +1,5 @@
+shapes: module [
+    area: method.public [w h][ w * h ]
+    size: method.public [x][ ~"shape of size |x|" ]
+]
+export shapes!
