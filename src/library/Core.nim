@@ -742,8 +742,8 @@ proc defineModule*(moduleName: string) =
                             new(inPath)
                             inPath[] = methodPath[]
 
-                        if xKind == Module:
-                            markAsModuleCode(newBody)
+                        if v.mmain.closed:
+                            markAsClosedCode(newBody)
 
                         let fnc = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
 
@@ -1364,10 +1364,7 @@ proc defineModule*(moduleName: string) =
             #  magic methods are of no use in that case
             #  labels: vm, error handling
 
-            # The methods' code is module code
-            for v in definitions.values:
-                if v.kind == Method:
-                    markAsModuleCode(v.mmain)
+            closeMethods(definitions)
             
             # Get fields
             let fieldTable = getFieldTable(definitions)
