@@ -267,3 +267,24 @@ report "="
 report 42
 shadowing 1 2
 scored
+
+; (a module's own loop variables are its own -
+; even when its caller has a local of the same name)
+pairing: module [
+    pairs: method.public [d][
+        loop d [key value] [ print [key "=" value] ]
+    ]
+    nested: method.public [d][
+        value: "outer"
+        \pairs d
+        print value
+    ]
+]!
+
+listing: function [value][
+    x: 1
+    pairing\pairs #[a: 1]
+    print value
+]
+listing 99
+pairing\nested #[b: 2]

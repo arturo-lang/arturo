@@ -68,3 +68,7 @@ da set? false
 -------- Builtins --------
 item: 1 score: 10 
 item: 2 score: 10 
+a = 1 
+99
+b = 2 
+outer
