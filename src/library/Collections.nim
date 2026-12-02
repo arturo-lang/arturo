@@ -1553,10 +1553,6 @@ proc defineModule*(moduleName: string) =
 
             push newRange(limX, limY, step, infinite, numeric, forward)
 
-    # TODO(Collections\remove) is `.index` broken?
-    #  Example: `remove.index 3 'a, debug a`
-    #  labels: library, bug
-
     builtin "remove",
         alias       = doubleminus,
         op          = opNop,
@@ -1593,8 +1589,8 @@ proc defineModule*(moduleName: string) =
             remove.once  [1 2 [1 2] 3 4 1 2 [1 2] 3 4]  [1 2]
             ; [[1 2] 3 4 1 2 [1 2] 3 4]
             ..........
-            remove.index: 2 "Ruby" "u"  ; => Rby
-            remove.index: 2 "Ruby" "a"  ; => Ruby
+            remove.index "Ruby" 1       ; => "Rby"
+            remove.index [1 2 3 4] 2    ; => [1 2 4]
             ..........
             remove.prefix "--empty --flag" "--"         ; => "empty --flag"
             remove.suffix "test.txt file.txt" ".txt"   ; => "test.txt file"
@@ -1603,20 +1599,49 @@ proc defineModule*(moduleName: string) =
             remove.instance.once [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]  ; => [1 5 3 [6 2] 4 5 6]
         """:
             #=======================================================
+            proc removeFromString(target: Value, what: Value): string =
+                let isIndex = hadAttr("index")
+                let isOnce = hadAttr("once")
+                let isPrefix = hadAttr("prefix")
+                let isSuffix = hadAttr("suffix")
+                if isIndex:
+                    if what.kind != Integer:
+                        Error_UnsupportedKeyType(Dumper(what), Dumper(target), @[stringify(Integer)])
+                    if what.iKind == NormalInteger:
+                        return target.s.removeByIndex(what.i)
+                    return target.s
+                elif isOnce:
+                    if what.kind == String:
+                        return target.s.removeFirst(what.s)
+                    elif what.kind == Char:
+                        return target.s.removeFirst($(what.c))
+                    else:
+                        Error_IncompatibleValueType("remove", valueKind(what), ":string or :char")
+                elif isPrefix:
+                    result = target.s
+                    if what.kind == String:
+                        result.removePrefix(what.s)
+                    elif what.kind == Char:
+                        result.removePrefix($(what.c))
+                    else:
+                        Error_IncompatibleValueType("remove", valueKind(what), ":string or :char")
+                elif isSuffix:
+                    result = target.s
+                    if what.kind == String:
+                        result.removeSuffix(what.s)
+                    elif what.kind == Char:
+                        result.removeSuffix($(what.c))
+                    else:
+                        Error_IncompatibleValueType("remove", valueKind(what), ":string or :char")
+                else:
+                    if what.kind notin {String, Char, Block}:
+                        Error_IncompatibleValueType("remove", valueKind(what), ":string, :char, or :block")
+                    return target.s.removeAll(what)
+
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
-                    if (hadAttr("once")):
-                        if yKind == String:
-                            SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
-                        else:
-                            SetInPlaceAny(newString(InPlaced.s.removeFirst($(y.c))))
-                    elif (hadAttr("prefix")):
-                        InPlaced.s.removePrefix(y.s)
-                    elif (hadAttr("suffix")):
-                        InPlaced.s.removeSuffix(y.s)
-                    else:
-                        SetInPlaceAny(newString(InPlaced.s.removeAll(y)))
+                    SetInPlaceAny(newString(removeFromString(InPlaced, y)))
                 elif InPlaced.kind == Block:
                     if yKind == Block and hadAttr("instance"):
                         if hadAttr("once"):
@@ -1626,12 +1651,15 @@ proc defineModule*(moduleName: string) =
                     elif (hadAttr("once")):
                         SetInPlaceAny(newBlock(InPlaced.a.removeFirst(y)))
                     elif (hadAttr("index")):
-                        # TODO(General) All `SetInPlace` or `InPlace=` that change the type of object should be changed
-                        #  It doesn't work when in-place changing passed parameters to a function
-                        #  The above is mostly a hack to get around this
-                        #  labels: bug, critical, vm
-                        InPlaced.a = InPlaced.a.removeByIndex(y.i)
-                        #SetInPlace(newBlock(InPlaced.a.removeByIndex(y.i)))
+                        if yKind != Integer:
+                            Error_UnsupportedKeyType(Dumper(y), Dumper(InPlaced), @[stringify(Integer)])
+                        if y.iKind == NormalInteger:
+                            # TODO(General) All `SetInPlace` or `InPlace=` that change the type of object should be changed
+                            #  It doesn't work when in-place changing passed parameters to a function
+                            #  The above is mostly a hack to get around this
+                            #  labels: bug, critical, vm
+                            InPlaced.a = InPlaced.a.removeByIndex(y.i)
+                            #SetInPlace(newBlock(InPlaced.a.removeByIndex(y.i)))
                     else:
                         SetInPlaceAny(newBlock(InPlaced.a.removeAll(y)))
                 elif InPlaced.kind == Dictionary:
@@ -1652,21 +1680,7 @@ proc defineModule*(moduleName: string) =
                             SetInPlaceAny(newObject(InPlaced.proto, InPlaced.o.removeAll(y, key), InPlaced.magic))
             else:
                 if xKind == String:
-                    if (hadAttr("once")):
-                        if yKind == String:
-                            push(newString(x.s.removeFirst(y.s)))
-                        else:
-                            push(newString(x.s.removeFirst($(y.c))))
-                    elif (hadAttr("prefix")):
-                        var ret = x.s
-                        ret.removePrefix(y.s)
-                        push(newString(ret))
-                    elif (hadAttr("suffix")):
-                        var ret = x.s
-                        ret.removeSuffix(y.s)
-                        push(newString(ret))
-                    else:
-                        push(newString(x.s.removeAll(y)))
+                    push(newString(removeFromString(x, y)))
                 elif xKind == Block:
                     if yKind == Block and hadAttr("instance"):
                         if hadAttr("once"):
@@ -1676,7 +1690,12 @@ proc defineModule*(moduleName: string) =
                     elif (hadAttr("once")):
                         push(newBlock(x.a.removeFirst(y)))
                     elif (hadAttr("index")):
-                        push(newBlock(x.a.removeByIndex(y.i)))
+                        if yKind != Integer:
+                            Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(Integer)])
+                        if y.iKind == NormalInteger:
+                            push(newBlock(x.a.removeByIndex(y.i)))
+                        else:
+                            push(newBlock(x.a))
                     else:
                         push(newBlock(x.a.removeAll(y)))
                 elif xKind == Dictionary:

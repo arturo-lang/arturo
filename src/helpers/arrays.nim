@@ -97,7 +97,17 @@ func removeByIndex*(arr: ValueArray, index: int): ValueArray =
         if i!=index:
             result.add(v)
 
+func removeByIndex*(str: string, index: int): string =
+    if index < 0:
+        return str
+    let offset = str.runeOffset(index)
+    if offset >= 0 and offset < str.len:
+        return str[0 ..< offset] & str[offset + str.runeLenAt(offset) .. ^1]
+    return str
+
 proc removeFirst*(dict: ValueDict, what: Value, key: bool): ValueDict =
+    if key and what.kind notin {String, Word, Literal}:
+        return dict
     result = initOrderedTable[string,Value]()
     var searching = true
     for k,v in pairs(dict):
@@ -113,6 +123,8 @@ proc removeFirst*(dict: ValueDict, what: Value, key: bool): ValueDict =
                 result[k] = v
 
 proc removeAll*(dict: ValueDict, what: Value, key: bool): ValueDict =
+    if key and what.kind notin {String, Word, Literal}:
+        return dict
     result = initOrderedTable[string,Value]()
     for k,v in pairs(dict):
         if key:
@@ -127,7 +139,7 @@ func removeAll*(str: string, what: Value): string =
         return str.replace(what.s)
     elif what.kind == Char:
         return str.replace($(what.c))
-    else:
+    elif what.kind == Block:
         result = str
 
         for item in what.a:
@@ -135,6 +147,8 @@ func removeAll*(str: string, what: Value): string =
                 result = result.replace(item.s)
             elif item.kind == Char:
                 result = result.replace($(item.c))
+    else:
+        result = str
 
 ## Remove all instances of some `instance` in `arr`
 ##

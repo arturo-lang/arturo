@@ -1382,22 +1382,38 @@ do [
     ensure -> "Artur" = "Arturo" -- 'o'
     passed
 
+    ensure -> "ac" = remove "abc" [1 "b"]
+    passed
+
     ensure -> "C+" = remove.once "C++" "+"
     ensure -> "C+" = remove.once "C++" '+'
     ensure -> "C+" = "C++" --.once "+"
     ensure -> "C+" = "C++" --.once '+'
     passed
 
-    ; ensure -> "Rby" = remove.index "Ruby" 1
-    ; ensure -> "Rby" = "Ruby" --.index 1
-    ; passed
+    ensure -> "bc" = remove.index "abc" 0
+    ensure -> "ab" = remove.index "abc" 2
+    ensure -> "Rby" = remove.index "Ruby" 1
+    ensure -> "Rby" = "Ruby" --.index 1
+    ensure -> "hllo" = remove.index "héllo" 1
+    ensure -> "aé" = remove.index "😀aé" 0
+    ensure -> "😀é" = remove.index "😀aé" 1
+    ensure -> "😀a" = remove.index "😀aé" 2
+    ensure -> "abc" = remove.index "abc" neg 1
+    ensure -> "abc" = remove.index "abc" 5
+    ensure -> "" = remove.index "" 0
+    passed
 
     ensure -> "empty --flag" = remove.prefix "--empty --flag" "--"
     ensure -> "empty --flag" = "--empty --flag" --.prefix "--"
+    ensure -> "bc" = remove.prefix "abc" 'a'
+    ensure -> "abc" = remove.prefix "😀abc" '😀'
     passed
 
     ensure -> "test.txt file" = remove.suffix "test.txt file.txt" ".txt"
     ensure -> "test.txt file" = "test.txt file.txt" --.suffix ".txt"
+    ensure -> "ab" = remove.suffix "abc" 'c'
+    ensure -> "abc" = remove.suffix "abc😀" '😀'
     passed
 
 ]
@@ -1421,6 +1437,10 @@ do [
 
     passed
 
+    a: "abc", remove 'a [1 "b"]
+    ensure -> "ac" = a
+    passed
+
     a: "C++", remove.once 'a "+"
     ensure -> "C+" = a
 
@@ -1435,18 +1455,37 @@ do [
 
     passed
 
-    ; a: "Ruby", remove.index 'a 1
-    ; ensure -> "Rby" = a
+    a: "abc", remove.index 'a 0
+    ensure -> "bc" = a
 
-    ; a: "Ruby", 'a --.index 1
-    ; ensure -> "Rby" = a
-    ; passed
+    a: "Ruby", remove.index 'a 1
+    ensure -> "Rby" = a
+
+    a: "Ruby", 'a --.index 1
+    ensure -> "Rby" = a
+
+    a: "😀aé", remove.index 'a 0
+    ensure -> "aé" = a
+
+    a: "😀aé", remove.index 'a 2
+    ensure -> "😀a" = a
+
+    a: "abc", remove.index 'a neg 1
+    ensure -> "abc" = a
+
+    a: "abc", remove.index 'a 10
+    ensure -> "abc" = a
+
+    passed
 
     a: "--empty --flag", remove.prefix 'a "--"
     ensure -> "empty --flag" = a
 
     a: "--empty --flag", 'a --.prefix "--"
     ensure -> "empty --flag" = a
+
+    a: "abc", remove.prefix 'a 'a'
+    ensure -> "bc" = a
     passed
 
     a: "test.txt file.txt", remove.suffix 'a ".txt"
@@ -1454,6 +1493,9 @@ do [
 
     a: "test.txt file.txt", 'a --.suffix ".txt"
     ensure -> "test.txt file" = a
+
+    a: "abc", remove.suffix 'a 'c'
+    ensure -> "ab" = a
     passed
 
 ]
@@ -1468,6 +1510,44 @@ do [
     remove 'a "uro"
     remove 'b\b "uro"
     ensure -> a = b\b
+    passed
+
+    c: new "abc"
+    d: #[s: new "abc"]
+    remove.index 'c 0
+    remove.index 'd\s 0
+    ensure -> "bc" = c
+    ensure -> c = d\s
+    passed
+
+]
+
+topic "remove - invalid types"
+do [
+
+    ensure -> throws? [remove "abc" 1]
+    s: "abc"
+    ensure -> throws? [remove 's 1]
+    ensure -> "abc" = s
+    passed
+
+    ensure -> throws? [remove.once "abc" 1]
+    ensure -> throws? [remove.once "abc" [1]]
+    ensure -> throws? [remove.prefix "abc" 1]
+    ensure -> throws? [remove.suffix "abc" 1]
+    passed
+
+    ensure -> throws? [remove.index "abc" "a"]
+    ensure -> throws? [remove.index [1 2 3] "a"]
+    s: "abc"
+    ensure -> throws? [remove.index 's "a"]
+    ensure -> "abc" = s
+    b: [1 2 3]
+    ensure -> throws? [remove.index 'b "a"]
+    ensure -> [1 2 3] = b
+    passed
+
+    ensure -> (#[name: "John"]) = remove.key #[name: "John"] 1
     passed
 
 ]

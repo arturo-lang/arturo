@@ -27,6 +27,17 @@ suite "remove" [
         assert -> "Artur" = str
     ]
 
+    test "removes mixed :block of strings and non-strings from :string" [
+        assert -> "ac" = remove "abc" [1 "b"]
+    ]
+
+    test "throws on incompatible value types for :string" [
+        expects.to: 'throws? [[ remove "abc" 1 ]]
+        str: "abc"
+        expects.to: 'throws? [[ remove 'str 1 ]]
+        assert -> "abc" = str
+    ]
+
     ; :dictionary
 
     test "removes :dictionary values" [
@@ -95,6 +106,11 @@ suite "remove.once" [
         assert -> "Arturo" = str
     ]
 
+    test "throws on incompatible value types for :string" [
+        expects.to: 'throws? [[ remove.once "abc" 1 ]]
+        expects.to: 'throws? [[ remove.once "abc" [1] ]]
+    ]
+
     ; :dictionary
 
     test "removes a single :dictionary value" [
@@ -134,6 +150,19 @@ suite "remove.prefix" [
         remove.prefix 'str "--"
         assert -> "empty --flag" = str
     ]
+
+    test "removes :char prefix from :string" [
+        assert -> "bc" = remove.prefix "abc" 'a'
+        assert -> "abc" = remove.prefix "😀abc" '😀'
+        str: "abc"
+        remove.prefix 'str 'a'
+        assert -> "bc" = str
+    ]
+
+    test "throws on incompatible prefix types" [
+        expects.to: 'throws? [[ remove.prefix "abc" 1 ]]
+        expects.to: 'throws? [[ remove.prefix "abc" ["a"] ]]
+    ]
 ]
 
 suite "remove.suffix" [
@@ -148,6 +177,19 @@ suite "remove.suffix" [
         remove.suffix 'str ".txt"
         assert -> "test.txt file" = str
     ]
+
+    test "removes :char suffix from :string" [
+        assert -> "ab" = remove.suffix "abc" 'c'
+        assert -> "abc" = remove.suffix "abc😀" '😀'
+        str: "abc"
+        remove.suffix 'str 'c'
+        assert -> "ab" = str
+    ]
+
+    test "throws on incompatible suffix types" [
+        expects.to: 'throws? [[ remove.suffix "abc" 1 ]]
+        expects.to: 'throws? [[ remove.suffix "abc" ["c"] ]]
+    ]
 ]
 
 
@@ -161,6 +203,10 @@ suite "remove.key" [
         dict: #[ name: "John" surname: "Doe" ]
         remove.key 'dict "surname"
         assert -> (#[name: "John"]) = dict
+    ]
+
+    test "ignores non-string keys safely" [
+        assert -> (#[name: "John"]) = remove.key #[name: "John"] 1
     ]
 ]
 
@@ -185,19 +231,74 @@ suite "remove.instance" [
 ]
 
 
-; suite "remove.index" [
+suite "remove.index" [
 
-;     test "removes at index" [
-;         assert -> equal? ['b 'c 'd] ['a 'b 'c 'd] remove.index:0
-;         assert -> equal? ['a 'c 'd] ['a 'b 'c 'd] remove.index:1
-;         assert -> equal? ['a 'b 'd] ['a 'b 'c 'd] remove.index:2
-;         assert -> equal? ['a 'b 'c] ['a 'b 'c 'd] remove.index:3
-;     ]
+    test "removes :block element at index" [
+        assert -> equal? ['b 'c 'd] remove.index ['a 'b 'c 'd] 0
+        assert -> equal? ['a 'c 'd] remove.index ['a 'b 'c 'd] 1
+        assert -> equal? ['a 'b 'd] remove.index ['a 'b 'c 'd] 2
+        assert -> equal? ['a 'b 'c] remove.index ['a 'b 'c 'd] 3
+        assert -> equal? ['a 'c 'd] (['a 'b 'c 'd] --.index 1)
+    ]
 
-;     test "removes in-place at index" [
-;         a: ['a 'b 'c 'd]
-;         remove.index:1 'a
-;         assert -> equal? ['a 'c 'd] a
-;     ]
+    test "removes :block element in-place at index" [
+        a: ['a 'b 'c 'd]
+        remove.index 'a 1
+        assert -> equal? ['a 'c 'd] a
 
-; ]
+        holder: #[items: ['a 'b 'c 'd]]
+        remove.index 'holder\items 2
+        assert -> equal? ['a 'b 'd] holder\items
+    ]
+
+    test "keeps :block unchanged for negative or out-of-bounds index" [
+        assert -> equal? ['a 'b 'c] remove.index ['a 'b 'c] neg 1
+        assert -> equal? ['a 'b 'c] remove.index ['a 'b 'c] 10
+    ]
+
+    test "removes :string character at index" [
+        assert -> "bc" = remove.index "abc" 0
+        assert -> "ac" = remove.index "abc" 1
+        assert -> "ab" = remove.index "abc" 2
+        assert -> "Rby" = remove.index "Ruby" 1
+        assert -> "Rby" = "Ruby" --.index 1
+    ]
+
+    test "removes UTF-8 multi-byte characters at index" [
+        assert -> "hllo" = remove.index "héllo" 1
+        assert -> "aé" = remove.index "😀aé" 0
+        assert -> "😀é" = remove.index "😀aé" 1
+        assert -> "😀a" = remove.index "😀aé" 2
+    ]
+
+    test "removes :string character in-place at index" [
+        s: "abc"
+        remove.index 's 0
+        assert -> "bc" = s
+
+        u: "😀aé"
+        remove.index 'u 2
+        assert -> "😀a" = u
+
+        holder: #[text: "Ruby"]
+        remove.index 'holder\text 1
+        assert -> "Rby" = holder\text
+    ]
+
+    test "keeps :string unchanged for negative or out-of-bounds index" [
+        assert -> "abc" = remove.index "abc" neg 1
+        assert -> "abc" = remove.index "abc" 5
+        assert -> "" = remove.index "" 0
+        s: "abc"
+        remove.index 's 10
+        assert -> "abc" = s
+    ]
+
+    test "throws on non-integer index" [
+        expects.to: 'throws? [[ remove.index "abc" "a" ]]
+        expects.to: 'throws? [[ remove.index "abc" [0] ]]
+        expects.to: 'throws? [[ remove.index [1 2 3] "a" ]]
+        expects.to: 'throws? [[ remove.index [1 2 3] null ]]
+    ]
+
+]

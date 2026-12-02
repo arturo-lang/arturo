@@ -403,6 +403,8 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
+[+] passed!
 
 >> remove - :string (literal)
 [+] passed!
@@ -410,8 +412,17 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
+[+] passed!
 
 >> remove - :string (pathLiteral)
+[+] passed!
+[+] passed!
+
+>> remove - invalid types
+[+] passed!
+[+] passed!
+[+] passed!
 [+] passed!
 
 >> remove - :dictionary
