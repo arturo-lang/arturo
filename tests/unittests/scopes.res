@@ -81,3 +81,11 @@ item: 1 score: 20
 item: 2 score: 20 
 ----- Ruled -----
 ----- Ruled -----
+export.safe (size is a builtin): true 
+nothing exported: false 
+42 6 3 
+export.safe (renamed, but double exists): true 
+other set? false 
+1 2 
+export.safe (beta exists): true 
+beta: 2 
