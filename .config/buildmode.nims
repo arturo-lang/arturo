@@ -9,8 +9,6 @@ proc webBuildConfig() =
 
 proc fullBuildConfig(withUI = true) =
     --define:BIGNUMS
-    --define:useOpenssl3
-    --define:ssl
     --define:DOCGEN
 
     --define:PARSERS

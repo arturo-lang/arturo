@@ -81,8 +81,12 @@ proc configWebkit() =
     switch "define", "webkitVersion=" & getWebkitVersion()
 
 proc configSSL() =
-    if not defined(ssl):
+    # TLS: in every native build
+    # (Web builds go through the browser's)
+    if defined(WEB):
         return
+
+    --define:ssl
 
     if defined(windows):
         --define:"noOpenSSLHacks"
