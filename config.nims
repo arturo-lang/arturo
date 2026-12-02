@@ -103,6 +103,13 @@ proc configSSL() =
 
 proc configPlatform() =
     if hostOS == "macosx":
+        # Minimum macOS version (otherwise, it'd be the one of the SDK
+        # we build with): 11.0 on arm64 (the first one there), 10.15 on
+        # amd64 (our PCRE needs ___chkstk_darwin, which came with 10.15)
+        let macosMin = (if defined(arm64): "11.0" else: "10.15")
+        switch "passC", "-mmacosx-version-min=" & macosMin
+        switch "passL", "-mmacosx-version-min=" & macosMin
+
         # Headers
         --passC:"-I/opt/homebrew/include"      # ARM64 Homebrew
         --passC:"-I/usr/local/include"         # Intel Homebrew
