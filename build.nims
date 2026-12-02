@@ -133,7 +133,7 @@ proc miniBuild*() =
     miniBuildConfig()
 
     # plus, shrinking + the MINI flag
-    if hostOS=="freebsd" or hostOS=="openbsd" or hostOS=="netbsd":
+    if hostOS=="freebsd":
         --verbosity:3
 
 proc postProcess(config: BuildConfig) =
@@ -456,7 +456,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
     ##     --mode -m: full              chooses the target Build Version
     ##          [full, mini, noui, web]
     ##     --os: $hostOS                chooses the target OS
-    ##          [freebsd, linux, openbsd, mac, macos, macosx, netbsd, win, windows]
+    ##          [freebsd, linux, mac, macos, macosx, win, windows]
     ##     --profiler -p: none          defines which profiler use
     ##          [default, mem, native, none, profile]
     ##     --who: none                  defines who is compiling the code
@@ -475,7 +475,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
 
     let
         availableCPUs = @["amd-64", "x64", "x86-64", "arm-64"]
-        availableOSes = @["freebsd", "openbsd", "netbsd", "linux", "mac",
+        availableOSes = @["freebsd", "linux", "mac",
                           "macos", "macosx", "win", "windows",]
         availableBuilds = @["full", "mini", "noui", "web"]
         availableProfilers = @["default", "mem", "native", "profile"]
@@ -512,12 +512,12 @@ cmd build, "[default] Build arturo and optionally install the executable":
 
     match args.getOptionValue("os", default=hostOS, into=availableOSes):
         let
-            bsd = availableOSes[0..2]
-            linux = [availableOSes[3]]
-            macos = availableOSes[4..6]
-            windows = availableOSes[7..8]
+            freebsd = [availableOSes[0]]
+            linux = [availableOSes[1]]
+            macos = availableOSes[2..4]
+            windows = availableOSes[5..6]
 
-        >> bsd:     discard
+        >> freebsd: discard
         >> linux:   discard
         >> macos:   discard
         >> windows: discard
