@@ -288,3 +288,11 @@ listing: function [value][
 ]
 listing 99
 pairing\nested #[b: 2]
+
+; (...and doesn't see its caller's loop variables either)
+loop ["="] 'separator [ print text\banner "Looping" ]
+looping: function [][
+    x: 1
+    loop ["="] 'separator [ print text\banner "Looping" ]
+]
+looping
