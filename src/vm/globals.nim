@@ -183,14 +183,16 @@ proc FetchSym*(s: string, unsafe: static bool = false): Value {.inline.} =
 
 proc growScopeStamps(id: int32) {.noinline.}
 
-proc unshadowed*(id: int32, current: Value): Value =
-    ## What module code sees: a symbol set by one of its callers
-    ## (in a frame older than its own), as it was before
-    ## any of them touched it
+template setByCaller(id: int32): bool =
+    ## Has this symbol been set by one of the callers
+    ## of the module code running (in a frame older than its own)?
+    id < ScopeStamps.len and ScopeStamps[id] != 0 and ScopeStamps[id] < ClosedScope
+
+proc unshadowed*(id: int32, current: Value): Value {.noinline.} =
+    ## What module code sees: a symbol set by one of its callers,
+    ## as it was before any of them touched it
     result = current
-    if id >= ScopeStamps.len: return
-    let stamp = ScopeStamps[id]
-    if stamp == 0 or stamp >= ClosedScope: return
+    if not setByCaller(id): return
 
     # the oldest of them knows
     var oldest = ClosedScope
@@ -238,7 +240,7 @@ proc FetchSymById*(v: Value): Value {.inline.} =
     ## Same as `FetchSym`, for a Word/Literal/... value
     let id = symIdOf(v)
     result = Syms.getById(id)
-    if unlikely(ClosedCode):
+    if unlikely(ClosedCode) and setByCaller(id):
         result = unshadowed(id, result)
     if unlikely(result.isNil):
         Error_SymbolNotFound(v.s, suggestAlternative(v.s))
