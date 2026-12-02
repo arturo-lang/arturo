@@ -20,7 +20,7 @@
 # Libraries
 #=======================================
 
-when defined(PARSERS):
+when not defined(WEB):
     import extras/htmlparser
     import strtabs, tables, xmltree
 
@@ -30,7 +30,7 @@ import vm/values/value
 # Methods
 #=======================================
 
-when defined(PARSERS):
+when not defined(WEB):
     proc unescapeHtmlEntities*(s: string): string =
         result = newStringOfCap(s.len)
         var i = 0

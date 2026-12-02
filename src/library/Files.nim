@@ -25,11 +25,10 @@ when not defined(WEB):
 
     import extras/miniz
  
-    when defined(PARSERS):
-        import helpers/html
-        import helpers/markdown
-        import helpers/toml
-        import helpers/xml
+    import helpers/html
+    import helpers/markdown
+    import helpers/toml
+    import helpers/xml
 
     import helpers/csv
     import helpers/datasource
@@ -249,35 +248,21 @@ proc defineModule*(moduleName: string) =
             args        = {
                 "file"  : {String}
             },
-            attrs       =
-                when defined(PARSERS):
-                    {
-                        "lines"         : ({Logical},"read file lines into block"),
-                        "json"          : ({Logical},"read Json into value"),
-                        "csv"           : ({Logical},"read CSV file into a block of rows"),
-                        "delimiter"     : ({Char},   "read CSV file with a specific delimiter"),
-                        "withHeaders"   : ({Logical},"read CSV headers"),
-                        "html"          : ({Logical},"read HTML into node dictionary"),
-                        "xml"           : ({Logical},"read XML into node dictionary"),
-                        "markdown"      : ({Logical},"read Markdown and convert to HTML"),
-                        "toml"          : ({Logical},"read TOML into value"),
-                        "bytecode"      : ({Logical},"read file as Arturo bytecode"),
-                        "binary"        : ({Logical},"read as binary"),
-                        "file"          : ({Logical},"read as file (throws an error if not valid)"),
-                        "async"         : ({Logical},"read asynchronously and return a `:task`")
-                    }
-                else:
-                    {
-                        "lines"         : ({Logical},"read file lines into block"),
-                        "json"          : ({Logical},"read Json into value"),
-                        "csv"           : ({Logical},"read CSV file into a block of rows"),
-                        "delimiter"     : ({Char},   "read CSV file with a specific delimiter"),
-                        "withHeaders"   : ({Logical},"read CSV headers"),
-                        "bytecode"      : ({Logical},"read file as Arturo bytecode"),
-                        "binary"        : ({Logical},"read as binary"),
-                        "file"          : ({Logical},"read as file (throws an error if not valid)"),
-                        "async"         : ({Logical},"read asynchronously and return a `:task`")
-                    },
+            attrs       = {
+                "lines"         : ({Logical},"read file lines into block"),
+                "json"          : ({Logical},"read Json into value"),
+                "csv"           : ({Logical},"read CSV file into a block of rows"),
+                "delimiter"     : ({Char},   "read CSV file with a specific delimiter"),
+                "withHeaders"   : ({Logical},"read CSV headers"),
+                "html"          : ({Logical},"read HTML into node dictionary"),
+                "xml"           : ({Logical},"read XML into node dictionary"),
+                "markdown"      : ({Logical},"read Markdown and convert to HTML"),
+                "toml"          : ({Logical},"read TOML into value"),
+                "bytecode"      : ({Logical},"read file as Arturo bytecode"),
+                "binary"        : ({Logical},"read as binary"),
+                "file"          : ({Logical},"read as file (throws an error if not valid)"),
+                "async"         : ({Logical},"read asynchronously and return a `:task`")
+            },
             returns     = {String,Block,Binary,Task},
             example     = """
             ; reading a simple local file
@@ -303,11 +288,10 @@ proc defineModule*(moduleName: string) =
                     if hadAttr("bytecode"):    attrSuffix &= ".bytecode"
                     if hadAttr("binary"):      attrSuffix &= ".binary"
                     if hadAttr("file"):        attrSuffix &= ".file"
-                    when defined(PARSERS):
-                        if hadAttr("html"):     attrSuffix &= ".html"
-                        if hadAttr("xml"):      attrSuffix &= ".xml"
-                        if hadAttr("markdown"): attrSuffix &= ".markdown"
-                        if hadAttr("toml"):     attrSuffix &= ".toml"
+                    if hadAttr("html"):     attrSuffix &= ".html"
+                    if hadAttr("xml"):      attrSuffix &= ".xml"
+                    if hadAttr("markdown"): attrSuffix &= ".markdown"
+                    if hadAttr("toml"):     attrSuffix &= ".toml"
                     if checkAttr("delimiter"): attrSuffix &= ".delimiter:" & codify(aDelimiter)
                     push spawnAsTask("read" & attrSuffix & " " & codify(x))
                     return
@@ -320,11 +304,10 @@ proc defineModule*(moduleName: string) =
                     let asBinary      = hadAttr("binary")
                     let hasDelim      = checkAttr("delimiter")
                     let delim         = if hasDelim: aDelimiter.c.char() else: ','
-                    when defined(PARSERS):
-                        let asHtml     = hadAttr("html")
-                        let asXml      = hadAttr("xml")
-                        let asMarkdown = hadAttr("markdown")
-                        let asToml     = hadAttr("toml")
+                    let asHtml     = hadAttr("html")
+                    let asXml      = hadAttr("xml")
+                    let asMarkdown = hadAttr("markdown")
+                    let asToml     = hadAttr("toml")
                     let post = proc(src: string): Value =
                         if asBinary:
                             var bs: seq[byte] = newSeq[byte](src.len)
@@ -337,11 +320,10 @@ proc defineModule*(moduleName: string) =
                                 return parseCsvInput(src, withHeaders=asWithHeaders, withDelimiter=delim)
                             else:
                                 return parseCsvInput(src, asWithHeaders)
-                        when defined(PARSERS):
-                            if asToml: return parseTomlString(src)
-                            if asMarkdown: return parseMarkdownInput(src)
-                            if asHtml: return parseHtmlInput(src)
-                            if asXml: return parseXMLInput(src)
+                        if asToml: return parseTomlString(src)
+                        if asMarkdown: return parseMarkdownInput(src)
+                        if asHtml: return parseHtmlInput(src)
+                        if asXml: return parseXMLInput(src)
                         return newString(src)
                     let asyncTask =
                         if x.s.isUrl(): spawnAsyncReadUrl(x.s, post)
@@ -386,17 +368,14 @@ proc defineModule*(moduleName: string) =
                         let parsed = doParse(bcode[0], isFile=false).a[0]
                         push(newBytecode(Translation(constants: parsed.a, instructions: bcode[1])))
                     else:
-                        when defined(PARSERS):
-                            if (hadAttr("toml")):
-                                push(parseTomlString(src))
-                            elif (hadAttr("markdown")):
-                                push(parseMarkdownInput(src))
-                            elif (hadAttr("html")):
-                                push(parseHtmlInput(src))
-                            elif (hadAttr("xml")):
-                                push(parseXMLInput(src))
-                            else:
-                                push(newString(src))
+                        if (hadAttr("toml")):
+                            push(parseTomlString(src))
+                        elif (hadAttr("markdown")):
+                            push(parseMarkdownInput(src))
+                        elif (hadAttr("html")):
+                            push(parseHtmlInput(src))
+                        elif (hadAttr("xml")):
+                            push(parseXMLInput(src))
                         else:
                             push(newString(src))
                             

@@ -11,7 +11,7 @@
 #=======================================
 
 
-when defined(PARSERS):
+when not defined(WEB):
     import strtabs
     import tables, parsexml, xmlparser, xmltree
 
@@ -23,7 +23,7 @@ import vm/values/value
 # Methods
 #=======================================
 
-when defined(PARSERS):
+when not defined(WEB):
     proc unescapeXmlEntities*(s: string): string =
         result = newStringOfCap(s.len)
         var i = 0
