@@ -285,7 +285,9 @@ template prepareLeakless*(protected: seq[int32] | seq[string] | ValueArray): unt
     let toRestoreKeys {.inject, cursor.} = protected
     var toRestoreOne {.inject.}: Value = nil
     var toRestoreId {.inject.}: int32
+    var toRestoreStamp {.inject.}: uint64
     var toRestore {.inject.}: seq[Value]
+    var toRestoreStamps {.inject.}: seq[uint64]
     when protected isnot seq[int32]:
         var toRestoreIds {.inject.}: seq[int32]
 
@@ -293,21 +295,26 @@ template prepareLeakless*(protected: seq[int32] | seq[string] | ValueArray): unt
     if toRestoreKeys.len == 1:
         toRestoreId = leaklessId(toRestoreKeys, 0)
         toRestoreOne = Syms.getById(toRestoreId)
+        toRestoreStamp = stampHere(toRestoreId)
     else:
         toRestore = newSeq[Value](toRestoreKeys.len)
+        toRestoreStamps = newSeq[uint64](toRestoreKeys.len)
         when protected is seq[int32]:
             for li in 0 ..< toRestoreKeys.len:
                 toRestore[li] = Syms.getById(toRestoreKeys[li])
+                toRestoreStamps[li] = stampHere(toRestoreKeys[li])
         else:
             toRestoreIds = newSeq[int32](toRestoreKeys.len)
             for li in 0 ..< toRestoreKeys.len:
                 toRestoreIds[li] = leaklessId(toRestoreKeys, li)
                 toRestore[li] = Syms.getById(toRestoreIds[li])
+                toRestoreStamps[li] = stampHere(toRestoreIds[li])
 
 template finalizeLeakless*(): untyped =
     ## Finalize leak-less block execution
 
     if toRestoreKeys.len == 1:
+        ScopeStamps[toRestoreId] = toRestoreStamp
         if toRestoreOne.isNil: Syms.delById(toRestoreId)
         else: Syms.setById(toRestoreId, move toRestoreOne)
     else:
@@ -315,6 +322,7 @@ template finalizeLeakless*(): untyped =
             let restoreId =
                 when toRestoreKeys is seq[int32]: toRestoreKeys[li]
                 else: toRestoreIds[li]
+            ScopeStamps[restoreId] = toRestoreStamps[li]
             if toRestore[li].isNil: Syms.delById(restoreId)
             else: Syms.setById(restoreId, move toRestore[li])
 
@@ -328,11 +336,13 @@ template prepareLeaklessOne*(protected: int32 | string | Value): untyped =
         else: symId(protected)
 
     var toRestoreVal {.inject.} = Syms.getById(toRestoreId)
+    let toRestoreStamp {.inject.} = stampHere(toRestoreId)
 
 template finalizeLeaklessOne*(): untyped =
     ## Finalize leak-less block execution
     ## with a single protected argument
 
+    ScopeStamps[toRestoreId] = toRestoreStamp
     if toRestoreVal.isNil:
         Syms.delById(toRestoreId)
     else:
