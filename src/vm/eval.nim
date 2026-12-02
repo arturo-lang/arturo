@@ -537,7 +537,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
                 # same body, different params => different translation
                 for param in params:
                     vhash = vhash !& hash(param)
-                # module code => different translation
+                # closed code => different translation
                 if root.closed:
                     vhash = vhash !& 1
                 vhash = !$vhash

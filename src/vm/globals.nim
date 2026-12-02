@@ -71,10 +71,10 @@ var
     InlineShadows* {.global.}   : seq[InlineShadow]             ## What the params of the inline functions
                                                                 ## running replaced (no frame of their own)
 
-    # module code
+    # closed code (a module's or a custom type's methods)
     ClosedCode* {.global.}      : bool                          ## Are we running (or compiling)
-                                                                ## module code?
-    ClosedScope* {.global.}     : uint64                        ## ...and the frame of the module
+                                                                ## closed code?
+    ClosedScope* {.global.}     : uint64                        ## ...and the frame of the
                                                                 ## method it belongs to
 
     Stores* {.global.}          : seq[VStore]               ## The list of active stores to be stored
@@ -185,11 +185,11 @@ proc growScopeStamps(id: int32) {.noinline.}
 
 template setByCaller(id: int32): bool =
     ## Has this symbol been set by one of the callers
-    ## of the module code running (in a frame older than its own)?
+    ## of the closed code running (in a frame older than its own)?
     id < ScopeStamps.len and ScopeStamps[id] != 0 and ScopeStamps[id] < ClosedScope
 
 proc unshadowed*(id: int32, current: Value): Value {.noinline.} =
-    ## What module code sees: a symbol set by one of its callers,
+    ## What closed code sees: a symbol set by one of its callers,
     ## as it was before any of them touched it
     result = current
     if not setByCaller(id): return

@@ -25,8 +25,9 @@ type
         IsDynamic       # For blocks: it has to be re-evaluated
                         #             prior to execution
 
-        IsClosed        # For blocks: module code - it doesn't
-                        #             see its callers' variables
+        IsClosed        # For blocks: closed code (a module's or a custom
+                        #             type's methods) - it doesn't see
+                        #             its callers' variables
                     
         IsTrue          # Logical TRUE
         IsFalse         # Logical FALSE
