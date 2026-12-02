@@ -232,6 +232,16 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
                         result[sublastElement.s] = newBlock(lastElement.a.filter((x) => x.kind == Type))
             i += 2
 
+proc markAsModuleCode*(blk: Value) =
+    ## Mark given block - and the ones in it - as module code:
+    ## it won't see the variables of whoever calls it
+    if blk.isNil or blk.kind notin {Block, Inline}: return
+    blk.closed = true
+    blk.cachedTrans = nil
+    for item in blk.a:
+        if item.kind in {Block, Inline}:
+            markAsModuleCode(item)
+
 proc injectThis*(fun: Value) {.inline.} =
     if fun.mparams.len < 1 or fun.mparams[0] != ThisRef:
         fun.mparams.insert(ThisRef)

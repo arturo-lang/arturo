@@ -742,6 +742,9 @@ proc defineModule*(moduleName: string) =
                             new(inPath)
                             inPath[] = methodPath[]
 
+                        if xKind == Module:
+                            markAsModuleCode(newBody)
+
                         let fnc = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
 
                         SetSym(k, fnc)
@@ -1360,6 +1363,11 @@ proc defineModule*(moduleName: string) =
             # TODO(Core\module) should show error in case magic methods are included
             #  magic methods are of no use in that case
             #  labels: vm, error handling
+
+            # The methods' code is module code
+            for v in definitions.values:
+                if v.kind == Method:
+                    markAsModuleCode(v.mmain)
             
             # Get fields
             let fieldTable = getFieldTable(definitions)
