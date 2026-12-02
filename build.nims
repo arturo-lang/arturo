@@ -561,7 +561,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
         --define:NANBOX
 
     if args.hasFlag("gmp"):
-        --define:SYSTEMGMP
+        --define:GMP
 
     if args.hasFlag("pgo"):
         if config.webVersion:
@@ -604,7 +604,7 @@ cmd package, "Package arturo app and build executable":
         --define:NANBOX
 
     if args.hasFlag("gmp"):
-        --define:SYSTEMGMP
+        --define:GMP
 
     config.buildPackage()
 
