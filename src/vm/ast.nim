@@ -122,7 +122,8 @@ proc getArity(s: string): int8 {.inline.} =
     if TmpArities.len > 0:
         let overlaid = TmpArities.getOrDefault(s, -2)
         if overlaid != -2: return overlaid
-    let v = Syms.getOrDefault(s, nil)
+    var v = Syms.getOrDefault(s, nil)
+    if unlikely(ClosedCode): v = unshadowed(symId(s), v)
     result = if not v.isNil and v.kind == Function: v.arity else: -1
 
 #=======================================
@@ -495,7 +496,8 @@ proc processBlock*(
 
         var fn {.cursor.}: Value =
             if fun.isNil:
-                Syms.getOrDefault(name, nil)
+                if unlikely(ClosedCode): unshadowed(symId(name), Syms.getOrDefault(name, nil))
+                else: Syms.getOrDefault(name, nil)
             else:
                 fun
 

@@ -27,6 +27,9 @@ export symslots
 #  Having all these global variables is practical, but it actually causes problems when we end up wanting to work with multiple threads. An idea would be to add them as fields in a VM object, and pass this object around. But it would still need to be properly benchmark as it would - undoubtedly - add some serious overhead.
 #  labels: vm, enhancement, benchmark, open discussion
 
+type
+    InlineShadow* = tuple[id: int32, prev: Value, stamp: uint64, serial: uint64]
+
 var
     # symbols
     Syms* {.global.}        : SymSlots                      ## The symbol table: all the variables 
@@ -63,6 +66,16 @@ var
     ScopeStamps* {.global.}     : seq[uint64]                   ## Per symbol: the frame that last
                                                                 ## recorded it
     ScopeSerial* {.global.}     : uint64
+
+    # params of inline functions
+    InlineShadows* {.global.}   : seq[InlineShadow]             ## What the params of the inline functions
+                                                                ## running replaced (no frame of their own)
+
+    # module code
+    ClosedCode* {.global.}      : bool                          ## Are we running (or compiling)
+                                                                ## module code?
+    ClosedScope* {.global.}     : uint64                        ## ...and the frame of the module
+                                                                ## method it belongs to
 
     Stores* {.global.}          : seq[VStore]               ## The list of active stores to be stored
                                                             ## before app termination
@@ -168,9 +181,66 @@ proc FetchSym*(s: string, unsafe: static bool = false): Value {.inline.} =
     else:
         Syms[s]
 
+proc growScopeStamps(id: int32) {.noinline.}
+
+proc unshadowed*(id: int32, current: Value): Value =
+    ## What module code sees: a symbol set by one of its callers
+    ## (in a frame older than its own), as it was before
+    ## any of them touched it
+    result = current
+    if id >= ScopeStamps.len: return
+    let stamp = ScopeStamps[id]
+    if stamp == 0 or stamp >= ClosedScope: return
+
+    # the oldest of them knows
+    var oldest = ClosedScope
+    block frames:
+        for frame in ScopeStack:
+            if frame.serial >= ClosedScope: break
+            for entry in frame.entries:
+                if entry.id == id:
+                    result = entry.prev
+                    oldest = frame.serial
+                    break frames
+
+    for shadow in InlineShadows:
+        if shadow.serial >= oldest: break
+        if shadow.id == id:
+            return shadow.prev
+
+proc shadowParams*(ids: seq[int32]): int {.inline.} =
+    ## Save what the params of an inline function
+    ## are about to replace (and where they start)
+    result = InlineShadows.len
+    inc ScopeSerial
+    for id in ids:
+        InlineShadows.add((id, Syms.getById(id), 0'u64, ScopeSerial))
+
+proc stampParams*(start: int) {.inline.} =
+    ## ...once they're set: they're that function's
+    for i in start ..< InlineShadows.len:
+        let id = InlineShadows[i].id
+        if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
+        InlineShadows[i].stamp = ScopeStamps[id]
+        ScopeStamps[id] = InlineShadows[i].serial
+
+proc unshadowParams*(start: int) {.inline.} =
+    ## ...and put everything back
+    for i in countdown(InlineShadows.high, start):
+        let shadow = addr InlineShadows[i]
+        if shadow.id < ScopeStamps.len:
+            ScopeStamps[shadow.id] = shadow.stamp
+        if shadow.prev.isNil: Syms.delById(shadow.id)
+        else: Syms.setById(shadow.id, move shadow.prev)
+    InlineShadows.setLen(start)
+
 proc FetchSymById*(v: Value): Value {.inline.} =
     ## Same as `FetchSym`, for a Word/Literal/... value
-    if (result = Syms.getById(symIdOf(v)); unlikely(result.isNil)):
+    let id = symIdOf(v)
+    result = Syms.getById(id)
+    if unlikely(ClosedCode):
+        result = unshadowed(id, result)
+    if unlikely(result.isNil):
         Error_SymbolNotFound(v.s, suggestAlternative(v.s))
 
 # TODO(VM/globals) Paths should look up their root symbol by id

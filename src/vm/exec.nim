@@ -348,6 +348,19 @@ template handleBranching*(tryDoing, finalize: untyped): untyped =
 # Methods
 #=======================================
 
+template runTranslation(trans: Translation) =
+    ## Run given bytecode, as module code or not
+    ## (whatever it is, depending on where it came from)
+    if likely(trans.closed == ClosedCode):
+        ExecLoop(trans.constants, trans.instructions)
+    else:
+        let wasClosed = ClosedCode
+        ClosedCode = trans.closed
+        try:
+            ExecLoop(trans.constants, trans.instructions)
+        finally:
+            ClosedCode = wasClosed
+
 template execUnscoped*(input: Translation or Value) =
     ## Execute given bytecode without scoping
     ## 
@@ -358,10 +371,10 @@ template execUnscoped*(input: Translation or Value) =
     ##   the value in the outer scope (if it exists)
     
     when input is Translation:
-        ExecLoop(input.constants, input.instructions)
+        runTranslation(input)
     else:
         let preevaled = evalOrGet(input)
-        ExecLoop(preevaled.constants, preevaled.instructions)
+        runTranslation(preevaled)
 
 template execInternal*(path: string) =
     ## Execute internal script using given path
@@ -428,6 +441,20 @@ when not defined(WEB):
             return true
         return false
 
+template enterCode(main: Value) {.dirty.} =
+    ## Entering a function/method body - in the frame
+    ## just pushed: if it's module code, it's that frame
+    ## its symbols are looked up from (see: `unshadowed`)
+    let wasClosed = ClosedCode
+    let wasScope = ClosedScope
+    ClosedCode = main.closed
+    if ClosedCode:
+        ClosedScope = ScopeStack[^1].serial
+
+template leaveCode() {.dirty.} =
+    ClosedCode = wasClosed
+    ClosedScope = wasScope
+
 proc execFunction*(fun: Value, fid: Hash) =
     ## Execute given Function value with scoping
     ## 
@@ -467,6 +494,7 @@ proc execFunction*(fun: Value, fid: Hash) =
     let callerLine = CurrentLine
 
     pushScopeFrame()
+    enterCode(fun.main)
 
     if not fun.imports.isNil:
         for k,v in pairs(fun.imports.d):
@@ -490,6 +518,8 @@ proc execFunction*(fun: Value, fid: Hash) =
         when not defined(WEB):
             if framed:
                 discardFrame()
+
+        leaveCode()
 
         var frame = popScopeFrame()
         restoreScopeFrame(frame, fun.exports)
@@ -539,9 +569,13 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     if unlikely(fun.paramIds.len != argsL):
         fun.paramIds = symIds(fun.params)
 
-    prepareLeakless(fun.paramIds)
+    let shadowsAt = shadowParams(fun.paramIds)
+
+    let wasClosed = ClosedCode
+    ClosedCode = false
 
     setParams(fun.params, fun.paramIds)
+    stampParams(shadowsAt)
 
     try:
         if not fun.bcode.isNil:
@@ -560,7 +594,8 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
-        finalizeLeakless()
+        ClosedCode = wasClosed
+        unshadowParams(shadowsAt)
 
     # (only if it didn't fail)
     if fun.memoize:
@@ -582,6 +617,7 @@ proc execMethod*(meth: Value) =
     let callerLine = CurrentLine
 
     pushScopeFrame()
+    enterCode(meth.mmain)
 
     setParams(meth.mparams, meth.mparamIds)
 
@@ -598,6 +634,8 @@ proc execMethod*(meth: Value) =
         CurrentLine = callerLine
 
     finally:
+        leaveCode()
+
         var frame = popScopeFrame()
         restoreScopeFrame(frame)
         releaseScopeFrame(frame)

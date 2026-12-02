@@ -21,7 +21,7 @@
 
 import hashes, tables
 
-import vm/[ast, bytecode, values/value]
+import vm/[ast, bytecode, globals, values/value]
 import vm/values/custom/[vbinary, vlogical]
 
 import vm/profiler
@@ -537,6 +537,9 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
                 # same body, different params => different translation
                 for param in params:
                     vhash = vhash !& hash(param)
+                # module code => different translation
+                if root.closed:
+                    vhash = vhash !& 1
                 vhash = !$vhash
             if (let storedTranslation = StoredTranslations.getOrDefault(vhash, nil); not storedTranslation.isNil):
                 if cacheable: root.cachedTrans = storedTranslation
@@ -545,13 +548,17 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
     var consts: ValueArray
     var it: VBinary
 
-    var (astNode, canStore {.used.})  = generateAst(root, asDictionary=isDictionary, asFunction=isFunctionBlock, params=params)
+    let wasClosed = ClosedCode
+    ClosedCode = root.closed
+    var (astNode, canStore {.used.})  = 
+        try: generateAst(root, asDictionary=isDictionary, asFunction=isFunctionBlock, params=params)
+        finally: ClosedCode = wasClosed
     InlinedCanStore = true
     evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
     canStore = canStore and InlinedCanStore
     it.add(byte(opEnd))
 
-    var res = Translation(constants: consts, instructions: it)
+    var res = Translation(constants: consts, instructions: it, closed: root.closed)
 
     #dump(newBytecode(result))
     when useStored:
