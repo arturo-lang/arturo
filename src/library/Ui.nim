@@ -23,7 +23,7 @@
     
 import vm/lib
 
-when defined(WEBVIEW):
+when defined(UI):
     import algorithm, hashes, os, tables
 
     import helpers/objects
@@ -32,17 +32,14 @@ when defined(WEBVIEW):
 
     import vm/[errors, exec, parse, values/custom/verror]
 
-when defined(UI):
     import helpers/clipboard
-
-when defined(UI):
     import helpers/dialogs
 
 #=======================================
 # Variables
 #=======================================
 
-when (not defined(WEB)) and defined(WEBVIEW):
+when defined(UI):
     var
         ActiveWindow: Value = VNULL
 
@@ -226,7 +223,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             push newString(getClipboard())
 
-    builtinWhen defined(WEBVIEW), "webview",
+    builtinWhen defined(UI), "webview",
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -466,7 +463,7 @@ proc defineModule*(moduleName: string) =
 
             wv.show()
 
-    when defined(WEBVIEW):
+    when defined(UI):
 
         constant "window",
             alias       = unaliased,
