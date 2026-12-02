@@ -20,11 +20,10 @@ when not defined(WEB):
     when defined(posix):
         import posix
     import asyncnet, deques
-    when defined(ssl):
-        # std/net has to be qualified, there's a sibling `helpers/net.nim`
-        # and Nim resolves bare `net` to it first.
-        import std/net as netmod
-        import extras/smtp
+    # std/net has to be qualified, there's a sibling `helpers/net.nim`
+    # and Nim resolves bare `net` to it first.
+    import std/net as netmod
+    import extras/smtp
 
     import extras/minicoro
 
@@ -1028,10 +1027,7 @@ when not defined(WEB):
         result = newTask(tsk)
 
     proc spawnAsyncReadUrl*(url: string, postProcess: proc(src: string): Value): Value =
-        when defined(ssl):
-            let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
-        else:
-            let client = newAsyncHttpClient()
+        let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
         proc go(): Future[Value] {.async.} =
             let src = await readUrlAsyncStr(client, url)
             result = postProcess(src)
@@ -1042,31 +1038,30 @@ when not defined(WEB):
             except CatchableError: discard
         result = newTask(tsk)
 
-    when defined(ssl):
-        proc mailAsyncSend(smtp: AsyncSmtp, server: string, port: int,
-                           username, password, fromAddr: string,
-                           toAddrs: seq[string], msgStr: string): Future[Value] {.async.} =
-            try:
-                await smtp.connect(server, Port(port))
-                await smtp.auth(username, password)
-                await smtp.sendMail(fromAddr, toAddrs, msgStr)
-                result = VNULL
-            finally:
-                try: await smtp.close()
-                except CatchableError: discard
+    proc mailAsyncSend(smtp: AsyncSmtp, server: string, port: int,
+                       username, password, fromAddr: string,
+                       toAddrs: seq[string], msgStr: string): Future[Value] {.async.} =
+        try:
+            await smtp.connect(server, Port(port))
+            await smtp.auth(username, password)
+            await smtp.sendMail(fromAddr, toAddrs, msgStr)
+            result = VNULL
+        finally:
+            try: await smtp.close()
+            except CatchableError: discard
 
-        proc spawnAsyncMail*(server: string, port: int,
-                             username, password, fromAddr: string,
-                             toAddrs: seq[string], msgStr: string,
-                             useSsl = true): Value =
-            let smtp = newAsyncSmtp(useSsl = useSsl)
-            let tsk = VTask(state: taskPending)
-            tsk.future = mailAsyncSend(smtp, server, port, username, password,
-                                       fromAddr, toAddrs, msgStr)
-            tsk.cancelHandle = proc() =
-                try: smtp.sock.close()
-                except CatchableError: discard
-            result = newTask(tsk)
+    proc spawnAsyncMail*(server: string, port: int,
+                         username, password, fromAddr: string,
+                         toAddrs: seq[string], msgStr: string,
+                         useSsl = true): Value =
+        let smtp = newAsyncSmtp(useSsl = useSsl)
+        let tsk = VTask(state: taskPending)
+        tsk.future = mailAsyncSend(smtp, server, port, username, password,
+                                   fromAddr, toAddrs, msgStr)
+        tsk.cancelHandle = proc() =
+            try: smtp.sock.close()
+            except CatchableError: discard
+        result = newTask(tsk)
 
     proc writeFileAsync(f: AsyncFile, content: string): Future[Value] {.async.} =
         try:
@@ -1172,10 +1167,7 @@ when not defined(WEB):
         result = newTask(tsk)
 
     proc spawnAsyncDownload*(url, target: string): Value =
-        when defined(ssl):
-            let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
-        else:
-            let client = newAsyncHttpClient()
+        let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
         let tsk = VTask(state: taskPending)
         tsk.future = downloadFileAsync(client, url, target)
         tsk.cancelHandle = proc() =
