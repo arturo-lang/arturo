@@ -238,10 +238,11 @@ type
         opGet           = 0x99      # ()                       # obj,key           # result
         opSet           = 0x9A      # ()                       # obj,key,rvalue    #
 
-        RSRV4           = 0x9B      #
-        RSRV5           = 0x9C      #
-        RSRV6           = 0x9D      #
-        RSRV7           = 0x9E      #
+        # closed code: loads & calls (see: `unshadowed`)
+        opLoadC         = 0x9B      # (idx)                    #                   # value
+        opLoadCX        = 0x9C      # (idx,idxB)               #                   # value
+        opCallC         = 0x9D      # (idx)                    # X,...             # A,...
+        opCallCX        = 0x9E      # (idx,idxB)               # X,...             # A,...
         RSRV8           = 0x9F      #
 
         # [0xA0-0xAF]
