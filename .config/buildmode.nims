@@ -8,9 +8,6 @@ proc webBuildConfig() =
     --define:WEB
 
 proc fullBuildConfig(withUI = true) =
-    --define:DOCGEN
-
-
     if withUI:
         --define:CLIPBOARD
         --define:DIALOGS
