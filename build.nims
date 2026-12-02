@@ -458,7 +458,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
     ##     --os: $hostOS                chooses the target OS
     ##          [freebsd, linux, mac, macos, macosx, win, windows]
     ##     --profiler -p: none          defines which profiler use
-    ##          [mem, native, none, profile]
+    ##          [native, none, profile]
     ##     --who: none                  defines who is compiling the code
     ##          [dev, user]
     ##     --debug -d                   enables debugging
@@ -478,7 +478,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
         availableOSes = @["freebsd", "linux", "mac",
                           "macos", "macosx", "win", "windows",]
         availableBuilds = @["full", "mini", "noui", "web"]
-        availableProfilers = @["mem", "native", "profile"]
+        availableProfilers = @["native", "profile"]
 
     var config = buildConfig()
 
@@ -524,7 +524,6 @@ cmd build, "[default] Build arturo and optionally install the executable":
 
     match args.getOptionValue("profiler", default="none", short="p",
                               into=availableProfilers):
-        >> ["mem"]:     memProfileConfig()
         >> ["native"]:  nativeProfileConfig()
         >> ["profile"]: profileConfig()
 
