@@ -219,6 +219,8 @@ proc `==`*(x: Value, y: Value): bool =
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
         of Date:
             return x.eobj[] == y.eobj[]
+        of Event:
+            return x.evt.name == y.evt.name
         else:   
             return false
 
