@@ -21,6 +21,7 @@ when defined(WEB):
 when defined(GMP):
     import helpers/bignums as BignumsHelper
 
+import helpers/identifiers
 import helpers/terminal as TerminalHelper
 
 import vm/[errors, globals, opcodes, stack]
@@ -650,15 +651,6 @@ func fitsInCurlies(s: string): bool =
 
     for line in splitLines(s):
         if line.len > 0 and line.isEmptyOrWhitespace: return false
-
-    return true
-
-func isIdentifier(s: string): bool =
-    # whether a string can be used as a label, as it is
-    if s.len == 0 or s[0] notin {'a'..'z', 'A'..'Z', '_'}: return false
-
-    for c in s:
-        if c notin {'a'..'z', 'A'..'Z', '_', '0'..'9'}: return false
 
     return true
 
