@@ -2,6 +2,9 @@
 >> couple
 [+] passed!
 
+>> decouple - elements that are not pairs
+[+] passed!
+
 >> drop - :string < :string :string
 [+] passed!
 [+] passed!
