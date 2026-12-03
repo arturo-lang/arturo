@@ -91,6 +91,18 @@ template setParams(names: seq[string], ids: untyped): untyped =
     for paramId in paramIds:
         SetSymById(paramId, argValue(stack.pop()))
 
+template setInlineParams(names: seq[string], ids: untyped): untyped =
+    ## Same as `setParams`, for inline functions (no frame of their own):
+    ## what they replace is kept aside (see: `shadowParam`)
+    if unlikely(ids.len != names.len):
+        ids = symIds(names)
+    inc ScopeSerial
+    let paramIds {.cursor.} = ids
+    for paramId in paramIds:
+        let prev = Syms.getById(paramId)
+        SetSymById(paramId, argValue(stack.pop()))
+        shadowParam(paramId, prev)
+
 template pushByIndex(idx: int):untyped =
     stack.push(cnst[idx])
 
@@ -123,6 +135,9 @@ proc dStoreByIndex(cnst: ValueArray, idx: int, doPop: static bool = true) {.inli
 
 template loadByIndex(idx: int):untyped =
     stack.push(FetchSymById(cnst[idx]))
+
+template loadScopedByIndex(idx: int):untyped =
+    stack.push(FetchScopedSymById(cnst[idx]))
 
 template checkRecursion() =
     ## A runaway recursion is an error (that can be caught),
@@ -195,6 +210,9 @@ template callByIndex(idx: int):untyped =
     let fun = FetchSymById(cnst[idx])
     callFunction(fun, cnst[idx].s)
 
+template callScopedByIndex(idx: int):untyped =
+    callFunction(FetchScopedSymById(cnst[idx]), cnst[idx].s)
+
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
 
@@ -259,63 +277,38 @@ template leaklessId*(keys: seq[int32] | seq[string] | ValueArray, i: int): int32
     else: symId(keys[i])
 
 template prepareLeakless*(protected: seq[int32] | seq[string] | ValueArray): untyped =
-    ## Prepare for leak-less block execution
+    ## Prepare for leak-less block execution: the given symbols
+    ## are the running code's own (see: `shadowParam`), until
+    ## `finalizeLeakless` puts back whatever they replaced
 
-    let toRestoreKeys {.inject, cursor.} = protected
-    var toRestoreOne {.inject.}: Value = nil
-    var toRestoreId {.inject.}: int32
-    var toRestore {.inject.}: seq[Value]
-    when protected isnot seq[int32]:
-        var toRestoreIds {.inject.}: seq[int32]
-
-    # the symbol ids are resolved just once, right here
-    if toRestoreKeys.len == 1:
-        toRestoreId = leaklessId(toRestoreKeys, 0)
-        toRestoreOne = Syms.getById(toRestoreId)
-    else:
-        toRestore = newSeq[Value](toRestoreKeys.len)
-        when protected is seq[int32]:
-            for li in 0 ..< toRestoreKeys.len:
-                toRestore[li] = Syms.getById(toRestoreKeys[li])
-        else:
-            toRestoreIds = newSeq[int32](toRestoreKeys.len)
-            for li in 0 ..< toRestoreKeys.len:
-                toRestoreIds[li] = leaklessId(toRestoreKeys, li)
-                toRestore[li] = Syms.getById(toRestoreIds[li])
+    let toRestoreAt {.inject.} = InlineShadows.len
+    inc ScopeSerial
+    for li in 0 ..< protected.len:
+        let protectedId = leaklessId(protected, li)
+        shadowParam(protectedId, Syms.getById(protectedId))
 
 template finalizeLeakless*(): untyped =
     ## Finalize leak-less block execution
 
-    if toRestoreKeys.len == 1:
-        if toRestoreOne.isNil: Syms.delById(toRestoreId)
-        else: Syms.setById(toRestoreId, move toRestoreOne)
-    else:
-        for li in 0 ..< toRestore.len:
-            let restoreId =
-                when toRestoreKeys is seq[int32]: toRestoreKeys[li]
-                else: toRestoreIds[li]
-            if toRestore[li].isNil: Syms.delById(restoreId)
-            else: Syms.setById(restoreId, move toRestore[li])
+    unshadowParams(toRestoreAt)
 
 template prepareLeaklessOne*(protected: int32 | string | Value): untyped =
     ## Prepare for leak-less block execution
     ## with a single protected argument
 
-    let toRestoreId {.inject.}: int32 =
+    let toRestoreAt {.inject.} = InlineShadows.len
+    let toRestoreId: int32 =
         when protected is int32: protected
         elif protected is Value: symIdOf(protected)
         else: symId(protected)
-
-    var toRestoreVal {.inject.} = Syms.getById(toRestoreId)
+    inc ScopeSerial
+    shadowParam(toRestoreId, Syms.getById(toRestoreId))
 
 template finalizeLeaklessOne*(): untyped =
     ## Finalize leak-less block execution
     ## with a single protected argument
 
-    if toRestoreVal.isNil:
-        Syms.delById(toRestoreId)
-    else:
-        Syms.setById(toRestoreId, move toRestoreVal)
+    unshadowParams(toRestoreAt)
 
 # TODO(VM/exec) Should also catch any *CatchableError* in `handleBranching`?
 #  labels: vm, execution, error handling
@@ -419,6 +412,17 @@ when not defined(WEB):
             return true
         return false
 
+template enterCode(main: Value) {.dirty.} =
+    ## Entering a function/method body, in the frame just pushed:
+    ## if it's scoped code, that's the frame its symbols are
+    ## looked up from (see: `unshadowed`)
+    let wasScope = ScopedFrame
+    if main.scoped:
+        ScopedFrame = ScopeStack[^1].serial
+
+template leaveCode() {.dirty.} =
+    ScopedFrame = wasScope
+
 proc execFunction*(fun: Value, fid: Hash) =
     ## Execute given Function value with scoping
     ## 
@@ -458,6 +462,7 @@ proc execFunction*(fun: Value, fid: Hash) =
     let callerLine = CurrentLine
 
     pushScopeFrame()
+    enterCode(fun.main)
 
     if not fun.imports.isNil:
         for k,v in pairs(fun.imports.d):
@@ -481,6 +486,8 @@ proc execFunction*(fun: Value, fid: Hash) =
         when not defined(WEB):
             if framed:
                 discardFrame()
+
+        leaveCode()
 
         var frame = popScopeFrame()
         restoreScopeFrame(frame, fun.exports)
@@ -530,9 +537,9 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     if unlikely(fun.paramIds.len != argsL):
         fun.paramIds = symIds(fun.params)
 
-    prepareLeakless(fun.paramIds)
+    let shadowsAt = InlineShadows.len
 
-    setParams(fun.params, fun.paramIds)
+    setInlineParams(fun.params, fun.paramIds)
 
     try:
         if not fun.bcode.isNil:
@@ -551,7 +558,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
-        finalizeLeakless()
+        unshadowParams(shadowsAt)
 
     # (only if it didn't fail)
     if fun.memoize:
@@ -573,6 +580,7 @@ proc execMethod*(meth: Value) =
     let callerLine = CurrentLine
 
     pushScopeFrame()
+    enterCode(meth.mmain)
 
     setParams(meth.mparams, meth.mparamIds)
 
@@ -589,6 +597,8 @@ proc execMethod*(meth: Value) =
         CurrentLine = callerLine
 
     finally:
+        leaveCode()
+
         var frame = popScopeFrame()
         restoreScopeFrame(frame)
         releaseScopeFrame(frame)
@@ -840,11 +850,11 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opGet                : DoGet()
             of opSet                : DoSet()
 
+            of opLoadS              : i += 1; loadScopedByIndex(int(it[i]))
+            of opLoadSX             : i += 2; loadScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
+            of opCallS              : i += 1; callScopedByIndex(int(it[i]))
+            of opCallSX             : i += 2; callScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
             of RSRV4                : discard
-            of RSRV5                : discard   
-            of RSRV6                : discard
-            of RSRV7                : discard
-            of RSRV8                : discard
 
             # [0xA0-0xAF]
             # branching
@@ -853,9 +863,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opSwitch             : DoSwitch()
             of opWhile              : DoWhile()
 
-            of RSRV9                : discard
-            of RSRV10               : discard
-            of RSRV11               : discard
+            of RSRV5                : discard
+            of RSRV6                : discard
+            of RSRV7                : discard
 
             of opReturn             : DoReturn()
             of opBreak              : DoBreak()
@@ -870,9 +880,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 stack.push(VINTEGERT)
                 DoTo()
 
-            of RSRV12               : discard
-            of RSRV13               : discard
-            of RSRV14               : discard
+            of RSRV8                : discard
+            of RSRV9                : discard
+            of RSRV10               : discard
 
             # [0xB0-0xBF]
             # generators          
@@ -897,8 +907,8 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             # i/o operations
             of opPrint              : DoPrint()
 
-            of RSRV15               : discard
-            of RSRV16               : discard
+            of RSRV11               : discard
+            of RSRV12               : discard
 
             #---------------------------------
             # LOW-LEVEL OPERATIONS

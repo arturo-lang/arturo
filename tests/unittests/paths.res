@@ -49,3 +49,8 @@ a
 2 5 
 10
 [(e)\0 (e ++ [1])\[i]:]
+hello world, from the module
+3
+pong
+******** Hi ********
+-------- Hi --------

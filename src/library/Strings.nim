@@ -28,6 +28,7 @@ import sequtils, strutils, sugar
 import unicode, std/wordwrap, xmltree
 
 import helpers/charsets
+import helpers/objects
 import helpers/strings
 
 when not defined(WEB):
@@ -90,13 +91,17 @@ template replaceStrWith(str: var string, src: Value, dst: Value): untyped =
     elif src.kind==Regex:
         str = str.replaceAll(src.rx, dst.s)
 
-proc evalInterpolated(code: string): string =
-    # (each `|...|` is parsed & compiled just once)
-    var evaled = interpolatedStore.getOrDefault(code, nil)
+proc evalInterpolated(code: string, scoped: bool): string =
+    # (each `|...|` is parsed & compiled just once - and,
+    # if it comes from scoped code, compiled as such)
+    let key = if scoped: "\0" & code else: code
+    var evaled = interpolatedStore.getOrDefault(key, nil)
     if evaled.isNil:
-        let (translation, canStore) = doEvalAndCheckSafety(doParse(code, isFile=false))
+        let parsed = doParse(code, isFile=false)
+        if scoped: markAsScopedCode(parsed)
+        let (translation, canStore) = doEvalAndCheckSafety(parsed)
         evaled = translation
-        if canStore: interpolatedStore[code] = evaled
+        if canStore: interpolatedStore[key] = evaled
 
     let stop = SP
     execUnscoped(evaled)
@@ -739,6 +744,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             let recursive = not (hadAttr("once"))
             let templated = (hadAttr("template"))
+            let scoped = xKind == String and x.scoped
             var res: string
             if xKind in {Literal,PathLiteral}:
                 ensureInPlaceAny()
@@ -763,9 +769,9 @@ proc defineModule*(moduleName: string) =
                 while keepGoing:
                     var evaled: Translation
 
-                    evaled = templateStore.getOrDefault(res, nil)
+                    let key = if scoped: "\0" & res else: res
+                    evaled = templateStore.getOrDefault(key, nil)
                     if evaled.isNil:
-                        let initial = res
                         # make necessary substitutions
                         res = "««" & res.replace("<||=","<|| to :string ").multiReplace(
                             ("||>","««"),
@@ -773,8 +779,10 @@ proc defineModule*(moduleName: string) =
                         ) & "»»"
 
                         # parse string template
-                        evaled = doEval(doParse(res, isFile=false))
-                        templateStore[initial] = evaled
+                        let parsed = doParse(res, isFile=false)
+                        if scoped: markAsScopedCode(parsed)
+                        evaled = doEval(parsed)
+                        templateStore[key] = evaled
 
                     # execute/reduce ('array') the resulting block
                     let stop = SP
@@ -800,10 +808,10 @@ proc defineModule*(moduleName: string) =
 
                 while keepGoing:
                     when defined(WEB):
-                        res = res.replaceInterpolated(evalInterpolated)
+                        res = res.replaceInterpolated((code: string) => evalInterpolated(code, scoped))
                     else:
                         res = res.replace(Interpolated, proc (match: RegexMatch): string =
-                                    evalInterpolated(match.captures[0])
+                                    evalInterpolated(match.captures[0], scoped)
                                 )
 
                     # if recursive, check if there's still more embedded tags

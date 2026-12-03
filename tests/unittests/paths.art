@@ -137,3 +137,25 @@ p\double
 
 ; ...and they can be expressed (and read back)
 print express [(e)\0 (e ++ [1])\[i]:]
+; module members, from the outside
+greeter: module [
+    origin: method [][ "module" ]
+    hello: method.public [who :string][ ~"hello |who|, from the |\origin|" ]
+    sum: method.public [a :integer b :integer][ a + b ]
+    ping: method.public [][ "pong" ]
+]!
+
+print greeter\hello "world"
+print greeter\sum 1 2
+print greeter\ping
+
+banner: [
+    init: method [symbol :char][ \symbol: symbol ]
+    rule: method.public [title :string][ pad.center.with: \symbol ~" |title| " 20 ]
+]
+
+stars: module.with: ['*'] banner!
+dashes: module.with: ['-'] banner!
+
+print stars\rule "Hi"
+print dashes\rule "Hi"

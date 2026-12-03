@@ -27,6 +27,9 @@ export symslots
 #  Having all these global variables is practical, but it actually causes problems when we end up wanting to work with multiple threads. An idea would be to add them as fields in a VM object, and pass this object around. But it would still need to be properly benchmark as it would - undoubtedly - add some serious overhead.
 #  labels: vm, enhancement, benchmark, open discussion
 
+type
+    InlineShadow* = tuple[id: int32, prev: Value, stamp: uint64, serial: uint64]
+
 var
     # symbols
     Syms* {.global.}        : SymSlots                      ## The symbol table: all the variables 
@@ -63,6 +66,17 @@ var
     ScopeStamps* {.global.}     : seq[uint64]                   ## Per symbol: the frame that last
                                                                 ## recorded it
     ScopeSerial* {.global.}     : uint64
+
+    # params of inline functions & loop variables
+    InlineShadows* {.global.}   : seq[InlineShadow]             ## What the params of the inline functions
+                                                                ## & the loop variables running replaced
+                                                                ## (they have no frame of their own)
+
+    # scoped code (a module's or a custom type's methods)
+    ScopedCode* {.global.}      : bool                          ## Are we compiling scoped code?
+                                                                ## (if so: it gets loads & calls of its own)
+    ScopedFrame* {.global.}     : uint64                        ## ...and the frame of the
+                                                                ## method it belongs to
 
     Stores* {.global.}          : seq[VStore]               ## The list of active stores to be stored
                                                             ## before app termination
@@ -168,9 +182,65 @@ proc FetchSym*(s: string, unsafe: static bool = false): Value {.inline.} =
     else:
         Syms[s]
 
+proc growScopeStamps(id: int32) {.noinline.}
+
+template setByCaller(id: int32): bool =
+    ## Has this symbol been set by one of the callers
+    ## of the scoped code running (in a frame older than its own)?
+    id < ScopeStamps.len and ScopeStamps[id] != 0 and ScopeStamps[id] < ScopedFrame
+
+proc unshadowed*(id: int32, current: Value): Value {.noinline.} =
+    ## What scoped code sees: a symbol set by one of its callers,
+    ## as it was before any of them touched it
+    result = current
+    if not setByCaller(id): return
+
+    # the oldest of them knows
+    var oldest = ScopedFrame
+    block frames:
+        for frame in ScopeStack:
+            if frame.serial >= ScopedFrame: break
+            for entry in frame.entries:
+                if entry.id == id:
+                    result = entry.prev
+                    oldest = frame.serial
+                    break frames
+
+    for shadow in InlineShadows:
+        if shadow.serial >= oldest: break
+        if shadow.id == id:
+            return shadow.prev
+
+proc shadowParam*(id: int32, prev: Value) {.inline.} =
+    ## An inline function's param - or a loop variable - gets set
+    ## (replacing `prev`): it's the running code's own, for as long
+    ## as it runs
+    if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
+    InlineShadows.add((id, prev, ScopeStamps[id], ScopeSerial))
+    ScopeStamps[id] = ScopeSerial
+
+proc unshadowParams*(start: int) {.inline.} =
+    ## ...and put everything back
+    for i in countdown(InlineShadows.high, start):
+        let shadow = addr InlineShadows[i]
+        if shadow.id < ScopeStamps.len:
+            ScopeStamps[shadow.id] = shadow.stamp
+        if shadow.prev.isNil: Syms.delById(shadow.id)
+        else: Syms.setById(shadow.id, move shadow.prev)
+    InlineShadows.setLen(start)
+
 proc FetchSymById*(v: Value): Value {.inline.} =
     ## Same as `FetchSym`, for a Word/Literal/... value
     if (result = Syms.getById(symIdOf(v)); unlikely(result.isNil)):
+        Error_SymbolNotFound(v.s, suggestAlternative(v.s))
+
+proc FetchScopedSymById*(v: Value): Value {.inline.} =
+    ## Same as `FetchSymById`, from scoped code (see: `unshadowed`)
+    let id = symIdOf(v)
+    result = Syms.getById(id)
+    if setByCaller(id):
+        result = unshadowed(id, result)
+    if unlikely(result.isNil):
         Error_SymbolNotFound(v.s, suggestAlternative(v.s))
 
 # TODO(VM/globals) Paths should look up their root symbol by id
@@ -202,6 +272,12 @@ proc CheckCallablePath*(pl: ValueArray): Value =
             of Object:      
                 if p.kind notin {String,Literal,Word}: return nil
                 result = result.o.getOrDefault(p.s, nil)
+            of Module:
+                # from the outside: only public methods
+                if p.kind notin {String,Literal,Word}: return nil
+                result = result.singleton.o.getOrDefault(p.s, nil)
+                if result.isNil or result.kind != Method or not result.mpublic:
+                    return nil
             else: 
                 return nil
 
