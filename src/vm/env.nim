@@ -108,11 +108,10 @@ proc getSystemInfo*(): ValueDict =
             "cpu"       : newDictionary(),
             "os"        : newLiteral(systemOs),
             "hostname"  : newString(""),
-            "features"  :
-                when defined(UI):
-                    newBlock(@[newLiteral("ui")])
-                else:
-                    newBlock()
+            "features"  : newBlock(
+                (when defined(UI): @[newLiteral("ui")] else: newSeq[Value]()) &
+                (when defined(FFI): @[newLiteral("ffi")] else: newSeq[Value]())
+            )
         }.toOrderedTable
         
         result["cpu"].d["arch"] = newLiteral(systemArch)

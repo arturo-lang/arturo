@@ -1010,6 +1010,8 @@ proc defineModule*(moduleName: string) =
 
                 when not defined(WEB):
                     if hadAttr("library"):
+                        when not defined(FFI):
+                            showUnsupportedFeatureError("import.library", "ffi")
                         if xKind == Block:
                             var names: seq[string]
                             for item in x.a:

@@ -321,6 +321,10 @@ else:
     {.pragma: importIconv, cdecl, header: "<iconv.h>".}
     when defined(openbsd):
       {.passL: "-liconv".}
+  elif defined(MUSL):
+    # fully static build: no loading of shared libraries
+    # (& musl's iconv is part of its libc anyway)
+    {.pragma: importIconv, cdecl, header: "<iconv.h>".}
   else:
     {.pragma: importIconv, cdecl, dynlib: iconvDll.}
 

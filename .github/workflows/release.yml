@@ -206,12 +206,66 @@ jobs:
                 name: arturo-${{ needs.Validate.outputs.version }}-linux-${{ matrix.arch }}${{ matrix.ui && '-ui' || '' }}-legacy
                 path: ~/.arturo/bin/*
 
+    # fully static builds, with musl (in an Alpine container):
+    # no dependencies at all - but no FFI either
+    # (the container is run by hand: on arm64, JavaScript actions
+    # - e.g. actions/checkout - don't work inside Alpine containers)
+    Musl:
+        name: Build (linux, ${{ matrix.arch }}, musl)
+        needs: Validate
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+
+        strategy:
+            matrix:
+                arch: [amd64, arm64]
+
+        steps:
+            - name: Checkout Arturo sources
+              uses: actions/checkout@v6
+              with:
+                path: arturo
+                ref: ${{ github.ref }}
+                fetch-depth: 0
+
+            - name: Start Alpine container
+              run: |
+                docker run -d --name alpine -v "$PWD:/w" -w /w alpine:3.22 sleep infinity
+                docker exec alpine apk add --no-cache bash git gcc g++ musl-dev linux-headers make curl tar xz file
+                docker exec alpine git config --global --add safe.directory '*'
+
+            - name: Install Nim
+              run: |
+                docker exec alpine sh -c '
+                    curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz -o /tmp/nim.tar.xz
+                    tar xf /tmp/nim.tar.xz -C /opt
+                    cd /opt/nim-2.4.2 && sh build.sh > /dev/null
+                    ln -s /opt/nim-2.4.2/bin/nim /usr/local/bin/nim
+                    nim -v | head -1'
+
+            - name: Build Arturo
+              run: |
+                docker exec -w /w/arturo alpine sh -c './build.nims --install --musl --log --release --pgo && ln -s /root/.arturo/bin/arturo /usr/local/bin/arturo'
+                mkdir -p out && docker cp alpine:/root/.arturo/bin/arturo out/arturo
+
+            - name: Check build
+              run: |
+                file out/arturo
+                docker exec alpine arturo -v
+                docker exec alpine arturo -e "ensure -> not? contains? sys\features 'ffi"
+
+            - name: Upload artifact
+              uses: actions/upload-artifact@v6
+              with:
+                name: arturo-${{ needs.Validate.outputs.version }}-linux-${{ matrix.arch }}-musl
+                path: out/arturo
+
     Release:
         runs-on: ubuntu-latest
         needs: 
             - Validate
             - Build
             - Legacy
+            - Musl
         steps:
             - uses: actions/checkout@v6
               with:

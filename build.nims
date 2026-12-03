@@ -58,7 +58,7 @@ let
 
 type BuildConfig = tuple
     binary, bundle: string
-    web, ui, shouldCompress, shouldInstall, shouldLog, generateBundle, isDeveloper, withPGO: bool
+    web, ui, musl, shouldCompress, shouldInstall, shouldLog, generateBundle, isDeveloper, withPGO: bool
 
 func backend(config: BuildConfig): string =
     result = "c"
@@ -74,6 +74,7 @@ func silentCompilation(config: BuildConfig): bool =
 func kind(config: BuildConfig): string =
     if config.web: "web"
     elif config.ui: "native, with UI"
+    elif config.musl: "native, static (musl)"
     else: "native"
 
 func buildConfig(): BuildConfig =
@@ -82,6 +83,7 @@ func buildConfig(): BuildConfig =
         bundle:             "",
         web:                false,
         ui:                 false,
+        musl:               false,
         shouldCompress:     true,
         shouldInstall:      false,
         shouldLog:          false,
@@ -436,6 +438,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
     ##          [dev, user]
     ##     --web -w                     builds for the Web (JavaScript)
     ##     --ui                         with UI (webview, dialogs, clipboard)
+    ##     --musl                       fully static, with musl (no FFI) - on e.g. Alpine
     ##     --debug -d                   enables debugging
     ##     --gmp                        links to the system's GMP & MPFR (instead
     ##                                  of the bundled PocketBignum)
@@ -470,6 +473,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
 
     config.web = args.hasFlag("web", "w")
     config.ui = args.hasFlag("ui")
+    config.musl = args.hasFlag("musl")
 
     if args.getOptionValue("mode", short="m", default="") != "":
         quit "--mode is no more: builds are native by default, " &
@@ -484,6 +488,16 @@ cmd build, "[default] Build arturo and optionally install the executable":
 
     if config.ui:
         uiConfig()
+
+    if config.musl:
+        if config.web or config.ui or hostOS != "linux":
+            quit "--musl is for Linux builds without UI (& on a musl-based system, e.g. Alpine)", QuitFailure
+        muslConfig()
+
+    # FFI: everywhere, but in Web & musl (fully static) builds,
+    # where there are no shared libraries to load
+    if not (config.web or config.musl):
+        ffiConfig()
 
     match args.getOptionValue("os", default=hostOS, into=availableOSes):
         let

@@ -61,8 +61,11 @@ proc showWrongValueAttrTypeError*(fName: string, attr: string, actual: Value, ex
 
     Error_IncompatibleBlockValueAttribute(fName, "." & attr, actualStr, acceptedStr)
 
-proc showUnsupportedFeatureError*(fName: string) =
-    Error_UnsupportedFeature(fName, when defined(WEB): "Web builds" else: "builds without UI")
+proc showUnsupportedFeatureError*(fName: string, feature = "ui") =
+    when defined(WEB):
+        Error_UnsupportedFeature(fName, "Web builds")
+    else:
+        Error_MissingFeature(fName, feature)
 
 #=======================================
 # Methods
