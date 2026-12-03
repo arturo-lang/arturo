@@ -837,6 +837,21 @@ func Error_FileNotFound*(path: string) =
                 $#
         """ ~~ @[path], errCode=ENOENT
 
+func Error_DirectoryNotFound*(path: string) =
+    panic:
+        toError SystemErr, """
+            Directory not found: 
+                $#
+        """ ~~ @[path], errCode=ENOENT
+
+func Error_CannotChangeDirectory*(path: string, reason: string) =
+    panic:
+        toError SystemErr, """
+            Cannot change directory to: 
+                $#
+            $#
+        """ ~~ @[path, reason.splitLines()[0]], errCode=EACCES
+
 #------------------------
 # VM Errors
 #------------------------
