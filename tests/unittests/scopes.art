@@ -329,6 +329,24 @@ overriding 1 2
 counting
 stringifying "~"
 loop ["="] 'separator [ print ruled\render ]
+
+; (...nor does the code in their strings & arrow blocks)
+define :tag [
+    init: method [name :string][ \name: name ]
+    templated: method [][ ~"<|\name|>|separator|" ]
+    evaluated: method [][ do "separator" ]
+    arrowed: method [][ join map [1 2] 'x -> separator ]
+    both: method [][ ~"|join map [1 2] 'x -> separator|" ]
+]
+
+tagged: to :tag ["b"]!
+
+tagging: function [separator][
+    print [tagged\templated tagged\evaluated tagged\arrowed tagged\both]
+    print ~"|separator|"
+]
+
+tagging "!"
 ; SAFE IMPORTS & EXPORTS
 ; `.safe` never overwrites an existing symbol: either it
 ; throws an error (and sets nothing), or it uses the new
