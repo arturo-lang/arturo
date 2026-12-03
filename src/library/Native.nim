@@ -39,7 +39,7 @@ proc defineModule*(moduleName: string) =
 
     when not defined(WEB):
 
-        builtin "allocate",
+        builtinFor defined(FFI), "FFI", "allocate",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
@@ -62,7 +62,7 @@ proc defineModule*(moduleName: string) =
                 #=======================================================
                 push(allocateNative(x.i))
 
-        builtin "callback",
+        builtinFor defined(FFI), "FFI", "callback",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
@@ -131,7 +131,7 @@ proc defineModule*(moduleName: string) =
     #  ```
     #  labels: library, new feature,
 
-        builtin "foreign",
+        builtinFor defined(FFI), "FFI", "foreign",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
@@ -223,7 +223,7 @@ proc defineModule*(moduleName: string) =
 
                 push(foreignFunction(x.s, y, z, fromLibrary))
 
-        builtin "release",
+        builtinFor defined(FFI), "FFI", "release",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
