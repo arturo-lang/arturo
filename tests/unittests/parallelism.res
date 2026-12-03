@@ -29,6 +29,9 @@
 [+] passed!
 [+] passed!
 
+>> wait - :block without .all, .first or .any
+[+] passed!
+
 >> cancel
 [+] passed!
 
