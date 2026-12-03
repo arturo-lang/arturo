@@ -862,6 +862,16 @@ proc defineModule*(moduleName: string) =
             qsort 'nums 4 4 function [a b][a - b]
             print nums                      ; [3 7 19 42]
             ..........
+            ; arrays of a fixed size
+            ; (in a struct, stored inline: e.g. `float params[4]`)
+            define :material [shininess :f32 params [4 :f32]]
+
+            copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] n :csize] :pointer
+
+            dst: [0 0 0 0]
+            copyFour 'dst [1 2 3 4] 16
+            print dst                       ; [1 2 3 4]
+            ..........
             ; variadic functions
             printf: foreign 'printf [format :string ...] :cint
             printf "%s is %d\n" ["Arturo" 7]
