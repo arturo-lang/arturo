@@ -471,14 +471,9 @@ cmd build, "[default] Build arturo and optionally install the executable":
     config.web = args.hasFlag("web", "w")
     config.ui = args.hasFlag("ui")
 
-    # TODO(build.nims) remove the old --mode option
-    #  it's still here only for arturo-lang/setup-arturo, until it passes
-    #  --web & --ui instead (full: --ui, mini & noui: nothing, web: --web)
-    #  labels: building, cleanup
-    match args.getOptionValue("mode", short="m", default="",
-                              into= @["full", "mini", "noui", "web"]):
-        >> ["full"]: config.ui = true
-        >> ["web"]:  config.web = true
+    if args.getOptionValue("mode", short="m", default="") != "":
+        quit "--mode is no more: builds are native by default, " &
+             "with --ui for UI (formerly: full), or --web (formerly: web)", QuitFailure
 
     if config.web and config.ui:
         quit "--web & --ui cannot be combined", QuitFailure
