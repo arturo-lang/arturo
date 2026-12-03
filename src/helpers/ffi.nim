@@ -18,6 +18,8 @@
 ##   x :i32           int32_t x
 ##   'x :i32          int32_t* x  (written back to the given variable)
 ##   xs [:i32]        int32_t* xs (from a block - or a :binary)
+##   xs [4 :i32]      int32_t* xs, to exactly 4 items
+##                    (in a struct: int32_t xs[4], stored inline)
 ##   'xs [:i32]       same, written back to the given variable
 ##   p :vector2       struct vector2 p   (a type defined with `define`)
 ##   'p :vector2      struct vector2* p  (written back)
@@ -54,6 +56,7 @@ type
         nkBinary
         nkStruct
         nkArray
+        nkFixed         # an array of a fixed number of items
         nkCallback
 
     NativeField* = object
@@ -66,6 +69,8 @@ type
         size*       : int
         align*      : int
         ffi*        : ptr FfiType
+        ffiStruct   : FfiType               # (for structs & fixed arrays)
+        ffiElements : seq[ptr FfiType]
 
         case kind*: NativeKind:
             of nkNumber:
@@ -73,10 +78,9 @@ type
             of nkStruct:
                 proto*      : Prototype
                 fields*     : seq[NativeField]
-                ffiStruct   : FfiType
-                ffiElements : seq[ptr FfiType]
-            of nkArray:
+            of nkArray, nkFixed:
                 elem*       : NativeType
+                count*      : int               # (fixed arrays only)
             of nkCallback:
                 sig*        : NativeSignature
             else:
@@ -214,6 +218,7 @@ proc describe(v: Value): string =
 proc describe*(t: NativeType): string =
     case t.kind:
         of nkArray      : "[:" & t.elem.name & "]"
+        of nkFixed      : "[" & $t.count & " " & describe(t.elem) & "]"
         of nkCallback   : ":function"
         else            : ":" & t.name
 
@@ -288,8 +293,9 @@ proc structNativeType(tid: string, proto: Prototype): NativeType =
     var align = 1
 
     for fieldName, fieldType in proto.fields:
-        if fieldType.kind != Type or (fieldType.tpKind == BuiltinType and fieldType.t == Any):
-            Error_InvalidNativeType(tid, "Every field of a type used as a C struct must have a single type, e.g.: `define :" & tid & " [x :i32 y :i32]`")
+        let isFixed = fieldType.kind == Block and fieldType.a.len == 2 and fieldType.a[0].kind == Integer
+        if not isFixed and (fieldType.kind != Type or (fieldType.tpKind == BuiltinType and fieldType.t == Any)):
+            Error_InvalidNativeType(tid, "Every field of a type used as a C struct must have a single type, e.g.: `define :" & tid & " [x :i32 y :i32]` (or be an array of a fixed size, e.g. `xs [4 :i32]`)")
 
         let ft = nativeTypeOf(fieldType)
         if ft.kind in {nkVoid, nkArray, nkCallback}:
@@ -317,10 +323,31 @@ proc structNativeType(tid: string, proto: Prototype): NativeType =
     )
     result.ffi = addr result.ffiStruct
 
+proc fixedNativeType(count: int, elem: NativeType): NativeType =
+    ## an array of exactly `count` items: stored inline, in a struct
+    ## (as a parameter: a pointer to them)
+    result = NativeType(kind: nkFixed, name: "array", elem: elem, count: count)
+    result.size = alignedTo(elem.size, elem.align) * count
+    result.align = elem.align
+
+    # libffi has no arrays: in a struct, it's
+    # laid out just like `count` fields of its type
+    for i in 0..<count:
+        result.ffiElements.add(elem.ffi)
+    result.ffiElements.add(nil)
+
+    result.ffiStruct = FfiType(
+        size: 0, alignment: 0,
+        `type`: FFI_TYPE_STRUCT,
+        elements: addr result.ffiElements[0]
+    )
+    result.ffi = addr result.ffiStruct
+
 proc nativeTypeOf*(tp: Value): NativeType =
     ## get the native type for given type specification:
     ## a :type (`:i32`, `:string`, `:vector2`, ...),
-    ## `[:T]` for arrays, or `[[params] :ret]` for callbacks
+    ## `[:T]` for arrays, `[N :T]` for arrays of exactly
+    ## N items, or `[[params] :ret]` for callbacks
     if tp.kind == Block:
         if tp.a.len == 1 and tp.a[0].kind == Type:
             let elem = nativeTypeOf(tp.a[0])
@@ -329,6 +356,13 @@ proc nativeTypeOf*(tp: Value): NativeType =
             result = newPointerLike(nkArray, "array")
             result.elem = elem
             return
+        elif tp.a.len == 2 and tp.a[0].kind == Integer and tp.a[1].kind in {Type, Block}:
+            if tp.a[0].iKind != NormalInteger or tp.a[0].i <= 0:
+                Error_InvalidNativeType($(tp), "The number of items must be positive, e.g. `[4 :f32]`")
+            let elem = nativeTypeOf(tp.a[1])
+            if elem.kind in {nkVoid, nkArray, nkCallback}:
+                Error_InvalidNativeType($(tp), "Arrays can only hold numbers, logicals, strings, pointers, structs or arrays of a fixed size")
+            return fixedNativeType(tp.a[0].i, elem)
         elif tp.a.len == 2 and tp.a[0].kind == Block and tp.a[1].kind == Type:
             result = newPointerLike(nkCallback, "function")
             result.sig = parseSignature(tp.a[0], tp.a[1], "callback")
@@ -336,7 +370,7 @@ proc nativeTypeOf*(tp: Value): NativeType =
                 Error_InvalidNativeType("function", "Callbacks cannot be variadic")
             return
         else:
-            Error_InvalidNativeType($(tp), "Use `[:T]` for arrays or `[[params] :T]` for callbacks")
+            Error_InvalidNativeType($(tp), "Use `[:T]` for arrays, `[N :T]` for arrays of exactly N items or `[[params] :T]` for callbacks")
 
     if tp.kind != Type:
         Error_InvalidNativeType($(tp))
@@ -406,11 +440,12 @@ proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
         result.open = true
 
     result.ret = nativeTypeOf(ret)
-    if result.ret.kind in {nkArray, nkCallback, nkBinary}:
+    if result.ret.kind in {nkArray, nkFixed, nkCallback, nkBinary}:
         Error_InvalidNativeDeclaration(name, "Cannot return " & describe(result.ret) & " - use :pointer instead")
 
 proc paramFfiType(p: NativeParam): ptr FfiType {.inline.} =
-    if p.byRef: addr ffi_type_pointer
+    # (a fixed array is always passed as a pointer, like in C)
+    if p.byRef or p.t.kind == nkFixed: addr ffi_type_pointer
     else: p.t.ffi
 
 proc prepare(sig: NativeSignature, extra: seq[ptr FfiType] = @[]) =
@@ -480,6 +515,12 @@ proc readNative*(src: pointer, t: NativeType): Value =
             for f in t.fields:
                 values.add(readNative(at(src, f.offset), f.t))
             generateNewObject(t.proto, values)
+        of nkFixed      :
+            let elemSize = alignedTo(t.elem.size, t.elem.align)
+            var items = newSeqOfCap[Value](t.count)
+            for i in 0..<t.count:
+                items.add(readNative(at(src, i * elemSize), t.elem))
+            newBlock(items)
 
 #=======================================
 # Writing native values
@@ -494,6 +535,7 @@ proc writeNumber(dest: pointer, n: NativeNumber, bits: uint64) {.inline.} =
         else            : discard
 
 proc newCallback(sig: NativeSignature, fun: Value): NativeCallback
+proc plainBytes(t: NativeType): bool
 
 proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, param: string) =
     ## write Arturo value `v` as native type `t` at `dest`,
@@ -583,6 +625,21 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
                     cast[ptr pointer](dest)[] = buf
                 else        : wrong()
 
+        of nkFixed:
+            case v.kind:
+                of Block    :
+                    if v.a.len != t.count:
+                        wrong("Expected " & $t.count & " items, got " & $v.a.len)
+                    let elemSize = alignedTo(t.elem.size, t.elem.align)
+                    for i, item in v.a:
+                        writeNative(item, t.elem, at(dest, i * elemSize), ctx, param & "\\" & $i)
+                of Binary   :
+                    if not plainBytes(t): wrong()
+                    if v.n.len != t.size:
+                        wrong("Expected " & $t.size & " bytes, got " & $v.n.len)
+                    copyMem(dest, unsafeAddr v.n[0], t.size)
+                else        : wrong()
+
         of nkCallback:
             case v.kind:
                 of Null     : cast[ptr pointer](dest)[] = nil
@@ -623,7 +680,7 @@ proc callbackHandler(cif: ptr FfiCif, ret: pointer, args: ptr pointer, userData:
         var values: ValueArray
         for i, p in sig.params:
             var src = argv[i]
-            if p.byRef:
+            if p.byRef or p.t.kind == nkFixed:
                 src = cast[ptr pointer](src)[]
                 if src.isNil:
                     values.add(VNULL)
@@ -802,7 +859,7 @@ proc prepareArgument(ctx: var CallContext, p: NativeParam, v: Value, slot: point
     ## fill in the argument `slot` for parameter `p`, with value `v`
     let t = p.t
 
-    if t.kind == nkArray:
+    if t.kind in {nkArray, nkFixed}:
         # an array is always passed as a pointer:
         # `'xs` just means "write it back"
         var actual = v
@@ -812,7 +869,25 @@ proc prepareArgument(ctx: var CallContext, p: NativeParam, v: Value, slot: point
             actual = fetchTarget(v)
             if actual.isNil: actual = VNULL
 
-        writeNative(actual, t, slot, ctx, p.name)
+        if t.kind == nkArray:
+            writeNative(actual, t, slot, ctx, p.name)
+        else:
+            # exactly as many items as it says
+            case actual.kind:
+                of Null     : cast[ptr pointer](slot)[] = nil
+                of Pointer  : cast[ptr pointer](slot)[] = actual.pt.address
+                of Binary   :
+                    if not plainBytes(t):
+                        Error_InvalidNativeArgument(ctx.fn, p.name, describe(t), describe(actual))
+                    if actual.n.len != t.size:
+                        Error_InvalidNativeArgument(ctx.fn, p.name, describe(t), describe(actual), "Expected " & $t.size & " bytes, got " & $actual.n.len)
+                    cast[ptr pointer](slot)[] = addr actual.n[0]
+                of Block    :
+                    let buf = ctx.allocIn(t.size)
+                    writeNative(actual, t, buf, ctx, p.name)
+                    cast[ptr pointer](slot)[] = buf
+                else        :
+                    Error_InvalidNativeArgument(ctx.fn, p.name, describe(t), describe(actual))
 
         if v.kind in {Literal, PathLiteral} and actual.kind == Block:
             ctx.writebacks.add(WriteBack(target: v, current: actual, t: t.elem, address: cast[ptr pointer](slot)[], count: actual.a.len))
@@ -961,9 +1036,13 @@ proc readPointer*(tp: Value, p: Value, count: int): Value =
     if address.isNil:
         Error_InvalidPointerOperation("Cannot read from a NULL pointer")
 
+    if tp.kind == Block and tp.a.len == 2:
+        # `[N :T]`: exactly N items
+        return readNative(address, nativeTypeOf(tp))
+
     if tp.kind == Block:
         if count < 0:
-            Error_InvalidPointerOperation("To read an array, its size must be given, e.g. `to.size: 3 [:i32] p`")
+            Error_InvalidPointerOperation("To read an array, its size must be given, e.g. `to.size: 3 [:i32] p` (or `to [3 :i32] p`)")
         let t = nativeTypeOf(tp.a[0])
         let elemSize = alignedTo(t.size, t.align)
         var items: ValueArray
@@ -1013,14 +1092,15 @@ proc plainBytes(t: NativeType): bool =
             for f in t.fields:
                 if not plainBytes(f.t): return false
             true
+        of nkFixed          : plainBytes(t.elem)
         else                : false
 
 proc bytesTypeOf(tp: Value, isArray: var bool): NativeType =
     ## get the native type for given `:T` (or `[:T]`), to be
     ## read from (or written to) a :binary
-    isArray = tp.kind == Block
-    if isArray and not (tp.a.len == 1 and tp.a[0].kind == Type):
-        Error_InvalidNativeType($(tp), "Use `[:T]` for arrays")
+    isArray = tp.kind == Block and tp.a.len == 1
+    if tp.kind == Block and not (tp.a.len == 1 and tp.a[0].kind == Type) and not (tp.a.len == 2 and tp.a[0].kind == Integer):
+        Error_InvalidNativeType($(tp), "Use `[:T]` for arrays, or `[N :T]` for arrays of exactly N items")
 
     result = nativeTypeOf(if isArray: tp.a[0] else: tp)
     if not plainBytes(result):
@@ -1090,7 +1170,8 @@ proc acceptedKinds(p: NativeParam): ValueSpec =
         of nkPointer    : {Pointer, Binary, String, Null}
         of nkBinary     : {Binary, Pointer, Null}
         of nkStruct     : {Object, Dictionary, Block}
-        of nkArray      : {Block, Binary, Pointer, Null}
+        of nkArray,
+           nkFixed      : {Block, Binary, Pointer, Null}
         of nkCallback   : {Function, Pointer, Null}
 
     if p.byRef:
