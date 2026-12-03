@@ -107,3 +107,5 @@ Penta-power prime seeds
 Repunit primes
 XML/Input
 net.tls
+lib.system.cd
+runtime.DirectoryNotFound
