@@ -1392,6 +1392,16 @@ proc defineModule*(moduleName: string) =
         ; ~~~~~~~~~~~~~~~ Example ~~~~~~~~~~~~~~~~
         ; This is an example
         ; ~~~~~~~~~~~~~~~ Example ~~~~~~~~~~~~~~~~
+        ..........
+        ; public methods can also be called through the module,
+        ; without exporting anything (and - like all methods -
+        ; they don't see the variables of whoever calls them)
+        greeter: module [
+            hello: method.public [name][ ~"Hello, |name|!" ]
+        ]!
+
+        print greeter\hello "World"     ; Hello, World!
+        print set? 'hello               ; false
         """:
             #=======================================================
             var definitions: ValueDict = newOrderedTable[string,Value]()

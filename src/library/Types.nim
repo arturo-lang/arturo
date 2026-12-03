@@ -154,6 +154,22 @@ proc defineModule*(moduleName: string) =
             n2: to :natural @[5]
 
             print n1 + n2           ; 8
+            ..........
+            ; methods don't see the variables of whoever calls them
+            ; (only their own, the object's & the global ones)
+            unit: "cm"
+
+            define :box [
+                init: constructor [side]
+                describe: method [][ ~"|this\side| |unit|" ]
+            ]
+
+            show: function [unit][
+                b: to :box [3]!
+                b\describe
+            ]
+
+            print show "kg"         ; 3 cm
         """:
             #=======================================================
             var definitions: ValueDict = newOrderedTable[string,Value]()
