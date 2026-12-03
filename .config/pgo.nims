@@ -71,13 +71,6 @@ proc pgoTrain(binary: string) =
     let bin = getCurrentDir()/binary.replace('/', DirSep)
     putEnv "LLVM_PROFILE_FILE", pgoDir/"%p.profraw"
 
-    if hostOS == "windows":
-        # UI builds need the webview DLLs next to the binary
-        let dlls = getCurrentDir()/"src"/"extras"/"webview"/"deps"/"dlls"/(if targetCPU == "arm64": "arm64" else: "x64")
-        for dll in ["webview.dll", "WebView2Loader.dll"]:
-            if fileExists(dlls/dll):
-                cpFile(dlls/dll, bin.parentDir/dll)
-
     var ran, failed = 0
     var lastFailure = ""
     for dir in pgoTrainingSets:

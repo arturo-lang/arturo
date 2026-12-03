@@ -181,11 +181,6 @@ proc compile*(config: BuildConfig, showFooter: bool = false): int
 
     result = QuitSuccess
 
-    if "windows" == hostOS:
-        if config.isDeveloper and not flags.contains("NOWEBVIEW"):
-            discard gorgeEx "src\\extras\\webview\\deps\\build.bat"
-            #discard gorgeEx "src\\extras\\webview\\deps\\build-new.bat"
-
     flags.add getEnv("ARTURO_EXTRA").splitWhitespace()
 
     let
@@ -202,18 +197,7 @@ proc installAll*(config: BuildConfig, targetFile: string) =
 
     # Helper functions
 
-    proc copy(file: string, source: string, target: string) =
-        cpFile source.joinPath(file), target.joinPath(file)
-
     # Methods
-
-    proc copyWebView() =
-        let 
-            sourcePath = "src\\extras\\webview\\deps\\dlls\\" & (if targetCPU == "arm64": "arm64" else: "x64") & "\\"
-            targetPath = "bin"
-        log "copying webview..."
-        "webview.dll".copy(sourcePath, targetPath)
-        "WebView2Loader.dll".copy(sourcePath, targetPath)
 
     proc copyArturo(config: BuildConfig, targetFile: string) =
         log "copying files..."
@@ -237,8 +221,6 @@ proc installAll*(config: BuildConfig, targetFile: string) =
 
         if hostOS != "windows":
             giveBinaryPermission(targetFile)
-        else:
-            copyWebView()
 
         log fmt"deployed to: {targetDir}"
 
