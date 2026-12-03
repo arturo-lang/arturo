@@ -226,7 +226,7 @@ jobs:
 
             - name: Build Arturo
               run: |
-                docker exec -w /w/arturo alpine sh -c './build.nims --install --musl --log --pgo && ln -s /root/.arturo/bin/arturo /usr/local/bin/arturo'
+                docker exec -w /w/arturo alpine sh -c './build.nims --install --musl --log && ln -s /root/.arturo/bin/arturo /usr/local/bin/arturo'
                 mkdir -p out && docker cp alpine:/root/.arturo/bin/arturo out/arturo
 
             - name: Check build
