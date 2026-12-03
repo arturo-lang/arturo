@@ -19,7 +19,6 @@ args: remove arg "--web"
 errorMargin: 0
 if 1 = size args -> errorMargin: to :integer first args
 
-release: sys\release
 runCommand: ~{|sys\binary| --no-color}
 
 if web? [
@@ -35,13 +34,6 @@ if web? [
     runCommand: switch jsEngine = "deno"
         -> ~{ARTURO_JS_TIMEOUT=|jsTimeout| deno run --allow-read --allow-env --allow-run "|webRunner|"}
         -> ~{ARTURO_JS_TIMEOUT=|jsTimeout| node "|webRunner|"}
-
-    ; the release of the Web build, as given by `sys\release` there
-    ; (for now, `sys` crashes in Web builds, so we default to what
-    ; they'd normally give: 'mini, since they are built with -d:MINI)
-    release: 'mini
-    releaseCheck: strip execute ~{|runCommand| -e "print sys\\release"}
-    if in? releaseCheck ["mini" "full"] -> release: to :literal releaseCheck
 ]
 
 supersuccess: 0
@@ -136,15 +128,16 @@ runSet: function [title,location].export:[supersuccess,supertotal,superskipped][
 ]
 
 title: "Unit Tester"
-releaseInfo: ~"@|release|"
+buildInfo: "native"
+if in? 'ui sys\features -> buildInfo: "native, with UI"
 if web? [
     title: "Web Unit Tester"
-    releaseInfo: ~"@|release| (web, |jsEngine|)"
+    buildInfo: ~"web (|jsEngine|)"
 ]
 
 print color #green.bold "\n  Arturo"
 print color #white.bold ~"  |title|\n"
-print color #gray ~"  Release: |releaseInfo|\n"
+print color #gray ~"  Build: |buildInfo|\n"
 
 supertime: in's benchmark.get [
     runSet "Unit Tests" "../tests/unittests"

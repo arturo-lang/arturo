@@ -44,7 +44,7 @@ chooseAsset: $[][
 	]
 	
 	base: 0
-	if 'mini = release -> base: 1
+	unless in? 'ui sys\features -> base: 1
 
 	case sys\os [
 		'macos  	-> return base + 0
@@ -91,7 +91,7 @@ downloadArturo: $[url :string tempFile :string][
 		in? to :string sys\os lower url
 
 	ensure.that: "Is the same version kind" ->
-		contains? url sys\release
+		(in? 'ui sys\features) <> contains? url "-mini"
 
 	inform "- Downloading new version..."
 	download.as: tempFile url
