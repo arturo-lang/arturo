@@ -1121,6 +1121,13 @@ func Error_UnsupportedParentType*(typeName: string) =
             Subtyping is not supported!
         """ ~~ @[typeName]
 
+func Error_InvalidTypeSpecification*(spec: string) =
+    panic:
+        toError TypeErr, """
+            Invalid type specification:
+                $#
+        """ ~~ @[spec], "Use `:T` - `[:T]` for a block of them, or `[N :T]` for a block of exactly N of them"
+
 func Error_WrongArgumentType*(functionName: string, actual: string, val: string, paramPos: string, accepted: string) =
     panic:
         toError TypeErr, """
