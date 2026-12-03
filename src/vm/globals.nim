@@ -67,9 +67,10 @@ var
                                                                 ## recorded it
     ScopeSerial* {.global.}     : uint64
 
-    # params of inline functions
+    # params of inline functions & loop variables
     InlineShadows* {.global.}   : seq[InlineShadow]             ## What the params of the inline functions
-                                                                ## running replaced (no frame of their own)
+                                                                ## & the loop variables running replaced
+                                                                ## (they have no frame of their own)
 
     # scoped code (a module's or a custom type's methods)
     ScopedCode* {.global.}      : bool                          ## Are we compiling scoped code?

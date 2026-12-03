@@ -422,9 +422,9 @@ when not defined(WEB):
         return false
 
 template enterCode(main: Value) {.dirty.} =
-    ## Entering a function/method body - in the frame
-    ## just pushed: if it's scoped code, it's that frame
-    ## its symbols are looked up from (see: `unshadowed`)
+    ## Entering a function/method body, in the frame just pushed:
+    ## if it's scoped code, that's the frame its symbols are
+    ## looked up from (see: `unshadowed`)
     let wasScope = ScopedFrame
     if main.scoped:
         ScopedFrame = ScopeStack[^1].serial
