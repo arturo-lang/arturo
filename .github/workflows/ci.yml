@@ -78,11 +78,8 @@ jobs:
                 echo "VERSION=$version" >> "$GITHUB_OUTPUT"
                 echo "Building version: $version"
 
-            # TODO(.github/workflows/ci) back to arturo-lang/setup-arturo@v2
-            #  once arturo-lang/setup-arturo#54 is merged & v2 moved
-            #  labels: ci, cleanup
             - name: Install Arturo
-              uses: arturo-lang/setup-arturo@ui-instead-of-mode
+              uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
                 token: ${{ secrets.GITHUB_TOKEN }}
@@ -156,7 +153,7 @@ jobs:
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'
               name: Install Arturo nightly (for running the tester)
-              uses: arturo-lang/setup-arturo@ui-instead-of-mode
+              uses: arturo-lang/setup-arturo@v2
               with:
                 token: ${{ secrets.GITHUB_TOKEN }}
                 from: latest
