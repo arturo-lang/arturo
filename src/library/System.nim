@@ -110,12 +110,12 @@ proc defineModule*(moduleName: string) =
             alias       = unaliased, 
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "change the current working directory & return the previous one",
+            description = "change the current working directory",
             args        = {
                 "path"  : {String}
             },
             attrs       = NoAttrs,
-            returns     = {String},
+            returns     = {Nothing},
             example     = """
             print path\current
             ; /Users/drkameleon
@@ -129,9 +129,9 @@ proc defineModule*(moduleName: string) =
             print path\current
             ; /tmp
             ..........
-            ; we get back the previous directory,
-            ; so we can easily return there
-            previous: cd "build"
+            ; to go back afterwards, keep the previous directory
+            previous: path\current
+            cd "build"
             ; do something inside `build`
             cd previous
             ..........
@@ -141,14 +141,12 @@ proc defineModule*(moduleName: string) =
             ; /tmp
             """:
                 #=======================================================
-                let previous = getCurrentDir()
                 if unlikely(not dirExists(x.s)):
                     Error_DirectoryNotFound(x.s)
                 try:
                     setCurrentDir(x.s)
                 except OSError as e:
                     Error_CannotChangeDirectory(x.s, e.msg)
-                push(newString(previous))
 
         builtin "config",
             alias       = unaliased, 

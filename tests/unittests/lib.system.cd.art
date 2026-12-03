@@ -8,8 +8,7 @@ write.directory ø dir
 
 topic "cd - absolute path"
 do [
-    previous: cd dir
-    ensure -> previous = start
+    cd dir
     ensure -> suffix? path\current name
     passed
 ]
@@ -34,8 +33,7 @@ do [
 
 topic "cd - back to where we started"
 do [
-    previous: cd start
-    ensure -> suffix? previous name
+    cd start
     ensure -> path\current = start
     passed
 ]
