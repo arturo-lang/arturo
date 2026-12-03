@@ -131,3 +131,22 @@ true
 true
 true
 true
+
+>> arrays of a fixed size
+true
+false
+true
+false
+[shininess:0.5 params:[1 2 3 4]]
+true
+20
+[shininess:0.5 params:[1.0 2.0 3.0 4.0]]
+1 2 3 4 
+true
+[shininess:0.5 params:[1.0 2.0 3.0 4.0]]
+1 2 3 4 5 
+1 2 3 4 
+01 00 02 00
+true
+true
+true

@@ -232,3 +232,38 @@ print error? try [to.as: :u8 :binary 256]
 print error? try [to.as: [:u8] :binary [1 300]]
 print error? try [to.as: :string :binary "x"]
 print error? try [to.as: :u8 :string 1]
+
+topic « arrays of a fixed size
+print is? [4 :f32] [1 2 3 4]
+print is? [4 :f32] [1 2 3]
+print is? [2 [2 :u8]] [[1 2] [3 255]]
+print is? [2 [2 :u8]] [[1 2] [3 256]]
+
+define :material [shininess :f32 params [4 :f32]]
+m: to :material [0.5 [1 2 3 4]]
+print m
+print error? try [to :material [0.5 [1 2 3]]]
+print size to.as: :material :binary m
+print to :material to.as: :material :binary m
+
+copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] n :csize] :pointer
+dst: [0 0 0 0]
+copyFour 'dst [1 2 3 4] 16
+print dst
+print error? try [copyFour 'dst [1 2 3] 16]
+
+copyMaterial: foreign 'memcpy ['dst :material 'src :material n :csize] :pointer
+target: to :material [0 [0 0 0 0]]
+copyMaterial 'target m 20
+print target
+
+sortFive: foreign 'qsort ['xs [5 :i32] n :csize size :csize cmp [[a [1 :i32] b [1 :i32]] :cint]] :nothing
+xs: [5 3 1 4 2]
+sortFive 'xs 5 4 function [a b][ a\0 - b\0 ]
+print xs
+
+print to [4 :i16] to :binary [1 0 2 0 3 0 4 0]
+print to.as: [2 :u16] :binary [1 2]
+print error? try [to.as: [2 :u16] :binary [1 2 3]]
+print error? try [foreign 'cos [x [0 :f64]] :f64]
+print error? try [foreign 'cos [x :f64] [4 :f64]]
