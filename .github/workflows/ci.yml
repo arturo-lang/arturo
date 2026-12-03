@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
     Test:
+        name: Test (${{ matrix.os }}, ${{ matrix.arch }}${{ matrix.ui && ', ui' || '' }}${{ matrix.support && format(', {0}', matrix.support) || '' }})
         runs-on: ${{ 
             (matrix.os == 'linux')   && (matrix.support == 'legacy' && (matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04') || matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest') ||
             (matrix.os == 'macos')   && (matrix.arch == 'arm64' && 'macos-latest' || 'macOS-15-intel') ||
