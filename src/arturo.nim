@@ -22,9 +22,6 @@ when not defined(WEB):
 else:
     import jsffi
 
-when defined(PROFILE):
-    import nimprof
-
 when defined(BUNDLE):
     import os
 
@@ -39,8 +36,7 @@ import vm/vm
 
 when not defined(WEB):
     import vm/[parse, values/value, values/printable]
-    when not defined(MINI):
-        import vm/[packager]
+    import vm/[packager]
 
 when defined(BUNDLE):
     import vm/bundle/resources
@@ -88,7 +84,6 @@ Arguments:
         usually with an .art extension
 
 Commands:
-""" & (when not defined(MINI): """
     -p, --package               
             list                            List all available packages
             remote                          List all available remote packages
@@ -96,7 +91,6 @@ Commands:
             uninstall <package> [version]   Uninstall given local package
             update                          Update all local packages
 
-""" else: "") & """
     -e, --evaluate                          Evaluate given code string
 
     -r, --repl                              Show repl / interactive console
@@ -142,41 +136,40 @@ Experimental:
                 .replacef(re"(\n            [\w]+(?:\s[\w<>]+)?)",bold(whiteColor) & "$1" & resetColor())
 
     proc packagerMode(command: string, args: seq[string]) =
-        when not defined(MINI):
-            VerbosePackager = true
-            CmdlinePackager = true
-            case command:
-                of "list":
-                    guard(args.len != 0): Error_ExtraneousParameter(command, args[0])
-                    run(proc()=
-                        packageListLocal()
-                    )
-                of "remote":
-                    guard(args.len != 0): Error_ExtraneousParameter(command, args[0])
-                    run(proc()=
-                        packageListRemote()
-                    )
-                of "install":
-                    guard(args.len == 0): Error_NotEnoughParameters(command)
-                    guard(args.len > 2): Error_ExtraneousParameter(command, args[2])
-                    run(proc()=
-                        packageInstall(args[0], (if args.len==2: args[1] else: ""))
-                    )
-                of "uninstall":
-                    guard(args.len == 0): Error_NotEnoughParameters(command)
-                    guard(args.len > 2): Error_ExtraneousParameter(command, args[2])
-                    run(proc()=
-                        packageUninstall(args[0], (if args.len==2: args[1] else: ""))
-                    )
-                of "update":
-                    guard(args.len != 0): Error_ExtraneousParameter(command, args[1])
-                    run(proc()=
-                        packageUpdateAll()
-                    )
-                of "":
-                    guard(true): Error_NoPackageCommand()
-                else:
-                    guard(true): Error_UnrecognizedPackageCommand(command)
+        VerbosePackager = true
+        CmdlinePackager = true
+        case command:
+            of "list":
+                guard(args.len != 0): Error_ExtraneousParameter(command, args[0])
+                run(proc()=
+                    packageListLocal()
+                )
+            of "remote":
+                guard(args.len != 0): Error_ExtraneousParameter(command, args[0])
+                run(proc()=
+                    packageListRemote()
+                )
+            of "install":
+                guard(args.len == 0): Error_NotEnoughParameters(command)
+                guard(args.len > 2): Error_ExtraneousParameter(command, args[2])
+                run(proc()=
+                    packageInstall(args[0], (if args.len==2: args[1] else: ""))
+                )
+            of "uninstall":
+                guard(args.len == 0): Error_NotEnoughParameters(command)
+                guard(args.len > 2): Error_ExtraneousParameter(command, args[2])
+                run(proc()=
+                    packageUninstall(args[0], (if args.len==2: args[1] else: ""))
+                )
+            of "update":
+                guard(args.len != 0): Error_ExtraneousParameter(command, args[1])
+                run(proc()=
+                    packageUpdateAll()
+                )
+            of "":
+                guard(true): Error_NoPackageCommand()
+            else:
+                guard(true): Error_UnrecognizedPackageCommand(command)
 
 #=======================================
 # Main entry
@@ -218,10 +211,7 @@ when isMainModule and not defined(WEB):
                             action = evalCode
                             code = runUpdate
                         of "p", "package":
-                            when not defined(MINI):
-                                action = packagerMode
-                            else:
-                                unrecognizedOption = token.key
+                            action = packagerMode
                             #break
                         of "h","help":
                             action = showHelp
@@ -265,11 +255,7 @@ when isMainModule and not defined(WEB):
         case action:
             of execFile, evalCode:
 
-                when defined(BENCHMARK):
-                    benchmark "doParse / doEval":
-                        discard run(code, arguments, action==execFile)
-                else:
-                    discard run(code, arguments, action==execFile)
+                discard run(code, arguments, action==execFile)
                     
             of writeBcode:
                 var target = code & ".bcode"

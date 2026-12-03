@@ -19,36 +19,9 @@
 # Compilation & Linking
 #=======================================
 
-when defined(ssl) and not defined(OPENSSL):
+when not defined(WEB):
     # TLS through mbedTLS (see extras/tls)
     import extras/tls
-elif defined(ssl):
-    when defined(linux):
-        when defined(LEGACYUNIX):
-            when defined(arm64):
-                {.passL: "-Bstatic -Lsrc/deps/openssl/linux/arm64/legacy -lssl -lcrypto -Bdynamic".}
-            else:
-                {.passL: "-Bstatic -Lsrc/deps/openssl/linux/amd64/legacy -lssl -lcrypto -Bdynamic".}
-        else:
-            when defined(arm64):
-                {.passL: "-Bstatic -Lsrc/deps/openssl/linux/arm64 -lssl -lcrypto -Bdynamic".}
-            else:
-                {.passL: "-Bstatic -Lsrc/deps/openssl/linux/amd64 -lssl -lcrypto -Bdynamic".}
-    elif defined(freebsd):
-        when defined(arm64):
-            {.passL: "-Bstatic -Lsrc/deps/openssl/freebsd/arm64 -lssl -lcrypto -Bdynamic".}
-        else:
-            {.passL: "-Bstatic -Lsrc/deps/openssl/freebsd/amd64 -lssl -lcrypto -Bdynamic".}
-    elif defined(macosx):
-        when defined(arm64):
-            {.passL: "src/deps/openssl/macos/arm64/libssl.a src/deps/openssl/macos/arm64/libcrypto.a".}
-        else:
-            {.passL: "src/deps/openssl/macos/amd64/libssl.a src/deps/openssl/macos/amd64/libcrypto.a".}
-    elif defined(windows): 
-        when defined(arm64):
-            {.passL: "-Bstatic -Lsrc/deps/openssl/windows/arm64 -lssl -lcrypto -Bdynamic -lws2_32 -lcrypt32".}
-        else:
-            {.passL: "-Bstatic -Lsrc/deps/openssl/windows/amd64 -lssl -lcrypto -Bdynamic -lws2_32 -lcrypt32".}
 
 #=======================================
 # Libraries
@@ -60,9 +33,8 @@ when not defined(WEB):
     import sequtils, strformat, strutils
     import terminal, times, uri
 
-    when defined(ssl):
-        import extras/smtp
-        import helpers/stores
+    import extras/smtp
+    import helpers/stores
 
     import helpers/benchmark
     import helpers/jsonobject
@@ -151,63 +123,62 @@ proc defineModule*(moduleName: string) =
                 var client = newHttpClient()
                 client.downloadFile(path,target)
 
-        when defined(ssl):
-            builtin "mail",
-                alias       = unaliased, 
-                op          = opNop,
-                rule        = PrefixPrecedence,
-                description = "send mail using given subject and message to selected recipient",
-                args        = {
-                    "recipient" : {String},
-                    "subject"   : {String},
-                    "message"   : {String}
-                },
-                attrs       = {
-                    "using"     : ({Dictionary},"use given configuration"),
-                    "async"     : ({Logical},"send asynchronously and return a `:task`")
-                },
-                returns     = {Nothing,Task},
-                example     = """
-                mail .using: #[
-                        server: "mymailserver.com"
-                        username: "myusername"
-                        password: "mypass123"
-                    ]
-                    "recipient@somemail.com" "Hello from Arturo" "Arturo rocks!"
-                """:
-                    #=======================================================
-                    let recipient = x.s
-                    let subject = y.s
-                    let message = z.s
+        builtin "mail",
+            alias       = unaliased, 
+            op          = opNop,
+            rule        = PrefixPrecedence,
+            description = "send mail using given subject and message to selected recipient",
+            args        = {
+                "recipient" : {String},
+                "subject"   : {String},
+                "message"   : {String}
+            },
+            attrs       = {
+                "using"     : ({Dictionary},"use given configuration"),
+                "async"     : ({Logical},"send asynchronously and return a `:task`")
+            },
+            returns     = {Nothing,Task},
+            example     = """
+            mail .using: #[
+                    server: "mymailserver.com"
+                    username: "myusername"
+                    password: "mypass123"
+                ]
+                "recipient@somemail.com" "Hello from Arturo" "Arturo rocks!"
+            """:
+                #=======================================================
+                let recipient = x.s
+                let subject = y.s
+                let message = z.s
 
-                    if checkAttr("using"):
-                        discard
+                if checkAttr("using"):
+                    discard
 
-                    retrieveConfig("mail", "using")
+                retrieveConfig("mail", "using")
 
-                    # TODO(Net\mail) raise error, if there is no configuration provided whatsoever
-                    #  perhaps, this could be also done in a more "templated" way; at least, for Config values
-                    #  labels: library, bug
+                # TODO(Net\mail) raise error, if there is no configuration provided whatsoever
+                #  perhaps, this could be also done in a more "templated" way; at least, for Config values
+                #  labels: library, bug
 
-                    var mesg = createMessage(subject, message, sender=config["username"].s, mTo= @[recipient])
+                var mesg = createMessage(subject, message, sender=config["username"].s, mTo= @[recipient])
 
-                    if hadAttr("async"):
-                        push spawnAsyncMail(
-                            server   = config["server"].s,
-                            port     = 465,
-                            username = config["username"].s,
-                            password = config["password"].s,
-                            fromAddr = config["username"].s,
-                            toAddrs  = @[recipient],
-                            msgStr   = $mesg
-                        )
-                        return
+                if hadAttr("async"):
+                    push spawnAsyncMail(
+                        server   = config["server"].s,
+                        port     = 465,
+                        username = config["username"].s,
+                        password = config["password"].s,
+                        fromAddr = config["username"].s,
+                        toAddrs  = @[recipient],
+                        msgStr   = $mesg
+                    )
+                    return
 
-                    let smtpConn = newSmtp(useSsl = true, debug=true)
-                    smtpConn.connect(config["server"].s, Port 465)
-                    smtpConn.auth(config["username"].s, config["password"].s)
-                    smtpConn.sendmail(config["username"].s, @[recipient], $mesg)
-                    smtpConn.close()
+                let smtpConn = newSmtp(useSsl = true, debug=true)
+                smtpConn.connect(config["server"].s, Port 465)
+                smtpConn.auth(config["username"].s, config["password"].s)
+                smtpConn.sendmail(config["username"].s, @[recipient], $mesg)
+                smtpConn.close()
 
         # TODO(Net\request) could it work for Web/JS builds?
         #  it could easily be a hidden Ajax request
@@ -326,33 +297,19 @@ proc defineModule*(moduleName: string) =
                 if explicitAsync or not onMainFiber():
                     var asyncClient: AsyncHttpClient
                     if checkAttr("certificate"):
-                        when defined(ssl):
-                            asyncClient = newAsyncHttpClient(
-                                userAgent = agent,
-                                sslContext = newContext(certFile=aCertificate.s),
-                                proxy = proxy,
-                                headers = headers
-                            )
-                        else:
-                            asyncClient = newAsyncHttpClient(
-                                userAgent = agent,
-                                proxy = proxy,
-                                headers = headers
-                            )
+                        asyncClient = newAsyncHttpClient(
+                            userAgent = agent,
+                            sslContext = newContext(certFile=aCertificate.s),
+                            proxy = proxy,
+                            headers = headers
+                        )
                     else:
-                        when defined(ssl):
-                            asyncClient = newAsyncHttpClient(
-                                userAgent = agent,
-                                sslContext = newContext(verifyMode = CVerifyNone),
-                                proxy = proxy,
-                                headers = headers
-                            )
-                        else:
-                            asyncClient = newAsyncHttpClient(
-                                userAgent = agent,
-                                proxy = proxy,
-                                headers = headers
-                            )
+                        asyncClient = newAsyncHttpClient(
+                            userAgent = agent,
+                            sslContext = newContext(verifyMode = CVerifyPeer),
+                            proxy = proxy,
+                            headers = headers
+                        )
                     let raw = hadAttr("raw")
                     let buildResp = proc(version, bodyStr, status: string,
                                          hdrs: HttpHeaders): Value =
@@ -368,21 +325,13 @@ proc defineModule*(moduleName: string) =
                 var client: HttpClient
 
                 if checkAttr("certificate"):
-                    when defined(ssl):
-                        client = newHttpClient(
-                            userAgent = agent,
-                            sslContext = newContext(certFile=aCertificate.s),
-                            proxy = proxy,
-                            timeout = timeout,
-                            headers = headers
-                        )
-                    else:
-                        client = newHttpClient(
-                            userAgent = agent,
-                            proxy = proxy,
-                            timeout = timeout,
-                            headers = headers
-                        )
+                    client = newHttpClient(
+                        userAgent = agent,
+                        sslContext = newContext(certFile=aCertificate.s),
+                        proxy = proxy,
+                        timeout = timeout,
+                        headers = headers
+                    )
                 else:
                     client = newHttpClient(
                         userAgent = agent,

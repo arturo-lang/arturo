@@ -69,8 +69,6 @@ proc configWebkit() =
         for version in webkitVersions:
             let ret = gorgeEx("pkg-config --exists webkit2gtk-" & version)
             if ret.exitCode == 0:
-                if version == "4.0" or version == "40":
-                    --define:"LEGACYUNIX"
                 return version
 
         if defined(freebsd):
@@ -80,9 +78,20 @@ proc configWebkit() =
 
     switch "define", "webkitVersion=" & getWebkitVersion()
 
-proc configSSL() =
-    if not defined(ssl):
+proc configFeatures() =
+    # in every native build
+    # (Web builds have their own)
+    if defined(WEB):
         return
+
+
+proc configSSL() =
+    # TLS: in every native build
+    # (Web builds go through the browser's)
+    if defined(WEB):
+        return
+
+    --define:ssl
 
     if defined(windows):
         --define:"noOpenSSLHacks"
@@ -93,16 +102,21 @@ proc configSSL() =
         --dynlibOverride:ssl
         --dynlibOverride:crypto
 
-    # By default, TLS goes through the vendored mbedTLS (see extras/tls),
-    # with CA certificates embedded in the binary. `-d:OPENSSL` links the
-    # vendored OpenSSL instead (see library/Net), as before
-    if not defined(OPENSSL):
-        --define:useOpenssl3
-        "stdlib".patchFile("ssl_certs"):
-            "src"/"extras"/"tls"/"ssl_certs"
+    # TLS goes through the vendored mbedTLS (see extras/tls),
+    # with CA certificates embedded in the binary
+    --define:useOpenssl3
+    "stdlib".patchFile("ssl_certs"):
+        "src"/"extras"/"tls"/"ssl_certs"
 
 proc configPlatform() =
     if hostOS == "macosx":
+        # Minimum macOS version (otherwise, it'd be the one of the SDK
+        # we build with): 11.0 on arm64 (the first one there), 10.13 on
+        # amd64 (the oldest one current Xcode versions can target)
+        let macosMin = (if defined(arm64): "11.0" else: "10.13")
+        switch "passC", "-mmacosx-version-min=" & macosMin
+        switch "passL", "-mmacosx-version-min=" & macosMin
+
         # Headers
         --passC:"-I/opt/homebrew/include"      # ARM64 Homebrew
         --passC:"-I/usr/local/include"         # Intel Homebrew
@@ -180,6 +194,7 @@ proc main() =
     configWebTimes()
     configWebkit()
     configPCRE()
+    configFeatures()
     configSSL()
     configPlatform()
 

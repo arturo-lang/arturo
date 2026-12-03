@@ -24,8 +24,6 @@ import hashes, tables
 import vm/[ast, bytecode, values/value]
 import vm/values/custom/[vbinary, vlogical]
 
-import vm/profiler
-
 #=======================================
 # Variables
 #=======================================
@@ -120,7 +118,6 @@ proc addVariableLoad(consts: var ValueArray, instructions: var VBinary, nd: Node
         indx = consts.len-1
 
     if indx == previousStore and nd.parent.kind != VariableStore:
-        hookOptimProfiler("opStorl")
 
         if indx <= 13:
             instructions[previousStorePos-1] = (byte(opStorl)-0x0E) + byte(indx)
@@ -382,24 +379,12 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
             case item.op:
                 of opIf:        
                     optimizeConditional(consts, it, item, withInversion=true)
-                    when defined(PROFILER):
-                        if alreadyProcessed:
-                            hookOptimProfiler("opIf")
                 of opUnless:    
                     optimizeConditional(consts, it, item)
-                    when defined(PROFILER):
-                        if alreadyProcessed:
-                            hookOptimProfiler("opUnless")
                 of opSwitch:    
                     optimizeConditional(consts, it, item, isSwitch=true, withInversion=true)
-                    when defined(PROFILER):
-                        if alreadyProcessed:
-                            hookOptimProfiler("opSwitch")
                 of opWhile:     
                     optimizeConditional(consts, it, item, withLoop=true, withInversion=true)
-                    when defined(PROFILER):
-                        if alreadyProcessed:
-                            hookOptimProfiler("opWhile")
                 else:
                     discard # won't reach here
 

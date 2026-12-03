@@ -889,16 +889,6 @@ func Error_ConfigNotFound*(gkey: string, akey: string) =
             or using the option: .$#
         """ ~~ @[gkey, akey]
 
-# TODO(VM/errors) unify all MINI/NOUI errors
-#  there are different errors that are thrown when e.g.
-#  the build is a MINI (or NOUI) build, and a given feature
-#  is not available.
-#  An example of that would also be the `SqliteDisabled`
-#  error; all of these should be mirror in ONE error
-#  template with instructions on how to solve it, e.g.
-#  install the full build
-#  labels: enhancement, error handling
-
 func Error_OperationNotPermitted*(operation: string) =
     panic:
         toError VMErr, """
@@ -1188,14 +1178,6 @@ func Error_InvalidOperation*(operation: string, argA, argB: string) =
 #------------------------
 # Library Errors
 #------------------------
-
-func Error_SqliteDisabled*() =
-    panic:
-        toError LibraryErr, """
-            SQLite not available in MINI builds
-            if you want to have access to SQLite-related functionality,
-            please, install Arturo's full version
-        """
 
 func Error_LibraryNotLoaded*(path: string) =
     panic:

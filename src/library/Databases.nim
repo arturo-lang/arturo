@@ -21,15 +21,11 @@
 
 import vm/lib
 
-# TODO(Databases) include SQLite support by default in MINI builds?
-#  this should be possible, provided that we can static-link SQLite
-#  labels: library,enhancement,open discussion
-when defined(SQLITE):
+when not defined(WEB):
     import sequtils, sugar
     
     import helpers/database
 
-when not defined(WEB):
     import helpers/stores
 
 #=======================================
@@ -54,7 +50,7 @@ proc defineModule*(moduleName: string) =
     # Functions
     #----------------------------
 
-    builtinWhen SQLITE, "close",
+    builtinWhen not defined(WEB), "close",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -77,7 +73,7 @@ proc defineModule*(moduleName: string) =
             # elif x.dbKind == MysqlDatabase:
             #     closeMysqlDb(x.mysqldb)
 
-    builtinWhen SQLITE, "open",
+    builtinWhen not defined(WEB), "open",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -106,7 +102,7 @@ proc defineModule*(moduleName: string) =
             # elif dbKind == MysqlDatabase:
             #     push(newDatabase(openMysqlDb(dbName)))
 
-    builtinWhen SQLITE, "query",
+    builtinWhen not defined(WEB), "query",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,

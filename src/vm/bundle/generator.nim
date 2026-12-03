@@ -41,7 +41,7 @@ type
         aliases     :   Table[string,string]
         symbols     :   seq[string]
         modules     :   seq[string]
-        noMini      :   bool
+        needsUI     :   bool
 
 #=======================================
 # Constants
@@ -63,10 +63,8 @@ const
     DictionaryCall  = "dictionary"
     ArrayCall       = "array"
 
-    MiniKillers     = @[
-        "close", "open", "query",                       # Database
-        "mail",                                         # Net
-        "alert", "clip", "dialog", "unclip", "webview"  # Ui
+    UiSymbols       = @[
+        "alert", "clip", "dialog", "popup", "unclip", "webview"
     ]
 
 #=======================================
@@ -76,13 +74,10 @@ const
 var
     pathStack           : seq[string] = @[]
 
-    forceMini           : bool = false
-    forceFull           : bool = false
+    forceUI             : bool = false
     forceImplicit       : seq[string] = @[]
     forceFlags          : string = ""
 
-when defined(WEB):
-    var stdout: string = ""
 
 #=======================================
 # Forward declarations
@@ -94,12 +89,6 @@ proc analyzeFile(conf: BundleConfig, filename: string)
 # Helpers
 #=======================================
 
-when defined(WEB):
-    proc write(buffer: var string, str: string) =
-        buffer &= str
-    
-    proc flushFile(buffer: var string) =
-        echo buffer
 
 template section(msg: string, blk: untyped): untyped =
     stdout.write "- " & msg & "..."
@@ -168,8 +157,8 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     if isStdlibSymbol(item.s, symv):
                         conf.symbols.add(item.s)
 
-                if MiniKillers.contains(item.s):
-                    conf.noMini = true
+                if UiSymbols.contains(item.s):
+                    conf.needsUI = true
 
                 if i+1 < bl.len:
                     let nextItem = bl[i+1]
@@ -327,11 +316,8 @@ proc checkInfo(filepath: string): string =
     if fileExists(possibleBundleFile):
         let bundleInfo = execDictionary(doParse(possibleBundleFile, isFile=true))
         
-        if (let forceMiniOption = bundleInfo.getOrDefault("mini", nil); not forceMiniOption.isNil):
-            forceMini = forceMiniOption.b == True
-
-        if (let forceFullOption = bundleInfo.getOrDefault("full", nil); not forceFullOption.isNil):
-            forceFull = forceFullOption.b == True
+        if (let forceUIOption = bundleInfo.getOrDefault("ui", nil); not forceUIOption.isNil):
+            forceUI = forceUIOption.b == True
 
         if (let forceImplicitOption = bundleInfo.getOrDefault("implicit", nil); not forceImplicitOption.isNil):
             forceImplicit = forceImplicitOption.a.map((z)=>z.s)
@@ -412,8 +398,8 @@ when defined(DEV):
             echo "\t\t- " & m
 
         echo ""
-        echo "\tBuild can be mini?"
-        echo "\t\t- " & $(not conf.nomini)
+        echo "\tNeeds UI?"
+        echo "\t\t- " & $(conf.needsUI)
 
         echo ""
         echo "\tFound " & $(conf.files.len) & " files:"
@@ -429,17 +415,11 @@ proc buildExecutable(conf: BundleConfig) =
     let currentFolder = getCurrentDir()
     setCurrentDir(TmpFolder)
 
-    var mode = 
-        if conf.nomini: ""
-        else: "--mode mini"
+    let ui =
+        if conf.needsUI or forceUI: "--ui"
+        else: ""
 
-    if forceMini:
-        mode = "--mode mini"
-
-    if forceFull:
-        mode = ""
-
-    let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & mode & " " & forceFlags & " --log --as " & conf.name)
+    let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & ui & " " & forceFlags & " --log --as " & conf.name)
 
     if err != 0:
         echo "\tSomething went wrong went building the project..."

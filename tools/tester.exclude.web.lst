@@ -92,5 +92,20 @@ Subleq
 Top rank per group
 Ackermann function
 Safe primes and unsafe primes
+runtime.NumberOutOfPermittedRange
+lib.arithmetic.bignum
+parser.bignum
+quantities
+Currency
+Curzon numbers
+Engel expansion
+Exceptions
+Juggler sequence
+Left factorials
+Magic constant
+Penta-power prime seeds
+Repunit primes
+XML/Input
+net.tls
 lib.system.cd
 runtime.DirectoryNotFound
