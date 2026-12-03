@@ -197,6 +197,10 @@
 [+] passed!
 [+] passed!
 
+>> index - :string with non-:string values
+[+] passed!
+[+] passed!
+
 >> insert - :string
 [+] passed!
 [+] passed!

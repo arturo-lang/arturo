@@ -712,6 +712,19 @@ do [
     passed
 ]
 
+topic "index - :string with non-:string values"
+do [
+
+    ensure -> 1 = index "abc" 'b'
+    ensure -> 1 = index "abc" 'b
+    passed
+
+    ensure -> throws? [index "a1c" 1]
+    ensure -> throws? [index "abc" [1]]
+    passed
+
+]
+
 topic "insert - :string"
 do [
 
