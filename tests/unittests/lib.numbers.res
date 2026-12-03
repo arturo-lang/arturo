@@ -90,6 +90,9 @@
 [+] passed!
 [+] passed!
 
+>> gcd / lcm - empty :block
+[+] passed!
+
 >> odd? / even?
 [+] passed!
 [+] passed!

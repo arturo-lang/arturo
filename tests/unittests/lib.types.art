@@ -1,0 +1,10 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic "to - with an empty type :block"
+do [
+
+    ensure -> throws? [to [] [1 2]]
+    passed
+
+]

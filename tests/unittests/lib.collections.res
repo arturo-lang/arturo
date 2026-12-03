@@ -1,5 +1,18 @@
 
+>> array - .of: with negative dimensions
+[+] passed!
+
+>> contains? - :string with non-:string values
+[+] passed!
+[+] passed!
+
 >> couple
+[+] passed!
+
+>> decouple - elements that are not pairs
+[+] passed!
+
+>> dictionary - .raw with an odd number of elements
 [+] passed!
 
 >> drop - :string < :string :string
@@ -180,6 +193,10 @@
 [+] passed!
 [+] passed!
 
+>> in? - :string with non-:string values
+[+] passed!
+[+] passed!
+
 >> index - :string
 [+] passed!
 [+] passed!
@@ -194,6 +211,10 @@
 [+] passed!
 
 >> index - :range
+[+] passed!
+[+] passed!
+
+>> index - :string with non-:string values
 [+] passed!
 [+] passed!
 
@@ -442,6 +463,11 @@
 >> remove - :block (pathLiteral)
 [+] passed!
 
+>> remove - :string with .index or non-:string values
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> repeat
 [+] passed!
 [+] passed!
@@ -453,6 +479,9 @@
 [+] passed!
 
 >> repeat (pathLiteral)
+[+] passed!
+
+>> repeat - negative number of times
 [+] passed!
 
 >> reverse
@@ -679,6 +708,10 @@
 [+] passed!
 
 >> split - .path (pathLiteral)
+
+>> split - .at: out of bounds
+[+] passed!
+[+] passed!
 
 >> squeeze
 [+] passed!

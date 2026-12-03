@@ -9,11 +9,56 @@ passed: $[] -> print "[+] passed!"
 
 ; ==> Tests
 
+topic "array - .of: with negative dimensions"
+do [
+
+    ensure -> throws? [array.of: neg 1 0]
+    ensure -> throws? [array.of: @[2 neg 1] 0]
+    ensure -> [] = array.of: 0 0
+    passed
+
+]
+
+topic "contains? - :string with non-:string values"
+do [
+
+    ensure -> contains? "hello" 'e'
+    ensure -> contains? "hello" 'ell
+    ensure -> contains?.at: 1 "hello" 'e'
+    passed
+
+    ensure -> throws? [contains? "hello" 5]
+    ensure -> throws? [contains? "hello" [1]]
+    ensure -> throws? [contains?.at: 1 "hello" 5]
+    passed
+
+]
+
 ; couple don't support literals yet
 topic "couple"
 do [
     ensure -> [["one" 1] ["two" 2] ["three" 3]] = couple ["one" "two" "three"] [1 2 3]
     passed
+]
+
+topic "decouple - elements that are not pairs"
+do [
+
+    ensure -> throws? [decouple [[1 2] [3]]]
+    ensure -> throws? [decouple [[1 2 3] [4 5 6]]]
+    ensure -> [[1 3] [2 4]] = decouple [[1 2] [3 4]]
+    passed
+
+]
+
+topic "dictionary - .raw with an odd number of elements"
+do [
+
+    ensure -> throws? [dictionary.raw [a 1 b]]
+    d: dictionary.raw [a 1 b 2]
+    ensure -> d = #[a: 1 b: 2]
+    passed
+
 ]
 
 topic "drop - :string < :string :string"
@@ -666,6 +711,18 @@ do [
 ]
 
 
+topic "in? - :string with non-:string values"
+do [
+
+    ensure -> in? 'e' "hello"
+    ensure -> in? 'ell "hello"
+    passed
+
+    ensure -> throws? [in? 5 "hello"]
+    passed
+
+]
+
 topic "index - :string"
 do [
 
@@ -710,6 +767,19 @@ do [
     passed
     ensure -> 0 = index 5..10 5
     passed
+]
+
+topic "index - :string with non-:string values"
+do [
+
+    ensure -> 1 = index "abc" 'b'
+    ensure -> 1 = index "abc" 'b
+    passed
+
+    ensure -> throws? [index "a1c" 1]
+    ensure -> throws? [index "abc" [1]]
+    passed
+
 ]
 
 topic "insert - :string"
@@ -1641,6 +1711,22 @@ do [
     passed
 ]
 
+topic "remove - :string with .index or non-:string values"
+do [
+
+    ensure -> "bc" = remove.index "abc" 0
+    ensure -> "abc" = remove.index "abc" 10
+    passed
+
+    ensure -> "ac" = remove "abc" 'b'
+    ensure -> "ac" = remove "abc" 'b
+    passed
+
+    ensure -> throws? [remove "a1c" 1]
+    passed
+
+]
+
 topic "repeat"
 do [
     ensure -> "hellohellohello" = repeat "hello" 3
@@ -1679,6 +1765,16 @@ do [
     repeat 'a 3
     repeat 'b\b 3
     ensure -> a = b\b
+    passed
+
+]
+
+topic "repeat - negative number of times"
+do [
+
+    ensure -> throws? [repeat [1 2] neg 1]
+    ensure -> throws? [repeat "ab" neg 1]
+    ensure -> [] = repeat [1 2] 0
     passed
 
 ]
@@ -2922,6 +3018,19 @@ do [
 
 ]
 
+
+topic "split - .at: out of bounds"
+do [
+
+    ensure -> [[1 2 3] []] = split.at: 10 [1 2 3]
+    ensure -> ["abc" ""] = split.at: 10 "abc"
+    passed
+
+    ensure -> throws? [split.at: neg 1 [1 2 3]]
+    ensure -> throws? [split.at: neg 1 "abc"]
+    passed
+
+]
 
 topic "squeeze"
 do [

@@ -214,6 +214,8 @@ proc defineModule*(moduleName: string) =
             if checkAttr("of"):
                 if aOf.kind == Integer:
                     let size = aOf.i
+                    if size < 0:
+                        Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
                     let blk:ValueArray = safeRepeat(x, size)
                     push newBlock(blk)
                 else:
@@ -222,6 +224,8 @@ proc defineModule*(moduleName: string) =
 
                     for item in aOf.a.reversed:
                         requireValue(item, {Integer})
+                        if item.i < 0:
+                            Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
                         blk = safeRepeat(val, item.i)
                         val = newBlock(blk.map((v)=>copyValue(v)))
 
@@ -418,10 +422,10 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
-                let res = unzip(InPlaced.a.map((w)=>(requireValue(w,{Block,Inline});(w.a[0], w.a[1]))))
+                let res = unzip(InPlaced.a.map((w)=>(requireValue(w,{Block,Inline});requireBlockSize(w,2);(w.a[0], w.a[1]))))
                 InPlaced.a = @[newBlock(res[0]), newBlock(res[1])]
             else:
-                let res = unzip(x.a.map((z)=>(requireValue(z,{Block,Inline});(z.a[0], z.a[1]))))
+                let res = unzip(x.a.map((z)=>(requireValue(z,{Block,Inline});requireBlockSize(z,2);(z.a[0], z.a[1]))))
                 push(newBlock(@[newBlock(res[0]), newBlock(res[1])]))
 
     builtin "dictionary",
@@ -482,6 +486,8 @@ proc defineModule*(moduleName: string) =
 
             if xKind==Block:
                 if (hadAttr("raw")):
+                    if x.a.len mod 2 != 0:
+                        Error_IncompatibleBlockSize(currentBuiltinName, x.a.len, "an even number")
                     dict = initOrderedTable[string,Value]()
                     var idx = 0
                     while idx < x.a.len:
@@ -990,6 +996,8 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             case xKind:
                 of String:
+                    if yKind notin {String, Char, Literal, Word}:
+                        Error_IncompatibleValueType("index", valueKind(y), ":string, :char or :literal")
                     let what = if yKind == Char: $(y.c) else: y.s
                     let indx = x.s.find(what)
                     if indx != -1: push(newInteger(x.s.byteToRuneIndex(indx)))
@@ -1606,8 +1614,15 @@ proc defineModule*(moduleName: string) =
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
+                    if (hadAttr("index")):
+                        if yKind != Integer:
+                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                        SetInPlaceAny(newString(InPlaced.s.removeByIndex(y.i)))
+                        return
+                    if yKind notin {String, Char, Literal, Word, Block}:
+                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
-                        if yKind == String:
+                        if yKind != Char:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
                         else:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst($(y.c))))
@@ -1652,8 +1667,15 @@ proc defineModule*(moduleName: string) =
                             SetInPlaceAny(newObject(InPlaced.proto, InPlaced.o.removeAll(y, key), InPlaced.magic))
             else:
                 if xKind == String:
+                    if (hadAttr("index")):
+                        if yKind != Integer:
+                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                        push(newString(x.s.removeByIndex(y.i)))
+                        return
+                    if yKind notin {String, Char, Literal, Word, Block}:
+                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
-                        if yKind == String:
+                        if yKind != Char:
                             push(newString(x.s.removeFirst(y.s)))
                         else:
                             push(newString(x.s.removeFirst($(y.c))))
@@ -1720,6 +1742,8 @@ proc defineModule*(moduleName: string) =
             ; => [[1 2 3] [1 2 3] [1 2 3]]
         """:
             #=======================================================
+            if y.i < 0:
+                Error_OperationNotPermitted("`repeat` expects a non-negative integer")
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
@@ -2339,6 +2363,8 @@ proc defineModule*(moduleName: string) =
                             SetInPlaceAny(newStringBlock(toSeq(
                                     InPlaced.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                     elif checkAttr("at"):
+                        if aAt.i < 0:
+                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
@@ -2351,8 +2377,11 @@ proc defineModule*(moduleName: string) =
                                 $(w))))
                 else:
                     if checkAttr("at"):
-                        SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..aAt.i-1]),
-                                newBlock(InPlaced.a[aAt.i..^1])]))
+                        if aAt.i < 0:
+                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        let at = min(aAt.i, InPlaced.a.len)
+                        SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..at-1]),
+                                newBlock(InPlaced.a[at..^1])]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
                             Error_OperationNotPermitted("`.every:` expects a positive integer")
@@ -2393,6 +2422,8 @@ proc defineModule*(moduleName: string) =
                     else:
                         push(newStringBlock(toSeq(x.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                 elif checkAttr("at"):
+                    if aAt.i < 0:
+                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
@@ -2403,8 +2434,11 @@ proc defineModule*(moduleName: string) =
                     push(newStringBlock(toSeq(runes(x.s)).map((x) => $(x))))
             else:
                 if checkAttr("at"):
-                    push(newBlock(@[newBlock(x.a[0..aAt.i-1]), newBlock(
-                            x.a[aAt.i..^1])]))
+                    if aAt.i < 0:
+                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                    let at = min(aAt.i, x.a.len)
+                    push(newBlock(@[newBlock(x.a[0..at-1]), newBlock(
+                            x.a[at..^1])]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
                         Error_OperationNotPermitted("`.every:` expects a positive integer")
@@ -2759,8 +2793,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(x.s.contains(y.rx, x.s.runeToByteIndex(at))))
                         elif yKind == Char:
                             push(newLogical(toRunes(x.s)[at] == y.c))
-                        else:
+                        elif yKind in {String, Literal, Word}:
                             push(newLogical(x.s.continuesWith(y.s, x.s.runeToByteIndex(at))))
+                        else:
+                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(x.a[at] == y))
                     of Range:
@@ -2787,8 +2823,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(x.s.contains(y.rx)))
                         elif yKind == Char:
                             push(newLogical($(y.c) in x.s))
-                        else:
+                        elif yKind in {String, Literal, Word}:
                             push(newLogical(y.s in x.s))
+                        else:
+                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(x.a.inNestedBlock(y))
@@ -2914,8 +2952,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(y.s.contains(x.rx, y.s.runeToByteIndex(at))))
                         elif xKind == Char:
                             push(newLogical(toRunes(y.s)[at] == x.c))
-                        else:
+                        elif xKind in {String, Literal, Word}:
                             push(newLogical(y.s.continuesWith(x.s, y.s.runeToByteIndex(at))))
+                        else:
+                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(y.a[at] == x))
                     of Range:
@@ -2942,8 +2982,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(y.s.contains(x.rx)))
                         elif xKind == Char:
                             push(newLogical($(x.c) in y.s))
-                        else:
+                        elif xKind in {String, Literal, Word}:
                             push(newLogical(x.s in y.s))
+                        else:
+                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(y.a.inNestedBlock(x))

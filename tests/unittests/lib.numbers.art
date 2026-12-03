@@ -627,6 +627,16 @@ do [
 ]
 
 
+topic « gcd / lcm - empty :block
+do [
+
+    ensure -> 0 = gcd []
+    ensure -> 1 = lcm []
+    passed
+
+]
+
+
 topic « odd? / even?
 do [
 

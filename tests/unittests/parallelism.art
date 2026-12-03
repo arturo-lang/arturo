@@ -141,6 +141,14 @@ do [
 ]
 
 
+topic "wait - :block without .all, .first or .any"
+do [
+
+    ensure -> throws? [wait [1 2]]
+    passed
+
+]
+
 topic "cancel"
 do [
 
