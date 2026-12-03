@@ -553,6 +553,8 @@ proc defineModule*(moduleName: string) =
                 push convertedValueToType(x, y, tp, popAttr("format"))
             else:
                 var ret: ValueArray
+                if x.a.len == 0:
+                    Error_InvalidTypeSpecification($(x))
                 let elem {.cursor.} = x.a[0]
                 requireValue(elem, {Type})
                 let tp = elem.t
