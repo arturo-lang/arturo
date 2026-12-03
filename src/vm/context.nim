@@ -35,6 +35,9 @@ type
         syms*: SymSlots
         dictSyms*: seq[ValueDict]
         scopeStack*: seq[ScopeFrame]
+        inlineShadows*: seq[InlineShadow]
+        scopedCode*: bool
+        scopedFrame*: uint64
         frames*: seq[Frame]         ## inherited at spawn
         imports*: seq[string]
         line*: int
@@ -59,6 +62,9 @@ proc newVMContext*(parentSyms: SymSlots): VMContext =
         syms: parentSyms,
         dictSyms: @[],
         scopeStack: @[],
+        inlineShadows: @[],
+        scopedCode: false,
+        scopedFrame: 0,
         frames: FrameStack[0..<FSP],
         imports: ImportsInProgress,
         line: CurrentLine,
@@ -74,6 +80,9 @@ proc swapOutTo*(ctx: VMContext) =
     ctx.syms        = move Syms
     ctx.dictSyms    = move DictSyms
     ctx.scopeStack  = move ScopeStack
+    ctx.inlineShadows = move InlineShadows
+    ctx.scopedCode  = ScopedCode
+    ctx.scopedFrame = ScopedFrame
     ctx.imports     = move ImportsInProgress
     ctx.line        = CurrentLine
     ctx.frames.setLen(FSP)
@@ -93,6 +102,9 @@ proc swapInFrom*(ctx: VMContext) =
     Syms        = move ctx.syms
     DictSyms    = move ctx.dictSyms
     ScopeStack  = move ctx.scopeStack
+    InlineShadows = move ctx.inlineShadows
+    ScopedCode  = ctx.scopedCode
+    ScopedFrame = ctx.scopedFrame
     ImportsInProgress = move ctx.imports
     CurrentLine = ctx.line
     FSP         = ctx.frames.len

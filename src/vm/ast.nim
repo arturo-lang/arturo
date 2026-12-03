@@ -113,6 +113,18 @@ var
     # opcode, since the very same compiled body is used for every call
     FunctionParams : seq[string]
 
+template newCodeBlock(items: ValueArray): Value =
+    ## A block made out of the code being compiled
+    ## (scoped code's blocks are scoped code too)
+    let codeBlock = newBlock(items)
+    if unlikely(ScopedCode): codeBlock.scoped = true
+    codeBlock
+
+template newCodeInline(items: ValueArray): Value =
+    let codeInline = newInline(items)
+    if unlikely(ScopedCode): codeInline.scoped = true
+    codeInline
+
 proc getArity(s: string): int8 {.inline.} =
     ## get the arity of given symbol, or -1 if it's not a function:
     ## first check what the code being compiled has (re)defined,
@@ -120,7 +132,8 @@ proc getArity(s: string): int8 {.inline.} =
     if TmpArities.len > 0:
         let overlaid = TmpArities.getOrDefault(s, -2)
         if overlaid != -2: return overlaid
-    let v = Syms.getOrDefault(s, nil)
+    var v = Syms.getOrDefault(s, nil)
+    if unlikely(ScopedCode): v = unshadowed(symId(s), v)
     result = if not v.isNil and v.kind == Function: v.arity else: -1
 
 #=======================================
@@ -500,7 +513,8 @@ proc processBlock*(
 
         var fn {.cursor.}: Value =
             if fun.isNil:
-                Syms.getOrDefault(name, nil)
+                if unlikely(ScopedCode): unshadowed(symId(name), Syms.getOrDefault(name, nil))
+                else: Syms.getOrDefault(name, nil)
             else:
                 fun
 
@@ -601,7 +615,11 @@ proc processBlock*(
                     limitArity = 2
                     methodInvocation = newCallNode(BuiltinCall, ar + 1, nil, opInvokeM)
                     methodInvocation.addChild(newConstant(actualMethod))
-                    methodInvocation.addChild(newConstant(FetchPathSym(val.p[0..^2])))
+                    var owner = FetchPathSym(val.p[0..^2])
+                    if owner.kind == Module:
+                        # the method runs on the module's object
+                        owner = owner.singleton
+                    methodInvocation.addChild(newConstant(owner))
                 else:
                     ar = actualMethod.arity
                     limitArity = 1
@@ -738,7 +756,7 @@ proc processBlock*(
         var subNode = newRootNode()
         i = subNode.processBlock(val, start=i+1, asDictionary=false, processingArrow=true)
 
-        let poppedArrowBlock = newBlock(ArrowBlock.pop())
+        let poppedArrowBlock = newCodeBlock(ArrowBlock.pop())
         when processingArrow:
             ArrowBlock[^1].add(poppedArrowBlock)
     
@@ -776,8 +794,8 @@ proc processBlock*(
                             result.add(item)
                         else:
                             let newItem = 
-                                if item.kind == Block: newBlock(replaced)
-                                else: newInline(replaced)
+                                if item.kind == Block: newCodeBlock(replaced)
+                                else: newCodeInline(replaced)
                             newItem.ln = item.ln
                             result.add(newItem)
                     else:
@@ -799,19 +817,19 @@ proc processBlock*(
         if argblock.len == 1:
             when processingArrow:
                 ArrowBlock[^1].add(newLiteral(argblock[0].s))
-                ArrowBlock[^1].add(newBlock(subblock))
+                ArrowBlock[^1].add(newCodeBlock(subblock))
             target.addTerminals([
                 newConstant(newLiteral(argblock[0].s)),
-                newConstant(newBlock(subblock))
+                newConstant(newCodeBlock(subblock))
             ])
         else:
             when processingArrow:
-                ArrowBlock[^1].add(newBlock(argblock))
-                ArrowBlock[^1].add(newBlock(subblock))
+                ArrowBlock[^1].add(newCodeBlock(argblock))
+                ArrowBlock[^1].add(newCodeBlock(subblock))
 
             target.addTerminals([
-                newConstant(newBlock(argblock)),
-                newConstant(newBlock(subblock))
+                newConstant(newCodeBlock(argblock)),
+                newConstant(newCodeBlock(subblock))
             ])
 
         i += 1
@@ -880,7 +898,7 @@ proc processBlock*(
                             subblock.add(blok.a[i])
                             inc(i)
                         
-                        current.addTerminal(newConstant(newBlock(subblock)))
+                        current.addTerminal(newConstant(newCodeBlock(subblock)))
                             
                     of arrowright       : 
                         current.addArrowBlock(blok)
@@ -899,7 +917,7 @@ proc processBlock*(
                             inc(i)
 
                         let doMagic = newCallNode(BuiltinCall, 1, nil, opExec)
-                        doMagic.addChild(newConstant(newBlock(subblock)))
+                        doMagic.addChild(newConstant(newCodeBlock(subblock)))
                         
                         current.addChild(doMagic)
 

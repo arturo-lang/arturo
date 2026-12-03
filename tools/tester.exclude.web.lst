@@ -4,6 +4,7 @@ error.lines
 error.messages
 error.positions
 events.pending
+imports
 lib.files
 lib.native
 lib.stores

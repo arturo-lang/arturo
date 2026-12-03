@@ -1,0 +1,2 @@
+greeting: "hello!"
+twice: function [x][ x * 2 ]

@@ -723,6 +723,15 @@ template `dynamic=`*(val: Value, newVal: bool) =
     var fl = val.flags; fl[IsDynamic] = newVal; val.flags = fl
 
 when defined(NANBOX):
+    template scoped*(val: Value): bool =
+        let v = val
+        isRef(v) and IsScoped in heapObj(v).flags
+else:
+    template scoped*(val: Value): bool = IsScoped in val.flags
+template `scoped=`*(val: Value, newVal: bool) =
+    var fl = val.flags; fl[IsScoped] = newVal; val.flags = fl
+
+when defined(NANBOX):
     # (Logicals are held inline: no need to go through the flags)
     proc b*(val: Value): VLogical {.nbInline.} =
         case val.bits:

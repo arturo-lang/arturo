@@ -238,3 +238,135 @@ dstr: function [n][
 dstrRes: dstr 3
 print ["dstr:" dstrRes]
 print ["da set?" set? 'da]
+
+; MODULES
+; their code doesn't see its callers' variables
+; (but blocks passed by a caller still do)
+
+separator: "-"
+
+text: module [
+    banner: method.public [title :string][
+        line: repeat separator size title
+        ~"|line| |title| |line|"
+    ]
+    each: method.public [items :block action :block][
+        loop items 'item action
+    ]
+]!
+export text!
+
+report: function [separator][ print banner "Totals" ]
+shadowing: function [size repeat][ print text\banner "Builtins" ]
+scored: function [][
+    score: 10
+    each [1 2] [ print ["item:" item "score:" score] ]
+]
+
+report "="
+report 42
+shadowing 1 2
+scored
+
+; (a module's own loop variables are its own -
+; even when its caller has a local of the same name)
+pairing: module [
+    pairs: method.public [d][
+        loop d [key value] [ print [key "=" value] ]
+    ]
+    nested: method.public [d][
+        value: "outer"
+        \pairs d
+        print value
+    ]
+]!
+
+listing: function [value][
+    x: 1
+    pairing\pairs #[a: 1]
+    print value
+]
+listing 99
+pairing\nested #[b: 2]
+
+; (...and doesn't see its caller's loop variables either)
+loop ["="] 'separator [ print text\banner "Looping" ]
+looping: function [][
+    x: 1
+    loop ["="] 'separator [ print text\banner "Looping" ]
+]
+looping
+
+; CUSTOM TYPES
+; their methods don't see their callers' variables either
+; (but blocks passed by a caller still do)
+
+define :ruler [
+    init: method [title :string][ \title: title ]
+    render: method [][
+        line: repeat separator size \title
+        ~"|line| |\title| |line|"
+    ]
+    each: method [items :block action :block][
+        loop items 'item action
+    ]
+    string: method [][ \render ]
+]
+
+ruled: to :ruler ["Ruled"]!
+
+rendering: function [separator][ print ruled\render ]
+overriding: function [size repeat][ print ruled\render ]
+counting: function [][
+    score: 20
+    ruled\each [1 2] [ print ["item:" item "score:" score] ]
+]
+stringifying: function [separator][ print ruled ]
+
+rendering "="
+rendering 42
+overriding 1 2
+counting
+stringifying "~"
+loop ["="] 'separator [ print ruled\render ]
+
+; (...nor does the code in their strings & arrow blocks)
+define :tag [
+    init: method [name :string][ \name: name ]
+    templated: method [][ ~"<|\name|>|separator|" ]
+    evaluated: method [][ do "separator" ]
+    arrowed: method [][ join map [1 2] 'x -> separator ]
+    both: method [][ ~"|join map [1 2] 'x -> separator|" ]
+]
+
+tagged: to :tag ["b"]!
+
+tagging: function [separator][
+    print [tagged\templated tagged\evaluated tagged\arrowed tagged\both]
+    print ~"|separator|"
+]
+
+tagging "!"
+; SAFE IMPORTS & EXPORTS
+; `.safe` never overwrites an existing symbol: either it
+; throws an error (and sets nothing), or it uses the new
+; names we give it
+
+calc: module [
+    size: method.public [x][ 42 ]
+    double: method.public [x][ 2 * x ]
+]
+
+print ["export.safe (size is a builtin):" throws? [ export.safe calc! ]]
+print ["nothing exported:" set? 'double]
+
+export.safe: #[size: 'calcSize] calc!
+print [calcSize 1 double 3 size [1 2 3]]
+
+print ["export.safe (renamed, but double exists):" throws? [ export.safe: #[size: 'other] calc! ]]
+print ["other set?" set? 'other]
+
+export.safe #[alpha: 1 beta: 2]
+print [alpha beta]
+print ["export.safe (beta exists):" throws? [ export.safe #[gamma: 3 beta: 4] ]]
+print ["beta:" beta]

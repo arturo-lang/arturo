@@ -24,6 +24,10 @@ type
 
         IsDynamic       # For blocks: it has to be re-evaluated
                         #             prior to execution
+
+        IsScoped        # For blocks: scoped code (a module's or a custom
+                        #             type's methods) - it doesn't see
+                        #             its callers' variables
                     
         IsTrue          # Logical TRUE
         IsFalse         # Logical FALSE

@@ -21,7 +21,7 @@
 
 import hashes, tables
 
-import vm/[ast, bytecode, values/value]
+import vm/[ast, bytecode, globals, values/value]
 import vm/values/custom/[vbinary, vlogical]
 
 #=======================================
@@ -125,6 +125,8 @@ proc addVariableLoad(consts: var ValueArray, instructions: var VBinary, nd: Node
             instructions[previousStorePos-2] = byte(opStorl)
         else:
             instructions[previousStorePos-3] = byte(opStorlX)
+    elif unlikely(ScopedCode):
+        instructions.addOpWithNumber(opLoadS, indx, hasShortcut=false)
     else:
         instructions.addOpWithNumber(opLoad, indx, hasShortcut=true)
 
@@ -461,7 +463,10 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                             lastOpStorePos = it.len
                     of OtherCall:
                         addEol(instruction)
-                        addConst(instruction.value, opCall)
+                        if unlikely(ScopedCode):
+                            addConst(instruction.value, opCallS, hasShortcut=false)
+                        else:
+                            addConst(instruction.value, opCall)
                     of BuiltinCall:
                         addEol(instruction)
                         addSingleCommand(instruction.op)
@@ -522,6 +527,9 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
                 # same body, different params => different translation
                 for param in params:
                     vhash = vhash !& hash(param)
+                # scoped code => different translation
+                if root.scoped:
+                    vhash = vhash !& 1
                 vhash = !$vhash
             if (let storedTranslation = StoredTranslations.getOrDefault(vhash, nil); not storedTranslation.isNil):
                 if cacheable: root.cachedTrans = storedTranslation
@@ -530,9 +538,16 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
     var consts: ValueArray
     var it: VBinary
 
-    var (astNode, canStore {.used.})  = generateAst(root, asDictionary=isDictionary, asFunction=isFunctionBlock, params=params)
-    InlinedCanStore = true
-    evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
+    let wasScoped = ScopedCode
+    ScopedCode = root.scoped
+    var canStore {.used.}: bool
+    try:
+        var astNode: Node
+        (astNode, canStore) = generateAst(root, asDictionary=isDictionary, asFunction=isFunctionBlock, params=params)
+        InlinedCanStore = true
+        evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
+    finally:
+        ScopedCode = wasScoped
     canStore = canStore and InlinedCanStore
     it.add(byte(opEnd))
 

@@ -63,3 +63,31 @@ var: 4
 dyn2 set? false 
 dstr: 3 
 da set? false 
+------ Totals ------
+------ Totals ------
+-------- Builtins --------
+item: 1 score: 10 
+item: 2 score: 10 
+a = 1 
+99
+b = 2 
+outer
+------- Looping -------
+------- Looping -------
+----- Ruled -----
+----- Ruled -----
+----- Ruled -----
+item: 1 score: 20 
+item: 2 score: 20 
+----- Ruled -----
+----- Ruled -----
+<b>- - -- -- 
+!
+export.safe (size is a builtin): true 
+nothing exported: false 
+42 6 3 
+export.safe (renamed, but double exists): true 
+other set? false 
+1 2 
+export.safe (beta exists): true 
+beta: 2 

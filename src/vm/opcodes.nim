@@ -238,11 +238,12 @@ type
         opGet           = 0x99      # ()                       # obj,key           # result
         opSet           = 0x9A      # ()                       # obj,key,rvalue    #
 
-        RSRV4           = 0x9B      #
-        RSRV5           = 0x9C      #
-        RSRV6           = 0x9D      #
-        RSRV7           = 0x9E      #
-        RSRV8           = 0x9F      #
+        # scoped code: loads & calls (see: `unshadowed`)
+        opLoadS         = 0x9B      # (idx)                    #                   # value
+        opLoadSX        = 0x9C      # (idx,idxB)               #                   # value
+        opCallS         = 0x9D      # (idx)                    # X,...             # A,...
+        opCallSX        = 0x9E      # (idx,idxB)               # X,...             # A,...
+        RSRV4           = 0x9F      #
 
         # [0xA0-0xAF]
         # branching
@@ -255,18 +256,18 @@ type
         opBreak         = 0xA5      # ()                       #                   #
         opContinue      = 0xA6      # ()                       #      
         
-        RSRV9           = 0xA7      #
-        RSRV10          = 0xA8      #
-        RSRV11          = 0xA9      #
+        RSRV5           = 0xA7      #
+        RSRV6           = 0xA8      #
+        RSRV7           = 0xA9      #
 
         # converters
         opTo            = 0xAA      # ()                       # tp,value          # result
         opToS           = 0xAB      # ()                       # value             # result
         opToI           = 0xAC      # ()                       # value             # result
 
-        RSRV12          = 0xAD      #
-        RSRV13          = 0xAE      #
-        RSRV14          = 0xAF      #
+        RSRV8           = 0xAD      #
+        RSRV9           = 0xAE      #
+        RSRV10          = 0xAF      #
 
         # [0xB0-0xBF]
         # generators
@@ -292,8 +293,8 @@ type
         # i/o operations
         opPrint         = 0xBD      # ()                       # value             #
 
-        RSRV15          = 0xBE      #
-        RSRV16          = 0xBF      #
+        RSRV11          = 0xBE      #
+        RSRV12          = 0xBF      #
 
         #---------------------------------
         # LOW-LEVEL OPERATIONS
