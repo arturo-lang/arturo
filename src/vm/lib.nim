@@ -169,7 +169,7 @@ template builtin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKind, d
             act
 
 template builtinFor*(available: static bool, feature: static string, n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKind, description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, example: string, act: untyped): untyped =
-    ## a builtin that needs a given feature (e.g. "UI", "FFI"): 
+    ## a builtin that needs a given feature (e.g. "ui", "ffi" - as in `sys\features`): 
     ## without it, it's still there (& documented), but only 
     ## throws an error when called
     when available:
@@ -179,7 +179,7 @@ template builtinFor*(available: static bool, feature: static string, n: string, 
             showUnsupportedFeatureError(n, feature)
 
 template builtinWhen*(available: static bool, n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKind, description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, example: string, act: untyped): untyped =
-    builtinFor(available, "UI", n, alias, op, rule, description, args, attrs, returns, example, act)
+    builtinFor(available, "ui", n, alias, op, rule, description, args, attrs, returns, example, act)
 
 template adhoc*(description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, act: untyped): untyped =
     ## create new builtin, but not in the global namespace;

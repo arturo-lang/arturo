@@ -905,6 +905,21 @@ func Error_UnsupportedFeature*(feature: string, context: string) =
             in $#
         """ ~~ @[feature, context]
 
+func Error_MissingFeature*(fName: string, feature: string) =
+    let needed = 
+        case feature
+            of "ui": "an Arturo build with UI"
+            of "ffi": "any Arturo build but the fully static (musl) one"
+            else: "an Arturo build with it"
+    let hint = "This one needs $#: download the appropriate one first (`sys\\features` shows what yours has) - see: https://arturo-lang.io/documentation/getting-started#build-variants" ~~ @[needed]
+    panic:
+        toError VMErr, """
+            Missing feature: _$#_
+
+            Cannot use:
+                _$#_
+        """ ~~ @[feature, fName], hint
+
 #------------------------
 # UI Errors
 #------------------------
