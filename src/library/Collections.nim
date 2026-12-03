@@ -2771,8 +2771,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(x.s.contains(y.rx, x.s.runeToByteIndex(at))))
                         elif yKind == Char:
                             push(newLogical(toRunes(x.s)[at] == y.c))
-                        else:
+                        elif yKind in {String, Literal, Word}:
                             push(newLogical(x.s.continuesWith(y.s, x.s.runeToByteIndex(at))))
+                        else:
+                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(x.a[at] == y))
                     of Range:
@@ -2799,8 +2801,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(x.s.contains(y.rx)))
                         elif yKind == Char:
                             push(newLogical($(y.c) in x.s))
-                        else:
+                        elif yKind in {String, Literal, Word}:
                             push(newLogical(y.s in x.s))
+                        else:
+                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(x.a.inNestedBlock(y))
@@ -2926,8 +2930,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(y.s.contains(x.rx, y.s.runeToByteIndex(at))))
                         elif xKind == Char:
                             push(newLogical(toRunes(y.s)[at] == x.c))
-                        else:
+                        elif xKind in {String, Literal, Word}:
                             push(newLogical(y.s.continuesWith(x.s, y.s.runeToByteIndex(at))))
+                        else:
+                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(y.a[at] == x))
                     of Range:
@@ -2954,8 +2960,10 @@ proc defineModule*(moduleName: string) =
                             push(newLogical(y.s.contains(x.rx)))
                         elif xKind == Char:
                             push(newLogical($(x.c) in y.s))
-                        else:
+                        elif xKind in {String, Literal, Word}:
                             push(newLogical(x.s in y.s))
+                        else:
+                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(y.a.inNestedBlock(x))
