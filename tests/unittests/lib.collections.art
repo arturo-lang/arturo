@@ -2946,6 +2946,19 @@ do [
 ]
 
 
+topic "split - .at: out of bounds"
+do [
+
+    ensure -> [[1 2 3] []] = split.at: 10 [1 2 3]
+    ensure -> ["abc" ""] = split.at: 10 "abc"
+    passed
+
+    ensure -> throws? [split.at: neg 1 [1 2 3]]
+    ensure -> throws? [split.at: neg 1 "abc"]
+    passed
+
+]
+
 topic "squeeze"
 do [
 

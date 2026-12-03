@@ -687,6 +687,10 @@
 
 >> split - .path (pathLiteral)
 
+>> split - .at: out of bounds
+[+] passed!
+[+] passed!
+
 >> squeeze
 [+] passed!
 [+] passed!
