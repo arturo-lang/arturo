@@ -1,0 +1,55 @@
+# (temporary: for #2789 - the macOS builds from #2787, on every macOS runner available)
+name: "Verify (macOS)"
+
+on:
+    pull_request:
+
+permissions:
+    actions: read
+
+jobs:
+    Verify:
+        name: Verify (${{ matrix.runner }}${{ matrix.ui }})
+        runs-on: ${{ matrix.runner }}
+        strategy:
+            fail-fast: false
+            matrix:
+                runner: [macos-14, macos-15, macos-26, macos-15-intel]
+                ui: ['', '-ui']
+                include:
+                    - {runner: macos-14,       arch: arm64}
+                    - {runner: macos-15,       arch: arm64}
+                    - {runner: macos-26,       arch: arm64}
+                    - {runner: macos-15-intel, arch: amd64}
+        steps:
+            - name: Download build
+              uses: actions/download-artifact@v5
+              with:
+                name: arturo-pr2787.b4c9882c5-macos-${{ matrix.arch }}${{ matrix.ui }}
+                repository: arturo-lang/arturo
+                run-id: 47155926049
+                github-token: ${{ github.token }}
+                path: build
+
+            - name: Verify
+              run: |
+                sw_vers | tr '\n' ' '; uname -m
+                chmod +x build/arturo
+                echo "##LIBS $(otool -L build/arturo | tail -n +2 | awk '{print $1}' | tr '\n' ' ')"
+                echo "##NONSYSTEM $(otool -L build/arturo | tail -n +2 | awk '{print $1}' | grep -v '^/usr/lib/\|^/System/' | tr '\n' ' ')"
+                ./build/arturo -v
+                cat > test.art <<'ART'
+                print ["features:" sys\features]
+                print ["bignum:" 2^100]
+                print ["yaml:" replace write.yaml.compact #[a: 1 b: [x y]] ø "\n" " "]
+                print ["json:" replace write.json.compact #[n: 2^70] ø "\n" " "]
+                db: open.sqlite ":memory:"
+                query db "CREATE TABLE t(x)"
+                query db "INSERT INTO t VALUES (42)"
+                print ["sqlite:" query db "SELECT x FROM t"]
+                close db
+                print ["regex:" match "arturo-2787" {/\d+/}]
+                print ["sha1:" digest.sha "arturo"]
+                print "ALL OK"
+                ART
+                ./build/arturo test.art
