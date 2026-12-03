@@ -153,11 +153,9 @@ jobs:
                         exit 1
                     fi
 
-                    if [ "${{ matrix.ui }}" = "true" ]; then
-                        arturo -p install unitt
-                        if ! arturo tools/unitt-tester.art; then
-                            exit 1
-                        fi
+                    arturo -p install unitt
+                    if ! arturo tools/unitt-tester.art; then
+                        exit 1
                     fi
                 fi
 
