@@ -1711,6 +1711,22 @@ do [
     passed
 ]
 
+topic "remove - :string with .index or non-:string values"
+do [
+
+    ensure -> "bc" = remove.index "abc" 0
+    ensure -> "abc" = remove.index "abc" 10
+    passed
+
+    ensure -> "ac" = remove "abc" 'b'
+    ensure -> "ac" = remove "abc" 'b
+    passed
+
+    ensure -> throws? [remove "a1c" 1]
+    passed
+
+]
+
 topic "repeat"
 do [
     ensure -> "hellohellohello" = repeat "hello" 3

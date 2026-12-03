@@ -463,6 +463,11 @@
 >> remove - :block (pathLiteral)
 [+] passed!
 
+>> remove - :string with .index or non-:string values
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> repeat
 [+] passed!
 [+] passed!
