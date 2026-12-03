@@ -30,10 +30,8 @@ jobs:
             matrix:
                 include: 
                     - {os: linux,   arch: amd64,    ui: true}
-                    - {os: linux,   arch: amd64,    ui: true,    support: legacy}
                     - {os: linux,   arch: amd64}
                     - {os: linux,   arch: arm64,    ui: true}
-                    - {os: linux,   arch: arm64,    ui: true,    support: legacy}
                     - {os: linux,   arch: arm64}
                     - {os: freebsd, arch: amd64,    ui: true}
                     - {os: freebsd, arch: amd64}
@@ -175,17 +173,18 @@ jobs:
                 arturo -v
                 ARTURO_JS=bin/arturo.js arturo tools/tester.art --web
 
-    # legacy builds (without UI): against an old glibc (2.28), so that
-    # they run on older systems too - in an AlmaLinux 8 container,
-    # with a recent gcc (gcc-toolset) nevertheless
+    # legacy builds: against an old glibc (2.28) - & WebKitGTK 4.0
+    # for the ones with UI - so that they run on older systems too:
+    # in an AlmaLinux 8 container, with a recent gcc (gcc-toolset)
     Legacy:
-        name: Test (linux, ${{ matrix.arch }}, legacy)
+        name: Test (linux, ${{ matrix.arch }}${{ matrix.ui && ', ui' || '' }}, legacy)
         runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
         container: almalinux:8
 
         strategy:
             matrix:
                 arch: [amd64, arm64]
+                ui: [false, true]
 
         defaults:
             run:
@@ -197,6 +196,9 @@ jobs:
                 dnf install -y -q gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ make git tar xz file which findutils procps-ng binutils
                 echo "/opt/rh/gcc-toolset-13/root/usr/bin" >> $GITHUB_PATH
                 git config --global --add safe.directory '*'
+                if [ "${{ matrix.ui }}" = "true" ]; then
+                    dnf install -y -q pkgconf-pkg-config gtk3-devel webkit2gtk3-devel
+                fi
 
             - name: Checkout Arturo sources
               uses: actions/checkout@v6
@@ -231,7 +233,7 @@ jobs:
                 cd arturo
                 gcc --version | head -1
                 nim -v | head -1
-                ./build.nims --install --log
+                ./build.nims --install${{ matrix.ui && ' --ui' || '' }} --log
                 echo "$HOME/.arturo/bin" >> $GITHUB_PATH
 
             - name: Check build
@@ -239,8 +241,11 @@ jobs:
                 file $HOME/.arturo/bin/arturo
                 echo "needs: $(objdump -T $HOME/.arturo/bin/arturo | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
                 arturo -v
+                arturo -e "ensure -> ${{ !matrix.ui && 'not? ' || '' }}contains? sys\features 'ui"
 
-            - name: Run tests
+            # (just like the other builds: tests on the ones without UI)
+            - if: ${{ !matrix.ui }}
+              name: Run tests
               timeout-minutes: 15
               run: |
                 cd arturo
@@ -252,5 +257,5 @@ jobs:
             - name: Upload artifact
               uses: actions/upload-artifact@v6
               with:
-                name: arturo-${{ steps.version.outputs.VERSION }}-linux-${{ matrix.arch }}-legacy
+                name: arturo-${{ steps.version.outputs.VERSION }}-linux-${{ matrix.arch }}${{ matrix.ui && '-ui' || '' }}-legacy
                 path: ~/.arturo/bin/*
