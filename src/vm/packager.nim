@@ -13,15 +13,13 @@
 import algorithm, options, re
 import sequtils, strformat, strutils, tables
 
-when not defined(WEB):
-    import asyncdispatch, httpClient, os
+import asyncdispatch, httpClient, os
 
 import extras/miniz
 
-when not defined(WEB):
-    import helpers/io
-    import helpers/terminal
-    import helpers/url
+import helpers/io
+import helpers/terminal
+import helpers/url
 
 import vm/[env, errors, exec, parse, values/types]
 

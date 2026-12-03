@@ -12,8 +12,7 @@
 
 when not defined(WEB):
     import asyncdispatch, httpClient, os
-    when defined(ssl):
-        import std/net as netmod
+    import std/net as netmod
 
 when not defined(WEB):
     import helpers/url
@@ -54,12 +53,9 @@ proc getSource*(src: string): DataSource {.inline.} =
             # hangs on HTTPS hosts that redirect (google.com,
             # raw.githubusercontent, …) under the async client.
             # certificates are verified, like with the sync client
-            when defined(ssl):
-                let client = newAsyncHttpClient(
-                    sslContext = netmod.newContext(verifyMode = CVerifyPeer)
-                )
-            else:
-                let client = newAsyncHttpClient()
+            let client = newAsyncHttpClient(
+                sslContext = netmod.newContext(verifyMode = CVerifyPeer)
+            )
             try:
                 result = (waitFor client.getContent(src), WebData)
             finally:

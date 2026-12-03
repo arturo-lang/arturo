@@ -15,11 +15,9 @@ when not defined(WEB):
     import cpuinfo, nativesockets
     import parseopt, sequtils, strutils, sugar
 
-when defined(GMP):
     import extras/gmp
     import extras/mpfr
 
-when defined(SQLITE):
     import extras/db_connector/sqlite3
 
 import os, tables, times, system
@@ -110,13 +108,11 @@ proc getSystemInfo*(): ValueDict =
             "cpu"       : newDictionary(),
             "os"        : newLiteral(systemOs),
             "hostname"  : newString(""),
-            "release"   : 
-                when defined(MINI):
-                    newLiteral("mini")
-                elif defined(NOUI):
-                    newLiteral("noui")
+            "features"  :
+                when defined(UI):
+                    newBlock(@[newLiteral("ui")])
                 else:
-                    newLiteral("full")
+                    newBlock()
         }.toOrderedTable
         
         result["cpu"].d["arch"] = newLiteral(systemArch)
@@ -129,14 +125,11 @@ proc getSystemInfo*(): ValueDict =
         when not defined(WEB):
             result["cpu"].d["cores"] = newInteger(countProcessors())
 
-        when not defined(WEB):
             result["hostname"] = newString(getHostname())
 
-        when defined(GMP):
             result["deps"].d["gmp"] = newVersion($(gmpVersion))
             result["deps"].d["mpfr"] = newVersion($(mpfr_get_version()))
 
-        when defined(SQLITE):
             result["deps"].d["sqlite"] = newVersion($(sqlite3.libversion()))
         
     except CatchableError:

@@ -23,8 +23,7 @@ import math, random, sequtils, sugar
 
 when defined(WEB):
     import helpers/jsbignums
-
-when defined(GMP):
+else:
     import helpers/bignums as BignumsHelper
 
 import helpers/intrinsics
@@ -86,8 +85,7 @@ proc defineModule*(moduleName: string) =
                     if unlikely(x.i == low(int)): push(normalIntegerNeg(x.i))
                     else: push(newInteger(abs(x.i)))
                 else:
-                    when defined(WEB) or defined(GMP):
-                        push(newInteger(abs(x.bi)))
+                    push(newInteger(abs(x.bi)))
             elif xKind==Floating:
                 push(newFloating(abs(x.f)))
             elif xKind==Complex:
@@ -674,8 +672,7 @@ proc defineModule*(moduleName: string) =
                 if x.iKind == NormalInteger:
                     push newBlock(getDigits(x.i, base).map((z)=>newInteger(z)))
                 else:
-                    when defined(WEB) or defined(GMP):
-                        push newBlock(getDigits(x.bi, base).map((z)=>newInteger(z)))
+                    push newBlock(getDigits(x.bi, base).map((z)=>newInteger(z)))
 
     builtin "exp",
         alias       = unaliased, 
@@ -751,11 +748,10 @@ proc defineModule*(moduleName: string) =
                 else:
                     push(newBlock(factors(x.i).map((x)=>newInteger(x))))
             else:
-                when defined(WEB) or defined(GMP):
-                    if prime:
-                        push(newBlock(primeFactorization(x.bi).map((x)=>newInteger(x))))
-                    else:
-                        push(newBlock(factors(x.bi).map((x)=>newInteger(x))))
+                if prime:
+                    push(newBlock(primeFactorization(x.bi).map((x)=>newInteger(x))))
+                else:
+                    push(newBlock(factors(x.bi).map((x)=>newInteger(x))))
 
     builtin "floor",
         alias       = unaliased, 
@@ -820,10 +816,9 @@ proc defineModule*(moduleName: string) =
 
                 if current.iKind==NormalInteger:
                     if elem.iKind==BigInteger:
-                        when defined(GMP) or defined(WEB):
-                            current = newInteger(gcd(current.i, elem.bi))
+                        current = newInteger(gcd(current.i, elem.bi))
                     else:
-                        when defined(GMP):
+                        when not defined(WEB):
                             # the smallest Integer has no positive counterpart
                             if unlikely(current.i == low(int) or elem.i == low(int)):
                                 current = newInteger(gcd(current.i, newInt(elem.i)))
@@ -832,11 +827,10 @@ proc defineModule*(moduleName: string) =
                         else:
                             current = newInteger(safeGcd(current.i, elem.i))
                 else:
-                    when defined(GMP) or defined(WEB):
-                        if elem.iKind==BigInteger:
-                            current = newInteger(gcd(current.bi, elem.bi))
-                        else:
-                            current = newInteger(gcd(current.bi, elem.i))
+                    if elem.iKind==BigInteger:
+                        current = newInteger(gcd(current.bi, elem.bi))
+                    else:
+                        current = newInteger(gcd(current.bi, elem.i))
                 inc(i)
 
             push(current)
@@ -886,10 +880,9 @@ proc defineModule*(moduleName: string) =
 
                 if current.iKind==NormalInteger:
                     if elem.iKind==BigInteger:
-                        when defined(GMP) or defined(WEB):
-                            current = newInteger(lcm(current.i, elem.bi))
+                        current = newInteger(lcm(current.i, elem.bi))
                     else:
-                        when defined(GMP):
+                        when not defined(WEB):
                             # the smallest Integer has no positive counterpart
                             if unlikely(current.i == low(int) or elem.i == low(int)):
                                 current = newInteger(lcm(current.i, newInt(elem.i)))
@@ -898,11 +891,10 @@ proc defineModule*(moduleName: string) =
                         else:
                             current = newInteger(safeLcm(current.i, elem.i))
                 else:
-                    when defined(GMP) or defined(WEB):
-                        if elem.iKind==BigInteger:
-                            current = newInteger(lcm(current.bi, elem.bi))
-                        else:
-                            current = newInteger(lcm(current.bi, elem.i))
+                    if elem.iKind==BigInteger:
+                        current = newInteger(lcm(current.bi, elem.bi))
+                    else:
+                        current = newInteger(lcm(current.bi, elem.i))
                 inc(i)
 
             push(current)
@@ -982,32 +974,31 @@ proc defineModule*(moduleName: string) =
             else:
                 push(newInteger(getNumerator(rat, big=true)))
 
-    when defined(GMP) or defined(WEB):
-        builtin "powmod",
-            alias       = unaliased, 
-            op          = opNop,
-            rule        = PrefixPrecedence,
-            description = "modular exponentiation: calculate the result of (base^exponent) % divider",
-            args        = {
-                "base"      : {Integer},
-                "exponent"  : {Integer},
-                "divider"   : {Integer}
-            },
-            attrs       = NoAttrs,
-            returns     = {Integer,Null},
-            example     = """
-                powmod 1 10 3   ; => 1
-                powmod 3 2 6    ; => 3
-                powmod 5 5 15   ; => 5
-                powmod 2 3 5    ; => 3
-                powmod 2 4 5    ; => 1
+    builtin "powmod",
+        alias       = unaliased, 
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "modular exponentiation: calculate the result of (base^exponent) % divider",
+        args        = {
+            "base"      : {Integer},
+            "exponent"  : {Integer},
+            "divider"   : {Integer}
+        },
+        attrs       = NoAttrs,
+        returns     = {Integer,Null},
+        example     = """
+            powmod 1 10 3   ; => 1
+            powmod 3 2 6    ; => 3
+            powmod 5 5 15   ; => 5
+            powmod 2 3 5    ; => 3
+            powmod 2 4 5    ; => 1
 
-                print (powmod 2 168277 673109) = (2 ^ 168277) % 673109
-                ; true
+            print (powmod 2 168277 673109) = (2 ^ 168277) % 673109
+            ; true
 
-            """:
-                #=======================================================
-                push(powmod(x, y, z))
+        """:
+            #=======================================================
+            push(powmod(x, y, z))
         
     builtin "product",
         alias       = product, 
@@ -1205,7 +1196,7 @@ proc defineModule*(moduleName: string) =
                         if x.bi > big(0): push(newInteger(1))
                         elif x.bi < big(0): push(newInteger(-1))
                         else: push(newInteger(0))
-                    elif defined(GMP):
+                    else:
                         push(newInteger(int(sign(x.bi))))
             elif xKind==Floating:
                 push(newInteger(sgn(x.f)))
@@ -1285,13 +1276,10 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("integer")):
-                when defined(WEB) or defined(GMP):
-                    if x.iKind == NormalInteger:
-                        push(newInteger(isqrt(x.i)))
-                    else:
-                        push(newInteger(isqrt(x.bi)))
-                else:
+                if x.iKind == NormalInteger:
                     push(newInteger(isqrt(x.i)))
+                else:
+                    push(newInteger(isqrt(x.bi)))
             elif xKind==Complex: push(newComplex(sqrt(x.z)))
             else: push(newFloating(sqrt(asFloat(x))))
 
@@ -1435,7 +1423,7 @@ proc defineModule*(moduleName: string) =
                 if x.iKind==BigInteger:
                     when defined(WEB):
                         push(newLogical(x.bi < big(0)))
-                    elif defined(GMP):
+                    else:
                         push(newLogical(negative(x.bi)))
                 else:
                     push(newLogical(x < I0))
@@ -1484,7 +1472,7 @@ proc defineModule*(moduleName: string) =
                 if x.iKind==BigInteger:
                     when defined(WEB):
                         push(newLogical(x.bi > big(0)))
-                    elif defined(GMP):
+                    else:
                         push(newLogical(positive(x.bi)))
                 else:
                     push(newLogical(x > I0))
@@ -1521,8 +1509,7 @@ proc defineModule*(moduleName: string) =
             if x.iKind==NormalInteger:
                 push(newLogical(isPrime(x.i.uint64)))
             else:
-                when defined(GMP) or defined(WEB):
-                    push(newLogical(probablyPrime(x.bi,25)>0))
+                push(newLogical(probablyPrime(x.bi,25)>0))
 
     #----------------------------
     # Constants

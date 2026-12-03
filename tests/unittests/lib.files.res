@@ -622,6 +622,43 @@ before you are comfortable enough to write your first program.</p>
     ]
 ]
 
+>> read.yaml
+
+[ :dictionary
+    name     : YAML Reader :string
+    version  : 1.0.1 :string
+    authors  : [ :block
+        author A :string
+        author B :string
+    ]
+    license  : MIT :string
+    stars    : 42 :integer
+    big      : 123456789012345678901234567890 :integer
+    ratio    : 0.75 :floating
+    public   : true :logical
+    homepage : null :null
+    notes    : first line
+second line
+ :string
+    quoted   : 123 :string
+    defaults : [ :dictionary
+        os   : linux :string
+        arch : amd64 :string
+    ]
+    build    : [ :dictionary
+        arch : arm64 :string
+        os   : linux :string
+    ]
+]
+[ :block
+    [ :dictionary
+        a : 1 :integer
+    ]
+    [ :dictionary
+        b : 2 :integer
+    ]
+]
+
 >> read.binary
 
 [ :binary
@@ -687,6 +724,39 @@ passed!
 
 {"name":"Arturo","version":"1.9.83","build":"b/12","platform":"amd/win10"}
 ["1/2","1.0+2.0i","01 02",null]
+
+>> write.json - big integers
+
+{"big":123456789012345678901234567890,"negative":-123456789012345678901234567890,"digits":"123456789012345678901234567890"}
+[ :dictionary
+    big      : 123456789012345678901234567890 :integer
+    negative : -123456789012345678901234567890 :integer
+    digits   : 123456789012345678901234567890 :string
+]
+
+>> write.yaml
+
+name: Arturo
+version: 1.9.83
+tags:
+- fast
+- small
+- "true"
+- ""
+nested:
+  a: 1
+  b: 2.5
+  c: null
+notes: |-
+  first line
+  second line
+- 1
+- 2
+- 3
+
+>> write.yaml.compact
+
+{name: Arturo, version: 1.9.83, tags: [fast, small, "true", ""], nested: {a: 1, b: 2.5, c: null}}
 
 >> write.binary
 

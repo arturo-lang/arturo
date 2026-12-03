@@ -16,7 +16,7 @@
 # Compilation & Linking
 #=======================================
 
-when defined(SYSTEMGMP):
+when defined(GMP):
     # the system's GMP & MPFR (--gmp)
     {.passL: "-lmpfr -lgmp".}
 else:

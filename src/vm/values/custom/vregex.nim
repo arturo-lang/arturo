@@ -12,26 +12,9 @@
 # Compilation & Linking
 #=======================================
 
-when defined(linux):
-    when defined(arm64):
-        {.passL: "-Bstatic -Lsrc/deps/pcre/linux/arm64 -lpcre -Bdynamic".}
-    else:   
-        {.passL: "-Bstatic -Lsrc/deps/pcre/linux/amd64 -lpcre -Bdynamic".}
-elif defined(freebsd):
-    when defined(arm64):
-        {.passL: "-Bstatic -Lsrc/deps/pcre/freebsd/arm64 -lpcre -Bdynamic".}
-    else:
-        {.passL: "-Bstatic -Lsrc/deps/pcre/freebsd/amd64 -lpcre -Bdynamic".}
-elif defined(macosx):
-    when defined(arm64):
-        {.passL: "src/deps/pcre/macos/arm64/libpcre.a".}
-    else:
-        {.passL: "src/deps/pcre/macos/amd64/libpcre.a".}
-elif defined(windows): 
-    when defined(arm64):
-        {.passL: "-Bstatic -Lsrc/deps/pcre/windows/arm64 -lpcre -Bdynamic".}
-    else:
-        {.passL: "-Bstatic -Lsrc/deps/pcre/windows/amd64 -lpcre -Bdynamic".}
+when not defined(WEB):
+    # the vendored PCRE (see extras/pcre)
+    import extras/libpcre
 
 #=======================================
 # Libraries

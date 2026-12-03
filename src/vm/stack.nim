@@ -14,7 +14,7 @@
 
 import macros, strutils, tables
 
-import vm/[errors, profiler]
+import vm/errors
 import vm/values/value
 
 #=======================================
@@ -61,9 +61,8 @@ proc push*(v: sink Value) {.inline.} =
     #  does it make any sense performance-wise?
     #  labels: vm, stack, enhancement, performance, benchmark
     ## push given value onto the stack
-    hookProcProfiler("stack/push"):
-        Stack[SP] = v
-        SP += 1
+    Stack[SP] = v
+    SP += 1
 
 template push*(v: ValueArray, a: int, b: int, reversed=false, doMove=false) =
     ## push values from given array onto the stack, using ``a`` and ``b`` as 
@@ -81,12 +80,7 @@ template push*(v: ValueArray, a: int, b: int, reversed=false, doMove=false) =
 
 template pop*(): Value = 
     ## pop last value from the stack
-    when defined(PROFILER):
-        hookProcProfiler("stack/pop"):
-            SP -= 1
-            discard Stack[SP]
-    else:
-        SP -= 1
+    SP -= 1
     move Stack[SP]
 
 template popN*(n: int) =
@@ -171,8 +165,7 @@ proc popAttr*(attr: string): Value {.inline.} =
     ## **Hint:** Returns ``nil`` if attribute doesn't exist
     result = nil
     if Attrs.len == 0: return
-    hookProcProfiler("stack/popAttr"):
-        discard Attrs.pop(attr, result)
+    discard Attrs.pop(attr, result)
 
 macro checkAttrUnsafeImpl*(name: untyped): untyped =
     ## check if attribute ``name`` exists in the attributes table

@@ -19,7 +19,6 @@ args: remove arg "--web"
 errorMargin: 0
 if 1 = size args -> errorMargin: to :integer first args
 
-release: sys\release
 runCommand: ~{|sys\binary| --no-color}
 
 if web? [
@@ -35,13 +34,6 @@ if web? [
     runCommand: switch jsEngine = "deno"
         -> ~{ARTURO_JS_TIMEOUT=|jsTimeout| deno run --allow-read --allow-env --allow-run "|webRunner|"}
         -> ~{ARTURO_JS_TIMEOUT=|jsTimeout| node "|webRunner|"}
-
-    ; the release of the Web build, as given by `sys\release` there
-    ; (for now, `sys` crashes in Web builds, so we default to what
-    ; they'd normally give: 'mini, since they are built with -d:MINI)
-    release: 'mini
-    releaseCheck: strip execute ~{|runCommand| -e "print sys\\release"}
-    if in? releaseCheck ["mini" "full"] -> release: to :literal releaseCheck
 ]
 
 supersuccess: 0
@@ -49,24 +41,16 @@ superskipped: 0
 supertotal: 0
 
 ; the tests to exclude (one per line, in tester.exclude.*.lst):
+; - native: whatever cannot work in native builds (e.g. errors
+;   that only happen without big numbers)
 ; - web: whatever cannot work in Web builds at all (it needs
-;   the file system, other processes, concurrency or a script context)
-; - mini/full: depending on the release
-; (and the ones in tester.include.web.lst are mini exclusions
-;  that do work in Web builds - e.g. thanks to their big Integers)
+;   the file system, other processes, concurrency, a script context,
+;   or features Web builds don't have, e.g. big rationals)
 excluded: function [kind][
     select read.lines relative ~"tester.exclude.|kind|.lst" 'line -> not? empty? line
 ]
 
-exclusions: []
-if web? -> exclusions: exclusions ++ excluded "web"
-if release='mini -> exclusions: exclusions ++ excluded "mini"
-if release='full -> exclusions: exclusions ++ excluded "full"
-
-if web? [
-    included: select read.lines relative "tester.include.web.lst" 'line -> not? empty? line
-    exclusions: select exclusions 'x -> not? in? x included
-]
+exclusions: excluded switch web? -> "web" -> "native"
 
 canExecute?: function [scr][
     ; TODO(unittests/lib.collections) Test failing for FreeBSD builds
@@ -144,15 +128,19 @@ runSet: function [title,location].export:[supersuccess,supertotal,superskipped][
 ]
 
 title: "Unit Tester"
-releaseInfo: ~"@|release|"
+buildInfo: "native"
+; (the tester may run with an older Arturo, e.g. for the Web tests)
+if key? sys "features" [
+    if in? 'ui sys\features -> buildInfo: "native, with UI"
+]
 if web? [
     title: "Web Unit Tester"
-    releaseInfo: ~"@|release| (web, |jsEngine|)"
+    buildInfo: ~"web (|jsEngine|)"
 ]
 
 print color #green.bold "\n  Arturo"
 print color #white.bold ~"  |title|\n"
-print color #gray ~"  Release: |releaseInfo|\n"
+print color #gray ~"  Build: |buildInfo|\n"
 
 supertime: in's benchmark.get [
     runSet "Unit Tests" "../tests/unittests"

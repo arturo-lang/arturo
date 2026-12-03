@@ -13,7 +13,7 @@
 import os, osproc, strutils
 import vm/errors
 
-when defined(WEBVIEW):
+when defined(UI):
     import std/json
 
     import extras/webview
@@ -30,7 +30,7 @@ when defined(WEBVIEW):
 # Types
 #=======================================
 
-when defined(WEBVIEW):
+when defined(UI):
     type
         WebviewCallKind* = enum
             FunctionCall,
@@ -44,7 +44,7 @@ when defined(WEBVIEW):
 # Variables
 #=======================================
 
-when defined(WEBVIEW):
+when defined(UI):
     var
         mainWebview* {.global.}      : Webview
         mainCallHandler* {.global.}  : WebviewCallHandler
@@ -53,7 +53,7 @@ when defined(WEBVIEW):
 # Forward declarations
 #=======================================
 
-when defined(WEBVIEW):
+when defined(UI):
     proc getWindow*(w: Webview): Window 
 
 #=======================================
@@ -140,7 +140,7 @@ proc openChromeWindow*(port: int, flags: seq[string] = @[]) =
         if execCmd(command) != 0:
             Error_CompatibleBrowserCouldNotOpenWindow()
 
-when defined(WEBVIEW):
+when defined(UI):
 
     # proc startWebView*(content: string): Webview =
     #     result = webview_create(1)

@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
     Test:
+        name: Test (${{ matrix.os }}, ${{ matrix.arch }}${{ matrix.ui && ', ui' || '' }}${{ matrix.support && format(', {0}', matrix.support) || '' }})
         runs-on: ${{ 
             (matrix.os == 'linux')   && (matrix.support == 'legacy' && (matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04') || matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest') ||
             (matrix.os == 'macos')   && (matrix.arch == 'arm64' && 'macos-latest' || 'macOS-15-intel') ||
@@ -28,27 +29,23 @@ jobs:
         strategy:
             matrix:
                 include: 
+                    - {os: linux,   arch: amd64,    ui: true}
+                    - {os: linux,   arch: amd64,    ui: true,    support: legacy}
                     - {os: linux,   arch: amd64}
-                    - {os: linux,   arch: amd64,    support: legacy}
-                    - {os: linux,   arch: amd64,    mode: mini}
+                    - {os: linux,   arch: arm64,    ui: true}
+                    - {os: linux,   arch: arm64,    ui: true,    support: legacy}
                     - {os: linux,   arch: arm64}
-                    - {os: linux,   arch: arm64,    support: legacy}
-                    - {os: linux,   arch: arm64,    mode: mini}
+                    - {os: freebsd, arch: amd64,    ui: true}
                     - {os: freebsd, arch: amd64}
-                    - {os: freebsd, arch: amd64,    mode: mini}
+                    - {os: macos,   arch: amd64,    ui: true}
                     - {os: macos,   arch: amd64}
-                    - {os: macos,   arch: amd64,    mode: mini}
+                    - {os: macos,   arch: arm64,    ui: true}
                     - {os: macos,   arch: arm64}
-                    - {os: macos,   arch: arm64,    mode: mini}
+                    - {os: windows, arch: amd64,    ui: true}
                     - {os: windows, arch: amd64}
-                    - {os: windows, arch: amd64,    mode: mini}
+                    - {os: windows, arch: arm64,    ui: true}
                     - {os: windows, arch: arm64}
-                    - {os: windows, arch: arm64,    mode: mini}
-                    - {os: web,     arch: js,       mode: mini}
-                    
-                    # without NaN-boxing
-                    - {os: linux,   arch: amd64,    classic: true}
-                    - {os: macos,   arch: arm64,    classic: true}
+                    - {os: web,     arch: js}
 
         defaults:
             run:
@@ -84,18 +81,16 @@ jobs:
 
             - name: Install Arturo
               uses: arturo-lang/setup-arturo@v2
-              env:
-                ARTURO_EXTRA: ${{ matrix.classic && '-d:NONANBOX' || '' }}
               with:
                 do: compile
                 token: ${{ secrets.GITHUB_TOKEN }}
                 os: ${{ matrix.os }}
                 arch: ${{ matrix.arch }}
-                mode: ${{ matrix.mode }}
+                ui: ${{ matrix.ui }}
                 support: ${{ matrix.support }}
                 src: ${{ github.ref }}
                 metadata: ${{ steps.version.outputs.VERSION }}
-                create_artifact: ${{ !matrix.classic && 'true' || 'false' }}
+                create_artifact: 'true'
                 artifact_version: ${{ steps.version.outputs.VERSION }}
 
             - name: Check if tests should be skipped
@@ -149,7 +144,7 @@ jobs:
                         exit 1
                     fi
 
-                    if [ "${{ matrix.mode }}" != "mini" ]; then
+                    if [ "${{ matrix.ui }}" = "true" ]; then
                         arturo -p install unitt
                         if ! arturo tools/unitt-tester.art; then
                             exit 1
@@ -163,7 +158,6 @@ jobs:
               with:
                 token: ${{ secrets.GITHUB_TOKEN }}
                 from: latest
-                mode: mini
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'
               name: Run tests (web)
