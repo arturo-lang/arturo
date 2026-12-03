@@ -486,6 +486,8 @@ proc defineModule*(moduleName: string) =
 
             if xKind==Block:
                 if (hadAttr("raw")):
+                    if x.a.len mod 2 != 0:
+                        Error_IncompatibleBlockSize(currentBuiltinName, x.a.len, "an even number")
                     dict = initOrderedTable[string,Value]()
                     var idx = 0
                     while idx < x.a.len:
