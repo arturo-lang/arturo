@@ -114,7 +114,6 @@ jobs:
             # the tests run on the builds without - here, we just check it's really there
             - if: env.arturoCanRun == 'true' && matrix.ui
               name: Check UI build
-              shell: bash
               run: |
                 arturo -v
                 arturo -e "ensure -> contains? sys\features 'ui"
