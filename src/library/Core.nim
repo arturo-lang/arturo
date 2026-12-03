@@ -996,6 +996,15 @@ proc defineModule*(moduleName: string) =
             loop 1..25 [x][
                 print ["Fibonacci of" x "=" fib x]
             ]
+            ..........
+            ; a block of exactly 3 integers
+            average: function [xs [3 :integer]][
+                (sum xs) / 3
+            ]
+
+            average [3 6 9]     ; => 6
+            average [1 2]
+            ; >> Assertion | [is? [3 :integer] xs]
         """:
             #=======================================================
             var imports: Value = nil
