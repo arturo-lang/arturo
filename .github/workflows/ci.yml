@@ -174,3 +174,60 @@ jobs:
 
                 arturo -v
                 ARTURO_JS=bin/arturo.js arturo tools/tester.art --web
+
+    # fully static build, with musl (on Alpine):
+    # no dependencies at all - but no FFI either
+    Musl:
+        name: Test (linux, amd64, musl)
+        runs-on: ubuntu-latest
+        container: alpine:3.22
+
+        defaults:
+            run:
+                shell: sh
+
+        steps:
+            - name: Install build dependencies
+              run: apk add --no-cache bash git gcc g++ musl-dev linux-headers make curl tar xz file
+
+            - name: Checkout Arturo sources
+              uses: actions/checkout@v6
+              with:
+                path: arturo
+
+            - name: Install Nim
+              run: |
+                curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz -o nim.tar.xz
+                tar xf nim.tar.xz
+                cd nim-2.4.2 && sh build.sh > /dev/null
+                echo "$PWD/bin" >> $GITHUB_PATH
+
+            - name: Build Arturo
+              run: |
+                cd arturo
+                nim -v | head -1
+                ./build.nims --install --musl --log
+                echo "$HOME/.arturo/bin" >> $GITHUB_PATH
+
+            - name: Check build
+              run: |
+                file $HOME/.arturo/bin/arturo
+                arturo -v
+                arturo -e "ensure -> not? contains? sys\features 'ffi"
+
+            - name: Run tests
+              timeout-minutes: 15
+              run: |
+                cd arturo
+                git clone https://github.com/arturo-lang/examples.git ../examples
+                arturo tools/tester.art
+                arturo -p install unitt
+                arturo tools/unitt-tester.art
+
+            - if: always()
+              name: Upload binary
+              uses: actions/upload-artifact@v4
+              with:
+                name: arturo-linux-amd64-musl
+                path: ~/.arturo/bin/arturo
+                if-no-files-found: ignore
