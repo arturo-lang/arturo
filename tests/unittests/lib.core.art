@@ -1,0 +1,11 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic "call - with a value that is not a function"
+do [
+
+    g: 5
+    ensure -> throws? [call 'g @[3]]
+    passed
+
+]
