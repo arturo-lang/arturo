@@ -476,6 +476,9 @@
 >> repeat (pathLiteral)
 [+] passed!
 
+>> repeat - negative number of times
+[+] passed!
+
 >> reverse
 [+] passed!
 [+] passed!

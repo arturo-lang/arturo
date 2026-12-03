@@ -1753,6 +1753,16 @@ do [
 
 ]
 
+topic "repeat - negative number of times"
+do [
+
+    ensure -> throws? [repeat [1 2] neg 1]
+    ensure -> throws? [repeat "ab" neg 1]
+    ensure -> [] = repeat [1 2] 0
+    passed
+
+]
+
 topic "reverse"
 do [
     ensure -> [4 3 2 1] = reverse [1 2 3 4]
