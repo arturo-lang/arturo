@@ -428,7 +428,7 @@ proc processBlock*(
             elif params.value.kind == Literal:
                 TmpArities[target.value.s] = 1
             elif params.value.kind == Block:
-                TmpArities[target.value.s] = int8(params.value.a.countIt(it.kind != Type))
+                TmpArities[target.value.s] = int8(params.value.a.countIt(it.kind != Type and not isTypeSpec(it)))
         elif child.kind == OtherCall and child.value.s == "foreign" and "foreign" notin FunctionParams and not TmpArities.hasKey("foreign"):
             # `x: foreign 'sym [params] :ret` -
             # the arity is what the params say: names (or literals),
