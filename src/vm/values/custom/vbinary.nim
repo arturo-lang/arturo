@@ -61,9 +61,6 @@ func compareBytes(a, b: VBinary): int =
 func `<`*(a, b: VBinary): bool {.inline.} =
     compareBytes(a, b) < 0
 
-func `>`*(a, b: VBinary): bool {.inline.} =
-    compareBytes(a, b) > 0
-
 func `$`*(a: VBinary): string =
     a.map((child) => fmt"{child:02X}").join(" ")
 
