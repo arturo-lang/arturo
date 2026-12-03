@@ -45,10 +45,6 @@ jobs:
                     - {os: windows, arch: arm64,    ui: true}
                     - {os: windows, arch: arm64}
                     - {os: web,     arch: js}
-                    
-                    # without NaN-boxing
-                    - {os: linux,   arch: amd64,    ui: true,    classic: true}
-                    - {os: macos,   arch: arm64,    ui: true,    classic: true}
 
         defaults:
             run:
@@ -87,8 +83,6 @@ jobs:
             #  labels: ci, cleanup
             - name: Install Arturo
               uses: arturo-lang/setup-arturo@ui-instead-of-mode
-              env:
-                ARTURO_EXTRA: ${{ matrix.classic && '-d:NONANBOX' || '' }}
               with:
                 do: compile
                 token: ${{ secrets.GITHUB_TOKEN }}
@@ -98,7 +92,7 @@ jobs:
                 support: ${{ matrix.support }}
                 src: ${{ github.ref }}
                 metadata: ${{ steps.version.outputs.VERSION }}
-                create_artifact: ${{ !matrix.classic && 'true' || 'false' }}
+                create_artifact: 'true'
                 artifact_version: ${{ steps.version.outputs.VERSION }}
 
             - name: Check if tests should be skipped
