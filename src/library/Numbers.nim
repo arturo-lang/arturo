@@ -806,6 +806,10 @@ proc defineModule*(moduleName: string) =
             print gcd [48 60 120]         ; 12
         """:
             #=======================================================
+            if x.a.len == 0:
+                push(I0)
+                return
+
             var current = x.a[0]
             requireValue(current, {Integer})
 
@@ -870,6 +874,10 @@ proc defineModule*(moduleName: string) =
             print lcm [48 60 120]         ; 240
         """:
             #=======================================================
+            if x.a.len == 0:
+                push(I1)
+                return
+
             var current = x.a[0]
             requireValue(current, {Integer})
 
