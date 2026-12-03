@@ -49,13 +49,14 @@ proc getSource*(src: string): DataSource {.inline.} =
                 return (GetSym("_portable").d["embed"].d[src].s, FileData)
                             
         if src.isUrl():
-            # match `spawnAsyncReadUrl` / `spawnAsyncDownload`: use a
-            # permissive SSL context. plain `newAsyncHttpClient()` hangs
-            # on HTTPS hosts that redirect (google.com, raw.githubusercontent,
-            # …) under the async client.
+            # match `spawnAsyncReadUrl` / `spawnAsyncDownload`: give the
+            # client an explicit SSL context. plain `newAsyncHttpClient()`
+            # hangs on HTTPS hosts that redirect (google.com,
+            # raw.githubusercontent, …) under the async client.
+            # certificates are verified, like with the sync client
             when defined(ssl):
                 let client = newAsyncHttpClient(
-                    sslContext = netmod.newContext(verifyMode = CVerifyNone)
+                    sslContext = netmod.newContext(verifyMode = CVerifyPeer)
                 )
             else:
                 let client = newAsyncHttpClient()
