@@ -1,12 +1,11 @@
 
 {. push used .}
 
-proc webBuildConfig() =
+proc webConfig() =
     --define:WEB
 
-proc fullBuildConfig(withUI = true) =
-    if withUI:
-        --define:UI
+proc uiConfig() =
+    --define:UI
 
 proc bundleConfig() =
     --define:BUNDLE

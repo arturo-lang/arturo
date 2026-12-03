@@ -33,7 +33,7 @@ mode = ScriptMode.Silent
 include ".config/utils/flags.nims"
 
 include ".config/arch.nims"
-include ".config/buildmode.nims"
+include ".config/features.nims"
 include ".config/devtools.nims"
 include ".config/who.nims"
 include ".config/pgo.nims"
@@ -57,14 +57,12 @@ let
 #=======================================
 
 type BuildConfig = tuple
-    binary, version, bundle: string
-    shouldCompress, shouldInstall, shouldLog, generateBundle, isDeveloper, withPGO: bool
-
-func webVersion(config: BuildConfig): bool
+    binary, bundle: string
+    web, ui, shouldCompress, shouldInstall, shouldLog, generateBundle, isDeveloper, withPGO: bool
 
 func backend(config: BuildConfig): string =
     result = "c"
-    if config.webVersion:
+    if config.web:
         return "js"
 
 func silentCompilation(config: BuildConfig): bool =
@@ -73,14 +71,17 @@ func silentCompilation(config: BuildConfig): bool =
     ## But for developers, it's useful to have a detailed log.
     not (config.isDeveloper or config.shouldLog)
 
-func webVersion(config: BuildConfig): bool =
-    config.version == "@web"
+func kind(config: BuildConfig): string =
+    if config.web: "web"
+    elif config.ui: "native, with UI"
+    else: "native"
 
 func buildConfig(): BuildConfig =
     (
         binary:             "bin/arturo".toExe,
-        version:            "@full",
         bundle:             "",
+        web:                false,
+        ui:                 false,
         shouldCompress:     true,
         shouldInstall:      false,
         shouldLog:          false,
@@ -129,7 +130,7 @@ proc recompressJS*(jsFile: string, config: BuildConfig) =
     jsFile.writeFile js
 
 proc postProcess(config: BuildConfig) =
-    if ((not config.shouldCompress) or (not config.webVersion)) and (hostOS != "macosx"):
+    if ((not config.shouldCompress) or (not config.web)) and (hostOS != "macosx"):
         return
 
     section "Post-processing"
@@ -155,7 +156,7 @@ proc postProcess(config: BuildConfig) =
                 if changeResult.exitCode == QuitSuccess:
                     log fmt"  changed {libPath} -> @rpath/{libName}"
 
-    if config.shouldCompress and config.webVersion:
+    if config.shouldCompress and config.web:
 
         log "compressing javascript..."
         let minBin = config.binary.replace(".js",".min.js")
@@ -228,7 +229,7 @@ proc installAll*(config: BuildConfig, targetFile: string) =
 
         section "Installation"
 
-        if config.webVersion:
+        if config.web:
             log "Web builds can't be installed, please don't use --install"
 
         verifyDirectories()
@@ -254,7 +255,7 @@ proc showBuildInfo*(config: BuildConfig) =
     else:
         section "Compilation"
     log fmt"version: {version} @ {revision}"
-    log fmt"config: {config.version}"
+    log fmt"config: {config.kind}"
 
     if not config.silentCompilation:
         log fmt"flags: {params}"
@@ -434,7 +435,7 @@ proc useNanbox(config: BuildConfig, disabled: bool): bool =
     ## unless asked not to (--no-nanbox, or -d:NONANBOX
     ## through ARTURO_EXTRA)
     not disabled and
-        not config.webVersion and
+        not config.web and
         targetCPU in ["amd64", "arm64"] and
         not getEnv("ARTURO_EXTRA").contains("NONANBOX")
 
@@ -445,14 +446,14 @@ cmd build, "[default] Build arturo and optionally install the executable":
     ##     --arch -a: $hostCPU          chooses the target CPU
     ##          [amd64, arm64]
     ##     --as: arturo                 changes the name of the binary
-    ##     --mode -m: full              chooses the target Build Version
-    ##          [full, mini, noui, web]
     ##     --os: $hostOS                chooses the target OS
     ##          [freebsd, linux, mac, macos, macosx, win, windows]
     ##     --profiler -p: none          defines which profiler use
     ##          [native, none]
     ##     --who: none                  defines who is compiling the code
     ##          [dev, user]
+    ##     --web -w                     builds for the Web (JavaScript)
+    ##     --ui                         with UI (webview, dialogs, clipboard)
     ##     --debug -d                   enables debugging
     ##     --gmp                        links to the system's GMP & MPFR (instead
     ##                                  of the bundled PocketBignum)
@@ -469,7 +470,6 @@ cmd build, "[default] Build arturo and optionally install the executable":
         availableCPUs = @["amd-64", "x64", "x86-64", "arm-64"]
         availableOSes = @["freebsd", "linux", "mac",
                           "macos", "macosx", "win", "windows",]
-        availableBuilds = @["full", "mini", "noui", "web"]
         availableProfilers = @["native"]
 
     var config = buildConfig()
@@ -486,18 +486,27 @@ cmd build, "[default] Build arturo and optionally install the executable":
         >> amd64: amd64Config()
         >> arm64: arm64Config()
 
-    match args.getOptionValue("mode", short="m", default="full", into=availableBuilds):
-        >> ["full"]:
-            fullBuildConfig()
-        >> ["mini"]:
-            config.version = "@mini"
-        >> ["noui"]:
-            fullBuildConfig(withUI=false)
-            config.version = "@noui"
-        >> ["web"]:
-            config.binary     = config.binary.replace(".exe", "") & ".js"
-            config.version    = "@web"
-            webBuildConfig()
+    config.web = args.hasFlag("web", "w")
+    config.ui = args.hasFlag("ui")
+
+    # TODO(build.nims) remove the old --mode option
+    #  it's still here only for arturo-lang/setup-arturo, until it passes
+    #  --web & --ui instead (full: --ui, mini & noui: nothing, web: --web)
+    #  labels: building, cleanup
+    match args.getOptionValue("mode", short="m", default="",
+                              into= @["full", "mini", "noui", "web"]):
+        >> ["full"]: config.ui = true
+        >> ["web"]:  config.web = true
+
+    if config.web and config.ui:
+        quit "--web & --ui cannot be combined", QuitFailure
+
+    if config.web:
+        config.binary = config.binary.replace(".exe", "") & ".js"
+        webConfig()
+
+    if config.ui:
+        uiConfig()
 
     match args.getOptionValue("os", default=hostOS, into=availableOSes):
         let
@@ -550,7 +559,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
         --define:GMP
 
     if args.hasFlag("pgo"):
-        if config.webVersion:
+        if config.web:
             warn "--pgo has no effect on web builds"
         else:
             config.withPGO = true

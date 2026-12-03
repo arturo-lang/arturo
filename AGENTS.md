@@ -8,13 +8,13 @@
 - Binaries: `bin/` (created on build). Docs and examples live in `docs/` and `examples/`.
 
 ## Build, Test, and Development Commands
-- `./build.nims` — Build the Arturo binary to `bin/arturo` (default full build).
-- `./build.nims --mode:mini` — Build a smaller “mini” release.
-- `./build.nims --mode:web` — Build a JS/Web target.
+- `./build.nims` — Build the Arturo binary to `bin/arturo` (native, without UI).
+- `./build.nims --ui` — Build with UI (webview, dialogs, clipboard).
+- `./build.nims --web` — Build a JS/Web target.
 - `./build.nims --install` — Install to `~/.arturo/bin`.
 - `./build.nims test` — Run the test suite (uses `tools/tester.art`).
 - `./build.nims docs` — Generate developer docs under `dev-docs/`.
-- Example: `./build.nims --who:dev --log --mode:full` for a verbose dev build.
+- Example: `./build.nims --who dev --log --ui` for a verbose dev build.
 
 ## Coding Style & Naming Conventions
 - Language: Nim. Indent with 4 spaces; keep lines readable.
@@ -35,5 +35,5 @@
 - Requirements: green CI across platforms, tests updated, no unrelated refactors. Branch from `master`.
 
 ## Security & Configuration Tips
-- Prereqs: Nim toolchain and a C/C++ compiler. Some features depend on system libs (e.g., SSL, WebKit on Linux).
-- Use `--log` when troubleshooting builds and `--mode:mini` when minimization is needed.
+- Prereqs: Nim toolchain and a C/C++ compiler. Only UI builds depend on system libs (e.g., WebKit on Linux).
+- Use `--log` when troubleshooting builds.
