@@ -2341,6 +2341,8 @@ proc defineModule*(moduleName: string) =
                             SetInPlaceAny(newStringBlock(toSeq(
                                     InPlaced.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                     elif checkAttr("at"):
+                        if aAt.i < 0:
+                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
@@ -2353,8 +2355,11 @@ proc defineModule*(moduleName: string) =
                                 $(w))))
                 else:
                     if checkAttr("at"):
-                        SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..aAt.i-1]),
-                                newBlock(InPlaced.a[aAt.i..^1])]))
+                        if aAt.i < 0:
+                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        let at = min(aAt.i, InPlaced.a.len)
+                        SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..at-1]),
+                                newBlock(InPlaced.a[at..^1])]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
                             Error_OperationNotPermitted("`.every:` expects a positive integer")
@@ -2395,6 +2400,8 @@ proc defineModule*(moduleName: string) =
                     else:
                         push(newStringBlock(toSeq(x.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                 elif checkAttr("at"):
+                    if aAt.i < 0:
+                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
@@ -2405,8 +2412,11 @@ proc defineModule*(moduleName: string) =
                     push(newStringBlock(toSeq(runes(x.s)).map((x) => $(x))))
             else:
                 if checkAttr("at"):
-                    push(newBlock(@[newBlock(x.a[0..aAt.i-1]), newBlock(
-                            x.a[aAt.i..^1])]))
+                    if aAt.i < 0:
+                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                    let at = min(aAt.i, x.a.len)
+                    push(newBlock(@[newBlock(x.a[0..at-1]), newBlock(
+                            x.a[at..^1])]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
                         Error_OperationNotPermitted("`.every:` expects a positive integer")
