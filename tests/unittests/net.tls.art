@@ -1,0 +1,51 @@
+; TEMPORARY (#2782): checks that TLS certificates are verified, on every
+; path that fetches a URL. It needs network access (badssl.com & github),
+; so it shouldn't stay in the suite - remove it once #2782 is merged
+
+check: function [label, action][
+    result: null
+    err: try [ result: do action ]
+    ok: true
+    if error? err    -> ok: false
+    if error? result -> ok: false
+    if null? result  -> ok: false
+    print [pad.right label 40 ":" (ok)? -> "ok" -> "rejected"]
+]
+
+dl: "net.tls.tmp"
+fresh: function [][ if exists? dl -> delete dl ]
+
+valid:      "https://badssl.com/"
+redirect:   "https://github.com/arturo-lang/arturo/raw/master/version/version"
+selfSigned: "https://self-signed.badssl.com/"
+expired:    "https://expired.badssl.com/"
+wrongHost:  "https://wrong.host.badssl.com/"
+
+print "valid certificates:"
+check "request"                 -> (request valid ø)\status
+check "request.async"           -> (wait request.async valid ø)\status
+check "read"                    -> read valid
+check "read.async"              -> wait read.async valid
+check "download"                -> do [ fresh  download.as: dl valid  read dl ]
+check "download.async"          -> do [ fresh  r: wait download.async.as: dl valid  (error? r)? -> r -> read dl ]
+check "read (redirect)"         -> read redirect
+check "read.async (redirect)"   -> wait read.async redirect
+
+print "self-signed certificate:"
+check "request"                 -> request selfSigned ø
+check "request.async"           -> wait request.async selfSigned ø
+check "request in map.parallel" -> first map.parallel @[selfSigned] 'u -> request u ø
+check "read"                    -> read selfSigned
+check "read.async"              -> wait read.async selfSigned
+check "download"                -> do [ fresh  download.as: dl selfSigned  read dl ]
+check "download.async"          -> do [ fresh  r: wait download.async.as: dl selfSigned  (error? r)? -> r -> read dl ]
+
+print "expired certificate:"
+check "read"                    -> read expired
+check "request.async"           -> wait request.async expired ø
+
+print "wrong host:"
+check "read"                    -> read wrongHost
+check "request.async"           -> wait request.async wrongHost ø
+
+fresh
