@@ -129,7 +129,7 @@ proc removeAll*(dict: ValueDict, what: Value, key: bool): ValueDict =
                 result[k] = v
 
 func removeAll*(str: string, what: Value): string =
-    if what.kind == String:
+    if what.kind in {String, Literal, Word}:
         return str.replace(what.s)
     elif what.kind == Char:
         return str.replace($(what.c))
