@@ -52,6 +52,13 @@ excluded: function [kind][
 
 exclusions: excluded switch web? -> "web" -> "native"
 
+; builds without FFI (e.g. the fully static, musl ones)
+; can't run the tests that load native libraries
+if and? not? web? key? sys "features" [
+    unless in? 'ffi sys\features ->
+        'exclusions ++ excluded "noffi"
+]
+
 canExecute?: function [scr][
     ; TODO(unittests/lib.collections) Test failing for FreeBSD builds
     ;  probable reason is `store` trying to save to a path that hasn't been 
@@ -132,6 +139,7 @@ buildInfo: "native"
 ; (the tester may run with an older Arturo, e.g. for the Web tests)
 if key? sys "features" [
     if in? 'ui sys\features -> buildInfo: "native, with UI"
+    unless in? 'ffi sys\features -> buildInfo: "native, without FFI"
 ]
 if web? [
     title: "Web Unit Tester"
