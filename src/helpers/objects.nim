@@ -235,12 +235,15 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
 proc markAsScopedCode*(blk: Value) =
     ## Mark given block - and the ones in it - as scoped code:
     ## it won't see the variables of whoever calls it
+    ## (nor will the code in its strings: e.g. `~"|x|"`, `do "x"`)
     if blk.isNil or blk.kind notin {Block, Inline}: return
     blk.scoped = true
     blk.cachedTrans = nil
     for item in blk.a:
         if item.kind in {Block, Inline}:
             markAsScopedCode(item)
+        elif item.kind == String:
+            item.scoped = true
 
 proc scopeMethods*(definitions: ValueDict) =
     ## The methods of a module - or a custom type - are scoped code

@@ -607,6 +607,8 @@ proc defineModule*(moduleName: string) =
                     try:
                         let parsed = doParse(src, isFile=false, inFile=(tp==FileData))
                         if not parsed.isNil:
+                            if tp != FileData and x.scoped:
+                                markAsScopedCode(parsed)
                             execUnscoped(parsed)
                     finally:
                         if tp==FileData:
