@@ -175,59 +175,78 @@ jobs:
                 arturo -v
                 ARTURO_JS=bin/arturo.js arturo tools/tester.art --web
 
-    # fully static build, with musl (on Alpine):
+    # fully static builds, with musl (in an Alpine container):
     # no dependencies at all - but no FFI either
+    # (the container is run by hand: on arm64, JavaScript actions
+    # - e.g. actions/checkout - don't work inside Alpine containers)
     Musl:
-        name: Test (linux, amd64, musl)
-        runs-on: ubuntu-latest
-        container: alpine:3.22
+        name: Test (linux, ${{ matrix.arch }}, musl)
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
 
-        defaults:
-            run:
-                shell: sh
+        strategy:
+            matrix:
+                arch: [amd64, arm64]
 
         steps:
-            - name: Install build dependencies
-              run: apk add --no-cache bash git gcc g++ musl-dev linux-headers make curl tar xz file
-
             - name: Checkout Arturo sources
               uses: actions/checkout@v6
               with:
                 path: arturo
+                ref: ${{ github.ref }}
+                fetch-depth: 0
+
+            - name: Prepare artifact version
+              id: version
+              run: |
+                cd arturo
+                git_hash=$(git rev-parse --short HEAD)
+                
+                if [ "${{ github.event_name }}" = "pull_request" ]; then
+                    version="pr${{ github.event.pull_request.number }}.${git_hash}"
+                else
+                    version="${{ github.ref_name }}.${git_hash}"
+                fi
+                
+                echo "VERSION=$version" >> "$GITHUB_OUTPUT"
+
+            - name: Start Alpine container
+              run: |
+                docker run -d --name alpine -v "$PWD:/w" -w /w alpine:3.22 sleep infinity
+                docker exec alpine apk add --no-cache bash git gcc g++ musl-dev linux-headers make curl tar xz file
+                docker exec alpine git config --global --add safe.directory '*'
 
             - name: Install Nim
               run: |
-                curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz -o nim.tar.xz
-                tar xf nim.tar.xz
-                cd nim-2.4.2 && sh build.sh > /dev/null
-                echo "$PWD/bin" >> $GITHUB_PATH
+                docker exec alpine sh -c '
+                    curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz -o /tmp/nim.tar.xz
+                    tar xf /tmp/nim.tar.xz -C /opt
+                    cd /opt/nim-2.4.2 && sh build.sh > /dev/null
+                    ln -s /opt/nim-2.4.2/bin/nim /usr/local/bin/nim
+                    nim -v | head -1'
 
             - name: Build Arturo
               run: |
-                cd arturo
-                nim -v | head -1
-                ./build.nims --install --musl --log
-                echo "$HOME/.arturo/bin" >> $GITHUB_PATH
+                docker exec -w /w/arturo alpine sh -c './build.nims --install --musl --log && ln -s /root/.arturo/bin/arturo /usr/local/bin/arturo'
+                mkdir -p out && docker cp alpine:/root/.arturo/bin/arturo out/arturo
 
             - name: Check build
               run: |
-                file $HOME/.arturo/bin/arturo
-                arturo -v
-                arturo -e "ensure -> not? contains? sys\features 'ffi"
+                file out/arturo
+                docker exec alpine arturo -v
+                docker exec alpine arturo -e "ensure -> not? contains? sys\features 'ffi"
 
             - name: Run tests
               timeout-minutes: 15
               run: |
-                cd arturo
-                git clone https://github.com/arturo-lang/examples.git ../examples
-                arturo tools/tester.art
-                arturo -p install unitt
-                arturo tools/unitt-tester.art
+                docker exec -w /w/arturo alpine sh -c '
+                    set -e
+                    git clone https://github.com/arturo-lang/examples.git ../examples
+                    arturo tools/tester.art
+                    arturo -p install unitt
+                    arturo tools/unitt-tester.art'
 
-            - if: always()
-              name: Upload binary
-              uses: actions/upload-artifact@v4
+            - name: Upload artifact
+              uses: actions/upload-artifact@v6
               with:
-                name: arturo-linux-amd64-musl
-                path: ~/.arturo/bin/arturo
-                if-no-files-found: ignore
+                name: arturo-${{ steps.version.outputs.VERSION }}-linux-${{ matrix.arch }}-musl
+                path: out/arturo
