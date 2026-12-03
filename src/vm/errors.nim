@@ -71,9 +71,9 @@ const
     UseUnicodeChars     = true
 
     HorizLine           = when UseUnicodeChars: "\u2550" else: "="
-    VertLine            = when UseUnicodeChars: "\u2503" else: "|"
-    VertLineD           = when UseUnicodeChars: "\u2551" else: "|"
-    ArrowRight          = when UseUnicodeChars: "\u25ba" else: ">"
+    VertLine {.used.}   = when UseUnicodeChars: "\u2503" else: "|"
+    VertLineD {.used.}  = when UseUnicodeChars: "\u2551" else: "|"
+    ArrowRight {.used.} = when UseUnicodeChars: "\u25ba" else: ">"
     LeftBracket         = when UseUnicodeChars: "\u2561" else: "["
     RightBracket        = when UseUnicodeChars: "\u255E" else: "]"
 
@@ -301,7 +301,7 @@ proc printError(s: string) =
     else:
         echo s
 
-proc printErrorHeader(e: VError) =
+proc printErrorHeader(e: VError) {.used.} =
     let preHeader = 
         fg(redColor) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt & 
         bold(redColor) & (e.kind.label) & 
@@ -317,16 +317,16 @@ proc printErrorHeader(e: VError) =
     printError ""
     printError preHeader & repeat(HorizLine, middleStretch) & postHeader
 
-proc printErrorKindDescription(e: VError) =
+proc printErrorKindDescription(e: VError) {.used.} =
     if e.kind.description != "":
         printError ""
         printError indent(e.kind.description, 2) & resetColor
 
-proc printErrorMessage(e: VError) =
+proc printErrorMessage(e: VError) {.used.} =
     printError ""
     printError strip(indent(dedent(formatMessage(e.msg)), 2), chars={'\n'})
 
-proc printCodePreview(e: VError) =
+proc printCodePreview(e: VError) {.used.} =
     when (not defined(NOERRORLINES)) and (not defined(BUNDLE)) and (not defined(WEB)):
         if (not IsRepl) and (e.kind != CmdlineErr) and (e.kind != ProgramErr) :
             captureContext(e)
@@ -362,7 +362,7 @@ proc printCodePreview(e: VError) =
                     lineNumPost = fg(grayColor)
                 printError "  " & fg(grayColor) & "{VertLine} ".fmt & lineNumPre & align(lineNum,4) & lineNumPost & " {pointerArrow} ".fmt & line & resetColor
 
-proc printHint(e: VError) =
+proc printHint(e: VError) {.used.} =
     if e.hint != "":
         let wrappingWidth = min(100, int(0.8 * float(getMaxWidth() - 2 - 6)))
         let hinter = "  " & underline() & "Hint" & resetColor() & ": "
