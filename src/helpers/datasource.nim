@@ -60,8 +60,10 @@ proc getSource*(src: string): DataSource {.inline.} =
                 )
             else:
                 let client = newAsyncHttpClient()
-            let content = waitFor client.getContent(src)
-            result = (content, WebData)
+            try:
+                result = (waitFor client.getContent(src), WebData)
+            finally:
+                client.close()
         elif src.fileExists():
             result = (readFile(src), FileData)
         else:
