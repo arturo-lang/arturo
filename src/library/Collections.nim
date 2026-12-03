@@ -1728,6 +1728,8 @@ proc defineModule*(moduleName: string) =
             ; => [[1 2 3] [1 2 3] [1 2 3]]
         """:
             #=======================================================
+            if y.i < 0:
+                Error_OperationNotPermitted("`repeat` expects a non-negative integer")
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
