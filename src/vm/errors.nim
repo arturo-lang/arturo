@@ -1134,6 +1134,13 @@ func Error_UnsupportedParentType*(typeName: string) =
             Subtyping is not supported!
         """ ~~ @[typeName]
 
+func Error_InvalidTypeSpecification*(spec: string) =
+    panic:
+        toError TypeErr, """
+            Invalid type specification:
+                $#
+        """ ~~ @[spec], "Use `:T` - `[:T]` for a block of them, or `[N :T]` for a block of exactly N of them"
+
 func Error_WrongArgumentType*(functionName: string, actual: string, val: string, paramPos: string, accepted: string) =
     panic:
         toError TypeErr, """
@@ -1213,6 +1220,66 @@ func Error_ErrorLoadingLibrarySymbol*(path: string, sym: string) =
             From library: 
                 $#
         """ ~~ @[sym, path]
+
+func Error_InvalidNativeDeclaration*(name: string, hint: string) =
+    panic:
+        toError LibraryErr, """
+            Invalid native function declaration:
+                $#
+        """ ~~ @[name], hint
+
+func Error_InvalidNativeType*(tp: string, hint: string = "") =
+    panic:
+        toError LibraryErr, """
+            Not a valid native type:
+                :$#
+        """ ~~ @[tp], hint
+
+func Error_InvalidNativeArgument*(fn: string, param: string, expected: string, got: string, hint: string = "") =
+    panic:
+        toError LibraryErr, """
+            Cannot call native function: $#
+            Wrong argument: $#
+                expected: $#
+                got: $#
+        """ ~~ @[fn, param, expected, got], hint
+
+func Error_InvalidNativeValue*(what: string, expected: string, got: string, hint: string = "") =
+    if what.len == 0:
+        panic:
+            toError ConversionErr, """
+                Cannot store value as native type
+                    expected: $#
+                    got: $#
+            """ ~~ @[expected, got], hint
+    else:
+        panic:
+            toError ConversionErr, """
+                Cannot store value as native type
+                Wrong value: $#
+                    expected: $#
+                    got: $#
+            """ ~~ @[what, expected, got], hint
+
+func Error_NotEnoughBytes*(tp: string, needed: int, got: int, hint: string = "") =
+    panic:
+        toError ConversionErr, """
+            Not enough bytes for $#
+                needed: $#
+                got: $#
+        """ ~~ @[tp, $needed, $got], hint
+
+func Error_InvalidNativeCallback*(hint: string) =
+    panic:
+        toError LibraryErr, """
+            Invalid native callback
+        """, hint
+
+func Error_InvalidPointerOperation*(hint: string) =
+    panic:
+        toError LibraryErr, """
+            Invalid :pointer operation
+        """, hint
 
 # Program errors
 

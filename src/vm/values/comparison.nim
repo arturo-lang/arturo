@@ -212,6 +212,9 @@ proc `==`*(x: Value, y: Value): bool =
             return x.eobj[] == y.eobj[]
         of Event:
             return x.evt.name == y.evt.name
+        of Pointer:
+            when not defined(WEB):
+                return x.pt.address == y.pt.address
         else:   
             return false
 

@@ -425,7 +425,28 @@ proc processBlock*(
             elif params.value.kind == Literal:
                 TmpArities[target.value.s] = 1
             elif params.value.kind == Block:
-                TmpArities[target.value.s] = int8(params.value.a.countIt(it.kind != Type))
+                TmpArities[target.value.s] = int8(params.value.a.countIt(it.kind != Type and not isTypeSpec(it)))
+        elif child.kind == OtherCall and child.value.s == "foreign" and "foreign" notin FunctionParams and not TmpArities.hasKey("foreign"):
+            # `x: foreign 'sym [params] :ret` -
+            # the arity is what the params say: names (or literals),
+            # along with an open `...` that takes a block of values
+            var params: Node = nil
+            var idx = 0
+            for subnode in child.children:
+                if subnode.kind == AttributeNode: continue
+                if idx == 1:
+                    params = subnode
+                    break
+                idx += 1
+
+            if params.isNil or params.kind != ConstantValue or params.value.kind != Block:
+                TmpArities[target.value.s] = -1
+            else:
+                let items {.cursor.} = params.value.a
+                var arity = items.countIt(it.kind in {Word, Literal})
+                if items.len > 0 and items[^1].kind == Symbol and items[^1].m == longellipsis:
+                    arity += 1
+                TmpArities[target.value.s] = int8(arity)
         else:
             TmpArities[target.value.s] = -1
  

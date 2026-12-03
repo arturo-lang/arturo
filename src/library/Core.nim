@@ -32,6 +32,7 @@ when not defined(WEB):
     import oids, options, os
 
     import helpers/ffi
+
     import vm/packager
 else:
     import random
@@ -205,10 +206,7 @@ proc defineModule*(moduleName: string) =
             "function"  : {String,Word,Literal,PathLiteral,Function,Method},
             "params"    : {Block}
         },
-        attrs       = {
-            "external"  : ({String},"path to external library"),
-            "expect"    : ({Type},"expect given return type")
-        },
+        attrs       = NoAttrs,
         returns     = {Any},
         example     = """
             multiply: function [x y][
@@ -218,106 +216,35 @@ proc defineModule*(moduleName: string) =
             call 'multiply [3 5]          ; => 15
             ..........
             call $[x][x+2] [5]            ; 7
-            ..........
-            ; Calling external (C code) functions
-            
-            ; compile with:
-            ; clang -c -w mylib.c
-            ; clang -shared -o libmylib.dylib mylib.o
-            ; 
-            ; NOTE:
-            ; * If you're using GCC, just replace `clang` by `gcc`
-            ; * If you're not on MacOS, replace your `dylib` by the right extension
-            ;   normally they can be `.so` or `.dll` in other Operational Systems.
-            
-            ; #include <stdio.h>
-            ;
-            ; void sayHello(char* name){
-            ;    printf("Hello %s!\n", name);
-            ; }
-            ;
-            ; int doubleNum(int num){
-            ;    return num * 2;
-            ;}
-
-            ; call an external function directly
-            call.external: "mylib" 'sayHello ["John"]
-
-            ; map an external function to a native one
-            doubleNum: function [num][
-                ensure -> integer? num
-                call .external: "mylib"
-                    .expect:   :integer
-                    'doubleNum @[num]
-            ]
-
-            loop 1..3 'x [
-                print ["The double of" x "is" doubleNum x]
-            ]
         """:
             #=======================================================
-            if checkAttr("external"):
-                when not defined(WEB):
-                    let externalLibrary = aExternal.s
+            var fun: Value
 
-                    var expected = Nothing
-                    if checkAttr("expect"):
-                        expected = aExpect.t
-
-                    push(execForeignMethod(externalLibrary, x.s, y.a, expected))
+            if xKind in {Literal, String, Word}:
+                fun = FetchSym(x.s)
+            elif xKind == PathLiteral:
+                fun = FetchPathSym(x.p)
             else:
-                var fun: Value
+                fun = x
 
-                if xKind in {Literal, String, Word}:
-                    fun = FetchSym(x.s)
-                elif xKind == PathLiteral:
-                    fun = FetchPathSym(x.p)
+            for v in y.a.reversed:
+                push(v)
+
+            if fun.kind == Function:
+                if fun.fnKind==UserFunction:
+                    var fid: Hash = 0
+                    if fun.memoize:
+                        if xKind in {Literal,String}:
+                            fid = hash(x.s)
+                        else:
+                            fid = hash(fun)
+
+                    execFunction(fun, fid)
                 else:
-                    fun = x
+                    fun.action()()
+            else:
+                execMethod(fun)
 
-                for v in y.a.reversed:
-                    push(v)
-
-                if fun.kind == Function:
-                    if fun.fnKind==UserFunction:
-                        var fid: Hash = 0
-                        if fun.memoize:
-                            if xKind in {Literal,String}:
-                                fid = hash(x.s)
-                            else:
-                                fid = hash(fun)
-
-                        execFunction(fun, fid)
-                    else:
-                        fun.action()()
-                else:
-                    execMethod(fun)
-
-    # TODO(Core\case) could add `.match` option
-    #  that would actually allow us to match and 
-    #  extract pattern matches
-    #  Previous implementation:
-    #  ```
-    #  if unlikely(doMatch):
-    #      while i < arr.len-1:
-    #          var comparable {.cursor.}: Value 
-    #          if arr[i].kind == Block:
-    #              let stop = SP
-    #              execUnscoped(arr[i])
-    #              let pattern: ValueArray = sTopsFrom(stop)
-    #              comparable = newBlock(pattern)
-    #              SP = stop
-    #          else:
-    #              comparable = arr[i]
-    #          
-    #          if x == comparable:
-    #              handleBranching:
-    #                  execUnscoped(arr[i+1])
-    #              do:
-    #                  break
-    #          i += 2
-    #  ```
-    #  labels: library, new feature, 
     builtin "case",
         alias       = unaliased, 
         op          = opNop,
@@ -933,6 +860,15 @@ proc defineModule*(moduleName: string) =
             loop 1..25 [x][
                 print ["Fibonacci of" x "=" fib x]
             ]
+            ..........
+            ; a block of exactly 3 integers
+            average: function [xs [3 :integer]][
+                (sum xs) / 3
+            ]
+
+            average [3 6 9]     ; => 6
+            average [1 2]
+            ; >> Assertion | [is? [3 :integer] xs]
         """:
             #=======================================================
             var imports: Value = nil
@@ -954,7 +890,8 @@ proc defineModule*(moduleName: string) =
 
             let argBlock =
                 if xKind == Block: 
-                    requireValueBlock(x, {Word, Literal, Type})
+                    requireValueBlock(x, {Word, Literal, Type, Block})
+                    requireParamTypes(x)
                     x.a
                 else: @[x]
 
@@ -1023,7 +960,8 @@ proc defineModule*(moduleName: string) =
                 "lean"      : ({Logical},"return as a dictionary, instead of importing in main namespace"),
                 "only"      : ({Block},"import only selected symbols, if available"),
                 "safe"      : ({Logical,Dictionary},"don't overwrite existing symbols: throw an error, or use the new names given for them"),
-                "verbose"   : ({Logical},"output extra information")
+                "verbose"   : ({Logical},"output extra information"),
+                "library"   : ({Logical},"import native (C) library, to look for `foreign` functions in (from a block: the first one found)")
             },
             returns     = {Nothing,Dictionary,Block},
             example     = """
@@ -1062,9 +1000,27 @@ proc defineModule*(moduleName: string) =
 
                 import.safe: #[dummyFunc: 'myFunc] "dummy"
                                                     ; or set it under a different name
+                ..........
+                import.library "sqlite3"            ; import a native library
+                open: foreign 'sqlite3_open [file :string 'db :pointer] :i32
+
+                import.library ["z" "zlib1"]        ; the first one found
             """:
                 #=======================================================
-                
+
+                when not defined(WEB):
+                    if hadAttr("library"):
+                        if xKind == Block:
+                            var names: seq[string]
+                            for item in x.a:
+                                if item.kind notin {String, Literal}:
+                                    Error_LibraryNotLoaded($(item))
+                                names.add(item.s)
+                            importNativeLibrary(names)
+                        else:
+                            importNativeLibrary(@[x.s])
+                        return
+
                 var branch = "main"
                 let latest = hadAttr("latest")
                 let verbose = hadAttr("verbose")
@@ -1317,7 +1273,8 @@ proc defineModule*(moduleName: string) =
             
             let argBlock =
                 if xKind == Block: 
-                    requireValueBlock(x, {Word, Literal, Type})
+                    requireValueBlock(x, {Word, Literal, Type, Block})
+                    requireParamTypes(x)
                     x.a
                 else: @[x]
 

@@ -1,0 +1,269 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+
+;------------------------------
+; Native types
+;------------------------------
+
+topic « native types
+print is? :u8 255
+print is? :u8 256
+print is? :u8 neg 1
+print is? :i8 neg 128
+print is? :i8 neg 129
+print is? :i32 2^31 - 1
+print is? :i32 2^31
+print is? :f32 3
+print is? :f64 1.5
+print is? :i64 "x"
+
+topic « native types (in functions)
+twice: function [x :u8][2 * x]
+print twice 100
+print error? try [twice 300]
+
+topic « native types (in define)
+define :point [x :i32 y :i32]
+p: to :point [1 2]
+print p
+print error? try [to :point [1 2^40]]
+
+;------------------------------
+; Foreign functions
+;------------------------------
+
+topic « foreign
+cosine: foreign 'cos [x :f64] :f64
+power:  foreign 'pow [x :f64 y :f64] :f64
+root:   foreign 'sqrt [x :f64] :f64
+
+print cosine 0.0
+print power 2 10
+print root 16
+print map 1..4 'x -> power x 2
+
+topic « foreign.from
+absolute: foreign.from: "m" 'fabs [x :f64] :f64
+print absolute neg 2.5
+
+topic « import.library
+import.library "m"
+import.library ["no_such_library_anywhere" "m"]
+floor: foreign 'floor [x :f64] :f64
+print floor 2.7
+
+topic « integers, strings & logicals
+strlen:  foreign 'strlen [s :string] :csize
+abs:     foreign 'abs [x :cint] :cint
+atoi:    foreign 'atoi [s :string] :cint
+toupper: foreign 'toupper [c :cint] :cint
+
+print strlen "hello world"
+print strlen ""
+print abs neg 42
+print atoi "1234"
+print to :char toupper 'a'
+
+topic « argument checks
+print error? try [abs 2^40]
+print error? try [abs "x"]
+print error? try [abs 1.5]
+print error? try [strlen 42]
+
+lengths: module [
+    len: foreign 'strlen [s :string] :csize
+    broken: method.public [][ \len ]
+]
+export lengths!
+print error? try [broken]
+
+topic « declaration errors
+print error? try [foreign 'nope_nope_nope [x :cint] :cint]
+print error? try [foreign.from: "no_such_library_anywhere" 'abs [x :cint] :cint]
+print error? try [import.library "no_such_library_anywhere"]
+print error? try [foreign 'abs [x] :cint]
+print error? try [foreign 'abs [x :nope] :cint]
+
+topic « in modules
+maths: module [
+    sinus: foreign 'sin [x :f64] :f64
+    zero: method.public [][ \sinus 0.0 ]
+]
+export maths!
+print zero
+print set? 'sinus
+
+topic « by reference
+frexp: foreign 'frexp [x :f64 'exp :cint] :f64
+
+e: 0
+print frexp 8.0 'e
+print e
+
+d: #[e: 0]
+print frexp 32.0 'd\e
+print d
+
+topic « by reference (undefined variable)
+strtol: foreign 'strtol [s :string 'end :pointer base :cint] :clong
+
+print strtol "ff" 'endPtr 16
+print pointer? endPtr
+
+;------------------------------
+; Structs
+;------------------------------
+
+topic « structs (returned by value)
+define :divResult [quot :cint rem :cint]
+
+divide: foreign 'div [num :cint den :cint] :divResult
+
+r: divide 17 5
+print r
+print type r
+print [r\quot r\rem]
+
+;------------------------------
+; Arrays
+;------------------------------
+
+topic « arrays & callbacks
+qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+
+nums: [42 7 19 3]
+qsort 'nums 4 4 function [a b][a - b]
+print nums
+
+qsort 'nums 4 4 function [a b][b - a]
+print nums
+
+topic « arrays & callbacks (no write-back)
+qsortCopy: foreign 'qsort [base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+
+nums: [3 1 2]
+qsortCopy nums 3 4 function [a b][a - b]
+print nums
+
+topic « callback errors
+print error? try [qsort 'nums 3 4 function [a][a]]
+print error? try [qsort 'nums 3 4 function [a b][throw "boom"]]
+print nums
+qsort 'nums 3 4 function [a b][a - b]
+print nums
+
+topic « long-lived callbacks
+cmp: callback [a :pointer b :pointer] :cint [
+    (to :i32 a) - (to :i32 b)
+]
+print pointer? cmp
+
+nums: [9 8 7]
+qsort 'nums 3 4 cmp
+print nums
+
+topic « function pointers
+compare: foreign cmp [a :pointer b :pointer] :cint
+x: allocate 4
+y: allocate 4
+memset: foreign 'memset [p :pointer c :cint n :csize] :pointer
+memset x 9 1
+memset y 2 1
+print compare x y
+print error? try [foreign.from: "c" cmp [a :pointer b :pointer] :cint]
+
+;------------------------------
+; Variadic functions
+;------------------------------
+
+topic « variadic
+sprintf: foreign 'sprintf [buf :pointer format :string ...] :cint
+sprintfF: foreign 'sprintf [buf :pointer format :string ... f :f64] :cint
+
+buf: allocate 64
+n: sprintf buf "%d-%s-%.1f" [42 "abc" 2.5]
+print n
+print to :string buf
+
+n: sprintfF buf "%.2f" 3
+print to.size: n :string buf
+
+;------------------------------
+; Memory
+;------------------------------
+
+topic « memory
+memset: foreign 'memset [p :pointer c :cint n :csize] :pointer
+
+p: allocate 8
+print pointer? p
+print size to :binary p
+memset p 65 4
+print to.size: 4 :string p
+print to :u8 p
+print to :u8 p + 4
+print (p + 4) - p
+print to.size: 2 [:u16] p
+release p
+print error? try [release p]
+print error? try [allocate 0]
+
+topic « binaries (reading)
+b: to :binary [1 0 0 0 2 0]
+print to :u32 b
+print to :u8 b
+print to [:u16] b
+print to.size: 2 [:u16] b
+define :bytePair [a :u8 b :u8]
+print to :bytePair b
+print to [:bytePair] b
+print error? try [to [:u32] b]
+print error? try [to :u64 b]
+print error? try [to :string b] ; (not a native read)
+
+topic « binaries (writing)
+print to.as: :u32 :binary 1000
+print to.as: [:i16] :binary [1 2]
+print to.as: :i8 :binary neg 1
+print to :i8 to.as: :i8 :binary neg 1
+print to :f64 to.as: :f64 :binary 2.5
+print to.as: :bytePair :binary to :bytePair [7 8]
+print to :u64 to.as: :u64 :binary 9223372036854775807
+print error? try [to.as: :u8 :binary 256]
+print error? try [to.as: [:u8] :binary [1 300]]
+print error? try [to.as: :string :binary "x"]
+print error? try [to.as: :u8 :string 1]
+
+topic « arrays of a fixed size
+print is? [4 :f32] [1 2 3 4]
+print is? [4 :f32] [1 2 3]
+print is? [2 [2 :u8]] [[1 2] [3 255]]
+print is? [2 [2 :u8]] [[1 2] [3 256]]
+
+define :material [shininess :f32 params [4 :f32]]
+m: to :material [0.5 [1 2 3 4]]
+print m
+print error? try [to :material [0.5 [1 2 3]]]
+print size to.as: :material :binary m
+print to :material to.as: :material :binary m
+
+copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] n :csize] :pointer
+dst: [0 0 0 0]
+copyFour 'dst [1 2 3 4] 16
+print dst
+print error? try [copyFour 'dst [1 2 3] 16]
+
+copyMaterial: foreign 'memcpy ['dst :material 'src :material n :csize] :pointer
+target: to :material [0 [0 0 0 0]]
+copyMaterial 'target m 20
+print target
+
+sortFive: foreign 'qsort ['xs [5 :i32] n :csize size :csize cmp [[a [1 :i32] b [1 :i32]] :cint]] :nothing
+xs: [5 3 1 4 2]
+sortFive 'xs 5 4 function [a b][ a\0 - b\0 ]
+print xs
+
+print to [4 :i16] to :binary [1 0 2 0 3 0 4 0]
+print to.as: [2 :u16] :binary [1 2]
+print error? try [to.as: [2 :u16] :binary [1 2 3]]
+print error? try [foreign 'cos [x [0 :f64]] :f64]
+print error? try [foreign 'cos [x :f64] [4 :f64]]

@@ -119,6 +119,14 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                             return newBinary(numberToBinary(y.i))
                         else:
                             throwConversionFailed("Cannot convert big integer values to binary.")
+                    of Pointer:
+                        when not defined(WEB):
+                            if y.iKind==NormalInteger and y.i != 0:
+                                return newPointer(cast[pointer](y.i))
+                            else:
+                                throwConversionFailed("Only non-zero integers can be used as addresses.")
+                        else:
+                            throwCannotConvert()
                     else: throwCannotConvert()
 
             of Floating:
@@ -651,5 +659,6 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                Task,
                Event,
                Channel,
+               Pointer,
                Nothing,
                Any: throwCannotConvert()

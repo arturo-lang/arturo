@@ -188,7 +188,7 @@ func objectSize*(vd: ValueDict): int =
             result += 1
 
 func generatedConstructor*(params: ValueArray): Value {.inline.} =
-    if params.len > 0 and params.all((x) => x.kind in {Word, Literal, String, Type}):
+    if params.len > 0 and params.all((x) => x.kind in {Word, Literal, String, Type} or isTypeSpec(x)):
         let constructorBody = newBlock()
         for val in params:
             if val.kind in {Word, Literal, String}:
@@ -219,18 +219,20 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
                 result[p] = newType(Any)
 
         let ensureW = newWord("ensure")
-        var i = 1
+        var i = 0
         while i < constructorMethod.mmain.a.len - 1:
             if (let ensureBlock = constructorMethod.mmain.a[i+1]; constructorMethod.mmain.a[i] == ensureW and ensureBlock.kind == Block):
                 let lastElement = ensureBlock.a[^1]
                 if lastElement.kind == Word:
-                    if ensureBlock.a[^2].kind == Type:
+                    if ensureBlock.a[^2].kind == Type or isTypeSpec(ensureBlock.a[^2]):
                         result[lastElement.s] = ensureBlock.a[^2]
                 elif lastElement.kind == Block:
                     let sublastElement = lastElement.a[^1]
                     if sublastElement.kind == Word and lastElement.a[^2].kind == Type:
                         result[sublastElement.s] = newBlock(lastElement.a.filter((x) => x.kind == Type))
-            i += 2
+                i += 2
+            else:
+                i += 1
 
 proc markAsScopedCode*(blk: Value) =
     ## Mark given block - and the ones in it - as scoped code:

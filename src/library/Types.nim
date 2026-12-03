@@ -22,15 +22,87 @@
 when not defined(WEB):
     import oids
 
+    import helpers/ffi
+
 import sequtils, strutils
 import sugar, tables, unicode
 
 import helpers/conversion
+import helpers/natives
 import helpers/objects
 import helpers/ranges
 
 import vm/lib
 import vm/[errors, exec]
+
+#=======================================
+# Helpers
+#=======================================
+
+proc isOfType(tp: Value, v: Value): bool =
+    ## Does given value match the type specification?
+    ## (`:T`, `[:T]` for a block of them - or `[N :T]`,
+    ## for a block of exactly N of them)
+    if tp.kind == Block:
+        if not isTypeSpec(tp):
+            Error_InvalidTypeSpecification($(tp))
+
+        let counted = tp.a.len == 2
+        let elem {.cursor.} = tp.a[^1]
+
+        if not counted and elem.kind == Type and elem.tpKind == BuiltinType and elem.t == Any:
+            return true
+
+        if v.kind != Block:
+            return false
+
+        if counted:
+            if v.a.len != tp.a[0].i: return false
+        elif v.a.len == 0:
+            return false
+
+        for item in v.a:
+            if not isOfType(elem, item):
+                return false
+        return true
+
+    if v.kind != Object:
+        if tp.t == Any:
+            return true
+        elif tp.t == Object and tp.tpKind == UserType and isNativeNumberName(tp.tid):
+            # native number types (`:i32`, `:u8`, `:f64`, ...)
+            return fitsNative(tp.tid, v)
+        else:
+            return tp.t == v.kind
+
+    if tp.t in {Object,Any} and tp.tpKind == BuiltinType:
+        return true
+
+    if tp.tpKind == BuiltinType:
+        return false
+
+    let givenPrototype = getType(tp.tid, safe=true)
+    if givenPrototype == NoPrototypeFound:
+        return false
+
+    var currentPrototype = v.proto
+    while true:
+        # TODO(Types\is?) better inheritance identification needed
+        #  right now, we're merely comparing the names of the prototypes
+        #  but what if the prototype has been redefined in the meantime?
+        #  we actually have to implement a proper `==` overload for 
+        #  Prototype values!
+        #  labels: bug, values
+        if currentPrototype.name == givenPrototype.name:
+            return true
+
+        if v.proto.inherits == VNULL: break
+        if (let newProto = getType(v.proto.inherits.tid, safe=true); newProto != NoPrototypeFound):
+            currentPrototype = newProto
+        else:
+            break
+
+    return false
 
 #=======================================
 # Definitions
@@ -376,7 +448,9 @@ proc defineModule*(moduleName: string) =
             "unit"      : ({String,Literal},"use given unit (for quantities)"),
             "intrepid"  : ({Logical},"convert to bytecode without error-line tracking"),
             "hsl"       : ({Logical},"convert HSL block to color"),
-            "hsv"       : ({Logical},"convert HSV block to color")
+            "hsv"       : ({Logical},"convert HSV block to color"),
+            "size"      : ({Integer},"number of bytes (or items) to read (for pointers & binaries)"),
+            "as"        : ({Type,Block},"store value as given native type (for binaries)")
         },
         returns     = {Any},
         example     = """
@@ -440,8 +514,40 @@ proc defineModule*(moduleName: string) =
 
             to :color .hsl [255 0.2 0.4]
             ; => #5C527A
+            ..........
+            ; reading native values from a :binary
+            ; (in native byte order)
+            b: to :binary [1 0 0 0 2 0]
+
+            to :u32 b                       ; 1
+            to [:u16] b                     ; [1 0 2]
+            to.size: 2 [:u16] b             ; [1 0]
+
+            define :pair [a :u8 b :u8]
+            to :pair b                      ; [a:1 b:0]
+            ..........
+            ; storing values as native types
+            to.as: :u32 :binary 1000        ; E8 03 00 00
+            to.as: [:i16] :binary [1 2]     ; 01 00 02 00
         """:
             #=======================================================
+            when not defined(WEB):
+                if yKind==Pointer and not (xKind==Type and x.tpKind==BuiltinType and x.t in {Pointer, Any}):
+                    let size = if checkAttr("size"): aSize.i else: -1
+                    push readPointer(x, y, size)
+                    return
+
+                if yKind==Binary and ((xKind==Type and x.tpKind==UserType) or xKind==Block):
+                    let size = if checkAttr("size"): aSize.i else: -1
+                    push readBinary(x, y, size)
+                    return
+
+                if checkAttr("as"):
+                    if not (xKind==Type and x.tpKind==BuiltinType and x.t==Binary):
+                        Error_InvalidNativeType($(aAs), "`.as:` is only for converting to :binary, e.g. `to.as: :u32 :binary 1000`")
+                    push writeBinary(aAs, y)
+                    return
+
             if xKind==Type:
                 let tp = x.t
                 push convertedValueToType(x, y, tp, popAttr("format"))
@@ -831,63 +937,16 @@ proc defineModule*(moduleName: string) =
 
             is? [:string] ["one" "two"]     ; => true
             is? [:integer] [1 "two]         ; => false
+
+            is? [3 :integer] [1 2 3]        ; => true
+            is? [3 :integer] [1 2]          ; => false
+            ..........
+            is? :u8 200               ; => true
+            is? :u8 300               ; => false
+            is? :f32 1.5              ; => true
         """:
             #=======================================================
-            if yKind != Object:
-                if xKind == Type:
-                    if x.t == Any:
-                        push(VTRUE)
-                    else:
-                        push(newLogical(x.t == yKind))
-                else:
-                    let elem {.cursor.} = x.a[0]
-                    requireValue(elem, {Type})
-
-                    let tp = elem.t
-                    var res = true
-                    if tp != Any:
-                        if yKind != Block: 
-                            res = false
-                        else:
-                            if y.a.len==0: 
-                                res = false
-                            else:
-                                for item in y.a:
-                                    if tp != item.kind:
-                                        res = false
-                                        break
-                    push newLogical(res)
-            else:
-                if x.t in {Object,Any} and x.tpKind == BuiltinType:
-                    push(VTRUE)
-                else:
-                    if x.tpKind == BuiltinType:
-                        push(VFALSE)
-                    else:
-                        let givenPrototype = getType(x.tid, safe=true)
-                        if givenPrototype == NoPrototypeFound:
-                            push(VFALSE)
-                        else:
-                            var found = false
-                            var currentPrototype = y.proto
-                            while true:
-                                # TODO(Types\is?) better inheritance identification needed
-                                #  right now, we're merely comparing the names of the prototypes
-                                #  but what if the prototype has been redefined in the meantime?
-                                #  we actually have to implement a proper `==` overload for 
-                                #  Prototype values!
-                                #  labels: bug, values
-                                if currentPrototype.name == givenPrototype.name:
-                                    found = true
-                                    break
-
-                                if y.proto.inherits == VNULL: break
-                                if (let newProto = getType(y.proto.inherits.tid, safe=true); newProto != NoPrototypeFound):
-                                    currentPrototype = newProto
-                                else:
-                                    break
-
-                            push(newLogical(found))
+            push(newLogical(isOfType(x, y)))
 
     builtin "floating?",
         alias       = unaliased, 
@@ -1192,6 +1251,23 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             push(newLogical(xKind==Regex))
+
+    builtin "pointer?",
+        alias       = unaliased, 
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "checks if given value is of type :pointer",
+        args        = {
+            "value" : {Any}
+        },
+        attrs       = NoAttrs,
+        returns     = {Logical},
+        example     = """
+            pointer? allocate 16
+            ; => true
+        """:
+            #=======================================================
+            push(newLogical(xKind==Pointer))
 
     builtin "socket?",
         alias       = unaliased, 
