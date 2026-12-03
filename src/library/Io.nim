@@ -264,8 +264,7 @@ proc defineModule*(moduleName: string) =
                     IsRepl = true
                     let (str, hasToKill) = replInput(x.s, historyPath, completionsArray, hintsTable)
                     if hasToKill:
-                        when not defined(WEB):
-                            savePendingStores()
+                        savePendingStores()
 
                         quit(0)
                     else:

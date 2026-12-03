@@ -101,6 +101,7 @@ lines: map filter map lines 'line [
         {"json"}
         {"lexbase"}
         {"libclipboard"}            ; extras
+        {"libpcre"}                 ; extras
         {"linenoise"}
         {"macros"}
         {"markdown"}                ; extras

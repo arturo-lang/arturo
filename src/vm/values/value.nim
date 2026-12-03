@@ -19,14 +19,12 @@ import tables, times, unicode
 when not defined(WEB):
     import net except Socket
 
-when defined(SQLITE):
     import extras/db_connector/db_sqlite as sqlite
     #import db_mysql as mysql
 
 when defined(WEB):
     import helpers/jsbignums
-
-when defined(GMP):
+else:
     import helpers/bignums as BignumsHelper
 
 when not defined(WEB):
@@ -238,8 +236,7 @@ when defined(WEB):
             result = ValueRef(kind: Integer, iKind: NormalInteger, i: bi.getSignedInt())
         else:
             result = ValueRef(kind: Integer, iKind: BigInteger, bi: bi)
-
-when defined(GMP):
+else:
     proc newInteger*(bi: Int): Value {.inline.} =
         # results that fit in a normal Integer
         # shouldn't remain "big"
@@ -267,16 +264,14 @@ proc newInteger*(i: string, lineno: int = 1): Value {.inline.} =
     except ValueError:
         when defined(WEB):
             return newInteger(big(i.cstring))
-        elif defined(GMP):
-            return newInteger(newInt(i))
         else:
-            Error_IntegerParsingOverflow(i)
+            return newInteger(newInt(i))
 
 func newBigInteger*(i: int): Value {.inline.} =
     ## create Integer (BigInteger) value from int
     when defined(WEB):
         result = ValueRef(kind: Integer, iKind: BigInteger, bi: big(i))
-    elif defined(GMP):
+    else:
         result = ValueRef(kind: Integer, iKind: BigInteger, bi: newInt(i))
 
 func newFloating*(f: float): Value {.inline.} =
@@ -319,7 +314,7 @@ func newRational*(rat: VRational): Value {.inline.} =
     ## create Rational value from VRational
     ValueRef(kind: Rational, rat: rat)
 
-when defined(GMP):
+when not defined(WEB):
     func newRational*(n: int | float | Int): Value {.inline.} =
         ## create Rational value from int, float or Int
         ValueRef(kind: Rational, rat: toRational(n))
@@ -347,10 +342,10 @@ func newRational*(num: Value, den: Value): Value {.inline.} =
             if den.iKind == NormalInteger:
                 return newRational(num.i, den.i)
             else:
-                when defined(GMP):
+                when not defined(WEB):
                     return newRational(num.i, den.bi)
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 if den.iKind == NormalInteger:
                     return newRational(num.bi, den.i)
                 else:
@@ -360,14 +355,14 @@ func newRational*(num: Value, den: Value): Value {.inline.} =
             if num.iKind == NormalInteger:
                 return newRational(num.i, den.f)
             else:
-                when defined(GMP):
+                when not defined(WEB):
                     return newRational(num.bi, den.f)
         else:
             if den.kind == Integer:
                 if den.iKind == NormalInteger:
                     return newRational(num.f, den.i)
                 else:
-                    when defined(GMP):
+                    when not defined(WEB):
                         return newRational(num.f, den.bi)
             else:
                 return newRational(num.f, den.f)
@@ -485,7 +480,7 @@ proc newQuantity*(v: Value, atoms: VUnit): Value {.inline.} =
         if v.iKind == NormalInteger:
             result.q = toQuantity(v.i, atoms)
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result.q = toQuantity(v.bi, atoms)
     elif v.kind == Floating:
         result.q = toQuantity(v.f, atoms)
@@ -761,7 +756,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
                         returns.incl(tp.t)
                     result.info.returns = returns
 
-            when defined(DOCGEN):
+            when not defined(WEB):
                 if (let exampleData = main.data.d.getOrDefault("example", nil); not exampleData.isNil):
                     result.info.example = exampleData.s
 
@@ -876,7 +871,7 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
                         returns.incl(tp.t)
                     result.info.returns = returns
 
-            when defined(DOCGEN):
+            when not defined(WEB):
                 if (let exampleData = main.data.d.getOrDefault("example", nil); not exampleData.isNil):
                     result.info.example = exampleData.s
 
@@ -902,16 +897,15 @@ func newBuiltin*(desc: sink string, modl: sink string, line: int, ar: int8, ag: 
             action: act
         )
     )
-    when defined(DOCGEN):
+    when not defined(WEB):
         result.info.example = exa
         result.info.line = line
 
-when defined(SQLITE):
+when not defined(WEB):
     proc newDatabase*(db: sqlite.DbConn): Value {.inline.} =
         ## create Database value from DbConn
         ValueRef(kind: Database, dbKind: SqliteDatabase, sqlitedb: db)
 
-when not defined(WEB):
     proc newSocket*(sock: VSocket): Value {.inline.} =
         ## create Socket value from Socket
         ValueRef(kind: Socket, sock: sock)
@@ -1046,7 +1040,7 @@ proc copyValue*(v: Value): Value {.inline.} =
             if likely(v.iKind == NormalInteger): 
                 result = newInteger(v.i)
             else:
-                when defined(GMP): 
+                when not defined(WEB):
                     result = newInteger(copyInt(v.bi))
                 else:
                     when defined(WEB):
@@ -1111,7 +1105,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                     result.info = ValueInfo()
                     result.info[] = v.info[]
             else:
-                when defined(DOCGEN):
+                when not defined(WEB):
                     result = newBuiltin(v.info.descr, v.info.module, v.info.line, v.arity, v.info.args, v.info.attrs, v.info.returns, v.info.example, v.op, v.action)
                 else:
                     result = newBuiltin(v.info.descr, v.info.module, 0, v.arity, v.info.args, v.info.attrs, v.info.returns, "", v.op, v.action)
@@ -1122,7 +1116,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                 result.info[] = v.info[]
 
         of Database:    
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind == SqliteDatabase: result = newDatabase(v.sqlitedb)
                 #elif v.dbKind == MysqlDatabase: result = newDatabase(v.mysqldb)
 
@@ -1161,7 +1155,7 @@ func asFloat*(v: Value): float  =
     of Integer:
         when defined(WEB):
             if v.iKind == BigInteger: return toFloat(v.bi)
-        elif defined(GMP):
+        else:
             if v.iKind == BigInteger: return toCDouble(newFloat(v.bi))
         result = float(v.i)
     of Rational:
@@ -1194,8 +1188,7 @@ func valueAsString*(v: Value): string {.inline.} =
             if likely(v.iKind == NormalInteger): 
                 result = $v.i
             else:
-                when defined(WEB) or defined(GMP): 
-                    result = $v.bi
+                result = $v.bi
         of Floating:
             result = $v.f
         of Rational:
@@ -1227,13 +1220,10 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
     case xKind:
         of Integer:
             if x.iKind != y.iKind: return false
-            when defined(GMP) or defined(WEB):
-                if likely(x.iKind == NormalInteger):
-                    return x.i == y.i
-                else:
-                    return x.bi == y.bi
-            else:
+            if likely(x.iKind == NormalInteger):
                 return x.i == y.i
+            else:
+                return x.bi == y.bi
         of String, Literal:
             return x.s == y.s
         of Floating:
@@ -1292,7 +1282,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             return x.trans == y.trans
         of Database:
             if x.dbKind != y.dbKind: return false
-            when defined(SQLITE):
+            when not defined(WEB):
                 if x.dbKind==SqliteDatabase: return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
         of Date:
@@ -1315,8 +1305,7 @@ func hash*(v: Value): Hash {.inline.} =
         of Integer      : 
             if likely(v.iKind==NormalInteger): result = result !& cast[Hash](v.i)
             else: 
-                when defined(WEB) or defined(GMP):
-                    result = result !& cast[Hash](v.bi)
+                result = result !& cast[Hash](v.bi)
         of Floating     : result = result !& hash(v.f)
         of Complex      : 
             result = result !& hash(v.z.re)
@@ -1415,7 +1404,7 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.mpublic)
 
         of Database:
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = result !& cast[Hash](cast[uint](v.sqlitedb))
                 #elif v.dbKind==MysqlDatabase: result = cast[Hash](cast[uint](v.mysqldb))
 

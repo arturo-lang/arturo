@@ -15,7 +15,7 @@ do [
     ensure -> date? sys\built
     ensure -> dictionary? sys\deps
     ensure -> string? sys\binary
-    ensure -> literal? sys\release
+    ensure -> block? sys\features
     passed
     
     ensure -> dictionary? sys\cpu

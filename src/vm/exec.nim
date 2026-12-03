@@ -31,7 +31,6 @@ import vm/[
     eval, 
     globals, 
     parse, 
-    profiler, 
     stack, 
     values/value
 ]
@@ -108,37 +107,34 @@ template pushByIndex(idx: int):untyped =
     stack.push(cnst[idx])
 
 proc storeByIndex(cnst: ValueArray, idx: int, doPop: static bool = true) {.inline.}=
-    hookProcProfiler("exec/storeByIndex"):
-        if unlikely(SP < 1):
-            Error_NotEnoughArguments(cnst[idx].s & ":", 1)
+    if unlikely(SP < 1):
+        Error_NotEnoughArguments(cnst[idx].s & ":", 1)
 
-        var stackTop {.cursor.} = stack.peek(0)
+    var stackTop {.cursor.} = stack.peek(0)
 
-        when not doPop:
-            # what's left on the stack must be the very value
-            # we store - and not the (readonly) original
-            if stackTop.readonly:
-                Stack[SP-1] = copyValue(stackTop)
-                stackTop = Stack[SP-1]
+    when not doPop:
+        # what's left on the stack must be the very value
+        # we store - and not the (readonly) original
+        if stackTop.readonly:
+            Stack[SP-1] = copyValue(stackTop)
+            stackTop = Stack[SP-1]
 
-        SetSymById(symIdOf(cnst[idx]), stackTop, safe=true)
-        when doPop:
-            stack.popN(1)
+    SetSymById(symIdOf(cnst[idx]), stackTop, safe=true)
+    when doPop:
+        stack.popN(1)
 
 proc dStoreByIndex(cnst: ValueArray, idx: int, doPop: static bool = true) {.inline.}=
-    hookProcProfiler("exec/storeByIndex"):
-        if unlikely(SP < 1):
-            Error_NotEnoughArguments(cnst[idx].s & ":", 1)
+    if unlikely(SP < 1):
+        Error_NotEnoughArguments(cnst[idx].s & ":", 1)
 
-        var stackTop {.cursor.} = stack.peek(0)
+    var stackTop {.cursor.} = stack.peek(0)
 
-        SetDictSym(cnst[idx].s, stackTop, safe=true)
-        when doPop:
-            stack.popN(1)
+    SetDictSym(cnst[idx].s, stackTop, safe=true)
+    when doPop:
+        stack.popN(1)
 
 template loadByIndex(idx: int):untyped =
-    hookProcProfiler("exec/loadByIndex"):
-        stack.push(FetchSymById(cnst[idx]))
+    stack.push(FetchSymById(cnst[idx]))
 
 template loadScopedByIndex(idx: int):untyped =
     stack.push(FetchScopedSymById(cnst[idx]))
@@ -153,22 +149,21 @@ proc callFunction*(f: Value, fnName: string, args: ValueArray) =
     ## Take a Function value, whether a user or a built-in one, 
     ## and execute it with given arguments
     if f.fnKind==UserFunction:
-        hookProcProfiler("exec/callFunction:user"):
-            var safeToProceed = true
-            for arg in args.reversed:
-                push arg
-                if arg.kind == Function:
-                    safeToProceed = false
+        var safeToProceed = true
+        for arg in args.reversed:
+            push arg
+            if arg.kind == Function:
+                safeToProceed = false
 
-            if unlikely(SP < f.arity):
-                Error_NotEnoughArguments(fnName, f.arity)
+        if unlikely(SP < f.arity):
+            Error_NotEnoughArguments(fnName, f.arity)
 
-            let fid = if f.memoize: hash(fnName) else: 0
+        let fid = if f.memoize: hash(fnName) else: 0
 
-            if f.inline:
-                if safeToProceed: execFunctionInline(f, fid)
-                else: execFunction(f, fid)
+        if f.inline:
+            if safeToProceed: execFunctionInline(f, fid)
             else: execFunction(f, fid)
+        else: execFunction(f, fid)
     else:
         f.action()()
 
@@ -176,48 +171,44 @@ template callFunction*(f: Value, fnName: string = "<closure>"):untyped =
     ## Take a Function value, whether a user or a built-in one, 
     ## and execute it
     if f.fnKind==UserFunction:
-        hookProcProfiler("exec/callFunction:user"):
-            if unlikely(SP < f.arity):
-                Error_NotEnoughArguments(fnName, f.arity)
+        if unlikely(SP < f.arity):
+            Error_NotEnoughArguments(fnName, f.arity)
 
-            let fid = if f.memoize: hash(fnName) else: 0
+        let fid = if f.memoize: hash(fnName) else: 0
 
-            if f.inline:
-                var safeToProceed = true
-                for i in 0..f.params.high:
-                    if stack.peek(i).kind==Function:
-                        safeToProceed = false
-                        break
-                if safeToProceed: execFunctionInline(f, fid)
-                else: execFunction(f, fid)
+        if f.inline:
+            var safeToProceed = true
+            for i in 0..f.params.high:
+                if stack.peek(i).kind==Function:
+                    safeToProceed = false
+                    break
+            if safeToProceed: execFunctionInline(f, fid)
             else: execFunction(f, fid)
+        else: execFunction(f, fid)
     else:
         f.action()()
 
 proc callMethod*(f: Value, methName: string, args: ValueArray) =
     ## Take a Method value,
     ## and execute it with given arguments
-    hookProcProfiler("exec/callMethod"):
-        for arg in args.reversed:
-            push arg
-        if unlikely(SP < f.marity):
-            Error_NotEnoughArguments(methName, f.marity)
+    for arg in args.reversed:
+        push arg
+    if unlikely(SP < f.marity):
+        Error_NotEnoughArguments(methName, f.marity)
 
-        execMethod(f)
+    execMethod(f)
 
 template callMethod*(f: Value, methName: string = "<closure>"):untyped =
     ## Take a Method value, 
     ## and execute it
-    hookProcProfiler("exec/callMethod"):
-        if unlikely(SP < f.marity):
-            Error_NotEnoughArguments(methName, f.marity)
+    if unlikely(SP < f.marity):
+        Error_NotEnoughArguments(methName, f.marity)
 
-        execMethod(f)
+    execMethod(f)
 
 template callByIndex(idx: int):untyped =
-    hookProcProfiler("exec/callByIndex"):
-        let fun = FetchSymById(cnst[idx])
-        callFunction(fun, cnst[idx].s)
+    let fun = FetchSymById(cnst[idx])
+    callFunction(fun, cnst[idx].s)
 
 template callScopedByIndex(idx: int):untyped =
     callFunction(FetchScopedSymById(cnst[idx]), cnst[idx].s)
@@ -649,383 +640,382 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
 
         #echo "Executing: " & (stringify(op)) & " at " & $(i)# & " with next: " & $(it[i+1])
 
-        hookOpProfiler($(op)):
 
-            case op:
-                # [0x00-0x1F]
-                # push constants 
-                of opConstI1M           : stack.push(I1M)
-                of opConstI0            : stack.push(I0)
-                of opConstI1            : stack.push(I1)
-                of opConstI2            : stack.push(I2)
-                of opConstI3            : stack.push(I3)
-                of opConstI4            : stack.push(I4)
-                of opConstI5            : stack.push(I5)
-                of opConstI6            : stack.push(I6)
-                of opConstI7            : stack.push(I7)
-                of opConstI8            : stack.push(I8)
-                of opConstI9            : stack.push(I9)
-                of opConstI10           : stack.push(I10)
-                of opConstI11           : stack.push(I11)
-                of opConstI12           : stack.push(I12)
-                of opConstI13           : stack.push(I13)
-                of opConstI14           : stack.push(I14)
-                of opConstI15           : stack.push(I15)
+        case op:
+            # [0x00-0x1F]
+            # push constants 
+            of opConstI1M           : stack.push(I1M)
+            of opConstI0            : stack.push(I0)
+            of opConstI1            : stack.push(I1)
+            of opConstI2            : stack.push(I2)
+            of opConstI3            : stack.push(I3)
+            of opConstI4            : stack.push(I4)
+            of opConstI5            : stack.push(I5)
+            of opConstI6            : stack.push(I6)
+            of opConstI7            : stack.push(I7)
+            of opConstI8            : stack.push(I8)
+            of opConstI9            : stack.push(I9)
+            of opConstI10           : stack.push(I10)
+            of opConstI11           : stack.push(I11)
+            of opConstI12           : stack.push(I12)
+            of opConstI13           : stack.push(I13)
+            of opConstI14           : stack.push(I14)
+            of opConstI15           : stack.push(I15)
 
-                of opConstF1M           : stack.push(F1M)
-                of opConstF0            : stack.push(F0)
-                of opConstF1            : stack.push(F1)
-                of opConstF2            : stack.push(F2)
+            of opConstF1M           : stack.push(F1M)
+            of opConstF0            : stack.push(F0)
+            of opConstF1            : stack.push(F1)
+            of opConstF2            : stack.push(F2)
 
-                of opConstBT            : stack.push(VTRUE)
-                of opConstBF            : stack.push(VFALSE)
-                of opConstBM            : stack.push(VMAYBE)
+            of opConstBT            : stack.push(VTRUE)
+            of opConstBF            : stack.push(VFALSE)
+            of opConstBM            : stack.push(VMAYBE)
 
-                of opConstS             : stack.push(VEMPTYSTR)
-                of opConstA             : stack.push(VEMPTYARR)
-                of opConstD             : stack.push(VEMPTYDICT)
+            of opConstS             : stack.push(VEMPTYSTR)
+            of opConstA             : stack.push(VEMPTYARR)
+            of opConstD             : stack.push(VEMPTYDICT)
 
-                of opConstN             : stack.push(VNULL)
+            of opConstN             : stack.push(VNULL)
 
-                of opDStore             : i += 1; dStoreByIndex(cnst, int(it[i]))
-                of opDStoreX            : i += 2; dStoreByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
+            of opDStore             : i += 1; dStoreByIndex(cnst, int(it[i]))
+            of opDStoreX            : i += 2; dStoreByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-                of RSRV1                : discard
-                of RSRV2                : discard
+            of RSRV1                : discard
+            of RSRV2                : discard
 
-                # [0x20-0x2F]
-                # push values
-                of opPush0              : pushByIndex(0)
-                of opPush1              : pushByIndex(1)
-                of opPush2              : pushByIndex(2)
-                of opPush3              : pushByIndex(3)
-                of opPush4              : pushByIndex(4)
-                of opPush5              : pushByIndex(5)
-                of opPush6              : pushByIndex(6)
-                of opPush7              : pushByIndex(7)
-                of opPush8              : pushByIndex(8)
-                of opPush9              : pushByIndex(9)
-                of opPush10             : pushByIndex(10)
-                of opPush11             : pushByIndex(11)
-                of opPush12             : pushByIndex(12)
-                of opPush13             : pushByIndex(13)
-                #of opPush0..opPush13    : pushByIndex(int(op)-int(opPush0))
-                of opPush               : i += 1; pushByIndex(int(it[i]))
-                of opPushX              : i += 2; pushByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
+            # [0x20-0x2F]
+            # push values
+            of opPush0              : pushByIndex(0)
+            of opPush1              : pushByIndex(1)
+            of opPush2              : pushByIndex(2)
+            of opPush3              : pushByIndex(3)
+            of opPush4              : pushByIndex(4)
+            of opPush5              : pushByIndex(5)
+            of opPush6              : pushByIndex(6)
+            of opPush7              : pushByIndex(7)
+            of opPush8              : pushByIndex(8)
+            of opPush9              : pushByIndex(9)
+            of opPush10             : pushByIndex(10)
+            of opPush11             : pushByIndex(11)
+            of opPush12             : pushByIndex(12)
+            of opPush13             : pushByIndex(13)
+            #of opPush0..opPush13    : pushByIndex(int(op)-int(opPush0))
+            of opPush               : i += 1; pushByIndex(int(it[i]))
+            of opPushX              : i += 2; pushByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-                # [0x30-0x3F]
-                # store variables (from <- stack)
-                of opStore0             : storeByIndex(cnst, 0)
-                of opStore1             : storeByIndex(cnst, 1)
-                of opStore2             : storeByIndex(cnst, 2)
-                of opStore3             : storeByIndex(cnst, 3)
-                of opStore4             : storeByIndex(cnst, 4)
-                of opStore5             : storeByIndex(cnst, 5)
-                of opStore6             : storeByIndex(cnst, 6)
-                of opStore7             : storeByIndex(cnst, 7)
-                of opStore8             : storeByIndex(cnst, 8)
-                of opStore9             : storeByIndex(cnst, 9)
-                of opStore10            : storeByIndex(cnst, 10)
-                of opStore11            : storeByIndex(cnst, 11)
-                of opStore12            : storeByIndex(cnst, 12)
-                of opStore13            : storeByIndex(cnst, 13)
-                of opStore              : i += 1; storeByIndex(cnst, int(it[i]))   
-                of opStoreX             : i += 2; storeByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i])))              
+            # [0x30-0x3F]
+            # store variables (from <- stack)
+            of opStore0             : storeByIndex(cnst, 0)
+            of opStore1             : storeByIndex(cnst, 1)
+            of opStore2             : storeByIndex(cnst, 2)
+            of opStore3             : storeByIndex(cnst, 3)
+            of opStore4             : storeByIndex(cnst, 4)
+            of opStore5             : storeByIndex(cnst, 5)
+            of opStore6             : storeByIndex(cnst, 6)
+            of opStore7             : storeByIndex(cnst, 7)
+            of opStore8             : storeByIndex(cnst, 8)
+            of opStore9             : storeByIndex(cnst, 9)
+            of opStore10            : storeByIndex(cnst, 10)
+            of opStore11            : storeByIndex(cnst, 11)
+            of opStore12            : storeByIndex(cnst, 12)
+            of opStore13            : storeByIndex(cnst, 13)
+            of opStore              : i += 1; storeByIndex(cnst, int(it[i]))   
+            of opStoreX             : i += 2; storeByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i])))              
 
-                # [0x40-0x4F]
-                # load variables (to -> stack)
-                of opLoad0              : loadByIndex(0)
-                of opLoad1              : loadByIndex(1)
-                of opLoad2              : loadByIndex(2)
-                of opLoad3              : loadByIndex(3)
-                of opLoad4              : loadByIndex(4)
-                of opLoad5              : loadByIndex(5)
-                of opLoad6              : loadByIndex(6)
-                of opLoad7              : loadByIndex(7)
-                of opLoad8              : loadByIndex(8)
-                of opLoad9              : loadByIndex(9)
-                of opLoad10             : loadByIndex(10)
-                of opLoad11             : loadByIndex(11)
-                of opLoad12             : loadByIndex(12)
-                of opLoad13             : loadByIndex(13)
-                of opLoad               : i += 1; loadByIndex(int(it[i]))
-                of opLoadX              : i += 2; loadByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
+            # [0x40-0x4F]
+            # load variables (to -> stack)
+            of opLoad0              : loadByIndex(0)
+            of opLoad1              : loadByIndex(1)
+            of opLoad2              : loadByIndex(2)
+            of opLoad3              : loadByIndex(3)
+            of opLoad4              : loadByIndex(4)
+            of opLoad5              : loadByIndex(5)
+            of opLoad6              : loadByIndex(6)
+            of opLoad7              : loadByIndex(7)
+            of opLoad8              : loadByIndex(8)
+            of opLoad9              : loadByIndex(9)
+            of opLoad10             : loadByIndex(10)
+            of opLoad11             : loadByIndex(11)
+            of opLoad12             : loadByIndex(12)
+            of opLoad13             : loadByIndex(13)
+            of opLoad               : i += 1; loadByIndex(int(it[i]))
+            of opLoadX              : i += 2; loadByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-                # [0x50-0x5F]
-                # store-load variables (from <- stack, without popping)
-                of opStorl0             : storeByIndex(cnst, 0, doPop=false)
-                of opStorl1             : storeByIndex(cnst, 1, doPop=false)
-                of opStorl2             : storeByIndex(cnst, 2, doPop=false)
-                of opStorl3             : storeByIndex(cnst, 3, doPop=false)
-                of opStorl4             : storeByIndex(cnst, 4, doPop=false)
-                of opStorl5             : storeByIndex(cnst, 5, doPop=false)
-                of opStorl6             : storeByIndex(cnst, 6, doPop=false)
-                of opStorl7             : storeByIndex(cnst, 7, doPop=false)
-                of opStorl8             : storeByIndex(cnst, 8, doPop=false)
-                of opStorl9             : storeByIndex(cnst, 9, doPop=false)
-                of opStorl10            : storeByIndex(cnst, 10, doPop=false)
-                of opStorl11            : storeByIndex(cnst, 11, doPop=false)
-                of opStorl12            : storeByIndex(cnst, 12, doPop=false)
-                of opStorl13            : storeByIndex(cnst, 13, doPop=false)
-                of opStorl              : i += 1; storeByIndex(cnst, int(it[i]), doPop=false)   
-                of opStorlX             : i += 2; storeByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i])), doPop=false)              
+            # [0x50-0x5F]
+            # store-load variables (from <- stack, without popping)
+            of opStorl0             : storeByIndex(cnst, 0, doPop=false)
+            of opStorl1             : storeByIndex(cnst, 1, doPop=false)
+            of opStorl2             : storeByIndex(cnst, 2, doPop=false)
+            of opStorl3             : storeByIndex(cnst, 3, doPop=false)
+            of opStorl4             : storeByIndex(cnst, 4, doPop=false)
+            of opStorl5             : storeByIndex(cnst, 5, doPop=false)
+            of opStorl6             : storeByIndex(cnst, 6, doPop=false)
+            of opStorl7             : storeByIndex(cnst, 7, doPop=false)
+            of opStorl8             : storeByIndex(cnst, 8, doPop=false)
+            of opStorl9             : storeByIndex(cnst, 9, doPop=false)
+            of opStorl10            : storeByIndex(cnst, 10, doPop=false)
+            of opStorl11            : storeByIndex(cnst, 11, doPop=false)
+            of opStorl12            : storeByIndex(cnst, 12, doPop=false)
+            of opStorl13            : storeByIndex(cnst, 13, doPop=false)
+            of opStorl              : i += 1; storeByIndex(cnst, int(it[i]), doPop=false)   
+            of opStorlX             : i += 2; storeByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i])), doPop=false)              
 
-                # [0x60-0x6F]
-                # function calls
-                of opCall0              : callByIndex(0)  
-                of opCall1              : callByIndex(1)
-                of opCall2              : callByIndex(2)
-                of opCall3              : callByIndex(3)
-                of opCall4              : callByIndex(4)
-                of opCall5              : callByIndex(5)
-                of opCall6              : callByIndex(6)
-                of opCall7              : callByIndex(7)
-                of opCall8              : callByIndex(8)
-                of opCall9              : callByIndex(9)
-                of opCall10             : callByIndex(10)
-                of opCall11             : callByIndex(11)
-                of opCall12             : callByIndex(12)
-                of opCall13             : callByIndex(13)          
-                of opCall               : i += 1; callByIndex(int(it[i]))
-                of opCallX              : i += 2; callByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
+            # [0x60-0x6F]
+            # function calls
+            of opCall0              : callByIndex(0)  
+            of opCall1              : callByIndex(1)
+            of opCall2              : callByIndex(2)
+            of opCall3              : callByIndex(3)
+            of opCall4              : callByIndex(4)
+            of opCall5              : callByIndex(5)
+            of opCall6              : callByIndex(6)
+            of opCall7              : callByIndex(7)
+            of opCall8              : callByIndex(8)
+            of opCall9              : callByIndex(9)
+            of opCall10             : callByIndex(10)
+            of opCall11             : callByIndex(11)
+            of opCall12             : callByIndex(12)
+            of opCall13             : callByIndex(13)          
+            of opCall               : i += 1; callByIndex(int(it[i]))
+            of opCallX              : i += 2; callByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-                # [0x70-0x7F]
-                # attributes
-                of opAttr0              : fetchAttributeByIndex(0)
-                of opAttr1              : fetchAttributeByIndex(1)
-                of opAttr2              : fetchAttributeByIndex(2)
-                of opAttr3              : fetchAttributeByIndex(3)
-                of opAttr4              : fetchAttributeByIndex(4)
-                of opAttr5              : fetchAttributeByIndex(5)
-                of opAttr6              : fetchAttributeByIndex(6)
-                of opAttr7              : fetchAttributeByIndex(7)
-                of opAttr8              : fetchAttributeByIndex(8)
-                of opAttr9              : fetchAttributeByIndex(9)
-                of opAttr10             : fetchAttributeByIndex(10)
-                of opAttr11             : fetchAttributeByIndex(11)
-                of opAttr12             : fetchAttributeByIndex(12)
-                of opAttr13             : fetchAttributeByIndex(13)
-                #of opAttr0..opAttr13    : fetchAttributeByIndex(int(op)-int(opAttr0))
-                of opAttr               : i += 1; fetchAttributeByIndex(int(it[i]))
-                of opAttrX              : i += 2; fetchAttributeByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
+            # [0x70-0x7F]
+            # attributes
+            of opAttr0              : fetchAttributeByIndex(0)
+            of opAttr1              : fetchAttributeByIndex(1)
+            of opAttr2              : fetchAttributeByIndex(2)
+            of opAttr3              : fetchAttributeByIndex(3)
+            of opAttr4              : fetchAttributeByIndex(4)
+            of opAttr5              : fetchAttributeByIndex(5)
+            of opAttr6              : fetchAttributeByIndex(6)
+            of opAttr7              : fetchAttributeByIndex(7)
+            of opAttr8              : fetchAttributeByIndex(8)
+            of opAttr9              : fetchAttributeByIndex(9)
+            of opAttr10             : fetchAttributeByIndex(10)
+            of opAttr11             : fetchAttributeByIndex(11)
+            of opAttr12             : fetchAttributeByIndex(12)
+            of opAttr13             : fetchAttributeByIndex(13)
+            #of opAttr0..opAttr13    : fetchAttributeByIndex(int(op)-int(opAttr0))
+            of opAttr               : i += 1; fetchAttributeByIndex(int(it[i]))
+            of opAttrX              : i += 2; fetchAttributeByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-                #---------------------------------
-                # OP FUNCTIONS
-                #---------------------------------
+            #---------------------------------
+            # OP FUNCTIONS
+            #---------------------------------
 
-                # [0x80-0x8F]
-                # arithmetic operators
-                of opAdd                : arithmeticFastpathB(DoAdd, normalIntegerAdd)
-                of opSub                : arithmeticFastpathB(DoSub, normalIntegerSub)
-                of opMul                : arithmeticFastpathB(DoMul, normalIntegerMul)
-                of opDiv                : arithmeticFastpathB(DoDiv, normalIntegerDiv)
-                of opFdiv               : arithmeticFastpathB(DoFdiv, normalIntegerFDiv)
-                of opMod                : arithmeticFastpathB(DoMod, normalIntegerMod)
-                of opPow                : arithmeticFastpathB(DoPow, normalIntegerPow)
+            # [0x80-0x8F]
+            # arithmetic operators
+            of opAdd                : arithmeticFastpathB(DoAdd, normalIntegerAdd)
+            of opSub                : arithmeticFastpathB(DoSub, normalIntegerSub)
+            of opMul                : arithmeticFastpathB(DoMul, normalIntegerMul)
+            of opDiv                : arithmeticFastpathB(DoDiv, normalIntegerDiv)
+            of opFdiv               : arithmeticFastpathB(DoFdiv, normalIntegerFDiv)
+            of opMod                : arithmeticFastpathB(DoMod, normalIntegerMod)
+            of opPow                : arithmeticFastpathB(DoPow, normalIntegerPow)
 
-                of opNeg                : arithmeticFastpathA(DoNeg, normalIntegerNeg)
+            of opNeg                : arithmeticFastpathA(DoNeg, normalIntegerNeg)
 
-                # increment/decrement
-                of opInc                : arithmeticFastpathA(DoInc, normalIntegerInc)
-                of opDec                : arithmeticFastpathA(DoDec, normalIntegerDec)
+            # increment/decrement
+            of opInc                : arithmeticFastpathA(DoInc, normalIntegerInc)
+            of opDec                : arithmeticFastpathA(DoDec, normalIntegerDec)
 
-                # binary operators
-                of opBNot               : arithmeticFastpathA(DoBNot, normalIntegerNot)
-                of opBAnd               : arithmeticFastpathB(DoBAnd, normalIntegerAnd)
-                of opBOr                : arithmeticFastpathB(DoBOr, normalIntegerOr)
+            # binary operators
+            of opBNot               : arithmeticFastpathA(DoBNot, normalIntegerNot)
+            of opBAnd               : arithmeticFastpathB(DoBAnd, normalIntegerAnd)
+            of opBOr                : arithmeticFastpathB(DoBOr, normalIntegerOr)
 
-                of opShl                :
-                    # `shl` takes a `.safe` attribute, which the fast path would ignore
-                    if Attrs.len == 0:  arithmeticFastpathB(DoShl, normalIntegerShl)
-                    else:               DoShl()
-                of opShr                : arithmeticFastpathB(DoShr, normalIntegerShr)
+            of opShl                :
+                # `shl` takes a `.safe` attribute, which the fast path would ignore
+                if Attrs.len == 0:  arithmeticFastpathB(DoShl, normalIntegerShl)
+                else:               DoShl()
+            of opShr                : arithmeticFastpathB(DoShr, normalIntegerShr)
 
-                of RSRV3                : discard
+            of RSRV3                : discard
 
-                # [0x90-0x9F]
-                # logical operators
-                of opNot                : DoNot()
-                of opAnd                : DoAnd()
-                of opOr                 : DoOr()
+            # [0x90-0x9F]
+            # logical operators
+            of opNot                : DoNot()
+            of opAnd                : DoAnd()
+            of opOr                 : DoOr()
 
-                # comparison operators
-                of opEq                 : DoEq()
-                of opNe                 : DoNe()
-                of opGt                 : DoGt()
-                of opGe                 : DoGe()
-                of opLt                 : DoLt()
-                of opLe                 : DoLe()
+            # comparison operators
+            of opEq                 : DoEq()
+            of opNe                 : DoNe()
+            of opGt                 : DoGt()
+            of opGe                 : DoGe()
+            of opLt                 : DoLt()
+            of opLe                 : DoLe()
 
-                # getters/setters
-                of opGet                : DoGet()
-                of opSet                : DoSet()
+            # getters/setters
+            of opGet                : DoGet()
+            of opSet                : DoSet()
 
-                of opLoadS              : i += 1; loadScopedByIndex(int(it[i]))
-                of opLoadSX             : i += 2; loadScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
-                of opCallS              : i += 1; callScopedByIndex(int(it[i]))
-                of opCallSX             : i += 2; callScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
-                of RSRV4                : discard
+            of opLoadS              : i += 1; loadScopedByIndex(int(it[i]))
+            of opLoadSX             : i += 2; loadScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
+            of opCallS              : i += 1; callScopedByIndex(int(it[i]))
+            of opCallSX             : i += 2; callScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
+            of RSRV4                : discard
 
-                # [0xA0-0xAF]
-                # branching
-                of opIf                 : DoIf()
-                of opUnless             : DoUnless()
-                of opSwitch             : DoSwitch()
-                of opWhile              : DoWhile()
+            # [0xA0-0xAF]
+            # branching
+            of opIf                 : DoIf()
+            of opUnless             : DoUnless()
+            of opSwitch             : DoSwitch()
+            of opWhile              : DoWhile()
 
-                of RSRV5                : discard
-                of RSRV6                : discard
-                of RSRV7                : discard
+            of RSRV5                : discard
+            of RSRV6                : discard
+            of RSRV7                : discard
 
-                of opReturn             : DoReturn()
-                of opBreak              : DoBreak()
-                of opContinue           : DoContinue()
+            of opReturn             : DoReturn()
+            of opBreak              : DoBreak()
+            of opContinue           : DoContinue()
 
-                # converters
-                of opTo                 : DoTo()
-                of opToS                : 
-                    stack.push(VSTRINGT)
-                    DoTo()
-                of opToI                : 
-                    stack.push(VINTEGERT)
-                    DoTo()
+            # converters
+            of opTo                 : DoTo()
+            of opToS                : 
+                stack.push(VSTRINGT)
+                DoTo()
+            of opToI                : 
+                stack.push(VINTEGERT)
+                DoTo()
 
-                of RSRV8                : discard
-                of RSRV9                : discard
-                of RSRV10               : discard
+            of RSRV8                : discard
+            of RSRV9                : discard
+            of RSRV10               : discard
 
-                # [0xB0-0xBF]
-                # generators          
-                of opArray              : DoArray()
-                of opDict               : DoDict()
-                of opFunc               : DoFunc()
-                of opRange              : DoRange()
-                
-                # iterators
-                of opLoop               : DoLoop()
-                of opMap                : DoMap()
-                of opSelect             : DoSelect()
+            # [0xB0-0xBF]
+            # generators          
+            of opArray              : DoArray()
+            of opDict               : DoDict()
+            of opFunc               : DoFunc()
+            of opRange              : DoRange()
+            
+            # iterators
+            of opLoop               : DoLoop()
+            of opMap                : DoMap()
+            of opSelect             : DoSelect()
 
-                # collections
-                of opSize               : DoSize()
-                of opReplace            : DoReplace()
-                of opSplit              : DoSplit()
-                of opJoin               : DoJoin()
-                of opReverse            : DoReverse()
-                of opAppend             : DoAppend()
+            # collections
+            of opSize               : DoSize()
+            of opReplace            : DoReplace()
+            of opSplit              : DoSplit()
+            of opJoin               : DoJoin()
+            of opReverse            : DoReverse()
+            of opAppend             : DoAppend()
 
-                # i/o operations
-                of opPrint              : DoPrint()
+            # i/o operations
+            of opPrint              : DoPrint()
 
-                of RSRV11               : discard
-                of RSRV12               : discard
+            of RSRV11               : discard
+            of RSRV12               : discard
 
-                #---------------------------------
-                # LOW-LEVEL OPERATIONS
-                #---------------------------------
+            #---------------------------------
+            # LOW-LEVEL OPERATIONS
+            #---------------------------------
 
-                # [0xC0-0xE0]
-                # no operation
-                of opNop                : discard
+            # [0xC0-0xE0]
+            # no operation
+            of opNop                : discard
 
-                # stack operations
-                of opPop                : discard stack.pop()
-                of opDup                : stack.push(sTop())
-                of opOver               : stack.push(stack.peek(1))
-                of opSwap               : swap(Stack[SP-1], Stack[SP-2])
+            # stack operations
+            of opPop                : discard stack.pop()
+            of opDup                : stack.push(sTop())
+            of opOver               : stack.push(stack.peek(1))
+            of opSwap               : swap(Stack[SP-1], Stack[SP-2])
 
-                # conditional jumps
-                of opJmpIf              :
-                    let x = stack.pop()
-                    i += 1
-                    if not (x.kind==Null or isFalse(x)):
-                        i += int(it[i])
-
-                of opJmpIfX:
-                    let x = stack.pop()
-                    i += 2
-                    if not (x.kind==Null or isFalse(x)):
-                        i += int(uint16(it[i-1]) shl 8 + byte(it[i]))
-                
-                of opJmpIfNot           :
-                    let x = stack.pop()
-                    i += 1
-                    if x.kind==Null or isFalse(x):
-                        i += int(it[i])
-                
-                of opJmpIfNotX:
-                    let x = stack.pop()
-                    i += 2
-                    if x.kind==Null or isFalse(x):
-                        i += int(uint16(it[i-1]) shl 8 + byte(it[i]))
-
-                of opJmpIfEq            : performConditionalJump(`==`, short=true)
-                of opJmpIfEqX           : performConditionalJump(`==`)
-                of opJmpIfNe            : performConditionalJump(`!=`, short=true)
-                of opJmpIfNeX           : performConditionalJump(`!=`)
-                of opJmpIfGt            : performConditionalJump(`>`, short=true)
-                of opJmpIfGtX           : performConditionalJump(`>`)
-                of opJmpIfGe            : performConditionalJump(`>=`, short=true)
-                of opJmpIfGeX           : performConditionalJump(`>=`)
-                of opJmpIfLt            : performConditionalJump(`<`, short=true)
-                of opJmpIfLtX           : performConditionalJump(`<`)
-                of opJmpIfLe            : performConditionalJump(`<=`, short=true)
-                of opJmpIfLeX           : performConditionalJump(`<=`)
-
-                # calls
-                of opInvokeM            :
-                    let meth = stack.pop()
-                    callMethod(meth)
-
-                of opInvokeF            :
-                    let fun = stack.pop()
-                    callFunction(fun)
-
-                # block execution
-                of opExec               :
-                    let blo = stack.pop()
-                    execUnscoped(doEval(blo, useStored=false))
-
-                # flow control
-                of opGoto               :
-                    i += 1
+            # conditional jumps
+            of opJmpIf              :
+                let x = stack.pop()
+                i += 1
+                if not (x.kind==Null or isFalse(x)):
                     i += int(it[i])
 
-                of opGotoX              :
-                    i += 2
+            of opJmpIfX:
+                let x = stack.pop()
+                i += 2
+                if not (x.kind==Null or isFalse(x)):
+                    i += int(uint16(it[i-1]) shl 8 + byte(it[i]))
+            
+            of opJmpIfNot           :
+                let x = stack.pop()
+                i += 1
+                if x.kind==Null or isFalse(x):
+                    i += int(it[i])
+            
+            of opJmpIfNotX:
+                let x = stack.pop()
+                i += 2
+                if x.kind==Null or isFalse(x):
                     i += int(uint16(it[i-1]) shl 8 + byte(it[i]))
 
-                of opGoup               :
-                    if unlikely(Interrupted): Error_Interrupted()
-                    if unlikely(stackAlmostFull()): stackFull()
-                    i += 1
-                    i -= (int(it[i]) + 2)
+            of opJmpIfEq            : performConditionalJump(`==`, short=true)
+            of opJmpIfEqX           : performConditionalJump(`==`)
+            of opJmpIfNe            : performConditionalJump(`!=`, short=true)
+            of opJmpIfNeX           : performConditionalJump(`!=`)
+            of opJmpIfGt            : performConditionalJump(`>`, short=true)
+            of opJmpIfGtX           : performConditionalJump(`>`)
+            of opJmpIfGe            : performConditionalJump(`>=`, short=true)
+            of opJmpIfGeX           : performConditionalJump(`>=`)
+            of opJmpIfLt            : performConditionalJump(`<`, short=true)
+            of opJmpIfLtX           : performConditionalJump(`<`)
+            of opJmpIfLe            : performConditionalJump(`<=`, short=true)
+            of opJmpIfLeX           : performConditionalJump(`<=`)
 
-                of opGoupX              :
-                    if unlikely(Interrupted): Error_Interrupted()
-                    if unlikely(stackAlmostFull()): stackFull()
-                    i += 2
-                    i -= (int(uint16(it[i-1]) shl 8 + byte(it[i])) + 3)
+            # calls
+            of opInvokeM            :
+                let meth = stack.pop()
+                callMethod(meth)
 
-                of opRet                :
-                    discard
+            of opInvokeF            :
+                let fun = stack.pop()
+                callFunction(fun)
 
-                # lines & error reporting
-                of opEol                : 
-                    i += 1
-                    when not defined(NOERRORLINES):
-                        CurrentLine = int(it[i])
-                of opEolX               :   
-                    i += 2
-                    when not defined(NOERRORLINES):
-                        CurrentLine = int(uint16(it[i-1]) shl 8 + byte(it[i]))
-                of opEolY               :
-                    i += 4
-                    when not defined(NOERRORLINES):
-                        CurrentLine = (int(it[i-3]) shl 24) or (int(it[i-2]) shl 16) or (int(it[i-1]) shl 8) or int(it[i])
+            # block execution
+            of opExec               :
+                let blo = stack.pop()
+                execUnscoped(doEval(blo, useStored=false))
 
-                of opEnd                :
-                    CurrentLine = callerLine
-                    break
+            # flow control
+            of opGoto               :
+                i += 1
+                i += int(it[i])
+
+            of opGotoX              :
+                i += 2
+                i += int(uint16(it[i-1]) shl 8 + byte(it[i]))
+
+            of opGoup               :
+                if unlikely(Interrupted): Error_Interrupted()
+                if unlikely(stackAlmostFull()): stackFull()
+                i += 1
+                i -= (int(it[i]) + 2)
+
+            of opGoupX              :
+                if unlikely(Interrupted): Error_Interrupted()
+                if unlikely(stackAlmostFull()): stackFull()
+                i += 2
+                i -= (int(uint16(it[i-1]) shl 8 + byte(it[i])) + 3)
+
+            of opRet                :
+                discard
+
+            # lines & error reporting
+            of opEol                : 
+                i += 1
+                when not defined(NOERRORLINES):
+                    CurrentLine = int(it[i])
+            of opEolX               :   
+                i += 2
+                when not defined(NOERRORLINES):
+                    CurrentLine = int(uint16(it[i-1]) shl 8 + byte(it[i]))
+            of opEolY               :
+                i += 4
+                when not defined(NOERRORLINES):
+                    CurrentLine = (int(it[i-3]) shl 24) or (int(it[i-2]) shl 16) or (int(it[i-1]) shl 8) or int(it[i])
+
+            of opEnd                :
+                CurrentLine = callerLine
+                break
 
         i += 1

@@ -21,7 +21,7 @@ import hashes, math, strformat
 
 import helpers/intrinsics
 
-when defined(GMP):
+when not defined(WEB):
     import helpers/bignums
 
 import vm/errors
@@ -46,7 +46,7 @@ type
                 num*: int
                 den*: int
             of BigRational:
-                when defined(GMP):
+                when not defined(WEB):
                     br*: Rat
 
 #=======================================
@@ -54,7 +54,7 @@ type
 #=======================================
 
 func toRational*(num, den: int): VRational {.inline.}
-when defined(GMP):
+when not defined(WEB):
     func toBigRational*(x: int | Int | float): VRational
 
 func `/`*(x, y: VRational): VRational
@@ -69,10 +69,10 @@ template overflowGuard(op: string, main: untyped, alternative: untyped): untyped
         main
         return
 
-    when defined(GMP):
+    when not defined(WEB):
         alternative
     else:
-        # no big numbers to fall back to (e.g. in MINI builds)
+        # no big rationals to fall back to (in Web builds)
         Error_IntegerOperationOverflow(op, $(x), $(y))
 
 template tryOp(op: untyped): untyped =
@@ -90,7 +90,7 @@ func reduce(x: var VRational) =
         Error_ZeroDenominator()
         #raise newException(DivByZeroDefect, "division by zero")
 
-when defined(GMP):
+when not defined(WEB):
     func simplifyRational(x: var VRational) =
         if x.rKind == BigRational:
             let num = numerator(x.br)
@@ -106,7 +106,7 @@ func canBeCoerced*(x: VRational): bool =
         let quotient = x.num / x.den
         return quotient == round(quotient, 10)
     else:
-        when defined(GMP):
+        when not defined(WEB):
             let quotient = float64(float(toCDouble(numerator(x.br)) / toCDouble(denominator(x.br))))
             return quotient == round(quotient, 10)
 
@@ -116,21 +116,21 @@ func isZero*(x: VRational): bool =
     if x.rKind == NormalRational:
         result = x.num == 0
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = numerator(x.br) == 0
 
 func isNegative*(x: VRational): bool =
     if x.rKind == NormalRational:
         result = x.num < 0
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = numerator(x.br) < 0
 
 func isPositive*(x: VRational): bool =
     if x.rKind == NormalRational:
         result = x.num > 0
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = numerator(x.br) > 0
 
 func sign*(x: VRational): int =
@@ -139,7 +139,7 @@ func sign*(x: VRational): int =
         elif x.num < 0: result = -1
         else: result = 0
     else:
-        when defined(GMP):
+        when not defined(WEB):
             let n = numerator(x.br)
             if n > 0: result = 1
             elif n < 0: result = -1
@@ -150,13 +150,13 @@ func sign*(x: VRational): int =
 #=======================================
 
 template getNumerator*(x: VRational, big: bool = false): untyped =
-    when big and defined(GMP):
+    when big and not defined(WEB):
         numerator(x.br)
     else:
         x.num
 
 template getDenominator*(x: VRational, big: bool = false): untyped =
-    when big and defined(GMP):
+    when big and not defined(WEB):
         denominator(x.br)
     else:
         x.den
@@ -173,7 +173,7 @@ func copyRational*(rat: VRational): VRational {.inline.} =
             den: rat.den
         )
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = VRational(
                 rKind: BigRational,
                 br: copyRat(rat.br)
@@ -202,7 +202,7 @@ func toRational*(x: int): VRational =
 
 func toRational*(x: float): VRational =
     # create VRational from float
-    when defined(GMP):
+    when not defined(WEB):
         # too big for an int (it'd overflow, below): a whole number
         # anyway, so it's exact as a big one
         if abs(x) >= 9223372036854775808.0 and abs(x) != Inf:
@@ -215,7 +215,7 @@ func toRational*(x: float): VRational =
         ai = int(x)
         x = x
     
-    when defined(GMP):
+    when not defined(WEB):
         var initial = x
         
     while m21 * ai + m22 <= n:
@@ -227,7 +227,7 @@ func toRational*(x: float): VRational =
             break # division by zero
         x = 1 / (x - float(ai))
         if abs(x) > float(high(int32)): 
-            when defined(GMP):
+            when not defined(WEB):
                 if m11 == 0 or m21 == 0: 
                     return toBigRational(initial)
                 else: 
@@ -245,7 +245,7 @@ func toRational*(x: int, y: float): VRational =
     # create VRational from numerator and denominator (int and float)
     result = toRational(x) / toRational(y)
 
-when defined(GMP):
+when not defined(WEB):
     func toRational*(x: Int): VRational = 
         # create VRational from big Int
         result = VRational(
@@ -316,14 +316,14 @@ func toFloat*(x: VRational): float =
     if x.rKind == NormalRational:
         result = x.num / x.den
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = toCDouble(x.br)
 
 func toInt*(x: VRational): int =
     if x.rKind == NormalRational:
         result = x.num div x.den
     else:
-        when defined(GMP):
+        when not defined(WEB):
             let num = numerator(x.br)
             let den = denominator(x.br)
             if fitsSignedInt(num) and fitsSignedInt(den):
@@ -351,13 +351,13 @@ func `+`*(x, y: VRational): VRational =
                 result.den = common
                 reduce(result)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     result = toBigRational(x) + y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) + y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x + toBigRational(y)
             else:
@@ -379,10 +379,10 @@ func `+`*(x: VRational, y: int): VRational =
             result.den = x.den
             reduce(result)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) + y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = x + toBigRational(y)
 
 func `+`*(x: VRational, y: float): VRational = 
@@ -393,7 +393,7 @@ func `+`*(x: int, y: VRational): VRational {.inline.} =
     # add int and VRational
     y + x
 
-when defined(GMP):
+when not defined(WEB):
     func `+`*(x: VRational, y: Int): VRational =
         # add VRational and Int
         x + toRational(y)
@@ -416,13 +416,13 @@ func `+=`*(x: var VRational, y: VRational) =
                 x.den = common
                 reduce(x)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     x = toBigRational(x) + y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) + y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 x += toBigRational(y)
             else:
@@ -437,17 +437,17 @@ func `+=`*(x: var VRational, y: int) =
             tryOp: mulIntWithOverflow(y, x.den, m)
             tryOp: addIntWithOverflowI(x.num, m, x.num)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) + y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             x += toBigRational(y)
 
 func `+=`*(x: var VRational, y: float) =
     # add VRational and float, in-place
     x += toRational(y)
 
-when defined(GMP):
+when not defined(WEB):
     func `+=`*(x: var VRational, y: Int) =
         # add VRational and Int, in-place
         x += toRational(y)
@@ -461,7 +461,7 @@ func `-`*(x: VRational): VRational =
             den: x.den
         )
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = VRational(
                 rKind: BigRational,
                 br: neg(x.br)
@@ -483,13 +483,13 @@ func `-`*(x, y: VRational): VRational =
                 result.den = common
                 reduce(result)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     result = toBigRational(x) - y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) - y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x - toBigRational(y)
             else:
@@ -510,10 +510,10 @@ func `-`*(x: VRational, y: int): VRational =
             tryOp: subIntWithOverflow(x.num, m, result.num)
             result.den = x.den
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) - y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = x - toBigRational(y)
 
 func `-`*(x: VRational, y: float): VRational = 
@@ -532,13 +532,13 @@ func `-`*(x: int, y: VRational): VRational =
             tryOp: subIntWithOverflow(m, y.num, result.num)
             result.den = y.den
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = x - toBigRational(y)
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = toBigRational(x) - y
 
-when defined(GMP):
+when not defined(WEB):
     func `-`*(x: VRational, y: Int): VRational =
         # subtract Int from VRational
         x - toRational(y)
@@ -561,13 +561,13 @@ func `-=`*(x: var VRational, y: VRational) =
                 x.den = common
                 reduce(x)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     x = toBigRational(x) - y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) - y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 x -= toBigRational(y)
             else:
@@ -582,17 +582,17 @@ func `-=`*(x: var VRational, y: int) =
             tryOp: mulIntWithOverflow(y, x.den, m)
             tryOp: subIntWithOverflowI(x.num, m, x.num)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) - y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             x -= toBigRational(y)
 
 func `-=`*(x: var VRational, y: float) =
     # subtract float from VRational, in-place
     x -= toRational(y)
 
-when defined(GMP):
+when not defined(WEB):
     func `-=`*(x: var VRational, y: Int) =
         # subtract Int from VRational, in-place
         x -= toRational(y)
@@ -610,13 +610,13 @@ func `*`*(x, y: VRational): VRational =
                 tryOp: mulIntWithOverflow(x.den, y.den, result.den)
                 reduce(result)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     result = toBigRational(x) * y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) * y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x * toBigRational(y)
             else:
@@ -636,10 +636,10 @@ func `*`*(x: VRational, y: int): VRational =
             result.den = x.den
             reduce(result)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) * y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = x * toBigRational(y)
 
 func `*`*(x: VRational, y: float): VRational = 
@@ -654,7 +654,7 @@ func `*`*(x: int, y: VRational): VRational {.inline.} =
     # multiply int by VRational
     y * x
 
-when defined(GMP):
+when not defined(WEB):
     func `*`*(x: VRational, y: Int): VRational =
         # multiply VRational by Int
         x * toRational(y)
@@ -678,13 +678,13 @@ func `*=`*(x: var VRational, y: VRational) =
 
                 reduce(x)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     x = toBigRational(x) * y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) * y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 x *= toBigRational(y)
             else:
@@ -698,17 +698,17 @@ func `*=`*(x: var VRational, y: int) =
             tryOp: mulIntWithOverflowI(x.num, y, x.num)
             reduce(x)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) * y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             x *= toBigRational(y)
 
 func `*=`*(x: var VRational, y: float) = 
     # multiply VRational by float, in-place
     x *= toRational(y)
 
-when defined(GMP):
+when not defined(WEB):
     func `*=`*(x: var VRational, y: Int) =
         # multiply VRational by Int, in-place
         x *= toRational(y)
@@ -726,13 +726,13 @@ func `/`*(x, y: VRational): VRational =
                 tryOp: mulIntWithOverflow(x.den, y.num, result.den)
                 reduce(result)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     result = toBigRational(x) / y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) / y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x / toBigRational(y)
             else:
@@ -752,10 +752,10 @@ func `/`*(x: VRational, y: int): VRational =
             tryOp: mulIntWithOverflow(x.den, y, result.den)
             reduce(result)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) / y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = x / toBigRational(y)
 
 func `/`*(x: int, y: VRational): VRational =
@@ -769,17 +769,17 @@ func `/`*(x: int, y: VRational): VRational =
             result.den = y.num
             reduce(result)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) / y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = toBigRational(x) / y
 
 func `/`*(x: VRational, y: float): VRational = 
     # divide VRational by float
     x / toRational(y)
 
-when defined(GMP):
+when not defined(WEB):
     func `/`*(x: VRational, y: Int): VRational =
         # divide VRational by Int
         x / toRational(y)
@@ -801,13 +801,13 @@ func `/=`*(x: var VRational, y: VRational) =
                 x.den = den
                 reduce(x)
             do:
-                when defined(GMP):
+                when not defined(WEB):
                     x = toBigRational(x) / y
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 x = toBigRational(x) / y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 x /= toBigRational(y)
             else:
@@ -819,14 +819,14 @@ func `/=`*(x: var VRational, y: int) =
         x.den *= y
         reduce(x)
     else:
-        when defined(GMP):
+        when not defined(WEB):
             x /= toBigRational(y)
 
 func `/=`*(x: var VRational, y: float) = 
     # divide VRational by float, in-place
     x /= toRational(y)
 
-when defined(GMP):
+when not defined(WEB):
     func `/=`*(x: var VRational, y: Int) =
         # divide VRational by Int, in-place
         x /= toRational(y)
@@ -868,10 +868,10 @@ func `^`*(x: VRational, y: int): VRational =
                 tryOp: powIntWithOverflow(x.num, y, result.num)
                 tryOp: powIntWithOverflow(x.den, y, result.den)
         do:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) ^ y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = VRational(
                 rKind: BigRational,
                 br: x.br ^ y
@@ -883,7 +883,7 @@ func `^`*(x: VRational, y: float): VRational =
         let res = pow(toFloat(x), y)
         result = toRational(res)
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = VRational(
                 rKind: BigRational,
                 br: x.br ^ y
@@ -899,10 +899,10 @@ func cmp*(x, y: VRational): int =
         if y.rKind == NormalRational:
             result = sign(x - y)
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = cmp(toBigRational(x), y)
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = cmp(x, toBigRational(y))
             else:
@@ -915,10 +915,10 @@ func `<`*(x, y: VRational): bool =
         if y.rKind == NormalRational:
             result = sign(x - y) < 0
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) < y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x < toBigRational(y)
             else:
@@ -931,10 +931,10 @@ func `<=`*(x, y: VRational): bool =
         if y.rKind == NormalRational:
             result = sign(x - y) <= 0
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) <= y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x <= toBigRational(y)
             else:
@@ -948,10 +948,10 @@ func `==`*(x, y: VRational): bool =
         if y.rKind == NormalRational:
             result = sign(x - y) == 0
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toBigRational(x) == y
     else:
-        when defined(GMP):
+        when not defined(WEB):
             if y.rKind == NormalRational:
                 result = x == toBigRational(y)
             else:
@@ -961,7 +961,7 @@ func `==`*(x: VRational, y: int): bool =
     if x.rKind == NormalRational:
         return (x.den == 1) and (x.num == y)
     else:
-        when defined(GMP):
+        when not defined(WEB):
             return (denominator(x.br)==1) and (numerator(x.br)==y)
 
 func `==`*(x: int, y: VRational): bool {.inline.} =
@@ -973,7 +973,7 @@ func `==`*(x: VRational, y: float): bool =
 func `==`*(x: float, y: VRational): bool {.inline.} =
     y == x
 
-when defined(GMP):
+when not defined(WEB):
     func `==`*(x: VRational, y: Int): bool =
         if x.rKind == NormalRational:
             return (x.den == 1) and (x.num == y)
@@ -995,7 +995,7 @@ func `<`*(x: VRational, y: float): bool =
 func `<`*(x: float, y: VRational): bool =
     return x < toFloat(y)
 
-when defined(GMP):
+when not defined(WEB):
     func `<`*(x: VRational, y: Int): bool =
         return toFloat(x) < toCDouble(y)
 
@@ -1024,7 +1024,7 @@ func reciprocal*(x: VRational): VRational =
         else:
             raise newException(DivByZeroDefect, "division by zero")
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result.rKind = BigRational
             result.br = inv(x.br)
 
@@ -1037,7 +1037,7 @@ func abs*(x: VRational): VRational =
             den: abs(x.den)
         )
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = VRational(
                 rKind: BigRational,
                 br: abs(x.br)
@@ -1052,7 +1052,7 @@ func neg*(x: VRational): VRational =
             den: x.den
         )
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = VRational(
                 rKind: BigRational,
                 br: neg(x.br)
@@ -1098,7 +1098,7 @@ func hash*(x: VRational): Hash =
         h = h !& hash(copy.den)
         result = !$h
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = hash(x.br[])
 
 #=======================================
@@ -1113,7 +1113,7 @@ func codify*(x: VRational): string =
         else:
             result = fmt("to :rational [{x.num} {x.den}]")
     else:
-        when defined(GMP):
+        when not defined(WEB):
             let num = numerator(x.br)
             let den = denominator(x.br)
             if num < 0:
@@ -1126,7 +1126,7 @@ func `$`*(x: VRational): string =
     if x.rKind == NormalRational:
         result = $x.num & "/" & $x.den
     else:
-        when defined(GMP):
+        when not defined(WEB):
             result = $x.br
 
 func stringify*(x: VRational, mode: static RationalMode = RegularRational): string =
@@ -1140,7 +1140,7 @@ func stringify*(x: VRational, mode: static RationalMode = RegularRational): stri
             else:
                 result = (toFloat(x)).formatFloat(ffDecimal, 1)
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 result = (toFloat(x)).formatFloat(ffDecimal, 1)
     else:
         if x.rKind == NormalRational:
@@ -1152,7 +1152,7 @@ func stringify*(x: VRational, mode: static RationalMode = RegularRational): stri
                 else:
                     result = $x.num & "/" & $x.den
         else:
-            when defined(GMP):
+            when not defined(WEB):
                 if x.br.denominator == 1:
                     result = $x.br.numerator
                 else:

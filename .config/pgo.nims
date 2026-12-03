@@ -17,7 +17,7 @@
 {. push used .}
 
 let
-    pgoUsesClang = hostOS in ["macosx", "freebsd", "openbsd"] or (hostOS == "windows" and findExe("gcc") == "")
+    pgoUsesClang = hostOS in ["macosx", "freebsd"] or (hostOS == "windows" and findExe("gcc") == "")
     pgoCacheDir = getCurrentDir()/".cache"
     pgoDir = pgoCacheDir/"pgo"
     pgoProfile = pgoDir/"arturo.profdata"
@@ -70,13 +70,6 @@ proc pgoTrain(binary: string) =
     ## failures don't matter here, we only care about the profile
     let bin = getCurrentDir()/binary.replace('/', DirSep)
     putEnv "LLVM_PROFILE_FILE", pgoDir/"%p.profraw"
-
-    if hostOS == "windows":
-        # full builds need the webview DLLs next to the binary
-        let dlls = getCurrentDir()/"src"/"extras"/"webview"/"deps"/"dlls"/(if targetCPU == "arm64": "arm64" else: "x64")
-        for dll in ["webview.dll", "WebView2Loader.dll"]:
-            if fileExists(dlls/dll):
-                cpFile(dlls/dll, bin.parentDir/dll)
 
     var ran, failed = 0
     var lastFailure = ""

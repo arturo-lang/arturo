@@ -16,9 +16,8 @@
 
 import os, strutils, tables
 
-when defined(SQLITE):
-    import extras/db_connector/db_sqlite as sqlite
-    import helpers/database
+import extras/db_connector/db_sqlite as sqlite
+import helpers/database
 
 import helpers/io
 import helpers/jsonobject
@@ -93,11 +92,7 @@ template savePendingStores*(): untyped =
                 store.saveStore()
 
                 if store.kind == SqliteStore:
-                    when defined(SQLITE):
-                        closeSqliteDb(store.db)
-                    else:
-                        Error_SqliteDisabled()
-
+                    closeSqliteDb(store.db)
 template ensureLoaded*(store: VStore): untyped =
     if not store.loaded:
         store.loadStore()
@@ -116,21 +111,18 @@ proc saveStore*(store: VStore, one = false, key: string = "") =
         of JsonStore:
             store.path.writeIfChanged(jsonFromValueDict(store.data, pretty=true))
         of SqliteStore:
-            when defined(SQLITE):
-                if one:
-                    let value = store.data[key]
+            if one:
+                let value = store.data[key]
+                let kind = $(value.kind)
+                let json = jsonFromValue(value)
+                let sql = "INSERT OR REPLACE INTO store (key, kind, value) VALUES (?, ?, ?);"
+                discard store.db.execSqliteDb(sql, @[key, kind, json])
+            else:
+                for k, value in store.data:
                     let kind = $(value.kind)
                     let json = jsonFromValue(value)
                     let sql = "INSERT OR REPLACE INTO store (key, kind, value) VALUES (?, ?, ?);"
-                    discard store.db.execSqliteDb(sql, @[key, kind, json])
-                else:
-                    for k, value in store.data:
-                        let kind = $(value.kind)
-                        let json = jsonFromValue(value)
-                        let sql = "INSERT OR REPLACE INTO store (key, kind, value) VALUES (?, ?, ?);"
-                        discard store.db.execSqliteDb(sql, @[k, kind, json])
-            else:
-                Error_SqliteDisabled()
+                    discard store.db.execSqliteDb(sql, @[k, kind, json])
         else:
             discard
 
@@ -144,12 +136,9 @@ proc loadStore*(store: VStore, justCreated=false) =
             of JsonStore:
                 store.data = valueFromJson(readFile(store.path)).d
             of SqliteStore:
-                when defined(SQLITE):
-                    store.data = newOrderedTable[string, Value]()
-                    for row in store.db.rows(sql("SELECT * FROM store;"), @[]):
-                        store.data[row[0]] = valueFromJson(row[2])
-                else:
-                    Error_SqliteDisabled()
+                store.data = newOrderedTable[string, Value]()
+                for row in store.db.rows(sql("SELECT * FROM store;"), @[]):
+                    store.data[row[0]] = valueFromJson(row[2])
             else:
                 discard
 
@@ -167,15 +156,12 @@ proc createEmptyStoreOnDisk*(store: VStore) =
                 createDir(dir)
             writeToFile(store.path, "{}")
         of SqliteStore:
-            when defined(SQLITE):
-                discard store.db.execManySqliteDb(@[
-                    "DROP TABLE IF EXISTS store;",
-                    "CREATE TABLE store (key TEXT, kind TEXT, value JSON NOT NULL);",
-                    "CREATE UNIQUE INDEX IF NOT EXISTS store_index ON store(key);",
-                    "CREATE INDEX IF NOT EXISTS store_kind_index ON store(kind);"
-                ])
-            else:
-                Error_SqliteDisabled()
+            discard store.db.execManySqliteDb(@[
+                "DROP TABLE IF EXISTS store;",
+                "CREATE TABLE store (key TEXT, kind TEXT, value JSON NOT NULL);",
+                "CREATE UNIQUE INDEX IF NOT EXISTS store_index ON store(key);",
+                "CREATE INDEX IF NOT EXISTS store_kind_index ON store(kind);"
+            ])
         else:
             discard
 
@@ -238,11 +224,7 @@ proc initStore*(
     )
 
     if storeKind == SqliteStore:
-        when defined(SQLITE):
-            result.db = openSqliteDb(storePath)
-        else:
-            Error_SqliteDisabled()
-
+        result.db = openSqliteDb(storePath)
     if forceCreate or (createIfNotExists and (not storeExists)):
         result.createEmptyStoreOnDisk()
     

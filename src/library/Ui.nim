@@ -19,11 +19,9 @@
 # Libraries
 #=======================================
 
-# when not defined(MINI):
-    
 import vm/lib
 
-when defined(WEBVIEW):
+when defined(UI):
     import algorithm, hashes, os, tables
 
     import helpers/objects
@@ -32,17 +30,14 @@ when defined(WEBVIEW):
 
     import vm/[errors, exec, parse, values/custom/verror]
 
-when defined(CLIPBOARD):
     import helpers/clipboard
-
-when defined(DIALOGS):
     import helpers/dialogs
 
 #=======================================
 # Variables
 #=======================================
 
-when (not defined(WEB)) and defined(WEBVIEW):
+when defined(UI):
     var
         ActiveWindow: Value = VNULL
 
@@ -56,7 +51,7 @@ proc defineModule*(moduleName: string) =
     # Functions
     #----------------------------
 
-    builtinWhen DIALOGS, "alert",
+    builtinWhen defined(UI), "alert",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -90,7 +85,7 @@ proc defineModule*(moduleName: string) =
 
             showAlertDialog(x.s, y.s, alertIcon)
 
-    builtinWhen CLIPBOARD, "clip",
+    builtinWhen defined(UI), "clip",
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -106,7 +101,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             setClipboard(x.s)
 
-    builtinWhen DIALOGS, "dialog",
+    builtinWhen defined(UI), "dialog",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -134,7 +129,7 @@ proc defineModule*(moduleName: string) =
 
             push newString(showSelectionDialog(x.s, path, selectFiles))
 
-    builtinWhen DIALOGS, "popup",
+    builtinWhen defined(UI), "popup",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -207,7 +202,7 @@ proc defineModule*(moduleName: string) =
             else:
                 push newLogical(getBooleanDialogResult(popupType, res))
 
-    builtinWhen CLIPBOARD, "unclip",
+    builtinWhen defined(UI), "unclip",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -226,7 +221,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             push newString(getClipboard())
 
-    builtinWhen WEBVIEW, "webview",
+    builtinWhen defined(UI), "webview",
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -466,7 +461,7 @@ proc defineModule*(moduleName: string) =
 
             wv.show()
 
-    when defined(WEBVIEW):
+    when defined(UI):
 
         constant "window",
             alias       = unaliased,

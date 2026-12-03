@@ -17,7 +17,7 @@ import algorithm, std/enumutils, math, parseutils, sequtils, strutils, tables
 when not defined(WEB):
     import asyncdispatch, httpClient, std/json
 
-when defined(GMP):
+when not defined(WEB):
     import helpers/bignums as BignumsHelper
 
 import vm/values/custom/vrational
@@ -317,7 +317,7 @@ proc toQuantity*(v: QuantityValue, atoms: Atoms): Quantity =
 
         result.atoms.add(atom)
 
-when defined(GMP):
+when not defined(WEB):
     proc toQuantity*(v: int | float | Int, atoms: Atoms): Quantity {.inline.} =
         result = toQuantity(toRational(v), atoms)
 else:
@@ -332,7 +332,7 @@ proc parseValue(s: string): QuantityValue =
         try:
             result = toRational(parseInt(ratparts[0]), parseInt(ratparts[1]))
         except ValueError:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toRational(newInt(ratparts[0]), newInt(ratparts[1]))
             else:
                 result = toRational(parseFloat(ratparts[0]) / parseFloat(ratparts[1]))
@@ -340,7 +340,7 @@ proc parseValue(s: string): QuantityValue =
         try:
             result = toRational(parseInt(s))
         except ValueError:
-            when defined(GMP):
+            when not defined(WEB):
                 result = toRational(newInt(s))
             else:
                 result = toRational(parseFloat(s))
@@ -496,7 +496,7 @@ func `==`*(a: Quantity, b: int | float | QuantityValue): bool =
 func `==`*(a: int | float | QuantityValue, b: Quantity): bool =
     return a == b.original
 
-when defined(GMP):
+when not defined(WEB):
     func `==`*(a: Quantity, b: Int): bool =
         return a.original == b
 
@@ -517,7 +517,7 @@ func `<`*(a: Quantity, b: int | float | QuantityValue): bool =
 func `<`*(a: int | float | QuantityValue, b: Quantity): bool =
     return a < b.original
 
-when defined(GMP):
+when not defined(WEB):
     func `<`*(a: Quantity, b: Int): bool =
         return a.original < b
 
@@ -553,7 +553,7 @@ proc `+`*(a, b: Quantity): Quantity =
 proc `+`*(a: Quantity, b: int | float | QuantityValue): Quantity =
     result = toQuantity(a.original + b, a.atoms)
 
-when defined(GMP):
+when not defined(WEB):
     proc `+`*(a: Quantity, b: Int): Quantity =
         result = toQuantity(a.original + b, a.atoms)
 
@@ -563,7 +563,7 @@ proc `+=`*(a: var Quantity, b: Quantity) =
 proc `+=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a + b
 
-when defined(GMP):
+when not defined(WEB):
     proc `+=`*(a: var Quantity, b: Int) =
         a = a + b
 
@@ -578,7 +578,7 @@ proc `-`*(a, b: Quantity): Quantity =
 proc `-`*(a: Quantity, b: int | float | QuantityValue): Quantity =
     result = toQuantity(a.original - b, a.atoms)
 
-when defined(GMP):
+when not defined(WEB):
     proc `-`*(a: Quantity, b: Int): Quantity =
         result = toQuantity(a.original - b, a.atoms)
 
@@ -588,7 +588,7 @@ proc `-=`*(a: var Quantity, b: Quantity) =
 proc `-=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a - b
 
-when defined(GMP):
+when not defined(WEB):
     proc `-=`*(a: var Quantity, b: Int) =
         a = a - b
 
@@ -605,7 +605,7 @@ proc `*`*(a: Quantity, b: int | float | QuantityValue): Quantity =
 proc `*`*(a: int | float | QuantityValue, b: Quantity): Quantity =
     result = toQuantity(a * b.original, b.atoms)
 
-when defined(GMP):
+when not defined(WEB):
     proc `*`*(a: Quantity, b: Int): Quantity =
         result = toQuantity(a.original * b, a.atoms)
 
@@ -618,7 +618,7 @@ proc `*=`*(a: var Quantity, b: Quantity) =
 proc `*=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a * b
 
-when defined(GMP):
+when not defined(WEB):
     proc `*=`*(a: var Quantity, b: Int) =
         a = a * b
 
@@ -632,7 +632,7 @@ proc `/`*(a, b: Quantity): Quantity =
 proc `/`*(a: Quantity, b: int | float | QuantityValue): Quantity =
     result = toQuantity(a.original / b, a.atoms)
 
-when defined(GMP):
+when not defined(WEB):
     proc `/`*(a: Quantity, b: Int): Quantity =
         result = toQuantity(a.original / b, a.atoms)
 
@@ -642,21 +642,21 @@ proc `/=`*(a: var Quantity, b: Quantity) =
 proc `/=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a / b
 
-when defined(GMP):
+when not defined(WEB):
     proc `/=`*(a: var Quantity, b: Int) =
         a = a / b
 
 proc `//`*(a: Quantity, b: int | float | Quantity | QuantityValue): Quantity =
     a / b
 
-when defined(GMP):
+when not defined(WEB):
     proc `//`*(a: Quantity, b: Int): Quantity =
         a / b
 
 proc `//=`*(a: var Quantity, b: int | float | Quantity | QuantityValue) =
     a = a // b
 
-when defined(GMP):
+when not defined(WEB):
     proc `//=`*(a: var Quantity, b: Int) =
         a = a // b
 
@@ -795,7 +795,7 @@ proc initQuantities*() =
 
     addRuntimeQuantities()
 
-    when defined(GMP):
+    when not defined(WEB):
         generateConstants()
 
 #=======================================
