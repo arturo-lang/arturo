@@ -214,6 +214,8 @@ proc defineModule*(moduleName: string) =
             if checkAttr("of"):
                 if aOf.kind == Integer:
                     let size = aOf.i
+                    if size < 0:
+                        Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
                     let blk:ValueArray = safeRepeat(x, size)
                     push newBlock(blk)
                 else:
@@ -222,6 +224,8 @@ proc defineModule*(moduleName: string) =
 
                     for item in aOf.a.reversed:
                         requireValue(item, {Integer})
+                        if item.i < 0:
+                            Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
                         blk = safeRepeat(val, item.i)
                         val = newBlock(blk.map((v)=>copyValue(v)))
 
