@@ -687,6 +687,50 @@ topic "read.toml -- from ini file" do
 
 ]
 
+topic "read.yaml" do
+[
+
+    dir: createTestFolder "read-yaml"
+
+    yamlSample: {
+        # a package
+        name: YAML Reader
+        version: 1.0.1
+        authors: [author A, author B]
+        license: MIT
+        stars: 42
+        big: 123456789012345678901234567890
+        ratio: 0.75
+        public: true
+        homepage: ~
+        notes: |
+            first line
+            second line
+        quoted: "123"
+        defaults: &defaults
+            os: linux
+            arch: amd64
+        build:
+            <<: *defaults
+            arch: arm64
+    }
+
+    write yamlSample ~"|dir|/test.yaml"
+
+    ensure -> exists? ~"|dir|/test.yaml"
+
+    ; ---------//---------//---------//
+
+    inspect read.yaml yamlSample
+    ensure -> equal?
+        read.yaml yamlSample
+        read.yaml ~"|dir|/test.yaml"
+
+    ; multiple documents: a block of them
+    inspect read.yaml "a: 1\n---\nb: 2"
+
+]
+
 ;; This code breaks other tests. Why?
 ;; And further, returns a :binary instead of :bytecode...
 ; topic "read.bytecode"
@@ -1024,6 +1068,57 @@ do [
 
     write.json.compact @[1:2 to :complex [1 2] to :binary [1 2] function [x][x]] ~"|dir|/other.json"
     print read.file ~"|dir|/other.json"
+
+]
+
+topic "write.yaml"
+do [
+
+    dir: createTestFolder "write-yaml"
+
+    data: #[
+        name: "Arturo",
+        version: 1.9.83,
+        tags: ["fast" "small" "true" ""]
+        nested: #[a: 1 b: 2.5 c: null]
+        notes: "first line\nsecond line"
+    ]
+
+    write.yaml data ~"|dir|/file.yaml"
+
+    print read.file ~"|dir|/file.yaml"
+
+    ; what's written is what's read back
+    ; (but for the version: written as a string, just like in JSON)
+    back: read.yaml ~"|dir|/file.yaml"
+    ensure -> back\version = "1.9.83"
+    ensure -> (remove.key back 'version) = remove.key data 'version
+
+    ; null as path: just the YAML string
+    print write.yaml [1 2 3] null
+
+]
+
+
+topic "write.yaml.compact"
+do [
+
+    dir: createTestFolder "write-c-yaml"
+
+    data: #[
+        name: "Arturo",
+        version: 1.9.83,
+        tags: ["fast" "small" "true" ""]
+        nested: #[a: 1 b: 2.5 c: null]
+    ]
+
+    write.yaml.compact data ~"|dir|/file.yaml"
+
+    print read.file ~"|dir|/file.yaml"
+
+    back: read.yaml ~"|dir|/file.yaml"
+    ensure -> back\version = "1.9.83"
+    ensure -> (remove.key back 'version) = remove.key data 'version
 
 ]
 
