@@ -343,7 +343,7 @@ proc defineModule*(moduleName: string) =
                         when defined(ssl):
                             asyncClient = newAsyncHttpClient(
                                 userAgent = agent,
-                                sslContext = newContext(verifyMode = CVerifyNone),
+                                sslContext = newContext(verifyMode = CVerifyPeer),
                                 proxy = proxy,
                                 headers = headers
                             )
