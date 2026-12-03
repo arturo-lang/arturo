@@ -110,7 +110,16 @@ jobs:
                     echo "skip=false" >> "$GITHUB_OUTPUT"
                 fi
 
-            - if: (env.arturoCanRun == 'true' || matrix.os == 'web') && steps.check_skip.outputs.skip != 'true'
+            # builds with UI are the very same, plus the UI module:
+            # the tests run on the builds without - here, we just check it's really there
+            - if: env.arturoCanRun == 'true' && matrix.ui
+              name: Check UI build
+              shell: bash
+              run: |
+                arturo -v
+                arturo -e "ensure -> contains? sys\features 'ui"
+
+            - if: (env.arturoCanRun == 'true' || matrix.os == 'web') && !matrix.ui && steps.check_skip.outputs.skip != 'true'
               name: Run tests (native)
               timeout-minutes: 15
               run: |
