@@ -9,6 +9,21 @@ passed: $[] -> print "[+] passed!"
 
 ; ==> Tests
 
+topic "contains? - :string with non-:string values"
+do [
+
+    ensure -> contains? "hello" 'e'
+    ensure -> contains? "hello" 'ell
+    ensure -> contains?.at: 1 "hello" 'e'
+    passed
+
+    ensure -> throws? [contains? "hello" 5]
+    ensure -> throws? [contains? "hello" [1]]
+    ensure -> throws? [contains?.at: 1 "hello" 5]
+    passed
+
+]
+
 ; couple don't support literals yet
 topic "couple"
 do [
@@ -675,6 +690,18 @@ do [
 
 ]
 
+
+topic "in? - :string with non-:string values"
+do [
+
+    ensure -> in? 'e' "hello"
+    ensure -> in? 'ell "hello"
+    passed
+
+    ensure -> throws? [in? 5 "hello"]
+    passed
+
+]
 
 topic "index - :string"
 do [

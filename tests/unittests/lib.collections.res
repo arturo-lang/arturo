@@ -1,4 +1,8 @@
 
+>> contains? - :string with non-:string values
+[+] passed!
+[+] passed!
+
 >> couple
 [+] passed!
 
@@ -180,6 +184,10 @@
 [+] passed!
 
 >> in?.deep - with :dictionary
+[+] passed!
+[+] passed!
+
+>> in? - :string with non-:string values
 [+] passed!
 [+] passed!
 
