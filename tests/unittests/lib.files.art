@@ -1071,6 +1071,23 @@ do [
 
 ]
 
+topic "write.json - big integers"
+do [
+
+    data: #[
+        big: 123456789012345678901234567890
+        negative: neg 123456789012345678901234567890
+        digits: "123456789012345678901234567890"
+    ]
+
+    print write.json.compact data null
+
+    ; big integers read back as integers - and strings, as strings
+    inspect read.json write.json data null
+    ensure -> data = read.json write.json data null
+
+]
+
 topic "write.yaml"
 do [
 

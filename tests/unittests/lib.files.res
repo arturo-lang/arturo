@@ -725,6 +725,15 @@ passed!
 {"name":"Arturo","version":"1.9.83","build":"b/12","platform":"amd/win10"}
 ["1/2","1.0+2.0i","01 02",null]
 
+>> write.json - big integers
+
+{"big":123456789012345678901234567890,"negative":-123456789012345678901234567890,"digits":"123456789012345678901234567890"}
+[ :dictionary
+    big      : 123456789012345678901234567890 :integer
+    negative : -123456789012345678901234567890 :integer
+    digits   : 123456789012345678901234567890 :string
+]
+
 >> write.yaml
 
 name: Arturo
