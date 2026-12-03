@@ -104,10 +104,8 @@ jobs:
             matrix:
                 include: 
                     - {os: linux,   arch: amd64,    ui: true}
-                    - {os: linux,   arch: amd64,    ui: true,    support: legacy}
                     - {os: linux,   arch: amd64}
                     - {os: linux,   arch: arm64,    ui: true}
-                    - {os: linux,   arch: arm64,    ui: true,    support: legacy}
                     - {os: linux,   arch: arm64}
                     - {os: freebsd, arch: amd64,    ui: true}
                     - {os: freebsd, arch: amd64}
@@ -145,11 +143,75 @@ jobs:
                 release: 'true'
                 pgo: 'true'
 
+    # legacy builds: against an old glibc (2.28) - & WebKitGTK 4.0
+    # for the ones with UI - so that they run on older systems too:
+    # in an AlmaLinux 8 container, with a recent gcc (gcc-toolset)
+    Legacy:
+        name: Build (linux, ${{ matrix.arch }}${{ matrix.ui && ', ui' || '' }}, legacy)
+        needs: Validate
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+        container: almalinux:8
+
+        strategy:
+            matrix:
+                arch: [amd64, arm64]
+                ui: [false, true]
+
+        defaults:
+            run:
+                shell: bash
+
+        steps:
+            - name: Install build dependencies
+              run: |
+                dnf install -y -q gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ make git tar xz file which findutils procps-ng binutils
+                echo "/opt/rh/gcc-toolset-13/root/usr/bin" >> $GITHUB_PATH
+                git config --global --add safe.directory '*'
+                if [ "${{ matrix.ui }}" = "true" ]; then
+                    dnf install -y -q pkgconf-pkg-config gtk3-devel webkit2gtk3-devel
+                fi
+
+            - name: Checkout Arturo sources
+              uses: actions/checkout@v6
+              with:
+                path: arturo
+                ref: ${{ github.ref }}
+                fetch-depth: 0
+
+            - name: Install Nim
+              run: |
+                curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz -o nim.tar.xz
+                tar xf nim.tar.xz
+                cd nim-2.4.2 && sh build.sh > /dev/null
+                echo "$PWD/bin" >> $GITHUB_PATH
+
+            - name: Build Arturo
+              run: |
+                cd arturo
+                gcc --version | head -1
+                nim -v | head -1
+                ./build.nims --install${{ matrix.ui && ' --ui' || '' }} --log --release --pgo
+                echo "$HOME/.arturo/bin" >> $GITHUB_PATH
+
+            - name: Check build
+              run: |
+                file $HOME/.arturo/bin/arturo
+                echo "needs: $(objdump -T $HOME/.arturo/bin/arturo | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
+                arturo -v
+                arturo -e "ensure -> ${{ !matrix.ui && 'not? ' || '' }}contains? sys\features 'ui"
+
+            - name: Upload artifact
+              uses: actions/upload-artifact@v6
+              with:
+                name: arturo-${{ needs.Validate.outputs.version }}-linux-${{ matrix.arch }}${{ matrix.ui && '-ui' || '' }}-legacy
+                path: ~/.arturo/bin/*
+
     Release:
         runs-on: ubuntu-latest
         needs: 
             - Validate
             - Build
+            - Legacy
         steps:
             - uses: actions/checkout@v6
               with:
