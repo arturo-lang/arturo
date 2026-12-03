@@ -62,7 +62,7 @@ proc showWrongValueAttrTypeError*(fName: string, attr: string, actual: Value, ex
     Error_IncompatibleBlockValueAttribute(fName, "." & attr, actualStr, acceptedStr)
 
 proc showUnsupportedMiniFeatureError*(fName: string) =
-    Error_UnsupportedFeature(fName, when defined(MINI): "MINI builds" else: "NOUI builds")
+    Error_UnsupportedFeature(fName, when defined(WEB): "Web builds" else: "builds without UI")
 
 #=======================================
 # Methods

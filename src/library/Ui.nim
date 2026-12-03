@@ -19,8 +19,6 @@
 # Libraries
 #=======================================
 
-# when not defined(MINI):
-    
 import vm/lib
 
 when defined(UI):

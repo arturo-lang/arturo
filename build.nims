@@ -128,14 +128,6 @@ proc recompressJS*(jsFile: string, config: BuildConfig) =
 
     jsFile.writeFile js
 
-proc miniBuild*() =
-    # all the necessary "modes" for mini builds
-    miniBuildConfig()
-
-    # plus, shrinking + the MINI flag
-    if hostOS=="freebsd":
-        --verbosity:3
-
 proc postProcess(config: BuildConfig) =
     if ((not config.shouldCompress) or (not config.webVersion)) and (hostOS != "macosx"):
         return
@@ -498,9 +490,7 @@ cmd build, "[default] Build arturo and optionally install the executable":
         >> ["full"]:
             fullBuildConfig()
         >> ["mini"]:
-            miniBuildConfig()
             config.version = "@mini"
-            miniBuild()
         >> ["noui"]:
             fullBuildConfig(withUI=false)
             config.version = "@noui"
@@ -508,7 +498,6 @@ cmd build, "[default] Build arturo and optionally install the executable":
             config.binary     = config.binary.replace(".exe", "") & ".js"
             config.version    = "@web"
             webBuildConfig()
-            miniBuild()
 
     match args.getOptionValue("os", default=hostOS, into=availableOSes):
         let

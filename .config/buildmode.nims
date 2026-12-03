@@ -1,9 +1,6 @@
 
 {. push used .}
 
-proc miniBuildConfig() =
-    --define:MINI
-
 proc webBuildConfig() =
     --define:WEB
 
