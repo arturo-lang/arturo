@@ -26,21 +26,27 @@ import extras/window
 when defined(linux) or defined(freebsd):
     const
         webkitVersion {.strdefine.} = "empty"
-    {.compile("webview/webview-unix.cc","-std=c++11").}
+    {.compile("webview/webview.cc","-std=c++11").}
     {.passC: "-DWEBVIEW_GTK=1 -DWEBVIEW_STATIC=1 " &
              staticExec("pkg-config --cflags gtk+-3.0 webkit2gtk-" & webkitVersion) .}
     {.passL: "-lstdc++ " &
              staticExec("pkg-config --libs gtk+-3.0 webkit2gtk-" & webkitVersion) .}
 elif defined(macosx):
-    {.compile("webview/webview-unix.cc","-std=c++11").}
+    {.compile("webview/webview.cc","-std=c++11").}
     {.passC: "-DWEBVIEW_COCOA=1 -DWEBVIEW_STATIC=1".}
     {.passL: "-lstdc++ -framework WebKit".}
 elif defined(windows):
-    {.passC: "-DWEBVIEW_EDGE=1 -mwindows".}
-    when defined(arm64):
-        {.passL: """-static-libstdc++ -std=c++17 -L""" & currentSourcePath().splitPath.head & """/webview/deps/dlls/arm64 -lwebview -lWebView2Loader""".}
-    else:
-        {.passL: """-static-libstdc++ -std=c++17 -L""" & currentSourcePath().splitPath.head & """/webview/deps/dlls/x64 -lwebview -lWebView2Loader""".}
+    # compiled in, like everywhere else - with WebView2's loader built in
+    # too (so: no webview.dll, WebView2Loader.dll or C++ runtime DLLs)
+
+    # TODO(extras/webview) remove webview/deps/dlls
+    #  arturo.exe doesn't need any of these DLLs anymore; they are there
+    #  only because arturo-lang/setup-arturo still copies them next to it
+    #  labels: building, cleanup, windows
+    {.compile("webview/webview.cc","-std=c++17").}
+    {.passC: "-DWEBVIEW_EDGE=1 -DWEBVIEW_STATIC=1 -I" &
+             parentDir(currentSourcePath()) / "webview" / "include" .}
+    {.passL: "-ladvapi32 -lole32 -lshell32 -lshlwapi -luser32 -lversion".}
 
 {.push header: "webview/webview.h", cdecl.}
 

@@ -17,10 +17,10 @@ import sugar, tables, times, unicode
 
 when defined(WEB):
     import helpers/jsbignums
-
-when defined(GMP):
+else:
     import helpers/bignums as BignumsHelper
 
+import helpers/identifiers
 import helpers/terminal as TerminalHelper
 
 import vm/[errors, globals, opcodes, stack]
@@ -108,9 +108,9 @@ proc `$`*(v: Value): string {.inline.} =
         of Integer      : 
             if likely(v.iKind==NormalInteger): return $(v.i)
             else:
-                when defined(GMP): 
+                when not defined(WEB):
                     return $(v.bi)
-                elif defined(WEB):
+                else:
                     return toString(v.bi)
         of Floating     : 
             #if v.fKind==NormalFloating: 
@@ -118,7 +118,7 @@ proc `$`*(v: Value): string {.inline.} =
             elif v.f==NegInf: return "-∞"
             else: return $(v.f)
             # else:
-            #     when not defined(WEB) and defined(GMP): 
+            #     when not defined(WEB): 
             #         return "BIG:" & $(v.bf)
         of Complex      : 
             return $(v.z.re) & (if v.z.im >= 0: "+" else: "") & $(v.z.im) & "i"
@@ -218,7 +218,7 @@ proc `$`*(v: Value): string {.inline.} =
             result &= "(" & fmt("{cast[uint](v.mmain):#X}") & ")"
 
         of Database:
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = fmt("<database>({cast[uint](v.sqlitedb):#X})")
                 #elif v.dbKind==MysqlDatabase: result = fmt("[mysql db] {cast[uint](v.mysqldb):#X}")
         
@@ -324,9 +324,9 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
         of Integer      : 
             if likely(v.iKind==NormalInteger): dumpPrimitive($(v.i), v)
             else: 
-                when defined(GMP):
+                when not defined(WEB):
                     dumpPrimitive($(v.bi), v)
-                elif defined(WEB):
+                else:
                     dumpPrimitive(toString(v.bi), v)
         of Floating     :
             #if v.fKind==NormalFloating:
@@ -334,7 +334,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             elif v.f==NegInf: dumpPrimitive("-∞", v)
             else: dumpPrimitive($(v.f), v)
             # else:
-            #     when not defined(WEB) and defined(GMP): 
+            #     when not defined(WEB): 
             #         dumpPrimitive($(v.bf), v)
         of Complex      : dumpPrimitive($(v.z.re) & (if v.z.im >= 0: "+" else: "") & $(v.z.im) & "i", v)
         of Rational     : dumpPrimitive($(v.rat), v)
@@ -526,7 +526,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             dumpBlockEnd()
 
         of Database     :
-            when defined(SQLITE):
+            when not defined(WEB):
                 if v.dbKind==SqliteDatabase:
                     dumpPrimitive(fmt("[sqlite] {cast[uint](v.sqlitedb):#X}"), v)
                 #elif v.dbKind==MysqlDatabase:
@@ -661,15 +661,6 @@ func fitsInCurlies(s: string): bool =
 
     return true
 
-func isIdentifier(s: string): bool =
-    # whether a string can be used as a label, as it is
-    if s.len == 0 or s[0] notin {'a'..'z', 'A'..'Z', '_'}: return false
-
-    for c in s:
-        if c notin {'a'..'z', 'A'..'Z', '_', '0'..'9'}: return false
-
-    return true
-
 var
     # the blocks, dictionaries & objects we are currently generating code for,
     # so that we can spot a value that contains itself
@@ -716,9 +707,9 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
         of Integer      :
             if likely(v.iKind==NormalInteger): result &= negated($(v.i))
             else: 
-                when defined(GMP):
+                when not defined(WEB):
                     result &= negated($(v.bi))
-                elif defined(WEB):
+                else:
                     result &= negated(toString(v.bi))
         of Floating     :
             if v.f==Inf: result &= "infinite"

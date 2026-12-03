@@ -10,28 +10,10 @@
 when defined(nimHasStyleChecks):
   {.push styleChecks: off.}
 
-when defined(windows):
-  when defined(nimOldDlls):
-    const Lib = "sqlite3.dll"
-  elif defined(cpu64):
-    const Lib = "sqlite3_64.dll"
-  else:
-    const Lib = "sqlite3_32.dll"
-elif defined(macosx):
-  const
-    Lib = "libsqlite3(|.0).dylib"
-else:
-  const
-    Lib = "libsqlite3.so(|.0)"
-
-when defined(SYSTEMSQLITE):
-  # the system's SQLite, loaded at runtime
-  {.pragma: mylib, dynlib: Lib.}
-else:
-  # the bundled SQLite amalgamation (see sqlite/), compiled in:
-  # optimized for size, since it's mostly I/O-bound anyway
-  {.pragma: mylib.}
-  {.compile("sqlite/sqlite3.c", "-Os").}
+# the bundled SQLite amalgamation (see sqlite/), compiled in:
+# optimized for size, since it's mostly I/O-bound anyway
+{.pragma: mylib.}
+{.compile("sqlite/sqlite3.c", "-Os").}
 
 const
   SQLITE_INTEGER* = 1

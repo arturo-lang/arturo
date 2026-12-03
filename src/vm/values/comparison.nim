@@ -16,8 +16,7 @@ import tables, times, unicode
     
 when defined(WEB):
     import helpers/jsbignums
-
-when defined(GMP):
+else:
     import helpers/bignums as BignumsHelper
 
 import vm/stack
@@ -25,14 +24,6 @@ import vm/values/types
 import vm/values/value
 
 import vm/values/custom/[vbinary, vcolor, vcomplex, vlogical, vquantity, vrange, vrational, vregex, vversion]
-
-#=======================================
-# Constants
-#=======================================
-
-const
-    GMP = defined(GMP)
-    BignumSupport = defined(GMP) or defined(WEB)
 
 #=======================================
 # Helpers
@@ -57,7 +48,7 @@ proc `==`*(x: ValueArray, y: ValueArray): bool {.inline.} =
         if not (child==y[i]): return false
     return true
 
-when defined(GMP):
+when not defined(WEB):
     template toBig(v: untyped): untyped = v
 
 #=======================================
@@ -109,17 +100,17 @@ proc `==`*(x: Value, y: Value): bool =
             of Quantity   || Floating  : return x.q == y.f
             of Quantity   || Rational  : return x.q == y.rat
             
-            of BigInteger || BigInteger: (when BignumSupport: return x.bi == y.bi)
+            of BigInteger || BigInteger: return x.bi == y.bi
             
-            of BigInteger || Integer   : (when BignumSupport: return x.bi == toBig(y.i))
+            of BigInteger || Integer   : return x.bi == toBig(y.i)
             of BigInteger || Rational  : return false
-            of BigInteger || Floating  : (when BignumSupport: return x.bi == y.f)
-            of BigInteger || Quantity  : (when GMP: return x.bi == y.q)
+            of BigInteger || Floating  : return x.bi == y.f
+            of BigInteger || Quantity  : (when not defined(WEB): return x.bi == y.q)
 
-            of Integer    || BigInteger: (when BignumSupport: return toBig(x.i) == y.bi)
-            of Rational   || BigInteger: (when GMP: return x.rat == toRational(y.bi))
-            of Floating   || BigInteger: (when BignumSupport: return x.f == y.bi)
-            of Quantity   || BigInteger: (when GMP: return x.q == y.bi)
+            of Integer    || BigInteger: return toBig(x.i) == y.bi
+            of Rational   || BigInteger: (when not defined(WEB): return x.rat == toRational(y.bi))
+            of Floating   || BigInteger: return x.f == y.bi
+            of Quantity   || BigInteger: (when not defined(WEB): return x.q == y.bi)
 
             of Error      || ErrorKind : return x.err.kind == y.errkind
             of ErrorKind  || Error     : return x.errkind  == y.err.kind
@@ -212,7 +203,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Database:
             if x.dbKind != y.dbKind: 
                 return false
-            when defined(SQLITE):
+            when not defined(WEB):
                 if x.dbKind==SqliteDatabase: 
                     return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
@@ -311,17 +302,17 @@ proc `<`*(x: Value, y: Value): bool {.inline.}=
             of Quantity   || Floating  :   return x.q < y.f
             of Quantity   || Rational  :   return x.q < y.rat
             
-            of BigInteger || BigInteger:   (when BignumSupport: return x.bi < y.bi)
+            of BigInteger || BigInteger:   return x.bi < y.bi
             
-            of BigInteger || Integer   :   (when BignumSupport: return x.bi < toBig(y.i))
+            of BigInteger || Integer   :   return x.bi < toBig(y.i)
             of BigInteger || Rational  :   return false
-            of BigInteger || Floating  :   (when BignumSupport: return x.bi < y.f)
-            of BigInteger || Quantity  :   (when GMP: return x.bi < y.q)
+            of BigInteger || Floating  :   return x.bi < y.f
+            of BigInteger || Quantity  :   (when not defined(WEB): return x.bi < y.q)
 
-            of Integer    || BigInteger:   (when BignumSupport: return toBig(x.i)      < y.bi)
-            of Rational   || BigInteger:   (when GMP: return x.rat           < toRational(y.bi))
-            of Floating   || BigInteger:   (when BignumSupport: return x.f             < y.bi)
-            of Quantity   || BigInteger:   (when GMP: return x.q             < y.bi)
+            of Integer    || BigInteger:   return toBig(x.i)      < y.bi
+            of Rational   || BigInteger:   (when not defined(WEB): return x.rat           < toRational(y.bi))
+            of Floating   || BigInteger:   return x.f             < y.bi
+            of Quantity   || BigInteger:   (when not defined(WEB): return x.q             < y.bi)
             else:
                 discard
 
@@ -395,17 +386,17 @@ proc `>`*(x: Value, y: Value): bool {.inline.}=
             of Quantity   || Floating  :   return x.q > y.f
             of Quantity   || Rational  :   return x.q > y.rat
             
-            of BigInteger || BigInteger:   (when BignumSupport: return x.bi > y.bi)
+            of BigInteger || BigInteger:   return x.bi > y.bi
             
-            of BigInteger || Integer   :   (when BignumSupport: return x.bi > toBig(y.i))
+            of BigInteger || Integer   :   return x.bi > toBig(y.i)
             of BigInteger || Rational  :   return false
-            of BigInteger || Floating  :   (when BignumSupport: return x.bi > y.f)
-            of BigInteger || Quantity  :   (when GMP: return x.bi > y.q)
+            of BigInteger || Floating  :   return x.bi > y.f
+            of BigInteger || Quantity  :   (when not defined(WEB): return x.bi > y.q)
 
-            of Integer    || BigInteger:   (when BignumSupport: return toBig(x.i)      > y.bi)
-            of Rational   || BigInteger:   (when GMP: return x.rat           > toRational(y.bi))
-            of Floating   || BigInteger:   (when BignumSupport: return x.f             > y.bi)
-            of Quantity   || BigInteger:   (when GMP: return x.q             > y.bi)
+            of Integer    || BigInteger:   return toBig(x.i)      > y.bi
+            of Rational   || BigInteger:   (when not defined(WEB): return x.rat           > toRational(y.bi))
+            of Floating   || BigInteger:   return x.f             > y.bi
+            of Quantity   || BigInteger:   (when not defined(WEB): return x.q             > y.bi)
             else:
                 discard
 

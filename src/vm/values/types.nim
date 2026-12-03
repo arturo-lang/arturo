@@ -17,13 +17,11 @@ import std/[deques, tables, times, unicode, setutils]
 when not defined(WEB):
     import std/asyncfutures, std/osproc
 
-when defined(SQLITE):
     import extras/db_connector/db_sqlite as sqlite
 
 when defined(WEB):
     import std/jsbigints
-
-when defined(GMP):
+else:
     import helpers/bignums
 
 import vm/opcodes
@@ -219,7 +217,7 @@ type
         descr*          : string
         module*         : string
 
-        when defined(DOCGEN):
+        when not defined(WEB):
             line*       : int
 
         case kind*: ValueKind:
@@ -227,7 +225,7 @@ type
                 args*       : OrderedTable[string,ValueSpec]
                 attrs*      : OrderedTable[string,(ValueSpec,string)]
                 returns*    : ValueSpec
-                when defined(DOCGEN):
+                when not defined(WEB):
                     example*    : string
                 path*       : ref string
             else:
@@ -272,7 +270,7 @@ type
 
         case kind*: StoreKind:
             of SqliteStore:
-                when defined(SQLITE):
+                when not defined(WEB):
                     db* : sqlite.DbConn
             else:
                 discard
@@ -324,10 +322,8 @@ type
                     of BigInteger:
                         when defined(WEB):
                             bi* : JsBigInt
-                        elif defined(GMP):
-                            bi* : Int
                         else:
-                            discard
+                            bi* : Int
             of Floating: f*: float
             of Complex:     z*  : VComplex
             of Rational:    rat*  : VRational
@@ -388,7 +384,7 @@ type
             of Database:
                 case dbKind*: DatabaseKind:
                     of SqliteDatabase:
-                        when defined(SQLITE):
+                        when not defined(WEB):
                             sqlitedb*: sqlite.DbConn
                     of MysqlDatabase: discard
                     #mysqldb*: mysql.DbConn
@@ -669,8 +665,7 @@ when defined(NANBOX):
     refFields(bi, z, rat, version, s, sid, p, m, rx, u, q, err, errKind,
               l, e, eobj, n, a, data, cachedTrans, singleton, rng, d, proto, o, magic,
               sto, funcType, methType, dbKind, trans, tsk, evt)
-    when defined(SQLITE): refFields(sqlitedb)
-    when not defined(WEB): refFields(sock, chn, pt)
+    when not defined(WEB): refFields(sqlitedb, sock, chn, pt)
 
 #=======================================
 # Constants
@@ -753,7 +748,7 @@ makeAccessor(info, module)
 makeAccessor(info, args)
 makeAccessor(info, attrs)
 makeAccessor(info, returns)
-when defined(DOCGEN):
+when not defined(WEB):
     makeAccessor(info, example)
 makeAccessor(info, path)
 

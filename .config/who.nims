@@ -2,7 +2,6 @@
 {. push used .}
 
 proc releaseConfig() =
-    --define:OPTIMIZED
     --define:strip
     --passC:"-flto"
     --passL:"-flto"

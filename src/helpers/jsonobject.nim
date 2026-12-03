@@ -38,7 +38,13 @@ proc generateJsonNode*(n: Value): JsonNode =
     case n.kind
         of Null         : result = newJNull()
         of Logical      : result = newJBool(if isTrue(n): true else: false)
-        of Integer      : result = newJInt(n.i)
+        of Integer      : 
+            if n.iKind == NormalInteger:
+                result = newJInt(n.i)
+            else:
+                # a raw number - i.e. as many digits as it takes
+                # (that's what std/json parses big integers into, too)
+                result = parseJson($(n))
         of Floating     : result = newJFloat(n.f)
         of Version      : result = newJString($(n))
         of Type         : result = newJString($(n.t))
@@ -106,7 +112,13 @@ proc generateJsonNode*(n: Value): JsonNode =
 proc parseJsonNode*(n: JsonNode): Value =
 
     case n.kind
-        of JString  : result = newString(n.str)
+        of JString  : 
+            # integers too big for a JInt are kept as raw numbers:
+            # strings, that are not printed in quotes
+            if n.str.len > 0 and n.str[0] in {'-', '0'..'9'} and ($(n))[0] != '"':
+                result = newInteger(n.str)
+            else:
+                result = newString(n.str)
         of JInt     : result = newInteger(int(n.num))
         of JFloat   : result = newFloating(n.fnum)
         of JBool    : result = newLogical(n.bval)

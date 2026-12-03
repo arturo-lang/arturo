@@ -23,8 +23,6 @@ export vcolor, vcomplex, vlogical, vquantity, vrational, vregex, vsymbol
 
 import vm/bundle/resources
 
-import vm/profiler
-
 #=======================================
 # Constants
 #=======================================
@@ -77,7 +75,7 @@ template makeBuiltin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKin
     else:
         const argsLen = static args.len
 
-    when defined(DOCGEN):
+    when not defined(WEB):
         const cleanExample = replace(strutils.strip(example), "\n            ", "\n")
     else:
         const cleanExample = ""
@@ -93,16 +91,14 @@ template makeBuiltin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKin
         cleanExample,
         op,
         proc () =
-            hookProcProfiler("lib/require"):
-                require(n, args)
+            require(n, args)
 
             when attrs != NoAttrs:
                 addAttrTypes(attrs)
 
             {.emit: "////implementation: " & (static (instantiationInfo().filename.replace(".nim"))) & "/" & n .}
 
-            hookFunctionProfiler(n):
-                act
+            act
 
             {.emit: "////end: " & (static (instantiationInfo().filename.replace(".nim"))) & "/" & n .}
     )
@@ -172,12 +168,12 @@ template builtin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKind, d
         makeBuiltin(n, alias, op, rule, description, args, attrs, returns, example):
             act
 
-template builtinWhen*(flag: untyped, n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKind, description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, example: string, act: untyped): untyped =
-    when defined(flag):
+template builtinWhen*(available: static bool, n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKind, description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, example: string, act: untyped): untyped =
+    when available:
         builtin(n, alias, op, rule, description, args, attrs, returns, example, act)
     else:
         makeBuiltin(n, alias, op, rule, description, args, attrs, returns, example):
-            showUnsupportedMiniFeatureError(n)
+            showUnsupportedFeatureError(n)
 
 template adhoc*(description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, act: untyped): untyped =
     ## create new builtin, but not in the global namespace;
@@ -217,7 +213,7 @@ template constant*(n: string, alias: VSymbol, description: string, v: Value): un
             kind: v.kind
         )
 
-        when defined(DOCGEN):
+        when not defined(WEB):
             vInfo.line = static (instantiationInfo().line)
 
         GetSym(n).info = vInfo

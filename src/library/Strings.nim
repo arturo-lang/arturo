@@ -30,7 +30,7 @@ import unicode, std/wordwrap, xmltree
 import helpers/charsets
 import helpers/strings
 
-when defined(PARSERS):
+when not defined(WEB):
     import helpers/html as htmlHelper
     import helpers/xml as xmlHelper
 
@@ -1021,12 +1021,12 @@ proc defineModule*(moduleName: string) =
                 if (hadAttr("json")):
                     result = parseJson("\"" & s & "\"").getStr()
                 elif (hadAttr("xml")):
-                    when defined(PARSERS):
+                    when not defined(WEB):
                         result = unescapeXmlEntities(s)
                     else:
                         result = s
                 elif (hadAttr("html")):
-                    when defined(PARSERS):
+                    when not defined(WEB):
                         result = unescapeHtmlEntities(s)
                     else:
                         result = s

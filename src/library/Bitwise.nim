@@ -19,9 +19,6 @@
 # Libraries
 #=======================================
 
-when not defined(GMP) and not defined(WEB):
-    import vm/errors
-
 import vm/lib
 
 #=======================================
@@ -176,13 +173,7 @@ proc defineModule*(moduleName: string) =
                     (y.i >= 63 or ((v.i shl y.i) shr y.i) != v.i)
 
             template shiftedBig(v: int): Value =
-                # (without big Integers, e.g. in MINI builds,
-                # the overflow is all we can report)
-                when defined(GMP) or defined(WEB):
-                    newBigInteger(v) << y
-                else:
-                    Error_IntegerOperationOverflow("shl", Dumper(newInteger(v)), Dumper(y))
-                    VNULL
+                newBigInteger(v) << y
 
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny();
