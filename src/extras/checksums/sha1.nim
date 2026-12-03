@@ -207,7 +207,7 @@ proc finalize*(ctx: var Sha1State): Sha1Digest =
   ##
   ## If you use the `secureHash proc <#secureHash,openArray[char]>`_,
   ## there's no need to call this function explicitly.
-  var cnt = uint64(ctx.count * 8)
+  var cnt {.used.} = uint64(ctx.count * 8)
   when defined(js):
     # (we cannot use `cnt` here: in JS, uint64 is a BigInt)
     var bits = ctx.count * 8

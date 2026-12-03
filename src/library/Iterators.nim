@@ -518,7 +518,7 @@ template iterateBlock(withCap:bool, withInf:bool, withCounter:bool, rolling:bool
 # Parallel iteration helpers
 #---------------------------------------
 
-template fetchIterableItemsForParallel(defaultReturn: untyped) {.dirty.} =
+template fetchIterableItemsForParallel(defaultReturn: untyped) {.dirty, used.} =
     ## Materialize any supported iterable kind (incl. Range) into a
     ## flat `ValueArray` named `blo`. Used by the parallel iteration
     ## path, which spawns one fiber per item and so doesn't benefit
@@ -539,7 +539,7 @@ template fetchIterableItemsForParallel(defaultReturn: untyped) {.dirty.} =
             pushResult(defaultReturn)
         return
 
-template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.dirty.} =
+template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.dirty, used.} =
     ## Parallel sibling of `iterateBlock`. One fiber per item, sliding
     ## window (`.parallel: N`), drains in input order. Resolved value
     ## pushed before `act` (mirrors sync convention).
@@ -603,7 +603,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
             cntr += 1
         pDrain += 1
 
-template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen: untyped) {.dirty.} =
+template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen: untyped) {.dirty, used.} =
     ## Used by `every?.parallel` / `some?.parallel`. First fiber whose
     ## body matches `hitWhen` decides; remaining fibers cancelled.
     if unlikely(yKind != Literal):
@@ -689,7 +689,7 @@ template runParallelBranch(
     parallelInit: untyped,
     parallelAct: untyped,
     parallelPost: untyped
-) {.dirty.} =
+) {.dirty, used.} =
     ## `.parallel` attr handler. Validates, runs init → spawn/drain → post.
     when not defined(WEB):
         if not aParallel.isNil:
@@ -808,7 +808,7 @@ proc defineModule*(moduleName: string) =
             if hadAttr("descending"):
                 useOrder = SortOrder.Descending
 
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
             doIterate({AcceptsLit, WithCap}, false, newBlock()):
                 var unsorted: seq[(ValueArray,Value)]
             do:
@@ -1026,7 +1026,7 @@ proc defineModule*(moduleName: string) =
             ; => 3
         """:
             #=======================================================
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
             doIterate(set[IterCap]({}), false, I0.copyValue):
                 var cntr = 0
             do:
@@ -1082,7 +1082,7 @@ proc defineModule*(moduleName: string) =
             => [1 2 3 4 6 8 10]
         """:
             #=======================================================
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
 
             when not defined(WEB):
                 if not aParallel.isNil:
@@ -1253,7 +1253,7 @@ proc defineModule*(moduleName: string) =
             ; [0:[one three] 1:[two four]]
         """:
             #=======================================================
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
             doIterate({AcceptsLit, WithCap}, false, newDictionary()):
                 var res = initOrderedTable[string,Value]()
             do:
@@ -1324,7 +1324,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             let doForever = hadAttr("forever")
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
             when not defined(WEB):
                 if doForever and (not aParallel.isNil):
                     Error_OperationNotPermitted("`.parallel` cannot combine with `.forever`")
@@ -1392,7 +1392,7 @@ proc defineModule*(moduleName: string) =
             ; outer state inside the body.
         """:
             #=======================================================
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
             doIterate({AcceptsLit, WithCounter}, false, newBlock()):
                 # not every iteration gives us a value (e.g. after a `continue`)
                 # & the source may be infinite: so, its size is only a hint
@@ -1429,7 +1429,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             let withValue = hadAttr("value")
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
 
             doIterate({AcceptsLit, WithCap}, false, VNULL):
                 var selected: ValueArray
@@ -1481,7 +1481,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             let withValue = hadAttr("value")
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
 
             doIterate({AcceptsLit, WithCap}, false, VNULL):
                 var selected: ValueArray
@@ -1566,7 +1566,7 @@ proc defineModule*(moduleName: string) =
             => [5 7 9]
         """:
             #=======================================================
-            let aParallel = popAttr("parallel")
+            let aParallel {.used.} = popAttr("parallel")
 
             when not defined(WEB):
                 if not aParallel.isNil:

@@ -61,9 +61,6 @@ func compareBytes(a, b: VBinary): int =
 func `<`*(a, b: VBinary): bool {.inline.} =
     compareBytes(a, b) < 0
 
-func `>`*(a, b: VBinary): bool {.inline.} =
-    compareBytes(a, b) > 0
-
 func `$`*(a: VBinary): string =
     a.map((child) => fmt"{child:02X}").join(" ")
 
@@ -115,10 +112,11 @@ proc numberToBinary*(i: int | float): VBinary =
         var bytes = toSeq(cast[array[0..7, byte]](i)).reversed
     when i is float:
         # a :floating is always 8 bytes
-        return bytes
-    var i=0
-    while i < bytes.len and bytes[i] == 0:
-        i += 1
-    while i < bytes.len:
-        result.add(bytes[i])
-        i += 1
+        result = bytes
+    else:
+        var i=0
+        while i < bytes.len and bytes[i] == 0:
+            i += 1
+        while i < bytes.len:
+            result.add(bytes[i])
+            i += 1
