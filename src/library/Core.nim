@@ -1017,7 +1017,8 @@ proc defineModule*(moduleName: string) =
 
             let argBlock =
                 if xKind == Block: 
-                    requireValueBlock(x, {Word, Literal, Type})
+                    requireValueBlock(x, {Word, Literal, Type, Block})
+                    requireParamTypes(x)
                     x.a
                 else: @[x]
 
@@ -1397,7 +1398,8 @@ proc defineModule*(moduleName: string) =
             
             let argBlock =
                 if xKind == Block: 
-                    requireValueBlock(x, {Word, Literal, Type})
+                    requireValueBlock(x, {Word, Literal, Type, Block})
+                    requireParamTypes(x)
                     x.a
                 else: @[x]
 

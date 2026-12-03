@@ -127,6 +127,13 @@ template requireValueBlock*(v: Value, expected: set[ValueKind], position: int = 
     for item in v.a:
         requireValue(item, expected, position, message)
 
+template requireParamTypes*(v: Value) =
+    ## Every block in a list of parameters must be a type
+    ## specification: `[:T]` or `[N :T]` (e.g. `[3 :integer]`)
+    for item in v.a:
+        if item.kind == Block and not isTypeSpec(item):
+            Error_InvalidTypeSpecification($(item))
+
 template requireAttrValue*(attr: string, v: Value, expected: set[ValueKind], message: set[ValueKind] | string = {}) =
     when not defined(BUNDLE):
         if unlikely(v.kind notin expected):
