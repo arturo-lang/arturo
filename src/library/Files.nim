@@ -29,6 +29,7 @@ when not defined(WEB):
     import helpers/markdown
     import helpers/toml
     import helpers/xml
+    import helpers/yaml
 
     import helpers/csv
     import helpers/datasource
@@ -258,6 +259,7 @@ proc defineModule*(moduleName: string) =
                 "xml"           : ({Logical},"read XML into node dictionary"),
                 "markdown"      : ({Logical},"read Markdown and convert to HTML"),
                 "toml"          : ({Logical},"read TOML into value"),
+                "yaml"          : ({Logical},"read YAML into value"),
                 "bytecode"      : ({Logical},"read file as Arturo bytecode"),
                 "binary"        : ({Logical},"read as binary"),
                 "file"          : ({Logical},"read as file (throws an error if not valid)"),
@@ -273,6 +275,9 @@ proc defineModule*(moduleName: string) =
             ..........
             ; we can also "read" JSON data as an object
             data: read.json "mydata.json"
+            ..........
+            ; or YAML
+            config: read.yaml "config.yaml"
             ..........
             ; or even convert Markdown to HTML on-the-fly
             html: read.markdown "## Hello"     ; "<h2>Hello</h2>"
@@ -292,6 +297,7 @@ proc defineModule*(moduleName: string) =
                     if hadAttr("xml"):      attrSuffix &= ".xml"
                     if hadAttr("markdown"): attrSuffix &= ".markdown"
                     if hadAttr("toml"):     attrSuffix &= ".toml"
+                    if hadAttr("yaml"):     attrSuffix &= ".yaml"
                     if checkAttr("delimiter"): attrSuffix &= ".delimiter:" & codify(aDelimiter)
                     push spawnAsTask("read" & attrSuffix & " " & codify(x))
                     return
@@ -308,6 +314,7 @@ proc defineModule*(moduleName: string) =
                     let asXml      = hadAttr("xml")
                     let asMarkdown = hadAttr("markdown")
                     let asToml     = hadAttr("toml")
+                    let asYaml     = hadAttr("yaml")
                     let post = proc(src: string): Value =
                         if asBinary:
                             var bs: seq[byte] = newSeq[byte](src.len)
@@ -321,6 +328,7 @@ proc defineModule*(moduleName: string) =
                             else:
                                 return parseCsvInput(src, asWithHeaders)
                         if asToml: return parseTomlString(src)
+                        if asYaml: return valueFromYaml(src)
                         if asMarkdown: return parseMarkdownInput(src)
                         if asHtml: return parseHtmlInput(src)
                         if asXml: return parseXMLInput(src)
@@ -370,6 +378,8 @@ proc defineModule*(moduleName: string) =
                     else:
                         if (hadAttr("toml")):
                             push(parseTomlString(src))
+                        elif (hadAttr("yaml")):
+                            push(valueFromYaml(src))
                         elif (hadAttr("markdown")):
                             push(parseMarkdownInput(src))
                         elif (hadAttr("html")):
@@ -523,7 +533,8 @@ proc defineModule*(moduleName: string) =
                 "append"        : ({Logical},"append to given file"),
                 "directory"     : ({Logical},"create directory at path"),
                 "json"          : ({Logical},"write value as Json"),
-                "compact"       : ({Logical},"produce compact, non-prettified Json code"),
+                "yaml"          : ({Logical},"write value as YAML"),
+                "compact"       : ({Logical},"produce compact, non-prettified Json code (or flow-style YAML)"),
                 "binary"        : ({Logical},"write as binary"),
                 "async"         : ({Logical},"write in a child process and return a `:task`")
             },
@@ -535,6 +546,9 @@ proc defineModule*(moduleName: string) =
             ; we can also write any type of data as JSON
             write.json myData "data.json"
             ..........
+            ; or YAML
+            write.yaml myData "data.yaml"
+            ..........
             ; append to an existing file
             write.append "Yes, Hello again!" "somefile.txt"
             """:
@@ -545,6 +559,7 @@ proc defineModule*(moduleName: string) =
                     if hadAttr("append"):    attrSuffix &= ".append"
                     if hadAttr("directory"): attrSuffix &= ".directory"
                     if hadAttr("json"):      attrSuffix &= ".json"
+                    if hadAttr("yaml"):      attrSuffix &= ".yaml"
                     if hadAttr("compact"):   attrSuffix &= ".compact"
                     if hadAttr("binary"):    attrSuffix &= ".binary"
                     let pathSrc = if y.kind == Null: "null" else: codify(y)
@@ -562,6 +577,8 @@ proc defineModule*(moduleName: string) =
                             s
                         elif hadAttr("json"):
                             jsonFromValue(x, pretty=(not hadAttr("compact")))
+                        elif hadAttr("yaml"):
+                            yamlFromValue(x, pretty=(not hadAttr("compact")))
                         else:
                             x.s
                     let asyncTask = spawnAsyncWrite(path, payload, append)
@@ -582,8 +599,13 @@ proc defineModule*(moduleName: string) =
                         if (hadAttr("binary")):
                             writeToFile(y.s, x.n, append = (hadAttr("append")))
                         else:
-                            if (hadAttr("json")):
-                                let rez = jsonFromValue(x, pretty=(not hadAttr("compact")))
+                            let asJson = hadAttr("json")
+                            let asYaml = hadAttr("yaml")
+                            if asJson or asYaml:
+                                let pretty = not hadAttr("compact")
+                                let rez =
+                                    if asJson: jsonFromValue(x, pretty=pretty)
+                                    else:      yamlFromValue(x, pretty=pretty)
                                 if y.kind==String:
                                     writeToFile(y.s, rez, append = (hadAttr("append")))
                                 else:
