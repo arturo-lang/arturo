@@ -28,7 +28,8 @@ else:
 
 when defined(windows):
     {.passL:"-static-libstdc++ -L -lversion -lole32 -luuid -lshell32 -luser32 -lkernel32 -lgdi32 -lcomctl32 -loleaut32".}
-else:
+elif not defined(macosx):
+    # (on macOS, linking is done by clang++, with libc++ already)
     {.passL:"-lstdc++".}
 
 #=======================================

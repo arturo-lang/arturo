@@ -34,7 +34,8 @@ when defined(linux) or defined(freebsd):
 elif defined(macosx):
     {.compile("webview/webview.cc","-std=c++11").}
     {.passC: "-DWEBVIEW_COCOA=1 -DWEBVIEW_STATIC=1".}
-    {.passL: "-lstdc++ -framework WebKit".}
+    # (no -lstdc++: linking is done by clang++, with libc++ already)
+    {.passL: "-framework WebKit".}
 elif defined(windows):
     # compiled in, like everywhere else - with WebView2's loader built in
     # too (so: no webview.dll, WebView2Loader.dll or C++ runtime DLLs)
