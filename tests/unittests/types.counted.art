@@ -1,0 +1,63 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+
+;------------------------------
+; Blocks of a given type
+; (and of a given size)
+;------------------------------
+
+topic « is?
+print is? [:integer] [1 2]
+print is? [:integer] [1 "x"]
+print is? [3 :integer] [1 2 3]
+print is? [3 :integer] [1 2]
+print is? [3 :integer] [1 2 "x"]
+print is? [3 :integer] 3
+print is? [0 :integer] []
+print is? [2 [2 :integer]] [[1 2] [3 4]]
+print is? [2 [2 :integer]] [[1 2] [3]]
+print is? [2 [:string]] [["a"] ["b" "c"]]
+print error? try [is? [:integer :string] [1]]
+
+define :point [x y]
+print is? [2 :point] @[to :point [1 2]! to :point [3 4]!]
+print is? [2 :point] @[to :point [1 2]! 5]
+print is? [:integer] to :point [1 2]!
+
+topic « functions
+avg: function [xs [3 :integer]][ (sum xs) / 3 ]
+print avg [3 6 9]
+print error? try [avg [1 2]]
+print error? try [avg [1 2 "x"]]
+
+corner: function [m [2 [2 :integer]] i :integer][ m\[i]\[i] ]
+print corner [[1 2] [3 4]] 1
+
+firstOf: function [xs [:string]][ first xs ]
+print firstOf ["a" "b"]
+print error? try [firstOf [1 2]]
+
+; a type, or a block
+either: function [x :integer [2 :integer]][ x ]
+print either 5
+print either [1 2]
+print error? try [either [1 2 3]]
+
+; not a type specification
+print error? try [function [x [a b]][x]]
+
+topic « methods
+define :shape [
+    init: method [name :string sides [2 :integer]][
+        \name: name
+        \sides: sides
+    ]
+    area: method [][ \sides\0 * \sides\1 ]
+]
+s: to :shape ["rect" [3 4]]!
+print s\area
+print error? try [to :shape ["rect" [3]]]
+
+topic « define
+define :pair [label :string values [2 :integer]]
+print to :pair ["ab" [1 2]]
+print error? try [to :pair ["ab" [1 2 3]]]
