@@ -1614,8 +1614,15 @@ proc defineModule*(moduleName: string) =
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
+                    if (hadAttr("index")):
+                        if yKind != Integer:
+                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                        SetInPlaceAny(newString(InPlaced.s.removeByIndex(y.i)))
+                        return
+                    if yKind notin {String, Char, Literal, Word, Block}:
+                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
-                        if yKind == String:
+                        if yKind != Char:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
                         else:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst($(y.c))))
@@ -1660,8 +1667,15 @@ proc defineModule*(moduleName: string) =
                             SetInPlaceAny(newObject(InPlaced.proto, InPlaced.o.removeAll(y, key), InPlaced.magic))
             else:
                 if xKind == String:
+                    if (hadAttr("index")):
+                        if yKind != Integer:
+                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                        push(newString(x.s.removeByIndex(y.i)))
+                        return
+                    if yKind notin {String, Char, Literal, Word, Block}:
+                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
-                        if yKind == String:
+                        if yKind != Char:
                             push(newString(x.s.removeFirst(y.s)))
                         else:
                             push(newString(x.s.removeFirst($(y.c))))
