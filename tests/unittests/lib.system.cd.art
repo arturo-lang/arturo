@@ -1,0 +1,49 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+start: path\current
+name: "arturo-cd-test-" ++ to :string random 100000 999999
+dir: join.path @[path\temp name]
+write.directory ø dir
+
+topic "cd - absolute path"
+do [
+    cd dir
+    ensure -> suffix? path\current name
+    passed
+]
+
+topic "cd - files are read & written relative to the new directory"
+do [
+    write "hello" "inside.txt"
+    ensure -> exists? join.path @[dir "inside.txt"]
+    ensure -> "hello" = read "inside.txt"
+    passed
+]
+
+topic "cd - relative path"
+do [
+    cd ".."
+    ensure -> exists? join.path @[name "inside.txt"]
+    cd name
+    ensure -> suffix? path\current name
+    ensure -> exists? "inside.txt"
+    passed
+]
+
+topic "cd - back to where we started"
+do [
+    cd start
+    ensure -> path\current = start
+    passed
+]
+
+topic "cd - errors"
+do [
+    ensure -> error? try [ cd join.path @[dir "does-not-exist"] ]
+    ensure -> error? try [ cd join.path @[dir "inside.txt"] ]
+    ensure -> path\current = start
+    passed
+]
+
+delete.directory dir
