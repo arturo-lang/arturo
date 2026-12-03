@@ -106,6 +106,50 @@ proc defineModule*(moduleName: string) =
 
     when not defined(WEB):
 
+        builtin "cd",
+            alias       = unaliased, 
+            op          = opNop,
+            rule        = PrefixPrecedence,
+            description = "change the current working directory & return the previous one",
+            args        = {
+                "path"  : {String}
+            },
+            attrs       = NoAttrs,
+            returns     = {String},
+            example     = """
+            print path\current
+            ; /Users/drkameleon
+
+            cd "Documents"
+            print path\current
+            ; /Users/drkameleon/Documents
+            ..........
+            ; absolute paths work just as well
+            cd "/tmp"
+            print path\current
+            ; /tmp
+            ..........
+            ; we get back the previous directory,
+            ; so we can easily return there
+            previous: cd "build"
+            ; do something inside `build`
+            cd previous
+            ..........
+            ; child processes start from the new directory too
+            cd "/tmp"
+            print execute "pwd"
+            ; /tmp
+            """:
+                #=======================================================
+                let previous = getCurrentDir()
+                if unlikely(not dirExists(x.s)):
+                    Error_DirectoryNotFound(x.s)
+                try:
+                    setCurrentDir(x.s)
+                except OSError as e:
+                    Error_CannotChangeDirectory(x.s, e.msg)
+                push(newString(previous))
+
         builtin "config",
             alias       = unaliased, 
             op          = opNop,
