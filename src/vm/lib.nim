@@ -173,7 +173,7 @@ template builtinWhen*(available: static bool, n: string, alias: VSymbol, op: OpC
         builtin(n, alias, op, rule, description, args, attrs, returns, example, act)
     else:
         makeBuiltin(n, alias, op, rule, description, args, attrs, returns, example):
-            showUnsupportedMiniFeatureError(n)
+            showUnsupportedFeatureError(n)
 
 template adhoc*(description: string, args: untyped, attrs: static openArray[(string,(set[ValueKind],string))], returns: ValueSpec, act: untyped): untyped =
     ## create new builtin, but not in the global namespace;

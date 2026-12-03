@@ -96,7 +96,7 @@ template savePendingStores*(): untyped =
                     when not defined(WEB):
                         closeSqliteDb(store.db)
                     else:
-                        Error_SqliteDisabled()
+                        Error_UnsupportedFeature("SQLite stores", "Web builds")
 
 template ensureLoaded*(store: VStore): untyped =
     if not store.loaded:
@@ -130,7 +130,7 @@ proc saveStore*(store: VStore, one = false, key: string = "") =
                         let sql = "INSERT OR REPLACE INTO store (key, kind, value) VALUES (?, ?, ?);"
                         discard store.db.execSqliteDb(sql, @[k, kind, json])
             else:
-                Error_SqliteDisabled()
+                Error_UnsupportedFeature("SQLite stores", "Web builds")
         else:
             discard
 
@@ -149,7 +149,7 @@ proc loadStore*(store: VStore, justCreated=false) =
                     for row in store.db.rows(sql("SELECT * FROM store;"), @[]):
                         store.data[row[0]] = valueFromJson(row[2])
                 else:
-                    Error_SqliteDisabled()
+                    Error_UnsupportedFeature("SQLite stores", "Web builds")
             else:
                 discard
 
@@ -175,7 +175,7 @@ proc createEmptyStoreOnDisk*(store: VStore) =
                     "CREATE INDEX IF NOT EXISTS store_kind_index ON store(kind);"
                 ])
             else:
-                Error_SqliteDisabled()
+                Error_UnsupportedFeature("SQLite stores", "Web builds")
         else:
             discard
 
@@ -241,7 +241,7 @@ proc initStore*(
         when not defined(WEB):
             result.db = openSqliteDb(storePath)
         else:
-            Error_SqliteDisabled()
+            Error_UnsupportedFeature("SQLite stores", "Web builds")
 
     if forceCreate or (createIfNotExists and (not storeExists)):
         result.createEmptyStoreOnDisk()
