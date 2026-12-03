@@ -990,6 +990,8 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             case xKind:
                 of String:
+                    if yKind notin {String, Char, Literal, Word}:
+                        Error_IncompatibleValueType("index", valueKind(y), ":string, :char or :literal")
                     let what = if yKind == Char: $(y.c) else: y.s
                     let indx = x.s.find(what)
                     if indx != -1: push(newInteger(x.s.byteToRuneIndex(indx)))
