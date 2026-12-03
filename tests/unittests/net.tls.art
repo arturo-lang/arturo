@@ -1,6 +1,5 @@
-; TEMPORARY (#2782): checks that TLS certificates are verified, on every
-; path that fetches a URL. It needs network access (badssl.com & github),
-; so it shouldn't stay in the suite - remove it once #2782 is merged
+; checks that TLS certificates are verified, on every path that fetches
+; a URL (see #2782). It needs network access (badssl.com & github)
 
 check: function [label, action][
     result: null
