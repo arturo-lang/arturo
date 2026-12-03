@@ -78,8 +78,6 @@ var
     forceImplicit       : seq[string] = @[]
     forceFlags          : string = ""
 
-when defined(WEB):
-    var stdout: string = ""
 
 #=======================================
 # Forward declarations
@@ -91,12 +89,6 @@ proc analyzeFile(conf: BundleConfig, filename: string)
 # Helpers
 #=======================================
 
-when defined(WEB):
-    proc write(buffer: var string, str: string) =
-        buffer &= str
-    
-    proc flushFile(buffer: var string) =
-        echo buffer
 
 template section(msg: string, blk: untyped): untyped =
     stdout.write "- " & msg & "..."
