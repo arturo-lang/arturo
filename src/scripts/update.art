@@ -32,24 +32,30 @@ acceptance: $[][
 ; » Main functions
 
 ; tested
-chooseAsset: $[][
+chooseAsset: $[data :dictionary][
 
-	;; description: « Choice which Release's asset it should download
-	;; returns: :integer
+	;; description: « picks the release asset for this OS, architecture & kind (with UI or not)
+	;; returns: :string
 
-	unsupportedOS: $[os :string][
-		return
-			~"your operating system (|os|) " ++
-			"doesn't support self-updates"
-	]
-	
-	base: 0
-	unless in? 'ui sys\features -> base: 1
+	os: to :string sys\os
+	unless in? os ["macos" "linux"] ->
+		panic ~"your operating system (|os|) doesn't support self-updates"
 
-	case sys\os [
-		'macos  	-> return base + 0
-		'linux  	-> return base + 2
-		else -> panic unsupportedOS sys\os
+	withUI: in? 'ui sys\features
+
+	; current naming: -ui for builds with UI, nothing for the rest
+	; (older releases: nothing for builds with UI, -mini for the rest)
+	variant: switch some? data\assets 'a -> suffix? a\name "-ui.zip"
+		-> switch withUI -> "-ui" -> ""
+		-> switch withUI -> "" -> "-mini"
+
+	wanted: ~"-|os|-|sys\cpu\arch||variant|.zip"
+	asset: first select data\assets 'a -> suffix? a\name wanted
+
+	if null? asset ->
+		panic ~"no release found for your system (*|wanted|)"
+
+	return asset\browser_download_url
 ]
 
 ; tested
@@ -68,18 +74,6 @@ lookForReleases: $[][
 ]
 
 ; tested
-getDownloadUrl: $[ data :dictionary asset :integer][
-
-	;; description: « gets the download's link for given asset
-	;; returns: :string
-
-	data: data | get "assets"
-               | get asset
-               | get "browser_download_url"
-	return data
-]
-
-; tested
 downloadArturo: $[url :string tempFile :string][
 
 	;; description: « download the asset from given link
@@ -90,23 +84,19 @@ downloadArturo: $[url :string tempFile :string][
 	ensure.that: "Is the correct OS" ->
 		in? to :string sys\os lower url
 
-	ensure.that: "Is the same version kind" ->
-		(in? 'ui sys\features) <> contains? url "-mini"
-
 	inform "- Downloading new version..."
 	download.as: tempFile url
 ]
 
 ; tested
-extract: $[tempFile :string binaryPath :string][
+unpack: $[tempFile :string binaryPath :string][
 
-	;; description: « replace binaryPath by extracted .tag.gz file
+	;; description: « replace binaryPath by the one in the downloaded .zip file
 
-    output: remove.suffix binaryPath "arturo.exe"
-    args: « --extract --overwrite-dir --ungzip --verbose
+	output: extract.directory binaryPath
 
 	inform ~"- Extracting into |output|..."
-	execute ~"tar --file |tempFile| --directory |output| |args|"
+	execute ~"unzip -o |tempFile| -d |output|"
 ]
 
 ; tested
@@ -122,14 +112,14 @@ cleanup: $[tempFile :string][
 
 main: $[][
 
-	asset: chooseAsset
 	data: lookForReleases
-    tempFile: "art.tar.gz"
+	url: chooseAsset data
+	tempFile: "arturo.zip"
 
 	if? not? acceptance -> exit
 
-	downloadArturo (getDownloadUrl data asset) tempFile
-	extract tempFile sys\binary
+	downloadArturo url tempFile
+	unpack tempFile sys\binary
 	cleanup tempFile
 
 ]
