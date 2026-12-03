@@ -9,6 +9,16 @@ passed: $[] -> print "[+] passed!"
 
 ; ==> Tests
 
+topic "array - .of: with negative dimensions"
+do [
+
+    ensure -> throws? [array.of: neg 1 0]
+    ensure -> throws? [array.of: @[2 neg 1] 0]
+    ensure -> [] = array.of: 0 0
+    passed
+
+]
+
 topic "contains? - :string with non-:string values"
 do [
 

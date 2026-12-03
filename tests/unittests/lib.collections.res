@@ -1,4 +1,7 @@
 
+>> array - .of: with negative dimensions
+[+] passed!
+
 >> contains? - :string with non-:string values
 [+] passed!
 [+] passed!
