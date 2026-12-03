@@ -129,7 +129,10 @@ runSet: function [title,location].export:[supersuccess,supertotal,superskipped][
 
 title: "Unit Tester"
 buildInfo: "native"
-if in? 'ui sys\features -> buildInfo: "native, with UI"
+; (the tester may run with an older Arturo, e.g. for the Web tests)
+if key? sys "features" [
+    if in? 'ui sys\features -> buildInfo: "native, with UI"
+]
 if web? [
     title: "Web Unit Tester"
     buildInfo: ~"web (|jsEngine|)"
