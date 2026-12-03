@@ -92,3 +92,5 @@ Subleq
 Top rank per group
 Ackermann function
 Safe primes and unsafe primes
+lib.system.cd
+runtime.DirectoryNotFound
