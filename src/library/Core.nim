@@ -139,31 +139,6 @@ proc defineModule*(moduleName: string) =
                 name: newWord(y.s)
             )
 
-    when not defined(WEB):
-
-        builtin "allocate",
-            alias       = unaliased,
-            op          = opNop,
-            rule        = PrefixPrecedence,
-            description = "allocate given number of bytes of native memory",
-            args        = {
-                "size"  : {Integer}
-            },
-            attrs       = NoAttrs,
-            returns     = {Pointer},
-            example     = """
-            buf: allocate 64
-            print size to :binary buf       ; 64
-            ..........
-            ; the memory is freed automatically,
-            ; once it's not used anymore -
-            ; or right away, with `release`
-            buf: allocate 1024
-            release buf
-            """:
-                #=======================================================
-                push(allocateNative(x.i))
-
     builtin "break",
         alias       = unaliased, 
         op          = opBreak,
@@ -238,76 +213,6 @@ proc defineModule*(moduleName: string) =
             else:
                 execMethod(fun)
 
-    when not defined(WEB):
-
-        builtin "callback",
-            alias       = unaliased,
-            op          = opNop,
-            rule        = PrefixPrecedence,
-            description = "create native function pointer, calling given function",
-            args        = {
-                "params"    : {Block},
-                "returns"   : {Type},
-                "action"    : {Block, Function}
-            },
-            attrs       = NoAttrs,
-            returns     = {Pointer},
-            example     = """
-            onTick: callback [n :i32] :nothing [
-                print ["tick:" n]
-            ]
-            ..........
-            ; the function given must take the same
-            ; number of arguments as the signature
-            twice: function [x][2 * x]
-            cb: callback [x :i32] :i32 twice
-            ..........
-            ; the function pointer is valid for as long as
-            ; the callback is used (or until we `release` it)
-            setHandler: foreign 'setHandler [h [[n :i32] :nothing]] :nothing
-            setHandler onTick
-            """:
-                #=======================================================
-                let sig = parseSignature(x, y, "callback")
-                if sig.variadic:
-                    Error_InvalidNativeCallback("Callbacks cannot be variadic")
-
-                let fun =
-                    if zKind == Function:
-                        z
-                    else:
-                        # the parameters, as for a normal function:
-                        # `'a` (by reference) only matters for C
-                        let params = x.a.mapIt(if it.kind == Literal: newWord(it.s) else: it)
-                        newFunctionFromDefinition(params, z)
-
-                push(newCallbackPointer(sig, fun))
-
-    # TODO(Core\case) could add `.match` option
-    #  that would actually allow us to match and 
-    #  extract pattern matches
-    #  Previous implementation:
-    #  ```
-    #  if unlikely(doMatch):
-    #      while i < arr.len-1:
-    #          var comparable {.cursor.}: Value 
-    #          if arr[i].kind == Block:
-    #              let stop = SP
-    #              execUnscoped(arr[i])
-    #              let pattern: ValueArray = sTopsFrom(stop)
-    #              comparable = newBlock(pattern)
-    #              SP = stop
-    #          else:
-    #              comparable = arr[i]
-    #          
-    #          if x == comparable:
-    #              handleBranching:
-    #                  execUnscoped(arr[i+1])
-    #              do:
-    #                  break
-    #          i += 2
-    #  ```
-    #  labels: library, new feature, 
     builtin "case",
         alias       = unaliased, 
         op          = opNop,
@@ -808,100 +713,6 @@ proc defineModule*(moduleName: string) =
                 unwrapped = (hadAttr("unwrapped")), 
                 safeStrings = (hadAttr("safe"))
             )))
-
-    when not defined(WEB):
-
-        builtin "foreign",
-            alias       = unaliased,
-            op          = opNop,
-            rule        = PrefixPrecedence,
-            description = "create function calling given native (C) function (by name, or function pointer)",
-            args        = {
-                "symbol"    : {String, Literal, Pointer},
-                "params"    : {Block},
-                "returns"   : {Type}
-            },
-            attrs       = {
-                "from"  : ({String, Literal, Block},"look for the function only in given library")
-            },
-            returns     = {Function},
-            example     = """
-            ; functions from libc & libm are always there
-            cosine: foreign 'cos [x :f64] :f64
-            print cosine 0.5                ; 0.8775825618903728
-            ..........
-            ; from any other library, we have to import it first
-            import.library "sqlite3"
-
-            open:   foreign 'sqlite3_open   [file :string 'db :pointer] :i32
-            errmsg: foreign 'sqlite3_errmsg [db :pointer] :string
-            close:  foreign 'sqlite3_close  [db :pointer] :i32
-
-            db: null
-            unless zero? open "test.db" 'db ->
-                panic errmsg db
-            close db
-            ..........
-            ; or look for it in a specific library
-            compress: foreign.from: ["z" "zlib1"] 'compress2 [
-                dest :binary 'destLen :culong
-                src :binary srcLen :culong
-                level :i32
-            ] :i32
-            ..........
-            ; structs, arrays & callbacks
-            define :divResult [quot :cint rem :cint]
-            divide: foreign 'div [num :cint den :cint] :divResult
-
-            r: divide 17 5
-            print [r\quot r\rem]            ; 3 2
-
-            qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
-
-            nums: [42 7 19 3]
-            qsort 'nums 4 4 function [a b][a - b]
-            print nums                      ; [3 7 19 42]
-            ..........
-            ; arrays of a fixed size
-            ; (in a struct, stored inline: e.g. `float params[4]`)
-            define :material [shininess :f32 params [4 :f32]]
-
-            copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] n :csize] :pointer
-
-            dst: [0 0 0 0]
-            copyFour 'dst [1 2 3 4] 16
-            print dst                       ; [1 2 3 4]
-            ..........
-            ; variadic functions
-            printf: foreign 'printf [format :string ...] :cint
-            printf "%s is %d\n" ["Arturo" 7]
-            ..........
-            ; C function pointers we get at runtime
-            define :api [initialize :pointer getVersion :pointer]
-            getApi: foreign 'get_api [] :pointer
-
-            api: to :api getApi
-            getVersion: foreign api\getVersion [] :string
-            print getVersion
-            """:
-                #=======================================================
-                if xKind == Pointer:
-                    if hadAttr("from"):
-                        Error_InvalidNativeDeclaration("foreign", "A function pointer doesn't need `.from:`")
-                    push(foreignPointer(x, y, z))
-                    return
-
-                var fromLibrary: seq[string]
-                if checkAttr("from"):
-                    if aFrom.kind == Block:
-                        for item in aFrom.a:
-                            if item.kind notin {String, Literal}:
-                                Error_InvalidNativeDeclaration(x.s, "Library names must be strings")
-                            fromLibrary.add(item.s)
-                    else:
-                        fromLibrary.add(aFrom.s)
-
-                push(foreignFunction(x.s, y, z, fromLibrary))
 
     builtin "function",
         alias       = dollar,
@@ -1580,26 +1391,6 @@ proc defineModule*(moduleName: string) =
                     push(parseDataBlock(x))
                 else:
                     push(x)
-
-    when not defined(WEB):
-
-        builtin "release",
-            alias       = unaliased,
-            op          = opNop,
-            rule        = PrefixPrecedence,
-            description = "free given native memory or callback right away",
-            args        = {
-                "pointer"   : {Pointer}
-            },
-            attrs       = NoAttrs,
-            returns     = {Nothing},
-            example     = """
-            buf: allocate 1024
-            ; ...
-            release buf
-            """:
-                #=======================================================
-                releaseNative(x)
 
     builtin "return",
         alias       = unaliased, 
