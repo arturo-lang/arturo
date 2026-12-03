@@ -772,13 +772,28 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
 #  could we possibly "merge" it with `newFunctionFromDefinition` or 
 #  at least create e.g. a template?
 #  labels: values, enhancement, cleanup
+func isTypeSpec*(v: Value): bool =
+    ## Is it a type specification block: `[:T]` (a block of them)
+    ## or `[N :T]` (a block of exactly N of them)?
+    ## (used for the fields of C structs, e.g. `params [4 :f32]`)
+    if v.kind != Block: return false
+    let items {.cursor.} = v.a
+    if items.len == 1:
+        return items[0].kind == Type or isTypeSpec(items[0])
+    if items.len == 2 and items[0].kind == Integer and items[0].iKind == NormalInteger:
+        return items[1].kind == Type or isTypeSpec(items[1])
+    return false
+
+template isParamType(v: Value): bool =
+    v.kind == Type or isTypeSpec(v)
+
 func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil): Value {.inline.} =
     ## create Method value with given parameters,
     ## generate type checkers, and process info if necessary
 
     var argTypes = initOrderedTable[string,ValueSpec]()
 
-    if params.countIt(it.kind == Type) > 0:
+    if params.countIt(isParamType(it)) > 0:
         var args: seq[string]
         var body: ValueArray
 
@@ -787,22 +802,22 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
             let varName = params[i]
             args.add(params[i].s)
             argTypes[params[i].s] = {}
-            if i+1 < params.len and params[i+1].kind == Type:
+            if i+1 < params.len and isParamType(params[i+1]):
                 var typeArr: ValueArray
 
                 var hasCallableType = false
                 var j = i + 1
-                while j < params.len and params[j].kind == Type:
-                    if params[j].t in {Function, Method}:
+                while j < params.len and isParamType(params[j]):
+                    if params[j].kind == Type and params[j].t in {Function, Method}:
                         hasCallableType = true
                         break
                     j += 1
 
                 var typeCount = 0
-                while i+1 < params.len and params[i+1].kind == Type:
+                while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
                     typeArr.add(params[i+1])
-                    argTypes[varName.s].incl(params[i+1].t)
+                    argTypes[varName.s].incl(if params[i+1].kind == Type: params[i+1].t else: Block)
                     if hasCallableType:
                         # avoid invoking the argument when a Function/Method
                         # type is allowed: fetch the value via `var '<name>`
