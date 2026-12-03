@@ -117,22 +117,19 @@ proc configPlatform() =
         switch "passC", "-mmacosx-version-min=" & macosMin
         switch "passL", "-mmacosx-version-min=" & macosMin
 
-        # Headers
-        --passC:"-I/opt/homebrew/include"      # ARM64 Homebrew
-        --passC:"-I/usr/local/include"         # Intel Homebrew
-        --passC:"-I/opt/local/include"         # MacPorts
+        # Headers, library & runtime search paths: ARM64 Homebrew, 
+        # Intel Homebrew & MacPorts - whichever ones are there 
+        # (only for libraries we don't vendor, e.g. GMP for --gmp)
+        for prefix in ["/opt/homebrew", "/usr/local", "/opt/local"]:
+            if dirExists(prefix / "include"):
+                switch "passC", "-I" & prefix / "include"
+            if dirExists(prefix / "lib"):
+                switch "passL", "-L" & prefix / "lib"
 
-        # Library paths
-        --passL:"-L/opt/homebrew/lib"          # ARM64 Homebrew
-        --passL:"-L/usr/local/lib"             # Intel Homebrew
-        --passL:"-L/opt/local/lib"             # MacPorts
-
-        # Runtime search paths
-        --passL:"-Wl,-rpath,/opt/homebrew/opt/mpfr/lib"
-        --passL:"-Wl,-rpath,/opt/homebrew/opt/gmp/lib"
-        --passL:"-Wl,-rpath,/usr/local/opt/mpfr/lib"
-        --passL:"-Wl,-rpath,/usr/local/opt/gmp/lib"
-        --passL:"-Wl,-rpath,/opt/local/lib"
+        for path in ["/opt/homebrew/opt/mpfr/lib", "/opt/homebrew/opt/gmp/lib",
+                     "/usr/local/opt/mpfr/lib", "/usr/local/opt/gmp/lib", "/opt/local/lib"]:
+            if dirExists(path):
+                switch "passL", "-Wl,-rpath," & path
 
         --passL:"-Wl,-headerpad_max_install_names"
 
