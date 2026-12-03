@@ -1021,7 +1021,7 @@ proc spawnAsyncRead*(path: string, postProcess: proc(src: string): Value): Value
     result = newTask(tsk)
 
 proc spawnAsyncReadUrl*(url: string, postProcess: proc(src: string): Value): Value =
-    let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
+    let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyPeer))
     proc go(): Future[Value] {.async.} =
         let src = await readUrlAsyncStr(client, url)
         result = postProcess(src)
@@ -1161,7 +1161,7 @@ proc spawnAsyncRequest*(client: AsyncHttpClient, url: string, meth: HttpMethod,
     result = newTask(tsk)
 
 proc spawnAsyncDownload*(url, target: string): Value =
-    let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
+    let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyPeer))
     let tsk = VTask(state: taskPending)
     tsk.future = downloadFileAsync(client, url, target)
     tsk.cancelHandle = proc() =
