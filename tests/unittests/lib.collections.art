@@ -51,6 +51,16 @@ do [
 
 ]
 
+topic "dictionary - .raw with an odd number of elements"
+do [
+
+    ensure -> throws? [dictionary.raw [a 1 b]]
+    d: dictionary.raw [a 1 b 2]
+    ensure -> d = #[a: 1 b: 2]
+    passed
+
+]
+
 topic "drop - :string < :string :string"
 do [
 

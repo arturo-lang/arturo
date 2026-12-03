@@ -12,6 +12,9 @@
 >> decouple - elements that are not pairs
 [+] passed!
 
+>> dictionary - .raw with an odd number of elements
+[+] passed!
+
 >> drop - :string < :string :string
 [+] passed!
 [+] passed!
