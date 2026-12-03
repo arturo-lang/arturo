@@ -188,7 +188,7 @@ func objectSize*(vd: ValueDict): int =
             result += 1
 
 func generatedConstructor*(params: ValueArray): Value {.inline.} =
-    if params.len > 0 and params.all((x) => x.kind in {Word, Literal, String, Type}):
+    if params.len > 0 and params.all((x) => x.kind in {Word, Literal, String, Type} or isTypeSpec(x)):
         let constructorBody = newBlock()
         for val in params:
             if val.kind in {Word, Literal, String}:
@@ -224,7 +224,7 @@ proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
             if (let ensureBlock = constructorMethod.mmain.a[i+1]; constructorMethod.mmain.a[i] == ensureW and ensureBlock.kind == Block):
                 let lastElement = ensureBlock.a[^1]
                 if lastElement.kind == Word:
-                    if ensureBlock.a[^2].kind == Type:
+                    if ensureBlock.a[^2].kind == Type or isTypeSpec(ensureBlock.a[^2]):
                         result[lastElement.s] = ensureBlock.a[^2]
                 elif lastElement.kind == Block:
                     let sublastElement = lastElement.a[^1]
