@@ -1029,7 +1029,7 @@ when not defined(WEB):
 
     proc spawnAsyncReadUrl*(url: string, postProcess: proc(src: string): Value): Value =
         when defined(ssl):
-            let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
+            let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyPeer))
         else:
             let client = newAsyncHttpClient()
         proc go(): Future[Value] {.async.} =
@@ -1173,7 +1173,7 @@ when not defined(WEB):
 
     proc spawnAsyncDownload*(url, target: string): Value =
         when defined(ssl):
-            let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyNone))
+            let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyPeer))
         else:
             let client = newAsyncHttpClient()
         let tsk = VTask(state: taskPending)
