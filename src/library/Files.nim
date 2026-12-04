@@ -354,7 +354,7 @@ proc defineModule*(moduleName: string) =
                     push(newBinary(b))
                 else:
                     when defined(BUNDLE):
-                        let (src, tp) = (getBundledResource(x.s)[0], FileData)
+                        let (src, tp) = getBundledOrSource(x.s)
                     else:
                         let (src, tp) = getSource(x.s)
 

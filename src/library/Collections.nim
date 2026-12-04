@@ -245,7 +245,7 @@ proc defineModule*(moduleName: string) =
                         let stop = SP
 
                         when defined(BUNDLE):
-                            let (_{.inject.}, tp) = (getBundledResource(x.s)[0], FileData)
+                            let (_{.inject.}, tp) = getBundledOrSource(x.s)
                         else:
                             let (_{.inject.}, tp) = getSource(x.s)
 
@@ -497,7 +497,7 @@ proc defineModule*(moduleName: string) =
                     dict = execDictionary(x)
             elif xKind==String:
                 when defined(BUNDLE):
-                    let (src, tp) = (getBundledResource(x.s)[0], FileData)
+                    let (src, tp) = getBundledOrSource(x.s)
                 else:
                     let (src, tp) = getSource(x.s)
 

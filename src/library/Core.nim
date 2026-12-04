@@ -1467,7 +1467,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if xKind == String:
                 when defined(BUNDLE):
-                    let (src, _) = (getBundledResource(x.s)[0], FileData)
+                    let (src, _) = getBundledOrSource(x.s)
                 else:
                     let (src, _) = getSource(x.s)
                 
