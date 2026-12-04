@@ -1911,16 +1911,36 @@ int pfd_message(const char* title, const char* message, int tp, int ic){
     ).result();
 }
 
-char* pfd_select_folder(const char* title, const char* path){
-    std::string s = pfd::select_folder(title, path).result();
+static char* pfd_to_cstring(std::string const &s){
     char *cstr = new char[s.length() + 1];
     strcpy(cstr, s.c_str());
     return cstr;
 }
 
-char* pfd_select_file(const char* title, const char* path){
-    std::string s = pfd::open_file(title, path).result()[0];
-    char *cstr = new char[s.length() + 1];
-    strcpy(cstr, s.c_str());
-    return cstr;
+char* pfd_select_folder(const char* title, const char* path){
+    return pfd_to_cstring(pfd::select_folder(title, path).result());
+}
+
+char* pfd_select_file(const char* title, const char* path, int multiple){
+    std::vector<std::string> selection = pfd::open_file(
+        title,
+        path,
+        { "All Files", "*" },
+        multiple ? pfd::opt::multiselect : pfd::opt::none
+    ).result();
+
+    std::string s;
+    for (size_t i = 0; i < selection.size(); i++){
+        if (i > 0) s += '\n';
+        s += selection[i];
+    }
+    return pfd_to_cstring(s);
+}
+
+char* pfd_save_file(const char* title, const char* path){
+    return pfd_to_cstring(pfd::save_file(title, path).result());
+}
+
+void pfd_free(char* str){
+    delete[] str;
 }
