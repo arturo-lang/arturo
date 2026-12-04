@@ -10,6 +10,8 @@
 # Libraries
 #=======================================
 
+import strutils
+
 import extras/pfd
 
 export pfd
@@ -52,10 +54,17 @@ proc showAlertDialog*(title: string, msg: string, icon: DialogIcon = NoIcon) =
 proc showPopupDialog*(title: string, msg: string, dialog: DialogType, icon: DialogIcon = NoIcon): DialogResult =
     pfd_message(title.cstring, msg.cstring, dialog, icon)
 
-proc showSelectionDialog*(title: string, path: string, files = true): string =
-    var cresult: cstring
-    if files:
-        cresult = pfd_select_file(title.cstring, path.cstring)
-    else:
-        cresult = pfd_select_folder(title.cstring, path.cstring)
+proc fromDialogResult(cresult: cstring): string =
     result = $cresult
+    pfd_free(cresult)
+
+proc showFileDialog*(title: string, path: string, multiple = false): seq[string] =
+    let selection = fromDialogResult(pfd_select_file(title.cstring, path.cstring, multiple.cint))
+    if selection.len > 0:
+        result = selection.splitLines()
+
+proc showFolderDialog*(title: string, path: string): string =
+    fromDialogResult(pfd_select_folder(title.cstring, path.cstring))
+
+proc showSaveDialog*(title: string, path: string): string =
+    fromDialogResult(pfd_save_file(title.cstring, path.cstring))
