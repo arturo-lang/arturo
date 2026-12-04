@@ -82,7 +82,7 @@ jobs:
                 echo "Building version: $version"
 
             - name: Install Arturo
-              uses: arturo-lang/setup-arturo@legacy-almalinux
+              uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
                 token: ${{ secrets.GITHUB_TOKEN }}
@@ -162,7 +162,7 @@ jobs:
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'
               name: Install Arturo nightly (for running the tester)
-              uses: arturo-lang/setup-arturo@legacy-almalinux
+              uses: arturo-lang/setup-arturo@v2
               with:
                 token: ${{ secrets.GITHUB_TOKEN }}
                 from: latest
