@@ -431,7 +431,6 @@ proc defineModule*(moduleName: string) =
                 example     = """
                 """:
                     #=======================================================
-                    echo "in old eval: " & $(x.s)
                     wv.evaluate(x.s)
 
             # necessary so that "__webviewWindow" is available
