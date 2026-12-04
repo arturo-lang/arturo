@@ -97,7 +97,7 @@ template ShowMessage(msg: string): untyped =
 
 template ShowWarning(msg: string): untyped =
     if VerbosePackager:
-        stdout.write bold(redColor) & "! " & resetColor() & "\n"
+        stdout.write bold(redColor) & "! " & resetColor() & msg & "\n"
         stdout.flushFile()
 
 template ShowMessageNl(msg: string, trail="..."): untyped =
