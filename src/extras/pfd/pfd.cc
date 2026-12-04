@@ -14,6 +14,7 @@
 
 #include "pfd.h"
 #include "string.h"
+#include <cstdio>   // sscanf(), snprintf()
 
 #if _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -374,7 +375,27 @@ class input : public internal::dialog
 public:
     input(std::string const &title,
           std::string const &text,
-          std::string const &default_value = "");
+          std::string const &default_value = "",
+          bool hidden = false);
+
+    // returns false, if the dialog was cancelled
+    bool result(std::string &value);
+
+private:
+    bool m_unsupported = false;
+};
+
+//
+// The color picker widget
+// (not part of the original pfd)
+//
+
+class color_picker : public internal::dialog
+{
+public:
+    // colors come and go as "#rrggbb"
+    color_picker(std::string const &title,
+                 std::string const &default_color = "#ffffff");
 
     // returns false, if the dialog was cancelled
     bool result(std::string &value);
@@ -1928,12 +1949,13 @@ namespace internal
 
 inline input::input(std::string const &title,
                     std::string const &text,
-                    std::string const &default_value /* = "" */)
+                    std::string const &default_value /* = "" */,
+                    bool hidden /* = false */)
 {
 #if _WIN32
     // There is no ready-made input box on Windows,
     // so we build a simple dialog in memory
-    m_async->start_func([title, text, default_value](int* exit_code) -> std::string
+    m_async->start_func([title, text, default_value, hidden](int* exit_code) -> std::string
     {
         internal::input_box_data data;
         data.title = internal::str2wstr(title);
@@ -1953,7 +1975,7 @@ inline input::input(std::string const &title,
         internal::dlg_push_string(tpl, L"Segoe UI");        // font
 
         internal::dlg_push_item(tpl, SS_LEFT, 7, 7, 216, 22, 100, 0x0082, L"");
-        internal::dlg_push_item(tpl, WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 7, 32, 216, 13, 101, 0x0081, L"");
+        internal::dlg_push_item(tpl, WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL | (hidden ? ES_PASSWORD : 0), 7, 32, 216, 13, 101, 0x0081, L"");
         internal::dlg_push_item(tpl, BS_DEFPUSHBUTTON | WS_TABSTOP, 119, 53, 50, 14, IDOK, 0x0080, L"OK");
         internal::dlg_push_item(tpl, BS_PUSHBUTTON | WS_TABSTOP, 173, 53, 50, 14, IDCANCEL, 0x0080, L"Cancel");
 
@@ -1971,6 +1993,7 @@ inline input::input(std::string const &title,
     {
         std::string script = "text returned of (display dialog " + osascript_quote(text) +
                              " default answer " + osascript_quote(default_value) +
+                             (hidden ? " with hidden answer" : "") +
                              " with title " + osascript_quote(title) + ")";
         command.push_back("-e");
         command.push_back(script);
@@ -1980,11 +2003,17 @@ inline input::input(std::string const &title,
         command.insert(command.end(), { "--entry", "--title", title,
                                         "--text", text,
                                         "--entry-text", default_value });
+        if (hidden)
+            command.push_back("--hide-text");
     }
     else if (is_kdialog())
     {
-        command.insert(command.end(), { "--title", title,
-                                        "--inputbox", text, default_value });
+        if (hidden)
+            command.insert(command.end(), { "--title", title,
+                                            "--password", text });
+        else
+            command.insert(command.end(), { "--title", title,
+                                            "--inputbox", text, default_value });
     }
     else
     {
@@ -2012,6 +2041,138 @@ inline bool input::result(std::string &value)
 #endif
     value = ret;
     return true;
+}
+
+// color_picker implementation
+
+namespace internal
+{
+    // "#rrggbb" -> r, g, b
+    static void hex_to_rgb(std::string const &hex, int &r, int &g, int &b)
+    {
+        r = g = b = 255;
+        if (hex.size() >= 7 && hex[0] == '#')
+        {
+            unsigned int rr, gg, bb;
+            if (sscanf(hex.c_str() + 1, "%2x%2x%2x", &rr, &gg, &bb) == 3)
+            {
+                r = (int)rr; g = (int)gg; b = (int)bb;
+            }
+        }
+    }
+
+    // r, g, b -> "#rrggbb"
+    static std::string rgb_to_hex(int r, int g, int b)
+    {
+        char buffer[8];
+        snprintf(buffer, sizeof(buffer), "#%02x%02x%02x", r & 0xff, g & 0xff, b & 0xff);
+        return buffer;
+    }
+}
+
+inline color_picker::color_picker(std::string const &title,
+                                  std::string const &default_color /* = "#ffffff" */)
+{
+    int r, g, b;
+    internal::hex_to_rgb(default_color, r, g, b);
+
+#if _WIN32
+    (void)title; // (the standard color dialog has no title)
+    m_async->start_func([r, g, b](int* exit_code) -> std::string
+    {
+        static COLORREF custom_colors[16] = { 0 };
+
+        CHOOSECOLORW cc;
+        ZeroMemory(&cc, sizeof(cc));
+        cc.lStructSize = sizeof(cc);
+        cc.hwndOwner = GetActiveWindow();
+        cc.rgbResult = RGB(r, g, b);
+        cc.lpCustColors = custom_colors;
+        cc.Flags = CC_FULLOPEN | CC_RGBINIT;
+
+        // Apply new visual style (required for all Windows versions)
+        new_style_context ctx;
+        if (!ChooseColorW(&cc))
+        {
+            *exit_code = 1;
+            return "";
+        }
+
+        *exit_code = 0;
+        return internal::rgb_to_hex(GetRValue(cc.rgbResult), GetGValue(cc.rgbResult), GetBValue(cc.rgbResult));
+    });
+#else
+    auto command = desktop_helper();
+
+    if (is_osascript())
+    {
+        // (the color panel has no title either)
+        // AppleScript colors are 16-bit per component
+        command.push_back("-e");
+        command.push_back("choose color default color {" +
+                          std::to_string(r * 257) + ", " +
+                          std::to_string(g * 257) + ", " +
+                          std::to_string(b * 257) + "}");
+    }
+    else if (is_zenity())
+    {
+        command.insert(command.end(), { "--color-selection", "--title", title,
+                                        "--color", internal::rgb_to_hex(r, g, b) });
+    }
+    else if (is_kdialog())
+    {
+        command.insert(command.end(), { "--title", title,
+                                        "--getcolor", "--default", internal::rgb_to_hex(r, g, b) });
+    }
+    else
+    {
+        // no dialog helper available at all
+        m_unsupported = true;
+    }
+
+    m_async->start_process(command);
+#endif
+}
+
+inline bool color_picker::result(std::string &value)
+{
+    int exit_code;
+    auto ret = m_async->result(&exit_code);
+#if _WIN32
+    if (exit_code != 0)
+        return false;
+    value = ret;
+    return true;
+#else
+    if (m_unsupported || exit_code != 0)
+        return false;
+
+    int r, g, b;
+    if (is_osascript())
+    {
+        // e.g. "65535, 0, 0"
+        if (sscanf(ret.c_str(), "%d, %d, %d", &r, &g, &b) != 3)
+            return false;
+        r /= 257; g /= 257; b /= 257;
+    }
+    else if (!ret.empty() && ret[0] == '#')
+    {
+        // e.g. "#ff0000" (kdialog, or some zenity versions)
+        if (ret.size() < 7)
+            return false;
+        internal::hex_to_rgb(ret, r, g, b);
+    }
+    else
+    {
+        // e.g. "rgb(255,0,0)" or "rgba(255,0,0,0.5)" (zenity)
+        auto i = ret.find('(');
+        if (i == std::string::npos || sscanf(ret.c_str() + i + 1, "%d,%d,%d", &r, &g, &b) != 3)
+            return false;
+    }
+
+    value = internal::rgb_to_hex(r, g, b);
+    return true;
+#endif
 }
 
 // open_file implementation
@@ -2150,9 +2311,15 @@ char* pfd_save_file(const char* title, const char* path, const char* filters){
     return pfd_to_cstring(pfd::save_file(title, path, pfd_to_filters(filters)).result());
 }
 
-char* pfd_input(const char* title, const char* message, const char* default_value, int* ok){
+char* pfd_input(const char* title, const char* message, const char* default_value, int hidden, int* ok){
     std::string value;
-    *ok = pfd::input(title, message, default_value).result(value) ? 1 : 0;
+    *ok = pfd::input(title, message, default_value, hidden != 0).result(value) ? 1 : 0;
+    return pfd_to_cstring(value);
+}
+
+char* pfd_color(const char* title, const char* default_color, int* ok){
+    std::string value;
+    *ok = pfd::color_picker(title, default_color).result(value) ? 1 : 0;
     return pfd_to_cstring(value);
 }
 
