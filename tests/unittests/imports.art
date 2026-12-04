@@ -32,3 +32,11 @@ print [theirGreeting twice 6]
 import.safe relative "imports/left.art"!
 import.safe relative "imports/right.art"!
 print [left 1 right 1 base 1]
+
+; a file is run only once, however it's imported
+; - so a package's plain `import` of a dependency
+; doesn't clash with ours
+import.safe relative "imports/counted.art"!
+import.safe relative "imports/usesCounted.art"!
+import relative "imports/counted.art"!
+print usesCounted\go 5

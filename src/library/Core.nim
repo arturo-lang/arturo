@@ -29,7 +29,7 @@ when not defined(WEB):
     import helpers/parallelism as ParallelismHelper
 
 when not defined(WEB):
-    import oids, options, os
+    import oids, options, os, times
 
     import helpers/ffi
 
@@ -80,14 +80,18 @@ when not defined(WEB):
             discardFrame()
             discard ImportsInProgress.pop()
 
-    var ImportedModules: Table[string,ValueDict]  ## modules already run scoped, by path
+    var ImportedModules: Table[string,ValueDict]  ## modules already run, by path
+    var ImportedModulesTime: Table[string,Time]   ## ...and when they were last modified
 
     proc scopedModule(path: string, parsed: Value, only: seq[string]): ValueDict =
         ## Run the module only the first time: importing it again
         ## gives back the very same symbols it exported then
+        ## (unless the file has changed since)
         let key = absolutePath(path)
-        if not ImportedModules.hasKey(key):
+        let modified = (if fileExists(key): getLastModificationTime(key) else: Time())
+        if not ImportedModules.hasKey(key) or ImportedModulesTime.getOrDefault(key) != modified:
             ImportedModules[key] = execScopedModule(parsed)
+            ImportedModulesTime[key] = modified
         result = ImportedModules[key]
         if only.len > 0:
             result = newOrderedTable[string,Value]()
@@ -1044,10 +1048,7 @@ proc defineModule*(moduleName: string) =
                     importingFile(path, x.s):
                         let parsed = doParse(src, isFile=false, inFile=true)
                         if not parsed.isNil:
-                            if importOnly.len > 0 or not safe.isNil:
-                                setSymbols(scopedModule(path, parsed, importOnly), safe)
-                            else:
-                                execUnscoped(parsed)
+                            setSymbols(scopedModule(path, parsed, importOnly), safe)
                 else:
                     var verspec = (true, NoPackageVersion)
                     var pkgs: seq[string]
@@ -1084,10 +1085,7 @@ proc defineModule*(moduleName: string) =
                                 if not lean:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
-                                        if importOnly.len > 0 or not safe.isNil:
-                                            setSymbols(scopedModule(src, parsed, importOnly), safe)
-                                        else:
-                                            execUnscoped(parsed)
+                                        setSymbols(scopedModule(src, parsed, importOnly), safe)
                                 else:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
