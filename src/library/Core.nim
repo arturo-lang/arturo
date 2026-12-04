@@ -111,7 +111,7 @@ proc setSymbols(syms: ValueDict, safe: Value) =
             name = to.s
         if (let existing = Syms.getOrDefault(name); not existing.isNil):
             # the very same value (e.g. imported again): nothing to do
-            if cast[pointer](existing) == cast[pointer](v):
+            if system.`==`(existing, v):
                 continue
             clashes.add(name)
         renamed[name] = v
