@@ -10,15 +10,13 @@
 # Libraries
 #=======================================
 
-import tables
-
 import extras/window
 import extras/menus
 
 export window, menus
 
 type
-    MenuAction* = proc(userData: pointer) {.closure.}
+    MenuAction* = proc() {.closure.}
 
     MenuItemKind* = enum
         NormalItem
@@ -29,11 +27,9 @@ type
         case kind*: MenuItemKind
         of NormalItem:
             label*: string
-            shortcut*: string
             enabled*: bool
             checked*: bool
             action*: MenuAction
-            userData*: pointer
         of SeparatorItem:
             discard
         of SubmenuItem:
@@ -154,13 +150,14 @@ proc isMinimizable*(w: Window): bool =
 
 #---------------------
 
-# At the top of the module, we'll need a way to store our closures
-var menuCallbacks = newTable[pointer, MenuAction]()
+# the actions of the current menus - each item's
+# userData is its index here (+1, so that it's never nil)
+var menuActions: seq[MenuAction]
 
-# Helper to create a C-compatible callback
 proc menuCallbackWrapper(userData: pointer) {.cdecl.} =
-    if menuCallbacks.hasKey(userData):
-        menuCallbacks[userData](userData)
+    let idx = cast[int](userData) - 1
+    if idx >= 0 and idx < menuActions.len:
+        menuActions[idx]()
 
 proc newMenu*(title: string = ""): Menu =
     result = Menu(
@@ -168,14 +165,13 @@ proc newMenu*(title: string = ""): Menu =
         items: @[]
     )
 
-proc addItem*(menu: Menu, label: string, action: MenuAction = nil, userData: pointer = nil): MenuItem =
+proc addItem*(menu: Menu, label: string, action: MenuAction = nil): MenuItem =
     result = MenuItem(
         kind: NormalItem,
         label: label,
         enabled: true,
         checked: false,
-        action: action,
-        userData: userData
+        action: action
     )
     menu.items.add(result)
 
@@ -207,47 +203,46 @@ proc uncheck*(item: MenuItem) =
     if item.kind == NormalItem:
         item.checked = false
 
-proc setShortcut*(item: MenuItem, shortcut: string) =
-    if item.kind == NormalItem:
-        item.shortcut = shortcut
+proc toMenuObj(menu: Menu): ptr MenuObj =
+    result = create_menu(menu.title.cstring)
+
+    for item in menu.items:
+        case item.kind
+        of NormalItem:
+            let cItem = add_menu_item(result, item.label.cstring,
+                if item.action != nil: menuCallbackWrapper else: nil)
+
+            if item.action != nil:
+                menuActions.add(item.action)
+                cItem.userData = cast[pointer](menuActions.len)
+
+            # items without an action, are disabled
+            set_menu_item_enabled(cItem, item.enabled and item.action != nil)
+            set_menu_item_checked(cItem, item.checked)
+
+        of SeparatorItem:
+            discard add_menu_separator(result)
+
+        of SubmenuItem:
+            discard add_submenu(result, item.submenuLabel.cstring, toMenuObj(item.submenu))
 
 proc setMenus*(w: Window, menus: openArray[Menu]) =
+    if menus.len == 0:
+        return
+
+    menuActions.setLen(0)
+
     var cMenus = newSeq[ptr MenuObj](menus.len)
-    
     for i, menu in menus:
-        cMenus[i] = create_menu(menu.title.cstring)
-        
-        for item in menu.items:
-            case item.kind
-            of NormalItem:
-                if item.action != nil:
-                    menuCallbacks[item.userData] = item.action
-                    
-                let cItem = add_menu_item(cMenus[i], 
-                    item.label.cstring,
-                    if item.action != nil: menuCallbackWrapper else: nil)
-                
-                # Only enable if there's an action
-                set_menu_item_enabled(cItem, item.action != nil)
-            
-            of SeparatorItem:
-                discard add_menu_separator(cMenus[i])
-                
-            of SubmenuItem:
-                let submenuPtr = create_menu(item.submenu.title.cstring)
-                
-                for subitem in item.submenu.items:
-                    if subitem.action != nil:
-                        menuCallbacks[subitem.userData] = subitem.action
-                    let subitemPtr = add_menu_item(submenuPtr,
-                        subitem.label.cstring,
-                        if subitem.action != nil: menuCallbackWrapper else: nil)
-                    # Only enable submenu items with actions
-                    set_menu_item_enabled(subitemPtr, subitem.action != nil)
-                
-                discard add_submenu(cMenus[i], item.submenuLabel.cstring, submenuPtr)
+        cMenus[i] = toMenuObj(menu)
 
     set_window_menu(w, cast[ptr ptr MenuObj](addr cMenus[0]), cMenus.len.csize_t)
 
+    # the native menus have been created,
+    # so we don't need these anymore
+    for cMenu in cMenus:
+        free_menu(cMenu)
+
 proc removeMenuBar*(w: Window) =
     remove_window_menu(w)
+    menuActions.setLen(0)

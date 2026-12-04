@@ -14,15 +14,17 @@ import os, osproc, strutils
 import vm/errors
 
 when defined(UI):
-    import std/json
+    import asyncdispatch, std/json
 
-    import extras/webview
+    import extras/[uiticker, webview]
     when defined(macosx):
         import extras/menubar
     import helpers/jsonobject
+    import helpers/parallelism
     import helpers/url
     import helpers/windows
     import vm/values/value
+    import vm/values/custom/verror
 
     export webview
 
@@ -218,41 +220,37 @@ when defined(UI):
         mainCallHandler = callHandler
         discard result.webview_bind("callback", handler, cast[pointer](0))
 
-    proc show*(w: Webview) =
-        # when defined(macosx):
-        #     generateDefaultMainMenu()
-        
+    var pumpingScheduler {.global.} = false
 
-        # Create File menu
-        let fileMenu = newMenu("File")
-        discard fileMenu.addItem("New") do (userData: pointer):
-            echo "New file"
-        discard fileMenu.addItem("Open")
-        discard fileMenu.addSeparator()
+    proc uiTick() {.cdecl.} =
+        # keeps Arturo's async machinery (tasks, events, timers...)
+        # going, while the webview's event loop is running - since
+        # otherwise, nothing would run it until the window is closed
+        if pumpingScheduler or not onMainFiber():
+            return
+        if readyLen() == 0 and not hasPendingOperations():
+            return
 
-        # Create Share menu
-        let shareMenu = newMenu()  # Using newMenu() for submenu
+        pumpingScheduler = true
+        try:
+            pumpScheduler(0)
+        except VError as e:
+            showError(e)
+        except CatchableError, Defect:
+            showError(VError(getCurrentException()))
+        finally:
+            pumpingScheduler = false
 
-        # Add items to Share menu using the proper Nim API
-        discard shareMenu.addItem("Facebook") do (userData: pointer):
-            echo "Shared to Facebook"
-        discard shareMenu.addItem("Twitter") do (userData: pointer):
-            echo "Shared to Twitter"
-        discard shareMenu.addItem("Instagram") do (userData: pointer):
-            echo "Shared to Instagram"
+    proc show*(w: Webview, menus: seq[Menu] = @[]) =
+        if menus.len > 0:
+            w.getWindow().setMenus(menus)
+        else:
+            when defined(macosx):
+                # the standard macOS menus (app, Edit, View, Window, Help)
+                # - without an Edit menu, e.g. copy/paste don't work
+                generateDefaultMainMenu()
 
-        # Add Share submenu to File menu
-        discard fileMenu.addSubmenu("Share", shareMenu)
-
-        discard fileMenu.addItem("Exit")
-
-        # Create Edit menu
-        let editMenu = newMenu("Edit")
-        let undoItem = editMenu.addItem("Undo")
-        undoItem.setShortcut("Ctrl+Z")
-
-        # Set the menu bar
-        w.getWindow().setMenus([fileMenu, editMenu])
+        startUiTicker(10, uiTick)
 
         discard webview_run(w)
         discard webview_destroy(w)

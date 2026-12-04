@@ -27,7 +27,7 @@ else:
 {.passC: "-I" & parentDir(currentSourcePath()) .}
 
 when defined(windows):
-    {.passL:"-static-libstdc++ -L -lversion -lole32 -luuid -lshell32 -luser32 -lkernel32 -lgdi32 -lcomctl32 -loleaut32".}
+    {.passL:"-static-libstdc++ -L -lversion -lole32 -luuid -lshell32 -luser32 -lkernel32 -lgdi32 -lcomctl32 -lcomdlg32 -loleaut32".}
 elif not defined(macosx):
     # (on macOS, linking is done by clang++, with libc++ already)
     {.passL:"-lstdc++".}
@@ -38,11 +38,11 @@ elif not defined(macosx):
 
 type
     DialogIcon* {.size: sizeof(cint).} = enum
-        NoIcon = 0
-        InfoIcon = 1
-        WarningIcon = 2
-        ErrorIcon = 3
-        QuestionIcon = 4
+        # (same values as pfd's `icon`)
+        InfoIcon = 0
+        WarningIcon = 1
+        ErrorIcon = 2
+        QuestionIcon = 3
 
     DialogType* {.size: sizeof(cint).} = enum
         OKDialog = 0
@@ -70,6 +70,10 @@ type
 proc pfd_notification*(title: cstring, message: cstring, ic: DialogIcon) {.importc.}
 proc pfd_message*(title: cstring, message: cstring, tp: DialogType, ic: DialogIcon):DialogResult {.importc.}
 proc pfd_select_folder*(title: cstring, path: cstring): cstring {.importc.}
-proc pfd_select_file*(title: cstring, path: cstring): cstring {.importc.}
+proc pfd_select_file*(title: cstring, path: cstring, filters: cstring, multiple: cint): cstring {.importc.}
+proc pfd_save_file*(title: cstring, path: cstring, filters: cstring): cstring {.importc.}
+proc pfd_input*(title: cstring, message: cstring, defaultValue: cstring, hidden: cint, ok: var cint): cstring {.importc.}
+proc pfd_color*(title: cstring, defaultColor: cstring, ok: var cint): cstring {.importc.}
+proc pfd_free*(str: cstring) {.importc.}
 
 {.pop.}
