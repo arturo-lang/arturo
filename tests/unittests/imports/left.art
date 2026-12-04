@@ -1,0 +1,2 @@
+import.safe relative "base.art"!
+left: function [x][ base x * 10 ]
