@@ -38,11 +38,11 @@ elif not defined(macosx):
 
 type
     DialogIcon* {.size: sizeof(cint).} = enum
-        NoIcon = 0
-        InfoIcon = 1
-        WarningIcon = 2
-        ErrorIcon = 3
-        QuestionIcon = 4
+        # (same values as pfd's `icon`)
+        InfoIcon = 0
+        WarningIcon = 1
+        ErrorIcon = 2
+        QuestionIcon = 3
 
     DialogType* {.size: sizeof(cint).} = enum
         OKDialog = 0

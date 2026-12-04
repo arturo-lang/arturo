@@ -74,7 +74,7 @@ proc defineModule*(moduleName: string) =
             ; show an OS notification with an error message
         """:
             #=======================================================
-            var alertIcon = NoIcon
+            var alertIcon = InfoIcon
 
             if (hadAttr("info")):
                 alertIcon = InfoIcon
@@ -191,7 +191,7 @@ proc defineModule*(moduleName: string) =
             ; => 'cancel (if user clicked Cancel)
         """:
             #=======================================================
-            var popupIcon = NoIcon
+            var popupIcon = InfoIcon
             var popupType = OKDialog
 
             if (hadAttr("info")):
