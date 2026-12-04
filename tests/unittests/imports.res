@@ -10,3 +10,5 @@ mine hello! 10
 greeting 
 hello! 12 
 11 101 2 
+counted: running
+10

@@ -1,0 +1,4 @@
+print "counted: running"
+counted: module [
+    twice: method.public [x][ x * 2 ]
+]!

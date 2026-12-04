@@ -1,0 +1,4 @@
+import relative "counted.art"!
+usesCounted: module [
+    go: method.public [x][ counted\twice x ]
+]!
