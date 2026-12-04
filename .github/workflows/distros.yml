@@ -1,0 +1,267 @@
+name: "Distros"
+
+# runs Arturo's Linux builds (standard, legacy, musl - with & without UI)
+# on a whole list of distros & versions (in Docker containers, on amd64 & arm64),
+# and reports which ones work where - and what it takes
+
+on:
+    workflow_dispatch:
+        inputs:
+            from:
+                description: 'CI run ID, or release tag (e.g. v0.11.0) - empty: the latest successful CI run on master'
+                default: ''
+                type: string
+    pull_request:
+        paths:
+            - '.github/workflows/distros.yml'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+    actions: read
+
+jobs:
+    Prepare:
+        runs-on: ubuntu-latest
+        env:
+            GH_TOKEN: ${{ github.token }}
+            REPO: ${{ github.repository }}
+        steps:
+            - name: Download binaries
+              run: |
+                from="${{ inputs.from }}"
+                if [ -z "$from" ]; then
+                    from=$(gh run list -R $REPO -w CI -b master -s success -L 1 --json databaseId -q '.[0].databaseId')
+                fi
+                echo "Binaries from: $from"
+
+                mkdir -p dl
+                if [[ "$from" == v* ]]; then
+                    gh release download "$from" -R $REPO -p '*-linux-*.zip' -D dl
+                    for z in dl/*.zip; do
+                        unzip -q "$z" -d "${z%.zip}"
+                    done
+                else
+                    gh run download "$from" -R $REPO -p 'arturo-*-linux-*' -D dl
+                fi
+
+                # bins/<arch>/<build>/arturo
+                for d in dl/*/; do
+                    n=$(basename "$d")
+                    case "$n" in
+                        *-amd64*) arch=amd64 ;;
+                        *-arm64*) arch=arm64 ;;
+                        *)        continue   ;;
+                    esac
+                    case "$n" in
+                        *-ui-legacy) build=ui-legacy ;;
+                        *-ui)        build=ui        ;;
+                        *-legacy)    build=legacy    ;;
+                        *-musl)      build=musl      ;;
+                        *)           build=standard  ;;
+                    esac
+                    mkdir -p bins/$arch/$build
+                    cp "$d/arturo" bins/$arch/$build/
+                    chmod +x bins/$arch/$build/arturo
+                done
+                find bins -type f | sort
+
+            - name: Create test script
+              run: |
+                cat > bins/check.art <<'EOF'
+                print ["features:" sys\features]
+                print ["bignum:" 2^100]
+                print ["yaml:" replace write.yaml.compact #[a: 1 b: [x y]] ø "\n" " "]
+                print ["json:" replace write.json.compact #[n: 2^70] ø "\n" " "]
+                db: open.sqlite ":memory:"
+                query db "CREATE TABLE t(x)"
+                query db "INSERT INTO t VALUES (42)"
+                print ["sqlite:" query db "SELECT x FROM t"]
+                close db
+                print ["regex:" match "arturo-2787" {/\d+/}]
+                print ["sha1:" digest.sha "arturo"]
+                print "ALL OK"
+                EOF
+
+            - name: Upload binaries
+              uses: actions/upload-artifact@v6
+              with:
+                name: distros-binaries
+                path: bins
+
+    Test:
+        name: ${{ matrix.distro.name }} ${{ matrix.distro.version }} (${{ matrix.arch }})
+        needs: Prepare
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+
+        strategy:
+            fail-fast: false
+            matrix:
+                arch: [amd64, arm64]
+                # pm: package manager (for the UI builds' dependencies)
+                # ui / ui-legacy: the WebKitGTK 4.1 / 4.0 package (empty: none)
+                distro:
+                    - {name: AlmaLinux,       version: '8',      image: 'almalinux:8',                         pm: dnf,    ui-legacy: webkit2gtk3}
+                    - {name: AlmaLinux,       version: '9',      image: 'almalinux:9',                         pm: dnf,    ui-legacy: webkit2gtk3}
+                    - {name: AlmaLinux,       version: '10',     image: 'almalinux:10',                        pm: dnf,    ui: webkit2gtk4.1}
+                    - {name: Alpine Linux,    version: 'latest', image: 'alpine:latest',                       pm: apk}
+                    - {name: Amazon Linux,    version: '2',      image: 'amazonlinux:2',                       pm: yum}
+                    - {name: Amazon Linux,    version: '2023',   image: 'amazonlinux:2023',                    pm: dnf}
+                    - {name: Arch Linux,      version: 'latest', image: 'archlinux:latest',                    pm: pacman, ui: webkit2gtk-4.1,           ui-legacy: webkit2gtk,           no-arm64: true}
+                    - {name: CentOS (Stream), version: '9',      image: 'quay.io/centos/centos:stream9',       pm: dnf,    ui-legacy: webkit2gtk3}
+                    - {name: CentOS (Stream), version: '10',     image: 'quay.io/centos/centos:stream10',      pm: dnf,    ui: webkit2gtk4.1}
+                    - {name: Debian,          version: '10',     image: 'debian:10',                           pm: apt,    ui-legacy: libwebkit2gtk-4.0-37}
+                    - {name: Debian,          version: '11',     image: 'debian:11',                           pm: apt,    ui-legacy: libwebkit2gtk-4.0-37}
+                    - {name: Debian,          version: '12',     image: 'debian:12',                           pm: apt,    ui: libwebkit2gtk-4.1-0,      ui-legacy: libwebkit2gtk-4.0-37}
+                    - {name: Debian,          version: '13',     image: 'debian:13',                           pm: apt,    ui: libwebkit2gtk-4.1-0}
+                    - {name: Fedora,          version: '44',     image: 'fedora:44',                           pm: dnf,    ui: webkit2gtk4.1,            ui-legacy: webkit2gtk4.0}
+                    - {name: Fedora,          version: '45',     image: 'fedora:45',                           pm: dnf,    ui: webkit2gtk4.1,            ui-legacy: webkit2gtk4.0}
+                    - {name: NixOS (Nix),     version: 'latest', image: 'nixos/nix:latest',                    pm: nix}
+                    - {name: openSUSE (Leap), version: '15.6',   image: 'opensuse/leap:15.6',                  pm: zypper, ui: libwebkit2gtk-4_1-0,      ui-legacy: libwebkit2gtk-4_0-37}
+                    - {name: openSUSE (Leap), version: '16.0',   image: 'opensuse/leap:16.0',                  pm: zypper, ui: libwebkit2gtk-4_1-0,      ui-legacy: libwebkit2gtk-4_0-37}
+                    - {name: Rocky Linux,     version: '8',      image: 'rockylinux/rockylinux:8',             pm: dnf,    ui-legacy: webkit2gtk3}
+                    - {name: Rocky Linux,     version: '9',      image: 'rockylinux/rockylinux:9',             pm: dnf,    ui-legacy: webkit2gtk3}
+                    - {name: Rocky Linux,     version: '10',     image: 'rockylinux/rockylinux:10',            pm: dnf,    ui: webkit2gtk4.1}
+                    - {name: Ubuntu,          version: '20.04',  image: 'ubuntu:20.04',                        pm: apt,    ui-legacy: libwebkit2gtk-4.0-37}
+                    - {name: Ubuntu,          version: '22.04',  image: 'ubuntu:22.04',                        pm: apt,    ui: libwebkit2gtk-4.1-0,      ui-legacy: libwebkit2gtk-4.0-37}
+                    - {name: Ubuntu,          version: '24.04',  image: 'ubuntu:24.04',                        pm: apt,    ui: libwebkit2gtk-4.1-0}
+                    - {name: Ubuntu,          version: '26.04',  image: 'ubuntu:26.04',                        pm: apt,    ui: libwebkit2gtk-4.1-0}
+                    - {name: Void Linux,      version: 'glibc',  image: 'ghcr.io/void-linux/void-glibc:latest', pm: xbps,  ui: libwebkit2gtk41}
+                    - {name: Void Linux,      version: 'musl',   image: 'ghcr.io/void-linux/void-musl:latest',  pm: xbps}
+
+        env:
+            IMAGE: ${{ matrix.distro.image }}
+            PM: ${{ matrix.distro.pm }}
+            ARCH: ${{ matrix.arch }}
+            SKIP: ${{ matrix.arch == 'arm64' && matrix.distro.no-arm64 && 'true' || 'false' }}
+
+        steps:
+            - if: env.SKIP != 'true'
+              name: Download binaries
+              uses: actions/download-artifact@v6
+              with:
+                name: distros-binaries
+                path: bins
+
+            - if: env.SKIP != 'true'
+              name: Run builds
+              run: |
+                chmod +x bins/*/*/arturo
+                mkdir -p result
+
+                # the command that installs a package, for this distro
+                install_cmd() {
+                    [ -z "$1" ] && return
+                    case "$PM" in
+                        apt)    echo "export DEBIAN_FRONTEND=noninteractive; (apt-get update || { sed -i 's|deb.debian.org|archive.debian.org|g; s|security.debian.org|archive.debian.org|g; /-updates/d' /etc/apt/sources.list; apt-get update; }) && apt-get install -y --no-install-recommends $1" ;;
+                        dnf)    echo "dnf install -y $1" ;;
+                        zypper) echo "zypper -n in $1" ;;
+                        pacman) echo "pacman -Sy --noconfirm $1" ;;
+                        xbps)   echo "xbps-install -Syu xbps; xbps-install -Sy $1" ;;
+                    esac
+                }
+
+                # runs a build in a fresh container: "ok", or what went wrong
+                run() {
+                    build=$1; package=$2
+                    [ -x bins/$ARCH/$build/arturo ] || { echo "n/a"; return; }
+                    case "$build" in ui*) [ -z "$package" ] && { echo "n/a"; return; } ;; esac
+
+                    out=$(docker run --rm -v "$PWD/bins:/bins:ro" -e INSTALL="$(install_cmd "$package")" "$IMAGE" sh -c '
+                        if [ -n "$INSTALL" ]; then
+                            eval "$INSTALL" > /tmp/install.log 2>&1 || { echo "INSTALL FAILED"; exit 1; }
+                        fi
+                        /bins/'$ARCH'/'$build'/arturo /bins/check.art' 2>&1)
+                    echo "$out" | sed "s/^/    [$build] /" >&2
+
+                    if echo "$out" | grep -q "ALL OK"; then
+                        case "$build" in
+                            ui*) echo "$out" | grep -qw "^features:.*ui" && echo "ok" || echo "no UI" ;;
+                            *)   echo "ok" ;;
+                        esac
+                    elif echo "$out" | grep -q "INSTALL FAILED"; then
+                        echo "no \`$package\` package"
+                    elif echo "$out" | grep -q "GLIBC"; then
+                        echo "needs $(echo "$out" | grep -oE 'GLIBC(XX)?_[0-9.]+' | sort -Vu | paste -sd ' ' | sed 's/ /, /g')"
+                    elif echo "$out" | grep -qE 'lib[^ :]+\.so'; then
+                        echo "missing $(echo "$out" | grep -oE 'lib[^ :]+\.so[.0-9]*' | sort -u | head -3 | paste -sd ' ' | sed 's/ /, /g')"
+                    elif echo "$out" | grep -qiE 'not found|no such file'; then
+                        echo "doesn't start (no glibc)"
+                    else
+                        echo "$out" | grep -v '^\s*$' | tail -1 | cut -c1-80
+                    fi
+                }
+
+                if ! docker pull -q "$IMAGE" > /dev/null; then
+                    echo "image not available"
+                    printf '%s\n' "${{ matrix.distro.name }}" "${{ matrix.distro.version }}" "$ARCH" "-" "n/a" "n/a" "n/a" "n/a" "n/a" > result/row
+                    exit 0
+                fi
+
+                libc=$(docker run --rm "$IMAGE" sh -c 'getconf GNU_LIBC_VERSION 2>/dev/null || (ls /lib/ld-musl-* > /dev/null 2>&1 && echo musl) || ([ -d /nix ] && echo "glibc (Nix)") || echo -')
+                echo "libc: $libc"
+
+                {
+                    echo "${{ matrix.distro.name }}"
+                    echo "${{ matrix.distro.version }}"
+                    echo "$ARCH"
+                    echo "$libc"
+                    run standard
+                    run legacy
+                    run musl
+                    run ui "${{ matrix.distro.ui }}"
+                    run ui-legacy "${{ matrix.distro.ui-legacy }}"
+                } > result/row
+                cat result/row
+
+            - if: env.SKIP != 'true'
+              name: Upload result
+              uses: actions/upload-artifact@v6
+              with:
+                name: distros-result-${{ strategy.job-index }}
+                path: result/row
+
+    Report:
+        needs: Test
+        if: always()
+        runs-on: ubuntu-latest
+        steps:
+            - name: Download results
+              uses: actions/download-artifact@v6
+              with:
+                pattern: distros-result-*
+                path: results
+
+            - name: Create report
+              run: |
+                python3 - <<'EOF' | tee report.md >> $GITHUB_STEP_SUMMARY
+                import glob, re
+
+                def key(r):
+                    v = [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', r[1])]
+                    return (r[0], [str(x).zfill(5) for x in v], r[2])
+
+                rows = sorted([open(f).read().rstrip('\n').split('\n') for f in glob.glob('results/*/row')], key=key)
+                cell = lambda x: '🟢' if x == 'ok' else ('—' if x == 'n/a' else '🔴')
+
+                print('| Distro/OS | Version | Arch | libc | Standard | Legacy | Musl | UI | UI (legacy) | Recommended |')
+                print('|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|')
+                for name, version, arch, libc, *builds in rows:
+                    best = next((b for b, x in zip(['Standard', 'Legacy', 'Musl'], builds) if x == 'ok'), '—')
+                    print(f"| {name} | {version} | {arch} | {libc} | {' | '.join(cell(x) for x in builds)} | {best} |")
+
+                print('\n### Failures\n')
+                for name, version, arch, libc, *builds in rows:
+                    for b, x in zip(['Standard', 'Legacy', 'Musl', 'UI', 'UI (legacy)'], builds):
+                        if x not in ('ok', 'n/a'):
+                            print(f'- **{name} {version}** ({arch}) - {b}: {x}')
+                EOF
+
+            - name: Upload report
+              uses: actions/upload-artifact@v6
+              with:
+                name: distros-report
+                path: report.md
