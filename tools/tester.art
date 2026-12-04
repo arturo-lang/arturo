@@ -59,6 +59,12 @@ if and? not? web? key? sys "features" [
         'exclusions ++ excluded "noffi"
 ]
 
+; the tests that need network access (e.g. checking TLS certificates
+; against real servers) only run when asked for, since they depend on
+; whether these servers are up - with: ARTURO_TEST_NETWORK=1
+unless key? env "ARTURO_TEST_NETWORK" ->
+    'exclusions ++ excluded "network"
+
 canExecute?: function [scr][
     ; TODO(unittests/lib.collections) Test failing for FreeBSD builds
     ;  probable reason is `store` trying to save to a path that hasn't been 
