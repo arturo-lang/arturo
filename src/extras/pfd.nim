@@ -70,8 +70,9 @@ type
 proc pfd_notification*(title: cstring, message: cstring, ic: DialogIcon) {.importc.}
 proc pfd_message*(title: cstring, message: cstring, tp: DialogType, ic: DialogIcon):DialogResult {.importc.}
 proc pfd_select_folder*(title: cstring, path: cstring): cstring {.importc.}
-proc pfd_select_file*(title: cstring, path: cstring, multiple: cint): cstring {.importc.}
-proc pfd_save_file*(title: cstring, path: cstring): cstring {.importc.}
+proc pfd_select_file*(title: cstring, path: cstring, filters: cstring, multiple: cint): cstring {.importc.}
+proc pfd_save_file*(title: cstring, path: cstring, filters: cstring): cstring {.importc.}
+proc pfd_input*(title: cstring, message: cstring, defaultValue: cstring, ok: var cint): cstring {.importc.}
 proc pfd_free*(str: cstring) {.importc.}
 
 {.pop.}

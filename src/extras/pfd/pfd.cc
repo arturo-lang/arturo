@@ -365,6 +365,25 @@ private:
 };
 
 //
+// The input widget
+// (not part of the original pfd)
+//
+
+class input : public internal::dialog
+{
+public:
+    input(std::string const &title,
+          std::string const &text,
+          std::string const &default_value = "");
+
+    // returns false, if the dialog was cancelled
+    bool result(std::string &value);
+
+private:
+    bool m_unsupported = false;
+};
+
+//
 // The open_file, save_file, and open_folder widgets
 //
 
@@ -1830,6 +1849,171 @@ inline button message::result()
     return exit_code == 0 ? button::ok : button::cancel;
 }
 
+// input implementation
+
+#if _WIN32
+namespace internal
+{
+    struct input_box_data
+    {
+        std::wstring title, text, value;
+    };
+
+    static void dlg_push_dword(std::vector<WORD> &v, DWORD d)
+    {
+        v.push_back(LOWORD(d));
+        v.push_back(HIWORD(d));
+    }
+
+    static void dlg_push_string(std::vector<WORD> &v, wchar_t const *str)
+    {
+        do { v.push_back((WORD)*str); } while (*str++);
+    }
+
+    static void dlg_push_item(std::vector<WORD> &v, DWORD style,
+                              short x, short y, short cx, short cy,
+                              WORD id, WORD cls, wchar_t const *text)
+    {
+        // every item has to be DWORD-aligned
+        if (v.size() % 2)
+            v.push_back(0);
+        dlg_push_dword(v, style | WS_CHILD | WS_VISIBLE);
+        dlg_push_dword(v, 0);
+        v.push_back((WORD)x); v.push_back((WORD)y);
+        v.push_back((WORD)cx); v.push_back((WORD)cy);
+        v.push_back(id);
+        v.push_back(0xffff); v.push_back(cls);
+        dlg_push_string(v, text);
+        v.push_back(0); // no creation data
+    }
+
+    static INT_PTR CALLBACK input_box_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+    {
+        switch (msg)
+        {
+            case WM_INITDIALOG:
+            {
+                auto data = (input_box_data *)lparam;
+                SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)data);
+                SetWindowTextW(hwnd, data->title.c_str());
+                SetDlgItemTextW(hwnd, 100, data->text.c_str());
+                SetDlgItemTextW(hwnd, 101, data->value.c_str());
+                SendDlgItemMessageW(hwnd, 101, EM_SETSEL, 0, -1);
+                SetForegroundWindow(hwnd);
+                return TRUE;
+            }
+            case WM_COMMAND:
+                if (LOWORD(wparam) == IDOK)
+                {
+                    auto data = (input_box_data *)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+                    int len = GetWindowTextLengthW(GetDlgItem(hwnd, 101));
+                    std::wstring buffer(len + 1, L'\0');
+                    GetDlgItemTextW(hwnd, 101, &buffer[0], len + 1);
+                    buffer.resize(len);
+                    data->value = buffer;
+                    EndDialog(hwnd, IDOK);
+                    return TRUE;
+                }
+                if (LOWORD(wparam) == IDCANCEL)
+                {
+                    EndDialog(hwnd, IDCANCEL);
+                    return TRUE;
+                }
+                break;
+        }
+        return FALSE;
+    }
+}
+#endif
+
+inline input::input(std::string const &title,
+                    std::string const &text,
+                    std::string const &default_value /* = "" */)
+{
+#if _WIN32
+    // There is no ready-made input box on Windows,
+    // so we build a simple dialog in memory
+    m_async->start_func([title, text, default_value](int* exit_code) -> std::string
+    {
+        internal::input_box_data data;
+        data.title = internal::str2wstr(title);
+        data.text = internal::str2wstr(text);
+        data.value = internal::str2wstr(default_value);
+
+        std::vector<WORD> tpl;
+        internal::dlg_push_dword(tpl, DS_MODALFRAME | DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU);
+        internal::dlg_push_dword(tpl, WS_EX_TOPMOST);
+        tpl.push_back(4);                                   // number of items
+        tpl.push_back(0); tpl.push_back(0);                 // x, y
+        tpl.push_back(230); tpl.push_back(74);              // width, height
+        tpl.push_back(0);                                   // no menu
+        tpl.push_back(0);                                   // default class
+        internal::dlg_push_string(tpl, L"");                // title (set in WM_INITDIALOG)
+        tpl.push_back(9);                                   // font size
+        internal::dlg_push_string(tpl, L"Segoe UI");        // font
+
+        internal::dlg_push_item(tpl, SS_LEFT, 7, 7, 216, 22, 100, 0x0082, L"");
+        internal::dlg_push_item(tpl, WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 7, 32, 216, 13, 101, 0x0081, L"");
+        internal::dlg_push_item(tpl, BS_DEFPUSHBUTTON | WS_TABSTOP, 119, 53, 50, 14, IDOK, 0x0080, L"OK");
+        internal::dlg_push_item(tpl, BS_PUSHBUTTON | WS_TABSTOP, 173, 53, 50, 14, IDCANCEL, 0x0080, L"Cancel");
+
+        // Apply new visual style (required for all Windows versions)
+        new_style_context ctx;
+        *exit_code = (int)DialogBoxIndirectParamW(GetModuleHandle(nullptr), (LPCDLGTEMPLATEW)tpl.data(),
+                                                  GetActiveWindow(), internal::input_box_proc, (LPARAM)&data);
+
+        return internal::wstr2str(data.value);
+    });
+#else
+    auto command = desktop_helper();
+
+    if (is_osascript())
+    {
+        std::string script = "text returned of (display dialog " + osascript_quote(text) +
+                             " default answer " + osascript_quote(default_value) +
+                             " with title " + osascript_quote(title) + ")";
+        command.push_back("-e");
+        command.push_back(script);
+    }
+    else if (is_zenity())
+    {
+        command.insert(command.end(), { "--entry", "--title", title,
+                                        "--text", text,
+                                        "--entry-text", default_value });
+    }
+    else if (is_kdialog())
+    {
+        command.insert(command.end(), { "--title", title,
+                                        "--inputbox", text, default_value });
+    }
+    else
+    {
+        // no dialog helper available at all
+        m_unsupported = true;
+    }
+
+    m_async->start_process(command);
+#endif
+}
+
+inline bool input::result(std::string &value)
+{
+    int exit_code;
+    auto ret = m_async->result(&exit_code);
+#if _WIN32
+    if (exit_code != IDOK)
+        return false;
+#else
+    if (m_unsupported || exit_code != 0)
+        return false;
+    // Strip trailing newline
+    if (!ret.empty() && ret.back() == '\n')
+        ret.pop_back();
+#endif
+    value = ret;
+    return true;
+}
+
 // open_file implementation
 
 inline open_file::open_file(std::string const &title,
@@ -1927,11 +2111,30 @@ char* pfd_select_folder(const char* title, const char* path){
     return pfd_to_cstring(pfd::select_folder(title, path).result());
 }
 
-char* pfd_select_file(const char* title, const char* path, int multiple){
+// filters come as a newline-separated list of
+// label/pattern pairs, e.g. "Images\n*.png *.jpg\nText\n*.txt"
+static std::vector<std::string> pfd_to_filters(const char* filters){
+    std::string s(filters ? filters : "");
+    if (s.empty())
+        return { "All Files", "*" };
+
+    std::vector<std::string> ret;
+    size_t start = 0;
+    for (;;){
+        size_t i = s.find('\n', start);
+        ret.push_back(s.substr(start, i == std::string::npos ? std::string::npos : i - start));
+        if (i == std::string::npos)
+            break;
+        start = i + 1;
+    }
+    return ret;
+}
+
+char* pfd_select_file(const char* title, const char* path, const char* filters, int multiple){
     std::vector<std::string> selection = pfd::open_file(
         title,
         path,
-        { "All Files", "*" },
+        pfd_to_filters(filters),
         multiple ? pfd::opt::multiselect : pfd::opt::none
     ).result();
 
@@ -1943,8 +2146,14 @@ char* pfd_select_file(const char* title, const char* path, int multiple){
     return pfd_to_cstring(s);
 }
 
-char* pfd_save_file(const char* title, const char* path){
-    return pfd_to_cstring(pfd::save_file(title, path).result());
+char* pfd_save_file(const char* title, const char* path, const char* filters){
+    return pfd_to_cstring(pfd::save_file(title, path, pfd_to_filters(filters)).result());
+}
+
+char* pfd_input(const char* title, const char* message, const char* default_value, int* ok){
+    std::string value;
+    *ok = pfd::input(title, message, default_value).result(value) ? 1 : 0;
+    return pfd_to_cstring(value);
 }
 
 void pfd_free(char* str){
