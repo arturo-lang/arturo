@@ -58,13 +58,18 @@ proc fromDialogResult(cresult: cstring): string =
     result = $cresult
     pfd_free(cresult)
 
-proc showFileDialog*(title: string, path: string, multiple = false): seq[string] =
-    let selection = fromDialogResult(pfd_select_file(title.cstring, path.cstring, multiple.cint))
+proc showFileDialog*(title: string, path: string, filters: string = "", multiple = false): seq[string] =
+    let selection = fromDialogResult(pfd_select_file(title.cstring, path.cstring, filters.cstring, multiple.cint))
     if selection.len > 0:
         result = selection.splitLines()
 
 proc showFolderDialog*(title: string, path: string): string =
     fromDialogResult(pfd_select_folder(title.cstring, path.cstring))
 
-proc showSaveDialog*(title: string, path: string): string =
-    fromDialogResult(pfd_save_file(title.cstring, path.cstring))
+proc showSaveDialog*(title: string, path: string, filters: string = ""): string =
+    fromDialogResult(pfd_save_file(title.cstring, path.cstring, filters.cstring))
+
+proc showInputDialog*(title: string, msg: string, default: string = ""): (bool, string) =
+    var ok: cint
+    let value = fromDialogResult(pfd_input(title.cstring, msg.cstring, default.cstring, ok))
+    (ok != 0, value)
