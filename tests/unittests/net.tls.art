@@ -1,5 +1,6 @@
 ; checks that TLS certificates are verified, on every path that fetches
-; a URL (see #2782). It needs network access (badssl.com & github)
+; a URL (see #2782). It needs network access (badssl.com & github): so, it only
+; runs with ARTURO_TEST_NETWORK set (see tools/tester.art)
 
 check: function [label, action][
     result: null

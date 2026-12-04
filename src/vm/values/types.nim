@@ -195,6 +195,7 @@ type
 
         KeyQM               = "key?"
         ContainsQM          = "contains?"
+        SizeM               = "size"
 
         AppendM             = "append"
         RemoveM             = "remove"

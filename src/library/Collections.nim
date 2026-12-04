@@ -2052,7 +2052,16 @@ proc defineModule*(moduleName: string) =
             elif xKind == Dictionary:
                 push(newInteger(x.d.len))
             elif xKind == Object:
-                push(newInteger(x.o.objectSize))
+                if x.magic.fetch(SizeM):
+                    mgk(@[x])
+                elif x.magic.fetch(ToBlockM):
+                    mgk(@[x])
+                    let res = stack.pop()
+                    if res.kind notin {Block,Inline}:
+                        Error_CannotConvert(dumped(x), $(x.kind), "block")
+                    push(newInteger(res.a.len))
+                else:
+                    push(newInteger(x.o.objectSize))
             elif xKind == Range:
                 let sz = x.rng.len
                 if sz == InfiniteRange: push(newFloating(Inf))
