@@ -11,9 +11,6 @@ on:
                 description: 'CI run ID, or release tag (e.g. v0.11.0) - empty: the latest successful CI run on master'
                 default: ''
                 type: string
-    pull_request:
-        paths:
-            - '.github/workflows/distros.yml'
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
