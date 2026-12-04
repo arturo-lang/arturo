@@ -31,7 +31,7 @@ proc getLiteralDialogResult*(dialog: DialogType, res: DialogResult): string =
             else: result = "cancel"
         of RetryCancelDialog: result = if res == RetryResult: "retry" else: "cancel"
         of RetryAbortIgnoreDialog:
-            if res == CancelResult: result = "retry"
+            if res == RetryResult: result = "retry"
             elif res == AbortResult: result = "abort"
             else: result = "ignore"
 
@@ -42,16 +42,16 @@ proc getBooleanDialogResult*(dialog: DialogType, res: DialogResult): bool =
         of YesNoDialog: result = res == YesResult
         of YesNoCancelDialog: result = res == YesResult
         of RetryCancelDialog: result = res == RetryResult
-        of RetryAbortIgnoreDialog: result = res == CancelResult
+        of RetryAbortIgnoreDialog: result = res == RetryResult
 
 #=======================================
 # Methods
 #=======================================
 
-proc showAlertDialog*(title: string, msg: string, icon: DialogIcon = NoIcon) =
+proc showAlertDialog*(title: string, msg: string, icon: DialogIcon = InfoIcon) =
     pfd_notification(title.cstring, msg.cstring, icon)
 
-proc showPopupDialog*(title: string, msg: string, dialog: DialogType, icon: DialogIcon = NoIcon): DialogResult =
+proc showPopupDialog*(title: string, msg: string, dialog: DialogType, icon: DialogIcon = InfoIcon): DialogResult =
     pfd_message(title.cstring, msg.cstring, dialog, icon)
 
 proc fromDialogResult(cresult: cstring): string =
