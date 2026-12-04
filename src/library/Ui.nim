@@ -144,11 +144,12 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "folder"    : ({Logical},"select folders instead of files"),
             "save"      : ({Logical},"show a save dialog, to pick a file to save to"),
+            "color"     : ({Logical,Color},"show a color picker and return the selected color - optionally, starting from given color"),
             "multiple"  : ({Logical},"allow selecting multiple files and return them as a block"),
             "filter"    : ({String,Block,Dictionary},"only show files with given extension(s) - optionally, grouped by label"),
             "path"      : ({String},"use given starting path")
         },
-        returns     = {String,Block,Null},
+        returns     = {String,Block,Color,Null},
         example     = """
             selectedFile: dialog "Select a file to open"
             ; gets full path for selected file, after dialog closes
@@ -171,8 +172,22 @@ proc defineModule*(moduleName: string) =
                 Text: ["txt" "text"]
             ] "Save as..."
             ; shows a save dialog with a list of file types to choose from
+            ..........
+            dialog.color "Pick a color"
+            ; => #ff8000 (or null, if the dialog was cancelled)
+            ..........
+            dialog.color: #orange "Pick a color"
+            ; same as above, starting from orange
         """:
             #=======================================================
+            if checkAttr("color"):
+                var default = "#ffffff"
+                if aColor.kind == Color:
+                    default = ($aColor.l)[0..6]
+                let (ok, value) = showColorDialog(x.s, default)
+                push(if ok: newColor(value) else: VNULL)
+                return
+
             var path: string
             if checkAttr("path"):
                 path = aPath.s
@@ -218,6 +233,7 @@ proc defineModule*(moduleName: string) =
             "retryCancel"       : ({Logical},"show a Retry/Cancel dialog"),
             "retryAbortIgnore"  : ({Logical},"show an Abort/Retry/Ignore dialog"),
             "input"             : ({Logical,String},"show an input dialog and return the entered text - optionally, with given default value"),
+            "password"          : ({Logical},"show an input dialog for passwords (the entered text is hidden)"),
             "literal"           : ({Logical},"return the literal value of the pressed button")
         },
         returns     = {Logical,Literal,String,Null},
@@ -243,8 +259,16 @@ proc defineModule*(moduleName: string) =
             ..........
             popup.input: "Arturo" "Hello" "What's your favorite language?"
             ; same as above, with "Arturo" as the default value
+            ..........
+            secret: popup.password "Login" "Enter your password:"
+            ; => "1234" (or null, if user clicked Cancel)
         """:
             #=======================================================
+            if hadAttr("password"):
+                let (ok, value) = showInputDialog(x.s, y.s, hidden=true)
+                push(if ok: newString(value) else: VNULL)
+                return
+
             if checkAttr("input"):
                 let default = if aInput.kind == String: aInput.s else: ""
                 let (ok, value) = showInputDialog(x.s, y.s, default)
