@@ -1251,7 +1251,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "distinct"  : ({Logical},"shouldn't be treated as a magic method"),
-            "public"    : ({Logical},"make method public (relevant only in modules!)")
+            "public"    : ({Logical},"make method public (relevant only in modules!)"),
+            "inline"    : ({Logical},"execute method without scope (what blocks passed to it set, stays set)")
         },
         returns     = {Method},
         example     = """
@@ -1293,10 +1294,23 @@ proc defineModule*(moduleName: string) =
 
         ; use `do [snowflake\add 3]` instead
         ; when running the above code from a file
+        ..........
+        counter: module [
+            run: method.public [b][ do b ]
+            runInline: method.public.inline [b][ do b ]
+        ]!
+
+        count: 0
+        counter\run [ count: count + 1 ]
+        print count             ; 0 (undone, when `run` returns)
+
+        counter\runInline [ count: count + 1 ]
+        print count             ; 1
         """:
             #=======================================================
             let isDistinct = hadAttr("distinct")
             let isPublic = hadAttr("public")
+            let isInline = hadAttr("inline")
             
             let argBlock =
                 if xKind == Block: 
@@ -1310,7 +1324,7 @@ proc defineModule*(moduleName: string) =
                 new(inPath)
                 inPath[] = currentF.path
 
-            push(newMethodFromDefinition(argBlock, y, isDistinct, isPublic, inPath))
+            push(newMethodFromDefinition(argBlock, y, isDistinct, isPublic, inPath, isInline))
 
     builtin "module",
         alias       = unaliased,
