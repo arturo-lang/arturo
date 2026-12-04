@@ -8,3 +8,5 @@ import.safe (greeting exists): true
 twice set? false greeting: mine 
 mine hello! 10 
 greeting 
+hello! 12 
+11 101 2 

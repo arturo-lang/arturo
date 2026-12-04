@@ -80,6 +80,20 @@ when not defined(WEB):
             discardFrame()
             discard ImportsInProgress.pop()
 
+    var ImportedModules: Table[string,ValueDict]  ## modules already run scoped, by path
+
+    proc scopedModule(path: string, parsed: Value, only: seq[string]): ValueDict =
+        ## Run the module only the first time: importing it again
+        ## gives back the very same symbols it exported then
+        let key = absolutePath(path)
+        if not ImportedModules.hasKey(key):
+            ImportedModules[key] = execScopedModule(parsed)
+        result = ImportedModules[key]
+        if only.len > 0:
+            result = newOrderedTable[string,Value]()
+            for k,v in ImportedModules[key].pairs:
+                if k in only: result[k] = v
+
 proc setSymbols(syms: ValueDict, safe: Value) =
     ## Set given symbols - and with `.safe`, overwrite nothing:
     ## if any of them is already set, set none of them
@@ -89,13 +103,21 @@ proc setSymbols(syms: ValueDict, safe: Value) =
             SetSym(k, v)
         return
 
+    # new names, as given: `#[newName: 'name]`
+    var newNames = initTable[string,string]()
+    if safe.kind == Dictionary:
+        for newName,v in safe.d.pairs:
+            if v.kind in {String,Literal,Word}:
+                newNames[v.s] = newName
+
     var renamed = newOrderedTable[string,Value]()
     var clashes: seq[string]
     for k,v in syms.pairs:
-        var name = k
-        if safe.kind == Dictionary and (let to = safe.d.getOrDefault(k, nil); not to.isNil and to.kind in {String,Literal,Word}):
-            name = to.s
-        if Syms.hasKey(name):
+        let name = newNames.getOrDefault(k, k)
+        if (let existing = Syms.getOrDefault(name); not existing.isNil):
+            # the very same value (e.g. imported again): nothing to do
+            if system.`==`(existing, v):
+                continue
             clashes.add(name)
         renamed[name] = v
 
@@ -678,7 +700,7 @@ proc defineModule*(moduleName: string) =
         ; Cannot overwrite existing symbol(s):
         ;     size
 
-        export.safe: #[size: 'shapeSize] shapes!
+        export.safe: #[shapeSize: 'size] shapes!
 
         shapeSize 3         ; => "shape of size 3"
         size [1 2 3]        ; => 3
@@ -1001,7 +1023,7 @@ proc defineModule*(moduleName: string) =
                 import.safe "dummy"                 ; throws an error, if importing it
                                                     ; would overwrite any existing symbol
 
-                import.safe: #[dummyFunc: 'myFunc] "dummy"
+                import.safe: #[myFunc: 'dummyFunc] "dummy"
                                                     ; or set it under a different name
                 ..........
                 import.library "sqlite3"            ; import a native library
@@ -1039,7 +1061,7 @@ proc defineModule*(moduleName: string) =
                         let parsed = doParse(src, isFile=false, inFile=true)
                         if not parsed.isNil:
                             if importOnly.len > 0 or not safe.isNil:
-                                setSymbols(execScopedModule(parsed, importOnly), safe)
+                                setSymbols(scopedModule(path, parsed, importOnly), safe)
                             else:
                                 execUnscoped(parsed)
                 else:
@@ -1079,7 +1101,7 @@ proc defineModule*(moduleName: string) =
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
                                         if importOnly.len > 0 or not safe.isNil:
-                                            setSymbols(execScopedModule(parsed, importOnly), safe)
+                                            setSymbols(scopedModule(src, parsed, importOnly), safe)
                                         else:
                                             execUnscoped(parsed)
                                 else:

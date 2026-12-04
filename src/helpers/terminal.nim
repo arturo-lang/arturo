@@ -75,6 +75,21 @@ when defined(windows):
     proc getConsoleMode(h: int, mode: var uint32): int32 {.stdcall, dynlib: "kernel32", importc: "GetConsoleMode".}
     proc setConsoleMode(h: int, mode: uint32): int32 {.stdcall, dynlib: "kernel32", importc: "SetConsoleMode".}
     proc getFileInformationByHandleEx(h: int, cls: int32, info: pointer, size: uint32): int32 {.stdcall, dynlib: "kernel32", importc: "GetFileInformationByHandleEx".}
+    proc getConsoleWindow(): int {.stdcall, dynlib: "kernel32", importc: "GetConsoleWindow".}
+    proc getClassNameW(hWnd: int, lpClassName: WideCString, nMaxCount: int32): int32 {.stdcall, dynlib: "user32", importc: "GetClassNameW".}
+
+    proc isPseudoConsole(): bool =
+        ## are we running inside a pseudo-console, e.g. Windows Terminal?
+        ## (that's the only reliable way to tell, since WT_SESSION isn't set
+        ## when the classic console hands over to Windows Terminal - e.g.
+        ## when launching PowerShell from the Start menu, on Windows 11)
+        let wnd = getConsoleWindow()
+        if wnd == 0:
+            return false
+
+        var buffer = newWideCString(64)
+        let len = getClassNameW(wnd, buffer, 64)
+        len > 0 and $buffer == "PseudoConsoleWindow"
 
     proc isCygwinPty(h: int): bool =
         ## is it a Cygwin/MSYS2 pty (e.g. mintty)?
@@ -288,6 +303,7 @@ proc isUnicodeFriendlyTerminal*(): bool =
     elif defined(windows):
         # Windows Terminal, MSYS2 (e.g. mintty) or some other
         # modern terminal - the classic console's fonts lack them
+        isPseudoConsole() or
         existsEnv("WT_SESSION") or
         existsEnv("MSYSTEM") or
         existsEnv("TERM_PROGRAM")

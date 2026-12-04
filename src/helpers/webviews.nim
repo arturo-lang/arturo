@@ -218,41 +218,14 @@ when defined(UI):
         mainCallHandler = callHandler
         discard result.webview_bind("callback", handler, cast[pointer](0))
 
-    proc show*(w: Webview) =
-        # when defined(macosx):
-        #     generateDefaultMainMenu()
-        
-
-        # Create File menu
-        let fileMenu = newMenu("File")
-        discard fileMenu.addItem("New") do (userData: pointer):
-            echo "New file"
-        discard fileMenu.addItem("Open")
-        discard fileMenu.addSeparator()
-
-        # Create Share menu
-        let shareMenu = newMenu()  # Using newMenu() for submenu
-
-        # Add items to Share menu using the proper Nim API
-        discard shareMenu.addItem("Facebook") do (userData: pointer):
-            echo "Shared to Facebook"
-        discard shareMenu.addItem("Twitter") do (userData: pointer):
-            echo "Shared to Twitter"
-        discard shareMenu.addItem("Instagram") do (userData: pointer):
-            echo "Shared to Instagram"
-
-        # Add Share submenu to File menu
-        discard fileMenu.addSubmenu("Share", shareMenu)
-
-        discard fileMenu.addItem("Exit")
-
-        # Create Edit menu
-        let editMenu = newMenu("Edit")
-        let undoItem = editMenu.addItem("Undo")
-        undoItem.setShortcut("Ctrl+Z")
-
-        # Set the menu bar
-        w.getWindow().setMenus([fileMenu, editMenu])
+    proc show*(w: Webview, menus: seq[Menu] = @[]) =
+        if menus.len > 0:
+            w.getWindow().setMenus(menus)
+        else:
+            when defined(macosx):
+                # the standard macOS menus (app, Edit, View, Window, Help)
+                # - without an Edit menu, e.g. copy/paste don't work
+                generateDefaultMainMenu()
 
         discard webview_run(w)
         discard webview_destroy(w)

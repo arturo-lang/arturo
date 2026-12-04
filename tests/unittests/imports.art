@@ -8,7 +8,7 @@
 print ["import.safe (size is a builtin):" throws? [ import.safe relative "imports/shapes.art" ]]
 print ["area set?" set? 'area]
 
-import.safe: #[size: 'shapeSize] relative "imports/shapes.art"!
+import.safe: #[shapeSize: 'size] relative "imports/shapes.art"!
 print [area 2 3]
 print shapeSize 7
 print size [1 2]
@@ -18,8 +18,17 @@ greeting: "mine"
 print ["import.safe (greeting exists):" throws? [ import.safe relative "imports/greeting.art" ]]
 print ["twice set?" set? 'twice "greeting:" greeting]
 
-import.safe: #[greeting: 'theirGreeting] relative "imports/greeting.art"!
+import.safe: #[theirGreeting: 'greeting] relative "imports/greeting.art"!
 print [greeting theirGreeting twice 5]
 
 ; (a scoped import returns only what the file itself sets)
 print keys import.lean relative "imports/greeting.art"
+
+; importing the very same thing again is not a clash
+import.safe: #[theirGreeting: 'greeting] relative "imports/greeting.art"!
+print [theirGreeting twice 6]
+
+; and neither is getting it again through another module
+import.safe relative "imports/left.art"!
+import.safe relative "imports/right.art"!
+print [left 1 right 1 base 1]
