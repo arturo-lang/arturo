@@ -22,7 +22,7 @@
 import vm/lib
 
 when defined(UI):
-    import algorithm, hashes, os, tables
+    import algorithm, hashes, os, sequtils, strutils, tables
 
     import helpers/objects
     import helpers/webviews
@@ -40,6 +40,38 @@ when defined(UI):
 when defined(UI):
     var
         ActiveWindow: Value = VNULL
+
+#=======================================
+# Helpers
+#=======================================
+
+when defined(UI):
+    proc getDialogFilters(filter: Value): string =
+        ## convert given `.filter` value to a newline-separated
+        ## list of label/pattern pairs, the way pfd wants them
+        ## e.g. "Images\n*.png *.jpg\nText\n*.txt"
+        proc toPattern(ext: string): string =
+            if '*' in ext: ext
+            elif ext.startsWith("."): "*" & ext
+            else: "*." & ext
+
+        proc toPatterns(v: Value): string =
+            if v.kind == Block:
+                v.a.mapIt(toPattern(it.s)).join(" ")
+            else:
+                toPattern(v.s)
+
+        var pairs: seq[string]
+        if filter.kind == Dictionary:
+            for (label, patterns) in filter.d.pairs:
+                pairs.add(label)
+                pairs.add(toPatterns(patterns))
+        else:
+            let patterns = toPatterns(filter)
+            pairs.add(patterns)
+            pairs.add(patterns)
+
+        pairs.join("\n")
 
 #=======================================
 # Definitions
@@ -113,6 +145,7 @@ proc defineModule*(moduleName: string) =
             "folder"    : ({Logical},"select folders instead of files"),
             "save"      : ({Logical},"show a save dialog, to pick a file to save to"),
             "multiple"  : ({Logical},"allow selecting multiple files and return them as a block"),
+            "filter"    : ({String,Block,Dictionary},"only show files with given extension(s) - optionally, grouped by label"),
             "path"      : ({String},"use given starting path")
         },
         returns     = {String,Block,Null},
@@ -129,21 +162,34 @@ proc defineModule*(moduleName: string) =
             ..........
             selectedFiles: dialog.multiple "Select some files"
             ; gets a block with the full paths of all selected files
+            ..........
+            dialog.filter: ["png" "jpg"] "Select an image"
+            ; only shows PNG & JPG files
+            ..........
+            dialog.save.filter: #[
+                Markdown: "md"
+                Text: ["txt" "text"]
+            ] "Save as..."
+            ; shows a save dialog with a list of file types to choose from
         """:
             #=======================================================
             var path: string
             if checkAttr("path"):
                 path = aPath.s
 
+            var filters: string
+            if checkAttr("filter"):
+                filters = getDialogFilters(aFilter)
+
             if hadAttr("folder"):
                 let selection = showFolderDialog(x.s, path)
                 push(if selection.len > 0: newString(selection) else: VNULL)
             elif hadAttr("save"):
-                let selection = showSaveDialog(x.s, path)
+                let selection = showSaveDialog(x.s, path, filters)
                 push(if selection.len > 0: newString(selection) else: VNULL)
             else:
                 let multiple = hadAttr("multiple")
-                let selection = showFileDialog(x.s, path, multiple)
+                let selection = showFileDialog(x.s, path, filters, multiple)
                 if selection.len == 0:
                     push(VNULL)
                 elif multiple:
@@ -171,9 +217,10 @@ proc defineModule*(moduleName: string) =
             "yesNoCancel"       : ({Logical},"show a Yes/No/Cancel dialog"),
             "retryCancel"       : ({Logical},"show a Retry/Cancel dialog"),
             "retryAbortIgnore"  : ({Logical},"show an Abort/Retry/Ignore dialog"),
+            "input"             : ({Logical,String},"show an input dialog and return the entered text - optionally, with given default value"),
             "literal"           : ({Logical},"return the literal value of the pressed button")
         },
-        returns     = {Logical,Literal},
+        returns     = {Logical,Literal,String,Null},
         example     = """
             popup "Hello!" "This is a popup message"
             ; shows a message dialog with an OK button
@@ -189,8 +236,21 @@ proc defineModule*(moduleName: string) =
             popup.okCancel.literal "Hello" "Click on a button"
             ; => 'ok (if user clicked OK)
             ; => 'cancel (if user clicked Cancel)
+            ..........
+            name: popup.input "Hello" "What's your name?"
+            ; => "John" (whatever the user typed)
+            ; => null (if user clicked Cancel)
+            ..........
+            popup.input: "Arturo" "Hello" "What's your favorite language?"
+            ; same as above, with "Arturo" as the default value
         """:
             #=======================================================
+            if checkAttr("input"):
+                let default = if aInput.kind == String: aInput.s else: ""
+                let (ok, value) = showInputDialog(x.s, y.s, default)
+                push(if ok: newString(value) else: VNULL)
+                return
+
             var popupIcon = InfoIcon
             var popupType = OKDialog
 
