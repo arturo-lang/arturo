@@ -14,15 +14,17 @@ import os, osproc, strutils
 import vm/errors
 
 when defined(UI):
-    import std/json
+    import asyncdispatch, std/json
 
-    import extras/webview
+    import extras/[uiticker, webview]
     when defined(macosx):
         import extras/menubar
     import helpers/jsonobject
+    import helpers/parallelism
     import helpers/url
     import helpers/windows
     import vm/values/value
+    import vm/values/custom/verror
 
     export webview
 
@@ -218,6 +220,27 @@ when defined(UI):
         mainCallHandler = callHandler
         discard result.webview_bind("callback", handler, cast[pointer](0))
 
+    var pumpingScheduler {.global.} = false
+
+    proc uiTick() {.cdecl.} =
+        # keeps Arturo's async machinery (tasks, events, timers...)
+        # going, while the webview's event loop is running - since
+        # otherwise, nothing would run it until the window is closed
+        if pumpingScheduler or not onMainFiber():
+            return
+        if readyLen() == 0 and not hasPendingOperations():
+            return
+
+        pumpingScheduler = true
+        try:
+            pumpScheduler(0)
+        except VError as e:
+            showError(e)
+        except CatchableError, Defect:
+            showError(VError(getCurrentException()))
+        finally:
+            pumpingScheduler = false
+
     proc show*(w: Webview, menus: seq[Menu] = @[]) =
         if menus.len > 0:
             w.getWindow().setMenus(menus)
@@ -226,6 +249,8 @@ when defined(UI):
                 # the standard macOS menus (app, Edit, View, Window, Help)
                 # - without an Edit menu, e.g. copy/paste don't work
                 generateDefaultMainMenu()
+
+        startUiTicker(10, uiTick)
 
         discard webview_run(w)
         discard webview_destroy(w)
