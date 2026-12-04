@@ -65,7 +65,7 @@ do [
 ]
 
 topic "frames after memoized calls of imported functions"
-import fixture "memoized"
+import.force fixture "memoized"
 do [
     before: relative "x"
 
