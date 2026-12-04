@@ -95,7 +95,10 @@ proc setSymbols(syms: ValueDict, safe: Value) =
         var name = k
         if safe.kind == Dictionary and (let to = safe.d.getOrDefault(k, nil); not to.isNil and to.kind in {String,Literal,Word}):
             name = to.s
-        if Syms.hasKey(name):
+        if (let existing = Syms.getOrDefault(name); not existing.isNil):
+            # the very same value (e.g. imported again): nothing to do
+            if cast[pointer](existing) == cast[pointer](v):
+                continue
             clashes.add(name)
         renamed[name] = v
 
