@@ -103,12 +103,17 @@ proc setSymbols(syms: ValueDict, safe: Value) =
             SetSym(k, v)
         return
 
+    # new names, as given: `#[newName: 'name]`
+    var newNames = initTable[string,string]()
+    if safe.kind == Dictionary:
+        for newName,v in safe.d.pairs:
+            if v.kind in {String,Literal,Word}:
+                newNames[v.s] = newName
+
     var renamed = newOrderedTable[string,Value]()
     var clashes: seq[string]
     for k,v in syms.pairs:
-        var name = k
-        if safe.kind == Dictionary and (let to = safe.d.getOrDefault(k, nil); not to.isNil and to.kind in {String,Literal,Word}):
-            name = to.s
+        let name = newNames.getOrDefault(k, k)
         if (let existing = Syms.getOrDefault(name); not existing.isNil):
             # the very same value (e.g. imported again): nothing to do
             if system.`==`(existing, v):
@@ -695,7 +700,7 @@ proc defineModule*(moduleName: string) =
         ; Cannot overwrite existing symbol(s):
         ;     size
 
-        export.safe: #[size: 'shapeSize] shapes!
+        export.safe: #[shapeSize: 'size] shapes!
 
         shapeSize 3         ; => "shape of size 3"
         size [1 2 3]        ; => 3
@@ -1018,7 +1023,7 @@ proc defineModule*(moduleName: string) =
                 import.safe "dummy"                 ; throws an error, if importing it
                                                     ; would overwrite any existing symbol
 
-                import.safe: #[dummyFunc: 'myFunc] "dummy"
+                import.safe: #[myFunc: 'dummyFunc] "dummy"
                                                     ; or set it under a different name
                 ..........
                 import.library "sqlite3"            ; import a native library

@@ -360,10 +360,10 @@ calc: module [
 print ["export.safe (size is a builtin):" throws? [ export.safe calc! ]]
 print ["nothing exported:" set? 'double]
 
-export.safe: #[size: 'calcSize] calc!
+export.safe: #[calcSize: 'size] calc!
 print [calcSize 1 double 3 size [1 2 3]]
 
-print ["export.safe (renamed, but double exists):" throws? [ export.safe: #[size: 'other] calc! ]]
+print ["export.safe (renamed, but double exists):" throws? [ export.safe: #[other: 'size] calc! ]]
 print ["other set?" set? 'other]
 
 export.safe #[alpha: 1 beta: 2]
