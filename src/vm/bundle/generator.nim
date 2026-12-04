@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import algorithm, options, os, osproc
+import algorithm, options, os, osproc, re
 import sequtils, strutils, sugar, tables
 
 import std/private/ospaths2
@@ -142,6 +142,38 @@ proc isStdlibSymbol(name: string, v: Value): bool =
     v.kind == Function or 
     (let info = symbolInfo(name, v); (not info.isNil) and (info.module != ""))
 
+proc followingValues(bl: ValueArray, i: int): (Value, Value) =
+    ## The two values after bl[i], skipping attributes
+    ## (& an attribute label's value): e.g. for
+    ## `read.lines relative "x"` or `import.safe "x"`
+    var found: seq[Value]
+    var j = i + 1
+    while j < bl.len and found.len < 2:
+        case bl[j].kind:
+            of Attribute:       discard
+            of AttributeLabel:  j += 1
+            else:               found.add(bl[j])
+        j += 1
+
+    while found.len < 2:
+        found.add(VNULL)
+
+    (found[0], found[1])
+
+proc analyzeCode(conf: BundleConfig, filename: string, code: string)
+
+proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
+    ## Code inside strings: `~"..|code|.."` 
+    ## & `<||= code ||>` (render, render.template)
+    if '|' notin str:
+        return
+
+    for m in str.findAll(re"<\|\|=?([\s\S]*?)\|\|>"):
+        conf.analyzeCode(filename, m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+
+    for m in str.findAll(re"\|([^|\n]+)\|"):
+        conf.analyzeCode(filename, m[1..^2])
+
 proc configFile(conf: BundleConfig): string =
     conf.name & BundleSuffix
 
@@ -161,10 +193,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     conf.needsUI = true
 
                 if i+1 < bl.len:
-                    let nextItem = bl[i+1]
-                    var afterNextItem = VNULL
-                    if i+2 < bl.len:
-                        afterNextItem = bl[i+2]
+                    let (nextItem, afterNextItem) = bl.followingValues(i)
 
                     if item.s == ImportCall:
                         if nextItem.kind in {Literal, String}:
@@ -196,7 +225,10 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 conf.analyzeFile(fname)
        
                     elif item.s == DoCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if nextItem.kind == String:
+                            # code to be executed: what does it use?
+                            conf.analyzeCode(filename, nextItem.s)
+                        elif afterNextItem.kind != Null and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
                             conf.files[conf.cleanedPath(fname)] = readFile(fname)
                             let (_, _, ext) = splitFile(fname)
@@ -227,6 +259,15 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                             let fname = relativePathTo(afterNextItem.s)
                             conf.files[conf.cleanedPath(fname)] = readFile(fname)
 
+            of Literal:
+                # e.g. `call 'reverse [...]`
+                if (let symv = Syms.getOrDefault(item.s, nil); not symv.isNil):
+                    if isStdlibSymbol(item.s, symv):
+                        conf.symbols.add(item.s)
+
+            of String:
+                conf.analyzeInterpolated(filename, item.s)
+
             of Inline, Block:
                 conf.analyzeBlock(filename, item.a)
 
@@ -249,6 +290,16 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                 discard
 
         i += 1
+
+proc analyzeCode(conf: BundleConfig, filename: string, code: string) =
+    ## Code given as a string (e.g. for `do`, or interpolated):
+    ## if it parses, analyze it just like the rest
+    try:
+        let parsed = doParse(code, isFile=false)
+        if not parsed.isNil and parsed.kind == Block:
+            conf.analyzeBlock(filename, parsed.a)
+    except CatchableError, Defect:
+        discard
 
 template pushpopPath(newPath: string, action: untyped): untyped =
     pathStack.add(newPath)
