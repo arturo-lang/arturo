@@ -1697,20 +1697,18 @@ proc defineModule*(moduleName: string) =
             ; by their name alone, for as long as the block runs)
         """:
             #=======================================================
-            # TODO(Core\using) `this` should be set by symbol id
-            #  Every time `using` is called, `this` is looked up by name, twice: once to protect it and once to set it. Its symbol id never changes, so we could get it once (e.g. at startup) and then use `SetSymById`.
-            #  labels: library, enhancement, performance
+            let thisId = symId("this")
 
             if hadAttr("flat") and xKind in {Module, Object}:
                 let obj = (if xKind == Module: x.singleton else: x)
                 let words = methodsAsFunctions(obj.o, obj, all=false)
 
-                var protected = @["this"]
-                for k in words.keys: protected.add(k)
+                var protected = @[thisId]
+                for k in words.keys: protected.add(symId(k))
 
                 prepareLeakless(protected)
 
-                SetSym("this", x, safe=true)
+                SetSymById(thisId, x, safe=true)
                 for k,v in words.pairs:
                     SetSym(k, v)
 
@@ -1719,9 +1717,9 @@ proc defineModule*(moduleName: string) =
 
                 finalizeLeakless()
             else:
-                prepareLeaklessOne("this")
+                prepareLeaklessOne(thisId)
 
-                SetSym("this", x, safe=true)
+                SetSymById(thisId, x, safe=true)
 
                 let evaled: Translation = doEval(y, useStored=false)
                 execUnscoped(evaled)
