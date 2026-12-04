@@ -579,10 +579,22 @@ proc execMethod*(meth: Value) =
 
     let callerLine = CurrentLine
 
-    pushScopeFrame()
-    enterCode(meth.mmain)
+    let shadowsAt = InlineShadows.len
+    let wasScope = ScopedFrame
 
-    setParams(meth.mparams, meth.mparamIds)
+    if meth.minline:
+        # no frame of its own (just like inline functions):
+        # its params are kept aside, and whatever else gets set
+        # while it runs - e.g. by a block passed to it - stays set
+        setInlineParams(meth.mparams, meth.mparamIds)
+        if meth.mmain.scoped:
+            ScopedFrame = ScopeSerial
+    else:
+        pushScopeFrame()
+        if meth.mmain.scoped:
+            ScopedFrame = ScopeStack[^1].serial
+
+        setParams(meth.mparams, meth.mparamIds)
 
     try:
         if not meth.mbcode.isNil:
@@ -597,11 +609,14 @@ proc execMethod*(meth: Value) =
         CurrentLine = callerLine
 
     finally:
-        leaveCode()
+        ScopedFrame = wasScope
 
-        var frame = popScopeFrame()
-        restoreScopeFrame(frame)
-        releaseScopeFrame(frame)
+        if meth.minline:
+            unshadowParams(shadowsAt)
+        else:
+            var frame = popScopeFrame()
+            restoreScopeFrame(frame)
+            releaseScopeFrame(frame)
 
         when not defined(WEB):
             if framed:
