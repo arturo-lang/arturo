@@ -1512,9 +1512,15 @@ inline notify::notify(std::string const &title,
     nid = nullptr;
     nid = std::make_shared<notify_icon_data>();
 
+    // The notification icon needs a window to belong to; without one,
+    // modern Windows versions silently ignore it (no balloon, no toast).
+    // So we create a hidden one - once - and keep it for all notifications.
+    static HWND hidden_window = ::CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0,
+                                                  nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+
     // For XP support
     nid->cbSize = NOTIFYICONDATAW_V2_SIZE;
-    nid->hWnd = nullptr;
+    nid->hWnd = hidden_window;
     nid->uID = 0;
 
     // Flag Description:
