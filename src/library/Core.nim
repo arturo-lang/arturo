@@ -29,7 +29,7 @@ when not defined(WEB):
     import helpers/parallelism as ParallelismHelper
 
 when not defined(WEB):
-    import oids, options, os
+    import oids, options, os, times
 
     import helpers/ffi
 
@@ -81,13 +81,17 @@ when not defined(WEB):
             discard ImportsInProgress.pop()
 
     var ImportedModules: Table[string,ValueDict]  ## modules already run, by path
+    var ImportedModulesTime: Table[string,Time]   ## ...and when they were last modified
 
     proc scopedModule(path: string, parsed: Value, only: seq[string]): ValueDict =
         ## Run the module only the first time: importing it again
         ## gives back the very same symbols it exported then
+        ## (unless the file has changed since)
         let key = absolutePath(path)
-        if not ImportedModules.hasKey(key):
+        let modified = (if fileExists(key): getLastModificationTime(key) else: Time())
+        if not ImportedModules.hasKey(key) or ImportedModulesTime.getOrDefault(key) != modified:
             ImportedModules[key] = execScopedModule(parsed)
+            ImportedModulesTime[key] = modified
         result = ImportedModules[key]
         if only.len > 0:
             result = newOrderedTable[string,Value]()
