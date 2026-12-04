@@ -80,7 +80,7 @@ when not defined(WEB):
             discardFrame()
             discard ImportsInProgress.pop()
 
-    var ImportedModules: Table[string,ValueDict]  ## modules already run scoped, by path
+    var ImportedModules: Table[string,ValueDict]  ## modules already run, by path
 
     proc scopedModule(path: string, parsed: Value, only: seq[string]): ValueDict =
         ## Run the module only the first time: importing it again
@@ -1044,10 +1044,7 @@ proc defineModule*(moduleName: string) =
                     importingFile(path, x.s):
                         let parsed = doParse(src, isFile=false, inFile=true)
                         if not parsed.isNil:
-                            if importOnly.len > 0 or not safe.isNil:
-                                setSymbols(scopedModule(path, parsed, importOnly), safe)
-                            else:
-                                execUnscoped(parsed)
+                            setSymbols(scopedModule(path, parsed, importOnly), safe)
                 else:
                     var verspec = (true, NoPackageVersion)
                     var pkgs: seq[string]
@@ -1084,10 +1081,7 @@ proc defineModule*(moduleName: string) =
                                 if not lean:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
-                                        if importOnly.len > 0 or not safe.isNil:
-                                            setSymbols(scopedModule(src, parsed, importOnly), safe)
-                                        else:
-                                            execUnscoped(parsed)
+                                        setSymbols(scopedModule(src, parsed, importOnly), safe)
                                 else:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
