@@ -94,6 +94,32 @@ when not defined(WEB):
             for k,v in ImportedModules[key].pairs:
                 if k in only: result[k] = v
 
+proc methodsAsFunctions(methods: ValueDict, obj: Value, all: bool): ValueDict =
+    ## The (public - or `all`) methods of an object, as functions
+    ## that can be called by name, with `this` set to `obj`
+    ## (the object itself, or a word it's stored under)
+    result = newOrderedTable[string,Value]()
+    for k,v in methods.pairs:
+        if v.kind == Method and (all or v.mpublic):
+            let newParams = v.mparams.filter((prm) => prm != "this").map((prm) => newString(prm))
+            var newBody = copyValue(v.mmain)
+            newBody = newBlock(@[
+                newLabel("this"),
+                obj,
+                newWord("do"),
+                newBody
+            ])
+
+            var inPath: ref string = nil
+            if (let methodPath = v.info.path; not methodPath.isNil):
+                new(inPath)
+                inPath[] = methodPath[]
+
+            if v.mmain.scoped:
+                markAsScopedCode(newBody)
+
+            result[k] = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
+
 proc setSymbols(syms: ValueDict, safe: Value) =
     ## Set given symbols - and with `.safe`, overwrite nothing:
     ## if any of them is already set, set none of them
@@ -723,29 +749,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         x.o
 
-                var exported = newOrderedTable[string,Value]()
-                for k,v in valuePairs.pairs:
-                    if v.kind == Method and (exportAll or v.mpublic):
-                        let newParams = v.mparams.filter((prm) => prm != "this").map((prm) => newString(prm))
-                        var newBody = copyValue(v.mmain)
-                        newBody = newBlock(@[
-                            newLabel("this"),
-                            newWord(internalObjName),
-                            newWord("do"),
-                            newBody
-                        ])
-
-                        var inPath: ref string = nil
-                        if (let methodPath = v.info.path; not methodPath.isNil):
-                            new(inPath)
-                            inPath[] = methodPath[]
-
-                        if v.mmain.scoped:
-                            markAsScopedCode(newBody)
-
-                        exported[k] = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
-
-                setSymbols(exported, safe)
+                setSymbols(methodsAsFunctions(valuePairs, newWord(internalObjName), exportAll), safe)
             else:
                 setSymbols(x.d, safe)
 
