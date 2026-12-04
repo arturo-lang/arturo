@@ -12,3 +12,9 @@ hello! 12
 11 101 2 
 counted: running
 10
+requires (met): false 
+requires (at least): false 
+requires (newer): true 
+requires (older): true 
+needs (nothing): false 
+needs (unknown feature): true 
