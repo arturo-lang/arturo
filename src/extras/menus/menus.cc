@@ -90,6 +90,11 @@
     static std::map<GtkMenuItem*, MenuActionCallback> menuCallbacks;
     static std::map<GtkMenuItem*, void*> menuUserData;
 
+    // the menu bar and the box holding it (along with
+    // the window's original content - e.g. the webview)
+    static GtkWidget* currentMenuBar = nullptr;
+    static GtkWidget* currentBox = nullptr;
+
     static void menu_item_activated(GtkMenuItem* menuItem, gpointer user_data) {
         auto callbackIt = menuCallbacks.find(menuItem);
         auto userDataIt = menuUserData.find(menuItem);
@@ -195,7 +200,7 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
                     g_signal_connect(menuItem, "activate",
                                    G_CALLBACK(menu_item_activated), nullptr);
                 }
-                gtk_widget_set_sensitive(menuItem, item->action != nullptr);
+                gtk_widget_set_sensitive(menuItem, item->submenu != nullptr || (item->action != nullptr && item->enabled));
             }
             
             gtk_menu_shell_append(GTK_MENU_SHELL(gtkMenu), menuItem);
@@ -212,8 +217,28 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
         gtk_menu_shell_append(GTK_MENU_SHELL(menuBar), menuItem);
     }
     
-    gtk_widget_show_all(menuBar);
-    gtk_container_add(GTK_CONTAINER((WINDOW_TYPE)windowHandle), menuBar);
+    GtkWidget* window = (WINDOW_TYPE)windowHandle;
+
+    if (currentMenuBar) {
+        // there's already a menu bar: just replace it
+        gtk_container_remove(GTK_CONTAINER(currentBox), currentMenuBar);
+    } else {
+        // a GtkWindow can only hold one child (e.g. the webview),
+        // so we put it in a vertical box, below the menu bar
+        GtkWidget* content = gtk_bin_get_child(GTK_BIN(window));
+        currentBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+        if (content) {
+            g_object_ref(content);
+            gtk_container_remove(GTK_CONTAINER(window), content);
+            gtk_box_pack_end(GTK_BOX(currentBox), content, TRUE, TRUE, 0);
+            g_object_unref(content);
+        }
+        gtk_container_add(GTK_CONTAINER(window), currentBox);
+    }
+
+    gtk_box_pack_start(GTK_BOX(currentBox), menuBar, FALSE, FALSE, 0);
+    currentMenuBar = menuBar;
+    gtk_widget_show_all(window);
 
 #elif defined(__APPLE__)
     NSMenu* mainMenu = [[NSMenu alloc] init];
@@ -233,13 +258,6 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
     
     // Separator
     [appMenu addItem:[NSMenuItem separatorItem]];
-    
-    // Preferences
-    NSMenuItem* prefsItem = [[NSMenuItem alloc]
-        initWithTitle:@"Preferences…"
-        action:@selector(showPreferences:)
-        keyEquivalent:@","];
-    [appMenu addItem:prefsItem];
     
     // Services
     NSMenuItem* servicesItem = [[NSMenuItem alloc] init];
@@ -320,9 +338,13 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
                     [nsItem setEnabled:YES];
                 } else {
                     if (item->action) {
+                        // (copied, since the menu objects
+                        // may be gone by the time it's called)
+                        MenuActionCallback action = item->action;
+                        void* userData = item->userData;
                         objc_setAssociatedObject(nsItem, 
                             "callback",
-                            [^{ item->action(item->userData); } copy],
+                            [^{ action(userData); } copy],
                             OBJC_ASSOCIATION_RETAIN);
                         [nsItem setTarget:menuHandler];
                         [nsItem setAction:@selector(menuItemSelected:)];
@@ -336,8 +358,38 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
         return nsMenu;
     };
 
+    // The standard Edit menu - without it, copy/paste etc
+    // don't work, e.g. in a webview (unless there's a
+    // user-defined one already)
+    bool hasEditMenu = false;
+    for (size_t i = 0; i < menuCount; i++) {
+        if (strcmp(menus[i]->title, "Edit") == 0) hasEditMenu = true;
+    }
+
+    auto add_edit_menu = [&]() {
+        NSMenu* editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
+        [editMenu addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];
+        [editMenu addItemWithTitle:@"Redo" action:@selector(redo:) keyEquivalent:@"Z"];
+        [editMenu addItem:[NSMenuItem separatorItem]];
+        [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
+        [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
+        [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+        [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+
+        NSMenuItem* editItem = [[NSMenuItem alloc] initWithTitle:@"Edit" action:nil keyEquivalent:@""];
+        [editItem setSubmenu:editMenu];
+        [mainMenu addItem:editItem];
+    };
+
+    // (the Edit menu goes right after a File menu, if there's one,
+    // or else first - like in most macOS apps)
+    bool firstIsFile = menuCount > 0 && strcmp(menus[0]->title, "File") == 0;
+    if (!hasEditMenu && !firstIsFile) add_edit_menu();
+
     // Add user-defined menus
     for (size_t i = 0; i < menuCount; i++) {
+        if (i == 1 && !hasEditMenu && firstIsFile) add_edit_menu();
+
         NSMenuItem* menuItem = [[NSMenuItem alloc] init];
         [menuItem setTitle:@(menus[i]->title)];  // Set the title for the main menu item
         NSMenu* menu = create_ns_menu(menus[i], false);
@@ -346,6 +398,7 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
         [menuItem setEnabled:YES];
         [mainMenu addItem:menuItem];
     }
+    if (menuCount == 1 && !hasEditMenu && firstIsFile) add_edit_menu();
     
     [NSApp setMainMenu:mainMenu];
 
@@ -414,15 +467,12 @@ void set_window_menu(void* windowHandle, struct MenuObj** menus, size_t menuCoun
 
 void remove_window_menu(void* windowHandle) {
 #if defined(__linux__) || defined(__FreeBSD__)
-    // For GTK, we need to remove all children from the container
-    GtkWidget* container = GTK_WIDGET(windowHandle);
-    GList* children = gtk_container_get_children(GTK_CONTAINER(container));
-    
-    for(GList* iter = children; iter != NULL; iter = g_list_next(iter)) {
-        gtk_container_remove(GTK_CONTAINER(container), GTK_WIDGET(iter->data));
+    // (only the menu bar goes - the rest of the content stays)
+    (void)windowHandle;
+    if (currentMenuBar) {
+        gtk_container_remove(GTK_CONTAINER(currentBox), currentMenuBar);
+        currentMenuBar = nullptr;
     }
-    
-    g_list_free(children);
     menuCallbacks.clear();
     menuUserData.clear();
     
