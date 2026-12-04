@@ -21,7 +21,8 @@ import helpers/io
 import helpers/terminal
 import helpers/url
 
-import vm/[env, errors, exec, parse, values/types]
+import vm/[env, errors, exec, parse, version, values/types]
+import vm/values/printable
 
 import vm/values/custom/[vsymbol, vversion]
 
@@ -65,6 +66,8 @@ const
 
     # Warnings
     MalformedDepends    = "Malformed .depends field"
+    MalformedRequires   = "Malformed .requires field"
+    MalformedNeeds      = "Malformed .needs field"
 
 #=======================================
 # Global Variables
@@ -151,6 +154,76 @@ proc hasUrl(item: ValueDict): Option[string] {.inline.} =
     if (item.hasKey("url") and item["url"].kind == String):
         return some(item["url"].s)
 
+proc hasRequirements(item: ValueDict): Option[ValueArray] {.inline.} =
+    ## Check if there is a .requires field in the spec
+    ## (the Arturo versions it works with, e.g. `[>= 0.10.0]`)
+    ## and return its content if it's properly set
+
+    if (item.hasKey("requires") and item["requires"].kind == Block):
+        return some(item["requires"].a)
+
+proc hasNeeds(item: ValueDict): Option[ValueArray] {.inline.} =
+    ## Check if there is a .needs field in the spec
+    ## (the optional features it needs, e.g. `[ui]`)
+    ## and return its content if it's properly set
+
+    if (item.hasKey("needs") and item["needs"].kind == Block):
+        return some(item["needs"].a)
+
+proc verifyRequirements(pkg: string, spec: ValueDict) =
+    ## Verify that the current Arturo build meets the
+    ## package's requirements - if not, it's an error:
+    ## - .requires: e.g. `[>= 0.10.0]`, `[> 0.9.83 < 0.12.0]` 
+    ##   (a version without an operator means: at least that one)
+    ## - .needs: e.g. `[ui]`, `['ffi]`
+
+    if (let requires = spec.hasRequirements(); requires.isSome):
+        let current = newVVersion(ArturoVersion)
+        let reqs = requires.get()
+        var unmet = false
+        var malformed = false
+        var i = 0
+        while i < reqs.len:
+            var op = greaterequal
+            if reqs[i].kind == Symbol:
+                op = reqs[i].m
+                i += 1
+            if i >= reqs.len or reqs[i].kind != Version:
+                malformed = true
+                break
+
+            let c = cmp(current, reqs[i].version)
+            case op:
+                of greaterthan:         unmet = unmet or not (c > 0)
+                of greaterequal:        unmet = unmet or not (c >= 0)
+                of equal, doubleequal:  unmet = unmet or not (c == 0)
+                of lessthan:            unmet = unmet or not (c < 0)
+                of equalless:           unmet = unmet or not (c <= 0)
+                of lessgreater:         unmet = unmet or not (c != 0)
+                else:
+                    malformed = true
+                    break
+            i += 1
+
+        if malformed:
+            ShowWarning MalformedRequires
+        elif unmet:
+            WillShowError()
+            Error_PackageRequiresArturo(pkg, reqs.map(proc (v: Value): string = codify(v)).join(" "), ArturoVersion)
+
+    if (let needs = spec.hasNeeds(); needs.isSome):
+        var missing: seq[string]
+        for need in needs.get():
+            if need.kind in {Word, Literal, String}:
+                if need.s notin ArturoFeatures:
+                    missing.add(need.s)
+            else:
+                ShowWarning MalformedNeeds
+
+        if missing.len > 0:
+            WillShowError()
+            Error_PackageNeedsFeatures(pkg, missing.join(", "))
+
 proc readSpec(content: string): ValueDict =
     ## Read spec from existing content;
     ## mostly for remote packages where we actually
@@ -174,6 +247,7 @@ proc getEntryPointFromSourceFolder*(folder: string): Option[string] =
 
     if (let infoPath = ("{folder}" / "info.art").fmt; infoPath.fileExists()):
         let infoArt = execDictionary(doParse(infoPath, isFile=true))
+        verifyRequirements(folder.lastPathPart(), infoArt)
 
         if (let entryName = infoArt.hasEntry(); entryName.isSome):
             entryPoint = ("{folder}" / "{entryName.get()}.art").fmt
@@ -503,6 +577,7 @@ proc processLocalPackage(pkg: string, verspec: VersionSpec, latest: bool = false
             ShowMessage "Loading local package: {pkg} {version}".fmt
         
         let packageSpec = readSpec(pkg, version)
+        verifyRequirements(pkg, packageSpec)
 
         if not CmdlinePackager:
             ShowSuccess()
@@ -537,6 +612,9 @@ proc processRemotePackage(pkg: string, verspec: VersionSpec, doLoad: bool = true
         version = vv.get()
     else:
         Error_CorruptRemoteSpec(pkg)
+
+    # before downloading anything: does it work with this Arturo?
+    verifyRequirements(pkg, spec)
 
     let specFolder = SpecPackage.fmt
     createDir(specFolder)
