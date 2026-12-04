@@ -557,6 +557,23 @@ func Error_PackageInvalidVersion*(vers: string) =
                 _$#_
         """ ~~ @[vers]
 
+func Error_PackageRequiresArturo*(pkg: string, requirement: string, current: string) =
+    panic:
+        toError PackageErr, """
+            Package _$#_ requires Arturo:
+                $#
+            but this is:
+                $#
+        """ ~~ @[pkg, requirement, current]
+
+func Error_PackageNeedsFeatures*(pkg: string, missing: string) =
+    panic:
+        toError PackageErr, """
+            Package _$#_ needs features this build doesn't have:
+                $#
+            (see: sys\features)
+        """ ~~ @[pkg, missing]
+
 #------------------------
 # Conversion Errors
 #------------------------
