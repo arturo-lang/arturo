@@ -97,3 +97,8 @@ private one: true
 3
 <p>y</p>
 caller's p
+<div><p>x</p></div> 3 
+true
+false
+true
+false
