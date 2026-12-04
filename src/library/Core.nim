@@ -80,6 +80,20 @@ when not defined(WEB):
             discardFrame()
             discard ImportsInProgress.pop()
 
+    var ImportedModules: Table[string,ValueDict]  ## modules already run scoped, by path
+
+    proc scopedModule(path: string, parsed: Value, only: seq[string]): ValueDict =
+        ## Run the module only the first time: importing it again
+        ## gives back the very same symbols it exported then
+        let key = absolutePath(path)
+        if not ImportedModules.hasKey(key):
+            ImportedModules[key] = execScopedModule(parsed)
+        result = ImportedModules[key]
+        if only.len > 0:
+            result = newOrderedTable[string,Value]()
+            for k,v in ImportedModules[key].pairs:
+                if k in only: result[k] = v
+
 proc setSymbols(syms: ValueDict, safe: Value) =
     ## Set given symbols - and with `.safe`, overwrite nothing:
     ## if any of them is already set, set none of them
@@ -1042,7 +1056,7 @@ proc defineModule*(moduleName: string) =
                         let parsed = doParse(src, isFile=false, inFile=true)
                         if not parsed.isNil:
                             if importOnly.len > 0 or not safe.isNil:
-                                setSymbols(execScopedModule(parsed, importOnly), safe)
+                                setSymbols(scopedModule(path, parsed, importOnly), safe)
                             else:
                                 execUnscoped(parsed)
                 else:
@@ -1082,7 +1096,7 @@ proc defineModule*(moduleName: string) =
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
                                         if importOnly.len > 0 or not safe.isNil:
-                                            setSymbols(execScopedModule(parsed, importOnly), safe)
+                                            setSymbols(scopedModule(src, parsed, importOnly), safe)
                                         else:
                                             execUnscoped(parsed)
                                 else:
