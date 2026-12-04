@@ -1680,20 +1680,53 @@ proc defineModule*(moduleName: string) =
             ]
             ; John
             ; 38
+            ..........
+            html: module [
+                div: method.public [b][ ~"<div>|join do b|</div>" ]
+                p: method.public [t][ ~"<p>|t|</p>" ]
+            ]!
+
+            using html [
+                print div [ @[p "Hello" p upper "world"] ]
+            ]
+            ; <div><p>Hello</p><p>WORLD</p></div>
+
+            ; (a module's public methods can be called by their name
+            ; alone, for as long as the block runs - and with `\`, too)
         """:
             #=======================================================
             # TODO(Core\using) `this` should be set by symbol id
             #  Every time `using` is called, `this` is looked up by name, twice: once to protect it and once to set it. Its symbol id never changes, so we could get it once (e.g. at startup) and then use `SetSymById`.
             #  labels: library, enhancement, performance
 
-            prepareLeaklessOne("this")
+            if xKind in {Module, Object}:
+                # public methods (a module's) can also be called
+                # by their name alone, for as long as the block runs
+                let obj = (if xKind == Module: x.singleton else: x)
+                let words = methodsAsFunctions(obj.o, obj, all=false)
 
-            SetSym("this", x, safe=true)
+                var protected = @["this"]
+                for k in words.keys: protected.add(k)
 
-            let evaled: Translation = doEval(y, useStored=false)
-            execUnscoped(evaled)
+                prepareLeakless(protected)
 
-            finalizeLeaklessOne()
+                SetSym("this", x, safe=true)
+                for k,v in words.pairs:
+                    SetSym(k, v)
+
+                let evaled: Translation = doEval(y, useStored=false)
+                execUnscoped(evaled)
+
+                finalizeLeakless()
+            else:
+                prepareLeaklessOne("this")
+
+                SetSym("this", x, safe=true)
+
+                let evaled: Translation = doEval(y, useStored=false)
+                execUnscoped(evaled)
+
+                finalizeLeaklessOne()
 
     builtin "var",
         alias       = unaliased, 
