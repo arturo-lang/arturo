@@ -69,7 +69,13 @@ proc showFolderDialog*(title: string, path: string): string =
 proc showSaveDialog*(title: string, path: string, filters: string = ""): string =
     fromDialogResult(pfd_save_file(title.cstring, path.cstring, filters.cstring))
 
-proc showInputDialog*(title: string, msg: string, default: string = ""): (bool, string) =
+proc showInputDialog*(title: string, msg: string, default: string = "", hidden = false): (bool, string) =
     var ok: cint
-    let value = fromDialogResult(pfd_input(title.cstring, msg.cstring, default.cstring, ok))
+    let value = fromDialogResult(pfd_input(title.cstring, msg.cstring, default.cstring, hidden.cint, ok))
+    (ok != 0, value)
+
+proc showColorDialog*(title: string, default: string = "#ffffff"): (bool, string) =
+    ## colors come and go as "#rrggbb"
+    var ok: cint
+    let value = fromDialogResult(pfd_color(title.cstring, default.cstring, ok))
     (ok != 0, value)
