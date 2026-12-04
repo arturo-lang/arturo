@@ -957,7 +957,7 @@ func Error_AliasNotFound*(sym: string) =
         """ ~~ @[sym]
 
 func Error_SymbolsAlreadySet*(syms: seq[string]) =
-    let hint = "Use `.safe: #[name: 'newName]` to set them under different names"
+    let hint = "Use `.safe: #[newName: 'name]` to set them under different names"
     panic:
         toError NameErr, """
             Cannot overwrite existing symbol(s):

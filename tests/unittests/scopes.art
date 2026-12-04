@@ -360,16 +360,53 @@ calc: module [
 print ["export.safe (size is a builtin):" throws? [ export.safe calc! ]]
 print ["nothing exported:" set? 'double]
 
-export.safe: #[size: 'calcSize] calc!
+export.safe: #[calcSize: 'size] calc!
 print [calcSize 1 double 3 size [1 2 3]]
 
-print ["export.safe (renamed, but double exists):" throws? [ export.safe: #[size: 'other] calc! ]]
+print ["export.safe (renamed, but double exists):" throws? [ export.safe: #[other: 'size] calc! ]]
 print ["other set?" set? 'other]
 
 export.safe #[alpha: 1 beta: 2]
 print [alpha beta]
 print ["export.safe (beta exists):" throws? [ export.safe #[gamma: 3 beta: 4] ]]
 print ["beta:" beta]
+
+; `method.inline`: no scope of its own, so what a block
+; passed to it sets, stays set - while the method itself
+; still sees only its own (not its callers') symbols
+runner: module [
+    own: "runner's own"
+    run: method.public [b][ do b ]
+    runInline: method.public.inline [b][ do b ]
+    peek: method.public.inline [][ \own ]
+    mineOf: method.public.inline [][ onlyMine ]
+]!
+
+count: 0
+runner\run [ count: count + 1 ]
+print ["normal:" count]
+runner\runInline [ count: count + 1 ]
+print ["inline:" count]
+print runner\peek
+
+withLocal: function [][
+    onlyMine: 1
+    print ["caller's local seen?" not? throws? [ runner\mineOf ]]
+    runner\runInline [ onlyMine: onlyMine + 10 ]
+    onlyMine
+]
+print ["in a function:" withLocal]
+print ["local left behind?" set? 'onlyMine]
+
+define :times [
+    init: constructor [n]
+    each: method.inline [passedBlock][ loop 1..this\n 'i [ do passedBlock ] ]
+]
+total: 0
+tt: to :times [3]!
+tt\each [ total: total + 1 ]
+print ["custom type:" total]
+print ["param left behind?" set? 'passedBlock]
 
 ; `using.flat` a module: its public methods can be called
 ; by their name alone - next to builtins, and still with `\`

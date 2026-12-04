@@ -91,6 +91,14 @@ other set? false
 1 2 
 export.safe (beta exists): true 
 beta: 2 
+normal: 0 
+inline: 1 
+runner's own
+caller's local seen? false 
+in a function: 11 
+local left behind? false 
+custom type: 3 
+param left behind? false 
 <div><p>HELLO</p><p>ab</p><p>with a backslash</p></div>
 <div><p>Hello</p></div>
 private one: true 

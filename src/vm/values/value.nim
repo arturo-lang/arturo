@@ -631,7 +631,7 @@ func newFunction*(params: seq[string], main: Value, imports: Value = nil, export
         )
     )
 
-func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPublic: bool = false, injectThis: static bool = true): Value {.inline.} =
+func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPublic: bool = false, isInline: bool = false, injectThis: static bool = true): Value {.inline.} =
     ValueRef(
         kind: Method,
         info: nil,
@@ -641,7 +641,8 @@ func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPu
             mmain: main,
             mbcode: nil,
             mdistinct: isDistinct,
-            mpublic: isPublic
+            mpublic: isPublic,
+            minline: isInline
         )
     )
 
@@ -781,7 +782,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
 #  could we possibly "merge" it with `newFunctionFromDefinition` or 
 #  at least create e.g. a template?
 #  labels: values, enhancement, cleanup
-func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil): Value {.inline.} =
+func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil, isInline: bool = false): Value {.inline.} =
     ## create Method value with given parameters,
     ## generate type checkers, and process info if necessary
 
@@ -838,14 +839,14 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
         var mainBody: ValueArray = main.a
         mainBody.insert(body)
 
-        result = newMethod(args,newBlock(mainBody),isDistinct,isPublic)
+        result = newMethod(args,newBlock(mainBody),isDistinct,isPublic,isInline)
     else:
         if params.len > 0:
             for arg in params:
                 argTypes[arg.s] = {Any}
         else:
             argTypes[""] = {Nothing}
-        result = newMethod(params.map((w)=>w.s),main,isDistinct,isPublic)
+        result = newMethod(params.map((w)=>w.s),main,isDistinct,isPublic,isInline)
 
     result.info = ValueInfo(kind: Method)
 
@@ -1130,7 +1131,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                 else:
                     result = newBuiltin(v.info.descr, v.info.module, 0, v.arity, v.info.args, v.info.attrs, v.info.returns, "", v.op, v.action)
         of Method:
-            result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, injectThis=false)
+            result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, v.minline, injectThis=false)
             if not v.info.isNil:
                 result.info = ValueInfo()
                 result.info[] = v.info[]
@@ -1426,6 +1427,7 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.mmain)
             result = result !& hash(v.mdistinct)
             result = result !& hash(v.mpublic)
+            result = result !& hash(v.minline)
 
         of Database:
             when not defined(WEB):

@@ -126,12 +126,17 @@ proc setSymbols(syms: ValueDict, safe: Value) =
             SetSym(k, v)
         return
 
+    # new names, as given: `#[newName: 'name]`
+    var newNames = initTable[string,string]()
+    if safe.kind == Dictionary:
+        for newName,v in safe.d.pairs:
+            if v.kind in {String,Literal,Word}:
+                newNames[v.s] = newName
+
     var renamed = newOrderedTable[string,Value]()
     var clashes: seq[string]
     for k,v in syms.pairs:
-        var name = k
-        if safe.kind == Dictionary and (let to = safe.d.getOrDefault(k, nil); not to.isNil and to.kind in {String,Literal,Word}):
-            name = to.s
+        let name = newNames.getOrDefault(k, k)
         if (let existing = Syms.getOrDefault(name); not existing.isNil):
             # the very same value (e.g. imported again): nothing to do
             if system.`==`(existing, v):
@@ -718,7 +723,7 @@ proc defineModule*(moduleName: string) =
         ; Cannot overwrite existing symbol(s):
         ;     size
 
-        export.safe: #[size: 'shapeSize] shapes!
+        export.safe: #[shapeSize: 'size] shapes!
 
         shapeSize 3         ; => "shape of size 3"
         size [1 2 3]        ; => 3
@@ -1002,7 +1007,7 @@ proc defineModule*(moduleName: string) =
                 import.safe "dummy"                 ; throws an error, if importing it
                                                     ; would overwrite any existing symbol
 
-                import.safe: #[dummyFunc: 'myFunc] "dummy"
+                import.safe: #[myFunc: 'dummyFunc] "dummy"
                                                     ; or set it under a different name
                 ..........
                 import.library "sqlite3"            ; import a native library
@@ -1230,7 +1235,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "distinct"  : ({Logical},"shouldn't be treated as a magic method"),
-            "public"    : ({Logical},"make method public (relevant only in modules!)")
+            "public"    : ({Logical},"make method public (relevant only in modules!)"),
+            "inline"    : ({Logical},"execute method without scope (what blocks passed to it set, stays set)")
         },
         returns     = {Method},
         example     = """
@@ -1272,10 +1278,23 @@ proc defineModule*(moduleName: string) =
 
         ; use `do [snowflake\add 3]` instead
         ; when running the above code from a file
+        ..........
+        counter: module [
+            run: method.public [b][ do b ]
+            runInline: method.public.inline [b][ do b ]
+        ]!
+
+        count: 0
+        counter\run [ count: count + 1 ]
+        print count             ; 0 (undone, when `run` returns)
+
+        counter\runInline [ count: count + 1 ]
+        print count             ; 1
         """:
             #=======================================================
             let isDistinct = hadAttr("distinct")
             let isPublic = hadAttr("public")
+            let isInline = hadAttr("inline")
             
             let argBlock =
                 if xKind == Block: 
@@ -1289,7 +1308,7 @@ proc defineModule*(moduleName: string) =
                 new(inPath)
                 inPath[] = currentF.path
 
-            push(newMethodFromDefinition(argBlock, y, isDistinct, isPublic, inPath))
+            push(newMethodFromDefinition(argBlock, y, isDistinct, isPublic, inPath, isInline))
 
     builtin "module",
         alias       = unaliased,
