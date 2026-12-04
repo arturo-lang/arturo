@@ -1668,7 +1668,9 @@ proc defineModule*(moduleName: string) =
             "this"  : {Any},
             "body"  : {Block}
         },
-        attrs       = NoAttrs,
+        attrs       = {
+            "flat"  : ({Logical},"call the public methods of given module (or object) by their name alone, too")
+        },
         returns     = {Nothing},
         example     = """
             p: #[name: "John" surname: "Doe" age: 38]
@@ -1686,22 +1688,20 @@ proc defineModule*(moduleName: string) =
                 p: method.public [t][ ~"<p>|t|</p>" ]
             ]!
 
-            using html [
+            using.flat html [
                 print div [ @[p "Hello" p upper "world"] ]
             ]
             ; <div><p>Hello</p><p>WORLD</p></div>
 
-            ; (a module's public methods can be called by their name
-            ; alone, for as long as the block runs - and with `\`, too)
+            ; (with `.flat`, a module's public methods can be called
+            ; by their name alone, for as long as the block runs)
         """:
             #=======================================================
             # TODO(Core\using) `this` should be set by symbol id
             #  Every time `using` is called, `this` is looked up by name, twice: once to protect it and once to set it. Its symbol id never changes, so we could get it once (e.g. at startup) and then use `SetSymById`.
             #  labels: library, enhancement, performance
 
-            if xKind in {Module, Object}:
-                # public methods (a module's) can also be called
-                # by their name alone, for as long as the block runs
+            if hadAttr("flat") and xKind in {Module, Object}:
                 let obj = (if xKind == Module: x.singleton else: x)
                 let words = methodsAsFunctions(obj.o, obj, all=false)
 
