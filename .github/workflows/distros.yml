@@ -174,7 +174,7 @@ jobs:
                         if [ -n "$INSTALL" ]; then
                             eval "$INSTALL" > /tmp/install.log 2>&1 || { echo "INSTALL FAILED"; exit 1; }
                         fi
-                        /bins/'$ARCH'/'$build'/arturo /bins/check.art' 2>&1)
+                        /bins/'$ARCH'/'$build'/arturo /bins/check.art' 2>&1) || true
                     echo "$out" | sed "s/^/    [$build] /" >&2
 
                     if echo "$out" | grep -q "ALL OK"; then
