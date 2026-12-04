@@ -342,10 +342,18 @@ proc cloneArturo() =
     when defined(DEV):
         copyDirRecursively(getCurrentDir(), TmpFolder)
     else:
+        # local Arturo sources to use instead (e.g. offline, or for testing)
+        if (let sources = getEnv("ARTURO_SOURCES"); sources != ""):
+            if not fileExists(sources / "build.nims"):
+                echo "\tARTURO_SOURCES doesn't point to Arturo's sources: " & sources
+                quit(1)
+            copyDirRecursively(sources, TmpFolder)
+            return
+
         let branch =
             if ArturoVersion.contains("-dev"): ""
-            else: "--branch v" & ArturoVersion & " --depth 1 "
-        let (_, res) = execCmdEx("git clone " & branch & "https://github.com/arturo-lang/arturo.git " & TmpFolder)
+            else: "--branch v" & ArturoVersion & " "
+        let (_, res) = execCmdEx("git clone --depth 1 " & branch & "https://github.com/arturo-lang/arturo.git " & TmpFolder)
         if res != 0:
             echo "\tsomething went wrong when cloning Arturo sources..."
             quit(1)
