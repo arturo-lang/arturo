@@ -152,3 +152,22 @@ sm: to :sm [1]
 print sm
 print to :string sm
 print type to :string sm
+
+; `size` of an object: its `size` magic method, if there,
+; or the size of what its `block` one gives back - otherwise,
+; the number of its fields
+define :withSize [
+    init: constructor [items]
+    size: method [][ 99 ]
+    block: method [][ this\items ]
+]
+define :withBlock [
+    init: constructor [items]
+    block: method [][ this\items ]
+]
+define :withNeither [
+    init: constructor [x y]
+]
+print size to :withSize [[1 2 3]]
+print size to :withBlock [[1 2 3]]
+print size to :withNeither [1 2]
