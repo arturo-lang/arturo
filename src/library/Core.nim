@@ -1712,19 +1712,21 @@ proc defineModule*(moduleName: string) =
                 for k,v in words.pairs:
                     SetSym(k, v)
 
-                let evaled: Translation = doEval(y, useStored=false)
-                execUnscoped(evaled)
-
-                finalizeLeakless()
+                try:
+                    let evaled: Translation = doEval(y, useStored=false)
+                    execUnscoped(evaled)
+                finally:
+                    finalizeLeakless()
             else:
                 prepareLeaklessOne(thisId)
 
                 SetSymById(thisId, x, safe=true)
 
-                let evaled: Translation = doEval(y, useStored=false)
-                execUnscoped(evaled)
-
-                finalizeLeaklessOne()
+                try:
+                    let evaled: Translation = doEval(y, useStored=false)
+                    execUnscoped(evaled)
+                finally:
+                    finalizeLeaklessOne()
 
     builtin "var",
         alias       = unaliased, 
