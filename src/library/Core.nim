@@ -94,6 +94,29 @@ when not defined(WEB):
             for k,v in ImportedModules[key].pairs:
                 if k in only: result[k] = v
 
+proc methodAsFunction(meth: Value, obj: Value): Value =
+    ## Given method of `obj`, as a function: calling it is the very
+    ## same as calling the method (with `this` set to `obj`)
+    var args =
+        if not meth.info.isNil and meth.info.args.len > 0: meth.info.args
+        else: {"": {Nothing}}.toOrderedTable
+    newBuiltin(
+        "", "", 0, meth.marity - 1, args,
+        initOrderedTable[string,(ValueSpec,string)](),
+        {Any}, "", opNop,
+        proc () =
+            push(obj)
+            execMethod(meth)
+    )
+
+proc methodsAsFunctions(obj: Value, all: bool): ValueDict =
+    ## The (public - or `all`) methods of given object, as
+    ## functions that can be called by their name alone
+    result = newOrderedTable[string,Value]()
+    for k,v in obj.o.pairs:
+        if v.kind == Method and (all or v.mpublic):
+            result[k] = methodAsFunction(v, obj)
+
 proc setSymbols(syms: ValueDict, safe: Value) =
     ## Set given symbols - and with `.safe`, overwrite nothing:
     ## if any of them is already set, set none of them
@@ -710,47 +733,8 @@ proc defineModule*(moduleName: string) =
             let safe = safeAttr()
 
             if xKind in {Module, Object}:
-
-                var internalObjName = 
-                    if xKind == Module:
-                        "__" & x.singleton.proto.name
-                    else:
-                        when not defined(WEB):
-                            "__omodule" & "_" & $(genOid())
-                        else:
-                            "__omodule" & "_" & $(rand(1_000_000_000..2_000_000_000))
-
-                SetSym(internalObjName, x.singleton)
-
-                var valuePairs = 
-                    if xKind == Module:
-                        x.singleton.o
-                    else:
-                        x.o
-
-                var exported = newOrderedTable[string,Value]()
-                for k,v in valuePairs.pairs:
-                    if v.kind == Method and (exportAll or v.mpublic):
-                        let newParams = v.mparams.filter((prm) => prm != "this").map((prm) => newString(prm))
-                        var newBody = copyValue(v.mmain)
-                        newBody = newBlock(@[
-                            newLabel("this"),
-                            newWord(internalObjName),
-                            newWord("do"),
-                            newBody
-                        ])
-
-                        var inPath: ref string = nil
-                        if (let methodPath = v.info.path; not methodPath.isNil):
-                            new(inPath)
-                            inPath[] = methodPath[]
-
-                        if v.mmain.scoped:
-                            markAsScopedCode(newBody)
-
-                        exported[k] = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
-
-                setSymbols(exported, safe)
+                let obj = (if xKind == Module: x.singleton else: x)
+                setSymbols(methodsAsFunctions(obj, exportAll), safe)
             else:
                 setSymbols(x.d, safe)
 
@@ -1683,7 +1667,9 @@ proc defineModule*(moduleName: string) =
             "this"  : {Any},
             "body"  : {Block}
         },
-        attrs       = NoAttrs,
+        attrs       = {
+            "flat"  : ({Logical},"call the public methods of given module (or object) by their name alone, too")
+        },
         returns     = {Nothing},
         example     = """
             p: #[name: "John" surname: "Doe" age: 38]
@@ -1695,20 +1681,51 @@ proc defineModule*(moduleName: string) =
             ]
             ; John
             ; 38
+            ..........
+            html: module [
+                div: method.public [b][ ~"<div>|join do b|</div>" ]
+                p: method.public [t][ ~"<p>|t|</p>" ]
+            ]!
+
+            using.flat html [
+                print div [ @[p "Hello" p upper "world"] ]
+            ]
+            ; <div><p>Hello</p><p>WORLD</p></div>
+
+            ; (with `.flat`, a module's public methods can be called
+            ; by their name alone, for as long as the block runs)
         """:
             #=======================================================
-            # TODO(Core\using) `this` should be set by symbol id
-            #  Every time `using` is called, `this` is looked up by name, twice: once to protect it and once to set it. Its symbol id never changes, so we could get it once (e.g. at startup) and then use `SetSymById`.
-            #  labels: library, enhancement, performance
+            let thisId = symId("this")
 
-            prepareLeaklessOne("this")
+            if hadAttr("flat") and xKind in {Module, Object}:
+                let obj = (if xKind == Module: x.singleton else: x)
+                let words = methodsAsFunctions(obj, all=false)
 
-            SetSym("this", x, safe=true)
+                var protected = @[thisId]
+                for k in words.keys: protected.add(symId(k))
 
-            let evaled: Translation = doEval(y, useStored=false)
-            execUnscoped(evaled)
+                prepareLeakless(protected)
 
-            finalizeLeaklessOne()
+                SetSymById(thisId, x, safe=true)
+                for k,v in words.pairs:
+                    SetSym(k, v)
+
+                try:
+                    let evaled: Translation = doEval(y, useStored=false)
+                    execUnscoped(evaled)
+                finally:
+                    finalizeLeakless()
+            else:
+                prepareLeaklessOne(thisId)
+
+                SetSymById(thisId, x, safe=true)
+
+                try:
+                    let evaled: Translation = doEval(y, useStored=false)
+                    execUnscoped(evaled)
+                finally:
+                    finalizeLeaklessOne()
 
     builtin "var",
         alias       = unaliased, 

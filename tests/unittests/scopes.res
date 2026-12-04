@@ -99,3 +99,14 @@ in a function: 11
 local left behind? false 
 custom type: 3 
 param left behind? false 
+<div><p>HELLO</p><p>ab</p><p>with a backslash</p></div>
+<div><p>Hello</p></div>
+private one: true 
+3
+<p>y</p>
+caller's p
+<div><p>x</p></div> 3 
+true
+false
+true
+false

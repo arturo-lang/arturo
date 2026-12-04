@@ -407,3 +407,32 @@ tt: to :times [3]!
 tt\each [ total: total + 1 ]
 print ["custom type:" total]
 print ["param left behind?" set? 'passedBlock]
+
+; `using.flat` a module: its public methods can be called
+; by their name alone - next to builtins, and still with `\`
+html: module [
+    div: method.public [b][ ~"<div>|join do b|</div>" ]
+    p: method.public [t][ ~"<p>|t|</p>" ]
+    tag: method [t][ "private" ]
+    render: method.public [body][ using.flat this body ]
+]!
+
+title: "Hello"
+print using.flat html [ div [ @[p upper title  p join ["a" "b"]  \p "with a backslash"] ] ]
+print html\render [ div [ @[p title] ] ]
+print ["private one:" throws? [ using.flat html [ tag "x" ] ]]
+
+; ...and nothing stays behind
+print div 7 2
+p: "caller's p"
+print using.flat html [ p "y" ]
+print p
+
+; without `.flat`, just `\`: `div` is still the builtin
+print using html [ @[\div [ @[\p "x"] ] div 7 2] ]
+
+; ...even if the block throws
+print throws? [ using.flat html [ throw "oops" ] ]
+print throws? [ do "div 7 2" ]
+print throws? [ using #[a: 1] [ throw "oops" ] ]
+print set? 'this
