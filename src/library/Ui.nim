@@ -111,23 +111,45 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "folder"    : ({Logical},"select folders instead of files"),
+            "save"      : ({Logical},"show a save dialog, to pick a file to save to"),
+            "multiple"  : ({Logical},"allow selecting multiple files and return them as a block"),
             "path"      : ({String},"use given starting path")
         },
-        returns     = {String},
+        returns     = {String,Block,Null},
         example     = """
             selectedFile: dialog "Select a file to open"
             ; gets full path for selected file, after dialog closes
+            ; or null, if the dialog was cancelled
             ..........
             selectedFolder: dialog.folder "Select a folder"
             ; same as above, only for folder selection
+            ..........
+            target: dialog.save "Save as..."
+            ; gets full path of the file to save to
+            ..........
+            selectedFiles: dialog.multiple "Select some files"
+            ; gets a block with the full paths of all selected files
         """:
             #=======================================================
             var path: string
-            let selectFiles = not hadAttr("folder")
             if checkAttr("path"):
                 path = aPath.s
 
-            push newString(showSelectionDialog(x.s, path, selectFiles))
+            if hadAttr("folder"):
+                let selection = showFolderDialog(x.s, path)
+                push(if selection.len > 0: newString(selection) else: VNULL)
+            elif hadAttr("save"):
+                let selection = showSaveDialog(x.s, path)
+                push(if selection.len > 0: newString(selection) else: VNULL)
+            else:
+                let multiple = hadAttr("multiple")
+                let selection = showFileDialog(x.s, path, multiple)
+                if selection.len == 0:
+                    push(VNULL)
+                elif multiple:
+                    push(newStringBlock(selection))
+                else:
+                    push(newString(selection[0]))
 
     builtinWhen defined(UI), "popup",
         alias       = unaliased,
