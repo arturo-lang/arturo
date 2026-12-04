@@ -23,3 +23,12 @@ print [greeting theirGreeting twice 5]
 
 ; (a scoped import returns only what the file itself sets)
 print keys import.lean relative "imports/greeting.art"
+
+; importing the very same thing again is not a clash
+import.safe: #[greeting: 'theirGreeting] relative "imports/greeting.art"!
+print [theirGreeting twice 6]
+
+; and neither is getting it again through another module
+import.safe relative "imports/left.art"!
+import.safe relative "imports/right.art"!
+print [left 1 right 1 base 1]
