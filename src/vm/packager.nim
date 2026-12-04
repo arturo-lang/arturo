@@ -17,6 +17,10 @@ import asyncdispatch, httpClient, os
 
 import extras/miniz
 
+# TLS through mbedTLS: httpclient needs it here too
+# (e.g. in bundles that don't include the Net module)
+import extras/tls
+
 import helpers/io
 import helpers/terminal
 import helpers/url
