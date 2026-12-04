@@ -91,3 +91,9 @@ other set? false
 1 2 
 export.safe (beta exists): true 
 beta: 2 
+<div><p>HELLO</p><p>ab</p><p>with a backslash</p></div>
+<div><p>Hello</p></div>
+private one: true 
+3
+<p>y</p>
+caller's p

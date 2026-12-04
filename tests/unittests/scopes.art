@@ -370,3 +370,23 @@ export.safe #[alpha: 1 beta: 2]
 print [alpha beta]
 print ["export.safe (beta exists):" throws? [ export.safe #[gamma: 3 beta: 4] ]]
 print ["beta:" beta]
+
+; `using` a module: its public methods can be called
+; by their name alone - next to builtins, and still with `\`
+html: module [
+    div: method.public [b][ ~"<div>|join do b|</div>" ]
+    p: method.public [t][ ~"<p>|t|</p>" ]
+    tag: method [t][ "private" ]
+    render: method.public [body][ using this body ]
+]!
+
+title: "Hello"
+print using html [ div [ @[p upper title  p join ["a" "b"]  \p "with a backslash"] ] ]
+print html\render [ div [ @[p title] ] ]
+print ["private one:" throws? [ using html [ tag "x" ] ]]
+
+; ...and nothing stays behind
+print div 7 2
+p: "caller's p"
+print using html [ p "y" ]
+print p
