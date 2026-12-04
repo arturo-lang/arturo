@@ -83,13 +83,15 @@ when not defined(WEB):
     var ImportedModules: Table[string,ValueDict]  ## modules already run, by path
     var ImportedModulesTime: Table[string,Time]   ## ...and when they were last modified
 
-    proc scopedModule(path: string, parsed: Value, only: seq[string]): ValueDict =
+    proc scopedModule(path: string, parsed: Value, only: seq[string], previous: var ValueDict): ValueDict =
         ## Run the module only the first time: importing it again
         ## gives back the very same symbols it exported then
-        ## (unless the file has changed since)
+        ## (unless the file has changed since: then, `previous`
+        ## is what it had exported the last time)
         let key = absolutePath(path)
         let modified = (if fileExists(key): getLastModificationTime(key) else: Time())
         if not ImportedModules.hasKey(key) or ImportedModulesTime.getOrDefault(key) != modified:
+            previous = ImportedModules.getOrDefault(key)
             ImportedModules[key] = execScopedModule(parsed)
             ImportedModulesTime[key] = modified
         result = ImportedModules[key]
@@ -121,31 +123,28 @@ proc methodsAsFunctions(obj: Value, all: bool): ValueDict =
         if v.kind == Method and (all or v.mpublic):
             result[k] = methodAsFunction(v, obj)
 
-proc setSymbols(syms: ValueDict, safe: Value) =
-    ## Set given symbols - and with `.safe`, overwrite nothing:
-    ## if any of them is already set, set none of them
-    ## (unless it's been given a new name to use instead)
-    if safe.isNil:
-        for k,v in syms.pairs:
-            SetSym(k, v)
-        return
-
-    # new names, as given: `#[newName: 'name]`
-    var newNames = initTable[string,string]()
-    if safe.kind == Dictionary:
-        for newName,v in safe.d.pairs:
+proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil) =
+    ## Set given symbols, overwriting nothing (unless `force`d):
+    ## if any of them is already set, set none of them - or set
+    ## them under the new names given (`#[newName: 'name]`)
+    var renaming = initTable[string,string]()
+    if not newNames.isNil:
+        for newName,v in newNames.d.pairs:
             if v.kind in {String,Literal,Word}:
-                newNames[v.s] = newName
+                renaming[v.s] = newName
 
     var renamed = newOrderedTable[string,Value]()
     var clashes: seq[string]
     for k,v in syms.pairs:
-        let name = newNames.getOrDefault(k, k)
-        if (let existing = Syms.getOrDefault(name); not existing.isNil):
-            # the very same value (e.g. imported again): nothing to do
-            if system.`==`(existing, v):
-                continue
-            clashes.add(name)
+        let name = renaming.getOrDefault(k, k)
+        if not force:
+            if (let existing = Syms.getOrDefault(name); not existing.isNil):
+                # the very same value (e.g. imported again): nothing to do
+                if system.`==`(existing, v):
+                    continue
+                # what the same file had set, before it changed: not a clash
+                if previous.isNil or not system.`==`(existing, previous.getOrDefault(k)):
+                    clashes.add(name)
         renamed[name] = v
 
     if clashes.len > 0:
@@ -154,12 +153,18 @@ proc setSymbols(syms: ValueDict, safe: Value) =
     for k,v in renamed.pairs:
         SetSym(k, v)
 
-template safeAttr(): Value =
-    ## The `.safe` attribute, if given (and not `false`)
-    var safe: Value = nil
-    if checkAttr("safe") and (aSafe.kind == Dictionary or isTrue(aSafe)):
-        safe = aSafe
-    safe
+template forceAttr(): bool =
+    ## Whether to overwrite existing symbols: with `.force` - or
+    ## while a file is being imported, where nothing is set for real
+    ## (the import itself checks what eventually reaches our scope)
+    hadAttr("force") or ImportsInProgress.len > 0
+
+template asAttr(): Value =
+    ## The new names given with `.as`, if any
+    var newNames: Value = nil
+    if checkAttr("as"):
+        newNames = aAs
+    newNames
 
 #=======================================
 # Definitions
@@ -665,7 +670,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "all"   : ({Logical},"export everything, regardless of whether it's been marked as public (makes sense only for modules)"),
-            "safe"  : ({Logical,Dictionary},"don't overwrite existing symbols: throw an error, or use the new names given for them")
+            "force" : ({Logical},"overwrite existing symbols"),
+            "as"    : ({Dictionary},"set symbols under the new names given")
         },
         returns     = {Nothing},
         example     = """
@@ -718,29 +724,34 @@ proc defineModule*(moduleName: string) =
 
         greet "Anonymous" ; Bye, bye, Anonymous!
         ..........
-        ; With `.safe`, nothing already set gets overwritten
+        ; Nothing already set gets overwritten
         shapes: module [
             size: method.public [x][ ~"shape of size |x|" ]
         ]
 
-        export.safe shapes!
+        export shapes!
         ; Cannot overwrite existing symbol(s):
         ;     size
 
-        export.safe: #[shapeSize: 'size] shapes!
+        export.as: #[shapeSize: 'size] shapes!
 
         shapeSize 3         ; => "shape of size 3"
         size [1 2 3]        ; => 3
+
+        export.force shapes!
+
+        size 3              ; => "shape of size 3"
         """:
             #=======================================================
             let exportAll = hadAttr("all")
-            let safe = safeAttr()
+            let force = forceAttr()
+            let newNames = asAttr()
 
             if xKind in {Module, Object}:
                 let obj = (if xKind == Module: x.singleton else: x)
-                setSymbols(methodsAsFunctions(obj, exportAll), safe)
+                setSymbols(methodsAsFunctions(obj, exportAll), force, newNames)
             else:
-                setSymbols(x.d, safe)
+                setSymbols(x.d, force, newNames)
 
     builtin "express",
         alias       = unaliased,
@@ -972,7 +983,8 @@ proc defineModule*(moduleName: string) =
                 "latest"    : ({Logical},"always check for the latest version available"),
                 "lean"      : ({Logical},"return as a dictionary, instead of importing in main namespace"),
                 "only"      : ({Block},"import only selected symbols, if available"),
-                "safe"      : ({Logical,Dictionary},"don't overwrite existing symbols: throw an error, or use the new names given for them"),
+                "force"     : ({Logical},"overwrite existing symbols"),
+                "as"        : ({Dictionary},"set symbols under the new names given"),
                 "verbose"   : ({Logical},"output extra information"),
                 "library"   : ({Logical},"import native (C) library, to look for `foreign` functions in (from a block: the first one found)")
             },
@@ -1008,11 +1020,13 @@ proc defineModule*(moduleName: string) =
                     print d\dummyFunc 10            ; works fine :)
                 ]
                 ..........
-                import.safe "dummy"                 ; throws an error, if importing it
+                import "dummy"                      ; throws an error, if importing it
                                                     ; would overwrite any existing symbol
 
-                import.safe: #[myFunc: 'dummyFunc] "dummy"
-                                                    ; or set it under a different name
+                import.as: #[myFunc: 'dummyFunc] "dummy"
+                                                    ; so: set it under a different name
+
+                import.force "dummy"                ; or overwrite it
                 ..........
                 import.library "sqlite3"            ; import a native library
                 open: foreign 'sqlite3_open [file :string 'db :pointer] :i32
@@ -1040,7 +1054,8 @@ proc defineModule*(moduleName: string) =
                 let latest = hadAttr("latest")
                 let verbose = hadAttr("verbose")
                 let lean = hadAttr("lean")
-                let safe = safeAttr()
+                let force = forceAttr()
+                let newNames = asAttr()
                 var importOnly: seq[string] = @[]
 
                 when defined(BUNDLE):
@@ -1048,7 +1063,9 @@ proc defineModule*(moduleName: string) =
                     importingFile(path, x.s):
                         let parsed = doParse(src, isFile=false, inFile=true)
                         if not parsed.isNil:
-                            setSymbols(scopedModule(path, parsed, importOnly), safe)
+                            var previous: ValueDict
+                            let syms = scopedModule(path, parsed, importOnly, previous)
+                            setSymbols(syms, force, newNames, previous)
                 else:
                     var verspec = (true, NoPackageVersion)
                     var pkgs: seq[string]
@@ -1085,7 +1102,9 @@ proc defineModule*(moduleName: string) =
                                 if not lean:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
-                                        setSymbols(scopedModule(src, parsed, importOnly), safe)
+                                        var previous: ValueDict
+                                        let syms = scopedModule(src, parsed, importOnly, previous)
+                                        setSymbols(syms, force, newNames, previous)
                                 else:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
