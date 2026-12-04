@@ -415,6 +415,17 @@ template fetchIterableRange() {.dirty.} =
         if iterable.kind == Range: iterable.rng
         else: VRange(start: 1, stop: iterable.i, step: 1, infinite: false, numeric: true, forward: true)
 
+proc objectItems(obj: Value): ValueArray =
+    ## The items of an object: whatever its `block` magic
+    ## method gives back, if it has one - otherwise, its fields
+    if obj.magic.fetch(ToBlockM):
+        mgk(@[obj])
+        let res = stack.pop()
+        if res.kind notin {Block,Inline}:
+            Error_CannotConvert(dumped(obj), $(obj.kind), "block")
+        return res.a
+    obj.o.flattenedObject()
+
 template fetchIterableItems(doesAcceptLiterals=true, defaultReturn: untyped) {.dirty.} =
     # Blocks are iterated in place (no copy of their items): `bloHold`
     # keeps the value alive, and `blo` is a view over its items.
@@ -429,7 +440,7 @@ template fetchIterableItems(doesAcceptLiterals=true, defaultReturn: untyped) {.d
             bloOwned = iterable.d.flattenedDictionary()
             bloPtr = addr bloOwned
         of Object:
-            bloOwned = iterable.o.flattenedObject()
+            bloOwned = objectItems(iterable)
             bloPtr = addr bloOwned
         of String:
             bloOwned = newSeqOfCap[Value](iterable.s.len)
@@ -528,7 +539,7 @@ template fetchIterableItemsForParallel(defaultReturn: untyped) {.dirty, used.} =
             of Block,Inline:    iterable.a
             of Range:           toSeq(iterable.rng.items)
             of Dictionary:      iterable.d.flattenedDictionary()
-            of Object:          iterable.o.flattenedObject()
+            of Object:          objectItems(iterable)
             of String:          toSeq(runes(iterable.s)).map((w) => newChar(w))
             of Integer:         (toSeq(1..iterable.i)).map((w) => newInteger(w))
             of Binary:          iterable.n.map((w) => newInteger(int(w)))
