@@ -94,31 +94,28 @@ when not defined(WEB):
             for k,v in ImportedModules[key].pairs:
                 if k in only: result[k] = v
 
-proc methodsAsFunctions(methods: ValueDict, obj: Value, all: bool): ValueDict =
-    ## The (public - or `all`) methods of an object, as functions
-    ## that can be called by name, with `this` set to `obj`
-    ## (the object itself, or a word it's stored under)
+proc methodAsFunction(meth: Value, obj: Value): Value =
+    ## Given method of `obj`, as a function: calling it is the very
+    ## same as calling the method (with `this` set to `obj`)
+    var args =
+        if not meth.info.isNil and meth.info.args.len > 0: meth.info.args
+        else: {"": {Nothing}}.toOrderedTable
+    newBuiltin(
+        "", "", 0, meth.marity - 1, args,
+        initOrderedTable[string,(ValueSpec,string)](),
+        {Any}, "", opNop,
+        proc () =
+            push(obj)
+            execMethod(meth)
+    )
+
+proc methodsAsFunctions(obj: Value, all: bool): ValueDict =
+    ## The (public - or `all`) methods of given object, as
+    ## functions that can be called by their name alone
     result = newOrderedTable[string,Value]()
-    for k,v in methods.pairs:
+    for k,v in obj.o.pairs:
         if v.kind == Method and (all or v.mpublic):
-            let newParams = v.mparams.filter((prm) => prm != "this").map((prm) => newString(prm))
-            var newBody = copyValue(v.mmain)
-            newBody = newBlock(@[
-                newLabel("this"),
-                obj,
-                newWord("do"),
-                newBody
-            ])
-
-            var inPath: ref string = nil
-            if (let methodPath = v.info.path; not methodPath.isNil):
-                new(inPath)
-                inPath[] = methodPath[]
-
-            if v.mmain.scoped:
-                markAsScopedCode(newBody)
-
-            result[k] = newFunctionFromDefinition(newParams,newBody, inPath=inPath)
+            result[k] = methodAsFunction(v, obj)
 
 proc setSymbols(syms: ValueDict, safe: Value) =
     ## Set given symbols - and with `.safe`, overwrite nothing:
@@ -731,25 +728,8 @@ proc defineModule*(moduleName: string) =
             let safe = safeAttr()
 
             if xKind in {Module, Object}:
-
-                var internalObjName = 
-                    if xKind == Module:
-                        "__" & x.singleton.proto.name
-                    else:
-                        when not defined(WEB):
-                            "__omodule" & "_" & $(genOid())
-                        else:
-                            "__omodule" & "_" & $(rand(1_000_000_000..2_000_000_000))
-
-                SetSym(internalObjName, x.singleton)
-
-                var valuePairs = 
-                    if xKind == Module:
-                        x.singleton.o
-                    else:
-                        x.o
-
-                setSymbols(methodsAsFunctions(valuePairs, newWord(internalObjName), exportAll), safe)
+                let obj = (if xKind == Module: x.singleton else: x)
+                setSymbols(methodsAsFunctions(obj, exportAll), safe)
             else:
                 setSymbols(x.d, safe)
 
@@ -1701,7 +1681,7 @@ proc defineModule*(moduleName: string) =
 
             if hadAttr("flat") and xKind in {Module, Object}:
                 let obj = (if xKind == Module: x.singleton else: x)
-                let words = methodsAsFunctions(obj.o, obj, all=false)
+                let words = methodsAsFunctions(obj, all=false)
 
                 var protected = @[thisId]
                 for k in words.keys: protected.add(symId(k))
