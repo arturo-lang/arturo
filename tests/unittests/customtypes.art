@@ -152,3 +152,21 @@ sm: to :sm [1]
 print sm
 print to :string sm
 print type to :string sm
+
+; iterating over an object with a `block` magic method
+define :playlist [
+    init: constructor [songs]
+    block: method [][ this\songs ]
+]
+pl: to :playlist [["Song A" "Song B" "Song C"]]!
+loop pl 'song -> print song
+loop.with:'i pl 's -> print [i s]
+print map pl 's -> upper s
+print select pl 's -> contains? s "B"
+print fold pl [a b] -> a ++ b
+
+; ...and without one: its fields
+define :pnt [
+    init: constructor [x y]
+]
+loop to :pnt [1 2] [k v] -> print [k v]
