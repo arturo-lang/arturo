@@ -78,6 +78,8 @@ var
     forceImplicit       : seq[string] = @[]
     forceFlags          : string = ""
 
+    warnings            : seq[string] = @[]
+
 
 #=======================================
 # Forward declarations
@@ -174,6 +176,16 @@ proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
     for m in str.findAll(re"\|([^|\n]+)\|"):
         conf.analyzeCode(filename, m[1..^2])
 
+proc addFile(conf: BundleConfig, fname: string): bool =
+    ## Bundle the given file (if it's there - otherwise:
+    ## a warning, and the app will look for it when run)
+    if not fileExists(fname):
+        warnings.add("file not found (not bundled): " & fname)
+        return false
+
+    conf.files[conf.cleanedPath(fname)] = readFile(fname)
+    return true
+
 proc configFile(conf: BundleConfig): string =
     conf.name & BundleSuffix
 
@@ -208,7 +220,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
 
                                 conf.analyzeFile(src)
                             
-                        elif afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        elif afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
                             if (let res = getEntryForPackage(fname, (true, NoPackageVersion), "main", false); res.isSome):
                                 let src = res.get()
@@ -217,33 +229,33 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 conf.analyzeFile(src)
 
                     elif item.s == ReadCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
-                            let (_, _, ext) = splitFile(fname)
-                            if ext == ".art":
-                                conf.analyzeFile(fname)
+                            if conf.addFile(fname):
+                                let (_, _, ext) = splitFile(fname)
+                                if ext == ".art":
+                                    conf.analyzeFile(fname)
        
                     elif item.s == DoCall:
                         if nextItem.kind == String:
                             # code to be executed: what does it use?
                             conf.analyzeCode(filename, nextItem.s)
-                        elif afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        elif afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
-                            let (_, _, ext) = splitFile(fname)
-                            if ext == ".art":
-                                conf.analyzeFile(fname)
+                            if conf.addFile(fname):
+                                let (_, _, ext) = splitFile(fname)
+                                if ext == ".art":
+                                    conf.analyzeFile(fname)
 
                     elif item.s == DictionaryCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
+                            discard conf.addFile(fname)
 
                     elif item.s == ArrayCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
+                            discard conf.addFile(fname)
         
             of Symbol:
                 if (let aliased = Aliases.getOrDefault(item.m, NoAliasBinding); aliased != NoAliasBinding):
@@ -255,9 +267,9 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     if i+1 < bl.len and i+2 < bl.len:
                         let nextItem = bl[i+1]
                         let afterNextItem = bl[i+2]
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
+                            discard conf.addFile(fname)
 
             of Literal:
                 # e.g. `call 'reverse [...]`
@@ -522,6 +534,9 @@ proc generateBundle*(filepath: string, target: string) =
     var conf: BundleConfig
     section "Analyzing source code":
         conf = analyzeSources(entryFile, target)
+
+    for warning in deduplicate(warnings):
+        echo "\t! " & warning
 
     section "Saving configuration":
         conf.saveConfiguration()
