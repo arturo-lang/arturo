@@ -257,6 +257,7 @@ type
         mbcode*     : Value
         mdistinct*  : bool
         mpublic*    : bool
+        minline*    : bool          # run without a scope of its own
 
     VStore* = ref object
         data*       : ValueDict     # the actual data
@@ -794,6 +795,7 @@ makeAccessor(methType, mmain)
 makeAccessor(methType, mbcode)
 makeAccessor(methType, mdistinct)
 makeAccessor(methType, mpublic)
+makeAccessor(methType, minline)
 
 #=======================================
 # Helpers

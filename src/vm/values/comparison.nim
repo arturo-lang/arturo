@@ -200,7 +200,7 @@ proc `==`*(x: Value, y: Value): bool =
             else:
                 return x.action == y.action
         of Method:
-            return x.mparams == y.mparams and x.mmain == y.mmain and x.mdistinct == y.mdistinct and x.mpublic == y.mpublic
+            return x.mparams == y.mparams and x.mmain == y.mmain and x.mdistinct == y.mdistinct and x.mpublic == y.mpublic and x.minline == y.minline
         of Database:
             if x.dbKind != y.dbKind: 
                 return false
