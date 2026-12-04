@@ -493,8 +493,10 @@ proc buildExecutable(conf: BundleConfig) =
     let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & ui & " " & forceFlags & " --log --as " & conf.name)
 
     if err != 0:
-        echo "\tSomething went wrong went building the project..."
+        echo "\tSomething went wrong when building the project..."
         echo outp
+        setCurrentDir(currentFolder)
+        removeDir(TmpFolder)
         quit(1)
 
     setCurrentDir(currentFolder)
