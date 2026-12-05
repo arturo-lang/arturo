@@ -32,7 +32,6 @@ runtime.ConversionFailed
 runtime.DivisionByZero
 runtime.IncompatibleBlockValueAttribute
 runtime.IntegerOperationOverflow
-runtime.IntegerParsingOverflow
 runtime.KeyNotFound
 runtime.KeyNotFound.underscores
 runtime.NotEnoughArguments.1
