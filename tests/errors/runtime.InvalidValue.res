@@ -5,7 +5,7 @@
   Erroneous value found
 
   Cannot perform:
-      factorial 
+      factorial
   
   Invalid value:
       -3 :integer
