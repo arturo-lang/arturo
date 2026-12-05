@@ -793,7 +793,8 @@ func Error_ZeroDenominator*() =
         toError(ArithmeticErr, """
             Cannot create Rational value
 
-            Denominator is zero!
+            Invalid denominator:
+                0
         """ ~~ @[])
 
 #------------------------
@@ -1095,9 +1096,10 @@ func Error_NotEnoughArguments*(functionName:string, functionArity: int) =
 func Error_RangeWithZeroStep*() =
     panic:
         toError ValueErr, """
-            Problem when creating Range
+            Cannot create Range value
 
-            Attribute step can't be 0!
+            Invalid step:
+                0
         """
 
 func Error_IncorrectNumberOfArgumentsForInitializer*(typeName: string, got: int, expected: seq[string]) =
@@ -1242,11 +1244,9 @@ func Error_UsingUndefinedType*(typeName: string) =
 func Error_UnsupportedParentType*(typeName: string) =
     panic:
         toError TypeErr, """
-            Encountered type:
+            Cannot define a subtype of:
                 _:$#_
-
-            Subtyping is not supported!
-        """ ~~ @[typeName]
+        """ ~~ @[typeName], "Only user-defined types can be extended"
 
 func Error_InvalidTypeSpecification*(spec: string) =
     panic:

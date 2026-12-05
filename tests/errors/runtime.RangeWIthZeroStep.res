@@ -6,9 +6,10 @@
 
   Erroneous value found
 
-  Problem when creating Range
+  Cannot create Range value
   
-  Attribute step can't be 0!
+  Invalid step:
+      0
 
   ┃ File: tests/errors/runtime.RangeWIthZeroStep.art
   ┃ Line: 5
