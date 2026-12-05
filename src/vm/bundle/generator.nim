@@ -77,6 +77,7 @@ var
 
     forceUI             : bool = false
     forceImplicit       : seq[string] = @[]
+    implicitAll         : bool = false
     forceFlags          : string = ""
 
     warnings            : seq[string] = @[]
@@ -145,6 +146,32 @@ proc isRelativeCall(v: Value): bool =
 proc isStdlibSymbol(name: string, v: Value): bool =
     v.kind == Function or 
     (let info = symbolInfo(name, v); (not info.isNil) and (info.module != ""))
+
+proc implicitSymbols(): seq[string] =
+    ## What's to be bundled, no matter what the analysis finds:
+    ## everything (`implicit: true`) - or the given built-ins
+    ## & whole modules (capitalized: e.g. `Strings`)
+    var stdlib: seq[(string, string)]
+    for name, v in Syms.pairs:
+        if isStdlibSymbol(name, v):
+            let info = symbolInfo(name, v)
+            stdlib.add((name, (if info.isNil: "" else: info.module)))
+
+    if implicitAll:
+        return stdlib.mapIt(it[0])
+
+    for name in forceImplicit:
+        if name.len > 0 and name[0].isUpperAscii():
+            let fromModule = stdlib.filterIt(it[1] == name).mapIt(it[0])
+            if fromModule.len == 0:
+                echo "\timplicit: unknown module: " & name
+                quit(1)
+            result &= fromModule
+        elif stdlib.anyIt(it[0] == name):
+            result.add(name)
+        else:
+            echo "\timplicit: unknown built-in: " & name
+            quit(1)
 
 proc followingValues(bl: ValueArray, i: int): (Value, Value) =
     ## The two values after bl[i], skipping attributes
@@ -394,7 +421,12 @@ proc checkInfo(filepath: string): string =
             forceUI = forceUIOption.b == True
 
         if (let forceImplicitOption = bundleInfo.getOrDefault("implicit", nil); not forceImplicitOption.isNil):
-            forceImplicit = forceImplicitOption.a.map((z)=>z.s)
+            # `implicit: true`: everything
+            # `implicit: [shuffle Strings]`: those built-ins & modules
+            if forceImplicitOption.kind == Logical:
+                implicitAll = implicitAll or forceImplicitOption.b == True
+            else:
+                forceImplicit &= forceImplicitOption.a.map((z)=>z.s)
 
         if (let forceFlagsOption = bundleInfo.getOrDefault("flags", nil); not forceFlagsOption.isNil):
             forceFlags = forceFlagsOption.s
@@ -447,8 +479,16 @@ proc analyzeSources(filename: string, target: string): BundleConfig =
     pushpopPath dir:
         result.analyzeBlock("", doParse(filename, isFile=true).a)
 
+    # (before the implicit dependencies: they may need some too)
+    let implicit = implicitSymbols()
+    result.symbols &= implicit
+
+    # asking for UI functions means a UI build
+    # (but not just for everything)
+    if not implicitAll and implicit.anyIt(UiSymbols.contains(it)):
+        result.needsUI = true
+
     result.symbols.addImplicit()
-    result.symbols &= forceImplicit
 
     result.symbols = sorted(deduplicate(result.symbols))
     result.modules = result.symbols.map(
@@ -542,7 +582,10 @@ proc cleanUp() =
 # Main entry point
 #=======================================
 
-proc generateBundle*(filepath: string, target: string) =
+proc generateBundle*(filepath: string, target: string, implicit: seq[string] = @[], everything = false) =
+    forceImplicit = implicit
+    implicitAll = everything
+
     section "Firing up the VM":
         startVM()
 
