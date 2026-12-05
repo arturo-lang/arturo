@@ -707,16 +707,6 @@ func Error_AssertionFailed*(context: string, message: string) =
 # Arithmetic Errors
 #------------------------
 
-func Error_IntegerParsingOverflow*(number: string) =
-    let hint = "Up to $#-bit integers supported" ~~ @[MaxIntSupported]
-    panic: 
-        toError ArithmeticErr, """
-            Couldn't parse Integer value
-
-            From value: 
-                $$
-        """ ~~ @[number], hint
-
 func Error_IntegerOperationOverflow*(operation: string, argA, argB: string) =
     let hint = "Up to $#-bit integers supported" ~~ @[MaxIntSupported]
     panic: 
@@ -732,19 +722,6 @@ func Error_IntegerOperationOverflow*(operation: string, argA, argB: string) =
             And:
                 $$
         """ ~~ @[operation, argA, argB], hint
-
-func Error_IntegerSingleOperationOverflow*(operation: string, arg: string) =
-    let hint = "Up to $#-bit integers supported" ~~ @[MaxIntSupported]
-    panic: 
-        toError ArithmeticErr, """
-            Number operation overflow
-            
-            Attempted operation: 
-                _$#_
-            
-            With: 
-                $$
-        """ ~~ @[operation, arg], hint
 
 func Error_NumberOutOfSupportedRange*(operation: string, arg: string) =
     let hint = "Up to $#-bit integers supported" ~~ @[MaxIntSupported]
