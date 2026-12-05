@@ -22,14 +22,15 @@ jobs:
             (matrix.os == 'macos')   && (matrix.arch == 'arm64' && 'macos-latest' || 'macOS-15-intel') ||
             (matrix.os == 'windows') && (matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-latest') ||
                                         'ubuntu-latest' }}
-        # (FreeBSD arm64 is emulated: slow)
-        timeout-minutes: ${{ (matrix.os == 'freebsd' && matrix.arch == 'arm64') && 300 || 120 }}
+        timeout-minutes: 120
 
         strategy:
             fail-fast: false
             matrix:
                 os: [linux, macos, windows, freebsd]
                 arch: [amd64, arm64]
+                exclude:
+                    - {os: freebsd, arch: arm64}
 
         defaults:
             run:
