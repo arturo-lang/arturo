@@ -44,6 +44,8 @@ print usesCounted\go 5
 ; packages' requirements: Arturo versions (.requires)
 ; & features (.needs) - if unmet, it's an error
 print ["requires (met):" throws? [ import relative "imports/packages/met" ]]
+print ["requires (version):" throws? [ import relative "imports/packages/version" ]]
+print ["requires (newer version):" throws? [ import relative "imports/packages/newerVersion" ]]
 print ["requires (malformed - ignored):" throws? [ import relative "imports/packages/malformed" ]]
 print ["requires (newer):" throws? [ import relative "imports/packages/newer" ]]
 print ["requires (older):" throws? [ import relative "imports/packages/older" ]]

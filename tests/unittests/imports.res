@@ -13,6 +13,8 @@ hello! 12
 counted: running
 10
 requires (met): false 
+requires (version): false 
+requires (newer version): true 
 requires (malformed - ignored): false 
 requires (newer): true 
 requires (older): true 

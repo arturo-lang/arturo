@@ -21,7 +21,7 @@ import helpers/io
 import helpers/terminal
 import helpers/url
 
-import vm/[env, errors, exec, parse, version, values/types]
+import vm/[env, errors, exec, parse, version, values/types, values/value]
 import vm/values/printable
 
 import vm/values/custom/[vsymbol, vversion]
@@ -158,9 +158,15 @@ proc hasRequirements(item: ValueDict): Option[ValueArray] {.inline.} =
     ## Check if there is a .requires field in the spec
     ## (the Arturo versions it works with, e.g. `[>= 0.10.0]`)
     ## and return its content if it's properly set
+    ##
+    ## A version on its own means: at least that one
+    ## (`0.10.0` -> `[>= 0.10.0]`)
 
-    if (item.hasKey("requires") and item["requires"].kind == Block):
-        return some(item["requires"].a)
+    if item.hasKey("requires"):
+        if item["requires"].kind == Block:
+            return some(item["requires"].a)
+        elif item["requires"].kind == Version:
+            return some(@[newSymbol(greaterequal), item["requires"]])
 
 proc hasNeeds(item: ValueDict): Option[ValueArray] {.inline.} =
     ## Check if there is a .needs field in the spec
@@ -175,6 +181,7 @@ proc verifyRequirements(pkg: string, spec: ValueDict) =
     ## package's requirements - if not, it's an error:
     ## - .requires: a comparison with Arturo's version,
     ##   e.g. `[>= 0.10.0]` (as in: `ArturoVersion >= 0.10.0`)
+    ##   - or just a version: at least that one (e.g. `0.10.0`)
     ## - .needs: e.g. `[ui]`, `['ffi]`
 
     if (let requires = spec.hasRequirements(); requires.isSome):
