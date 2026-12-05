@@ -644,7 +644,7 @@ func Error_ParsingFailed*(format: string, reason: string) =
             msg.removePrefix("Error:")
             reason = "$# (line $#, column $#)" ~~ @[msg.strip(), pos[0].strip(), pos[1].strip()]
     panic:
-        toError ConversionErr, """
+        toError ParseErr, """
             Cannot parse input as:
                 _$#_
 
