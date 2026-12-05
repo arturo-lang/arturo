@@ -16,6 +16,7 @@ import tables, parsexml, xmlparser, xmltree
 
 import extras/htmlparser
 
+import vm/errors
 import vm/values/value
 
 #=======================================
@@ -81,7 +82,9 @@ proc parseXMLNode*(node: XmlNode): Value =
             result.d["value"] = newString(node.text)
 
 proc parseXMLInput*(input: string): Value =
-    let root = parseXml(input, options = {reportComments, reportWhitespace})
+    let root =
+        try: parseXml(input, options = {reportComments, reportWhitespace})
+        except XmlError as e: Error_ParsingFailed("XML", e.msg); nil
     result = newDictionary()
     result.d["kind"] = newLiteral("document")
     var children = newBlock()
