@@ -2,6 +2,9 @@
 >> runtimeError
 [+] passed!
 
+>> databaseError & networkError
+[+] passed!
+
 >> throws? (& throw)
 
 >> throws?: generic errors
