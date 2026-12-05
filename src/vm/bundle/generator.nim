@@ -347,11 +347,17 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     if isStdlibSymbol(item.p[0].s, symv):
                         conf.symbols.add(item.p[0].s)
 
+                # & code in the rest of it: e.g. `a\[index map ...]`
+                for part in item.p[1..^1]:
+                    if part.kind in {Inline, Block}:
+                        conf.analyzeBlock(filename, part.a)
+
             of PathLabel:
                 conf.symbols.add("set")
 
-                if item.p[0].kind == Inline:
-                    conf.analyzeBlock(filename, item.p[0].a)
+                for part in item.p:
+                    if part.kind in {Inline, Block}:
+                        conf.analyzeBlock(filename, part.a)
 
             else:
                 discard
