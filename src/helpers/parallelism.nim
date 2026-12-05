@@ -990,6 +990,8 @@ proc downloadFileAsync(client: AsyncHttpClient, url, target: string): Future[Val
     try:
         await client.downloadFile(url, target)
         result = VNULL
+    except CatchableError as e:
+        Error_NetworkFailed(url, e.msg)
     finally:
         try: client.close()
         except CatchableError: discard
@@ -1004,6 +1006,8 @@ proc readFileAsyncStr(f: AsyncFile): Future[string] {.async.} =
 proc readUrlAsyncStr(client: AsyncHttpClient, url: string): Future[string] {.async.} =
     try:
         result = await client.getContent(url)
+    except CatchableError as e:
+        Error_NetworkFailed(url, e.msg)
     finally:
         try: client.close()
         except CatchableError: discard
