@@ -21,4 +21,12 @@ proc bundleConfig() =
     --define:BUNDLE
     #--define:NOERRORLINES
 
+    # only what's actually used gets linked: e.g. whatever
+    # only modules a bundle doesn't include would need
+    if hostOS == "macosx":
+        --passL:"-Wl,-dead_strip"
+    else:
+        --passC:"-ffunction-sections -fdata-sections"
+        --passL:"-Wl,--gc-sections"
+
 {. pop .}
