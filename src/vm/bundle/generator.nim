@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import algorithm, options, os, osproc
+import algorithm, options, os, osproc, re
 import sequtils, strutils, sugar, tables
 
 import std/private/ospaths2
@@ -78,6 +78,8 @@ var
     forceImplicit       : seq[string] = @[]
     forceFlags          : string = ""
 
+    warnings            : seq[string] = @[]
+
 
 #=======================================
 # Forward declarations
@@ -123,13 +125,14 @@ proc startVM() =
     discard run(str, @[], isFile=false)
 
 proc isPackageFile(p: string): bool =
-    return p.contains(PackageCache)
+    # (with forward slashes: on Windows, paths come with backslashes)
+    return p.replace('\\', '/').contains(PackageCache)
 
 proc cleanedPath(conf: BundleConfig, p: string): string =
     if not p.isPackageFile():
         return relativePath(p, conf.curpath)
 
-    return ":" & p.split(PackageCache)[^1]
+    return ":" & p.replace('\\', '/').split(PackageCache)[^1]
 
 proc relativePathTo(p: string): string =
     joinPath(pathStack[^1], p)
@@ -141,6 +144,48 @@ proc isRelativeCall(v: Value): bool =
 proc isStdlibSymbol(name: string, v: Value): bool =
     v.kind == Function or 
     (let info = symbolInfo(name, v); (not info.isNil) and (info.module != ""))
+
+proc followingValues(bl: ValueArray, i: int): (Value, Value) =
+    ## The two values after bl[i], skipping attributes
+    ## (& an attribute label's value): e.g. for
+    ## `read.lines relative "x"` or `import.safe "x"`
+    var found: seq[Value]
+    var j = i + 1
+    while j < bl.len and found.len < 2:
+        case bl[j].kind:
+            of Attribute:       discard
+            of AttributeLabel:  j += 1
+            else:               found.add(bl[j])
+        j += 1
+
+    while found.len < 2:
+        found.add(VNULL)
+
+    (found[0], found[1])
+
+proc analyzeCode(conf: BundleConfig, filename: string, code: string)
+
+proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
+    ## Code inside strings: `~"..|code|.."` 
+    ## & `<||= code ||>` (render, render.template)
+    if '|' notin str:
+        return
+
+    for m in str.findAll(re"<\|\|=?([\s\S]*?)\|\|>"):
+        conf.analyzeCode(filename, m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+
+    for m in str.findAll(re"\|([^|\n]+)\|"):
+        conf.analyzeCode(filename, m[1..^2])
+
+proc addFile(conf: BundleConfig, fname: string): bool =
+    ## Bundle the given file (if it's there - otherwise:
+    ## a warning, and the app will look for it when run)
+    if not fileExists(fname):
+        warnings.add("file not found (not bundled): " & fname)
+        return false
+
+    conf.files[conf.cleanedPath(fname)] = readFile(fname)
+    return true
 
 proc configFile(conf: BundleConfig): string =
     conf.name & BundleSuffix
@@ -161,10 +206,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     conf.needsUI = true
 
                 if i+1 < bl.len:
-                    let nextItem = bl[i+1]
-                    var afterNextItem = VNULL
-                    if i+2 < bl.len:
-                        afterNextItem = bl[i+2]
+                    let (nextItem, afterNextItem) = bl.followingValues(i)
 
                     if item.s == ImportCall:
                         if nextItem.kind in {Literal, String}:
@@ -179,7 +221,7 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
 
                                 conf.analyzeFile(src)
                             
-                        elif afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        elif afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
                             if (let res = getEntryForPackage(fname, (true, NoPackageVersion), "main", false); res.isSome):
                                 let src = res.get()
@@ -188,30 +230,33 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 conf.analyzeFile(src)
 
                     elif item.s == ReadCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
-                            let (_, _, ext) = splitFile(fname)
-                            if ext == ".art":
-                                conf.analyzeFile(fname)
+                            if conf.addFile(fname):
+                                let (_, _, ext) = splitFile(fname)
+                                if ext == ".art":
+                                    conf.analyzeFile(fname)
        
                     elif item.s == DoCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if nextItem.kind == String:
+                            # code to be executed: what does it use?
+                            conf.analyzeCode(filename, nextItem.s)
+                        elif afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
-                            let (_, _, ext) = splitFile(fname)
-                            if ext == ".art":
-                                conf.analyzeFile(fname)
+                            if conf.addFile(fname):
+                                let (_, _, ext) = splitFile(fname)
+                                if ext == ".art":
+                                    conf.analyzeFile(fname)
 
                     elif item.s == DictionaryCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
+                            discard conf.addFile(fname)
 
                     elif item.s == ArrayCall:
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
+                            discard conf.addFile(fname)
         
             of Symbol:
                 if (let aliased = Aliases.getOrDefault(item.m, NoAliasBinding); aliased != NoAliasBinding):
@@ -223,9 +268,18 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     if i+1 < bl.len and i+2 < bl.len:
                         let nextItem = bl[i+1]
                         let afterNextItem = bl[i+2]
-                        if afterNextItem.kind != Null and nextItem.isRelativeCall():
+                        if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
-                            conf.files[conf.cleanedPath(fname)] = readFile(fname)
+                            discard conf.addFile(fname)
+
+            of Literal:
+                # e.g. `call 'reverse [...]`
+                if (let symv = Syms.getOrDefault(item.s, nil); not symv.isNil):
+                    if isStdlibSymbol(item.s, symv):
+                        conf.symbols.add(item.s)
+
+            of String:
+                conf.analyzeInterpolated(filename, item.s)
 
             of Inline, Block:
                 conf.analyzeBlock(filename, item.a)
@@ -249,6 +303,16 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                 discard
 
         i += 1
+
+proc analyzeCode(conf: BundleConfig, filename: string, code: string) =
+    ## Code given as a string (e.g. for `do`, or interpolated):
+    ## if it parses, analyze it just like the rest
+    try:
+        let parsed = doParse(code, isFile=false)
+        if not parsed.isNil and parsed.kind == Block:
+            conf.analyzeBlock(filename, parsed.a)
+    except CatchableError, Defect:
+        discard
 
 template pushpopPath(newPath: string, action: untyped): untyped =
     pathStack.add(newPath)
@@ -342,10 +406,18 @@ proc cloneArturo() =
     when defined(DEV):
         copyDirRecursively(getCurrentDir(), TmpFolder)
     else:
+        # local Arturo sources to use instead (e.g. offline, or for testing)
+        if (let sources = getEnv("ARTURO_SOURCES"); sources != ""):
+            if not fileExists(sources / "build.nims"):
+                echo "\tARTURO_SOURCES doesn't point to Arturo's sources: " & sources
+                quit(1)
+            copyDirRecursively(sources, TmpFolder)
+            return
+
         let branch =
             if ArturoVersion.contains("-dev"): ""
-            else: "--branch v" & ArturoVersion & " --depth 1 "
-        let (_, res) = execCmdEx("git clone " & branch & "https://github.com/arturo-lang/arturo.git " & TmpFolder)
+            else: "--branch v" & ArturoVersion & " "
+        let (_, res) = execCmdEx("git clone --depth 1 " & branch & "https://github.com/arturo-lang/arturo.git " & TmpFolder)
         if res != 0:
             echo "\tsomething went wrong when cloning Arturo sources..."
             quit(1)
@@ -419,11 +491,21 @@ proc buildExecutable(conf: BundleConfig) =
         if conf.needsUI or forceUI: "--ui"
         else: ""
 
-    let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & ui & " " & forceFlags & " --log --as " & conf.name)
+    # the bundle is built just like the Arturo doing the bundling:
+    # for the same architecture (& not whatever Nim's default is - e.g.
+    # amd64 for an emulated Nim on Windows arm64) & as fully static,
+    # if it's a musl one
+    let variant =
+        (when defined(arm64): " --arch arm64" elif defined(amd64): " --arch amd64" else: "") &
+        (when defined(MUSL): " --musl" else: "")
+
+    let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & ui & variant & " " & forceFlags & " --log --as " & conf.name)
 
     if err != 0:
-        echo "\tSomething went wrong went building the project..."
+        echo "\tSomething went wrong when building the project..."
         echo outp
+        setCurrentDir(currentFolder)
+        removeDir(TmpFolder)
         quit(1)
 
     setCurrentDir(currentFolder)
@@ -434,7 +516,8 @@ proc buildExecutable(conf: BundleConfig) =
         else:
             conf.name
 
-    copyFile(TmpFolder / "bin" / finalName, currentFolder / finalName)
+    # (with its permissions: on Linux & FreeBSD, plain copyFile drops the executable bit)
+    copyFileWithPermissions(TmpFolder / "bin" / finalName, currentFolder / finalName)
 
 proc cleanUp() =
     removeDir(TmpFolder)
@@ -463,6 +546,9 @@ proc generateBundle*(filepath: string, target: string) =
     var conf: BundleConfig
     section "Analyzing source code":
         conf = analyzeSources(entryFile, target)
+
+    for warning in deduplicate(warnings):
+        echo "\t! " & warning
 
     section "Saving configuration":
         conf.saveConfiguration()

@@ -16,6 +16,7 @@ when defined(BUNDLE):
     import algorithm, json, os
     import sequtils, sugar, tables
 
+    import helpers/datasource
     import vm/[values/value]
 
 #=======================================
@@ -97,3 +98,13 @@ when defined(BUNDLE):
             return
             
         return NoResourceFound
+
+    proc getBundledOrSource*(identifier: string): DataSource =
+        ## A bundled file - or, if there's no such thing,
+        ## whatever it would be without a bundle: a file
+        ## on disk, a URL, or just text (e.g. code for `do`)
+        let bundledResource = getBundledResource(identifier)
+        if not bundledResource.resourceNotFound():
+            return (bundledResource[0], FileData)
+
+        return getSource(identifier)

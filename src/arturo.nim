@@ -232,6 +232,11 @@ when isMainModule and not defined(WEB):
                             action = generateBundle
                         of "as":
                             bundleName = token.val
+                            # `--as <name>` (not just `--as:<name>`)
+                            if bundleName == "":
+                                token.next()
+                                if token.kind == cmdArgument:
+                                    bundleName = token.key
                         
                         else:
                             unrecognizedOption = token.key
