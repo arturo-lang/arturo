@@ -1314,7 +1314,7 @@ func Error_WrongAttributeType*(functionName: string, attributeName: string, val:
 
 func Error_CannotStoreKey*(key: string, valueKind: string, storeKind: string) =
     panic:
-        toError TypeErr, """
+        toError DatabaseErr, """
             Cannot store key:
                 $#
 
