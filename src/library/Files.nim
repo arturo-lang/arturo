@@ -443,15 +443,14 @@ proc defineModule*(moduleName: string) =
             ; to our desktop
             """:
                 #=======================================================
-                var source = x.s
                 var target = y.s
                 try:
                     if (hadAttr("hard")):
-                        createHardlink(move source, move target)
+                        createHardlink(x.s, move target)
                     else:
-                        createSymlink(move source, move target)
-                except OSError:
-                    discard
+                        createSymlink(x.s, move target)
+                except OSError as e:
+                    Error_FileOperationFailed("create link to", x.s, e.msg)
         
         builtin "timestamp",
             alias       = unaliased, 
