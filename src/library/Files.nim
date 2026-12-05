@@ -409,18 +409,14 @@ proc defineModule*(moduleName: string) =
             ; file renamed
             """:
                 #=======================================================
-                var source = x.s
                 var target = y.s
-                if (hadAttr("directory")): 
-                    try:
-                        moveDir(move source, move target)
-                    except OSError:
-                        discard
-                else: 
-                    try:
-                        moveFile(move source, move target)
-                    except OSError:
-                        discard
+                try:
+                    if (hadAttr("directory")): 
+                        moveDir(x.s, move target)
+                    else: 
+                        moveFile(x.s, move target)
+                except OSError as e:
+                    Error_FileOperationFailed("rename", x.s, e.msg)
 
         builtin "symlink",
             alias       = unaliased,
