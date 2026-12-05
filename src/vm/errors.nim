@@ -799,7 +799,9 @@ func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = 
 
 func Error_KeyNotFound*(sym: string, collection: string, alter: seq[string]) =
     let sep = "\n" & "\b\b\b\b\b\bor... "
-    let hint = "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
+    let hint =
+        if alter.len == 0: ""
+        else: "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
     panic:
         toError IndexErr, """
             Key not found: 
@@ -935,7 +937,9 @@ func Error_CompatibleBrowserCouldNotOpenWindow*() =
 
 func Error_SymbolNotFound*(sym: string, alter: seq[string]) =
     let sep = "\n" & "\b\b\b\b\b\bor... "
-    let hint = "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
+    let hint =
+        if alter.len == 0: ""
+        else: "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
     panic:
         toError NameErr, """
             Identifier not found: 
@@ -959,7 +963,9 @@ func Error_SymbolsAlreadySet*(syms: seq[string]) =
 
 func Error_ColorNameNotFound*(color: string, alter: seq[string]) =
     let sep = "\n" & "\b\b\b\b\b\bor... "
-    let hint = "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
+    let hint =
+        if alter.len == 0: ""
+        else: "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
     panic:
         toError NameErr, """
             Color name not recognized: 
