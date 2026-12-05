@@ -1,0 +1,7 @@
+; code put together at runtime: the bundler can't see what it
+; uses - so it's bundled with --implicit (see: flags)
+ops: ["upper" "reverse" "capitalize"]
+loop ops 'op [
+    code: join @["print " op " {arturo bundles}"]
+    do code
+]

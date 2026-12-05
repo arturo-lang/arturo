@@ -1,0 +1,45 @@
+; a Brainfuck interpreter, running Hello World
+
+bf: function [program][
+    tape: array.of: 300 0
+    ptr: 0
+    pc: 0
+    out: ""
+    code: split program
+
+    ; matching brackets, precomputed
+    jumps: #[]
+    stack: []
+    loop.with:'i code 'c [
+        if c = "[" -> 'stack ++ i
+        if c = "]" [
+            j: last stack
+            stack: chop stack
+            jumps\[to :string i]: j
+            jumps\[to :string j]: i
+        ]
+    ]
+
+    while [pc < size code][
+        c: code\[pc]
+        case c [
+            "+" -> tape\[ptr]: (tape\[ptr] + 1) % 256
+            "-" -> tape\[ptr]: (tape\[ptr] + 255) % 256
+            ">" -> ptr: ptr + 1
+            "<" -> ptr: ptr - 1
+            "." -> out: out ++ to :string to :char tape\[ptr]
+            "[" -> if zero? tape\[ptr] -> pc: jumps\[to :string pc]
+            "]" -> unless zero? tape\[ptr] -> pc: jumps\[to :string pc]
+        ]
+        pc: pc + 1
+    ]
+    out
+]
+
+hello: {
+    ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++.
+}
+print strip bf hello
+
+; and one that prints 7*7+6 (= 55, i.e. "7")
+print ["7*7+6 →" bf "+++++++[>+++++++<-]>++++++."]

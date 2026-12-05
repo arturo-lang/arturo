@@ -1,0 +1,26 @@
+import ./"account.art"
+
+accounts: @[
+    to :account ["Alice" 120]!
+    to :account ["Bob" 40]!
+    to :account ["Carol" 300]!
+]
+
+transfer: function [from, to, amount][
+    failed: throws? [from\withdraw amount]
+    if failed -> print ~"failed: |from\owner| -> |to\owner|: |amount|"
+    unless failed [
+        to\deposit amount
+        print ~"ok: |from\owner| -> |to\owner|: |amount|"
+    ]
+]
+
+transfer accounts\0 accounts\1 50
+transfer accounts\1 accounts\2 200
+transfer accounts\2 accounts\0 125
+
+loop accounts 'a -> print a
+print "richest:"
+print first sort.descending accounts
+print ["total:" sum map accounts 'a -> a\balance]
+print ["Alice's history:" accounts\0\history]

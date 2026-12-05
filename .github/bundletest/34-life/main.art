@@ -1,0 +1,43 @@
+W: 10
+H: 8
+
+alive?: function [g x y][
+    if or? x < 0 x >= W -> return false
+    if or? y < 0 y >= H -> return false
+    g\[y]\[x] = 1
+]
+
+neighbours: function [g x y][
+    n: 0
+    ; (offsets +1: no negative literals in a block)
+    loop [[0 0] [1 0] [2 0] [0 1] [2 1] [0 2] [1 2] [2 2]] 'd [
+        if alive? g (x + d\0) - 1 (y + d\1) - 1 -> n: n + 1
+    ]
+    n
+]
+
+step: function [g][
+    map 0..dec H 'y ->
+        map 0..dec W 'x [
+            n: neighbours g x y
+            alive: alive? g x y
+            live: or? (and? alive (in? n [2 3])) (and? (not? alive) (n = 3))
+            switch live -> 1 -> 0
+        ]
+]
+
+show: function [g][
+    loop g 'row -> print join map row 'c -> switch c = 1 -> "#" -> "."
+    print ""
+]
+
+grid: map 0..dec H 'y -> map 0..dec W 'x -> 0
+; a glider & a blinker
+loop [[1 0] [2 1] [0 2] [1 2] [2 2] [7 4] [7 5] [7 6]] 'p ->
+    grid\[p\1]\[p\0]: 1
+
+loop 1..4 'gen [
+    print ["generation" gen]
+    show grid
+    grid: step grid
+]

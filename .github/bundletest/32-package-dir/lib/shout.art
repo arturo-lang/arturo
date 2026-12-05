@@ -1,0 +1,4 @@
+shout: function [s][
+    code: join @["print " "upper " "{" s "}"]
+    do code
+]

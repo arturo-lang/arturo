@@ -1,0 +1,27 @@
+people: @[
+    #[name: "Ada" langs: ["Nim" "Arturo"] age: 36]
+    #[name: "Linus" langs: ["C"] age: 54]
+    #[name: "Grace" langs: ["COBOL" "Fortran" "Lisp"] age: 85]
+]
+
+loop people 'p [
+    langs: join.with: ", " p\langs
+    print ~"|p\name| (|p\age|) knows |size p\langs| language(s): |langs|"
+]
+
+page: {!html
+<ul>
+<||loop people 'p [||>
+    <li><||= upper p\name ||>: <||= p\age ||> years<||if p\age > 50 [||> (senior)<||]||></li>
+<||]||>
+</ul>
+}
+print render.template page
+
+table: function [rows][
+    widths: map 0..dec size first rows 'c -> max map rows 'r -> size to :string r\[c]
+    loop rows 'r [
+        print join.with: " | " map.with:'c r 'v -> pad.right to :string v widths\[c]
+    ]
+]
+table @[["name" "age"] ["Ada" 36] ["Linus" 54] ["Grace" 85]]

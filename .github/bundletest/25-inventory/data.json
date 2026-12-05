@@ -1,0 +1,9 @@
+[
+    {"name": "hammer",  "category": "tools",   "price": 12.5, "stock": 30},
+    {"name": "wrench",  "category": "tools",   "price": 9.75, "stock": 0},
+    {"name": "apple",   "category": "food",    "price": 0.4,  "stock": 500},
+    {"name": "bread",   "category": "food",    "price": 2.2,  "stock": 40},
+    {"name": "lamp",    "category": "home",    "price": 25,   "stock": 7},
+    {"name": "chair",   "category": "home",    "price": 60,   "stock": 3},
+    {"name": "saw",     "category": "tools",   "price": 18,   "stock": 12}
+]
