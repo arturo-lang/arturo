@@ -490,7 +490,15 @@ proc buildExecutable(conf: BundleConfig) =
         if conf.needsUI or forceUI: "--ui"
         else: ""
 
-    let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & ui & " " & forceFlags & " --log --as " & conf.name)
+    # the bundle is built just like the Arturo doing the bundling:
+    # for the same architecture (& not whatever Nim's default is - e.g.
+    # amd64 for an emulated Nim on Windows arm64) & as fully static,
+    # if it's a musl one
+    let variant =
+        (when defined(arm64): " --arch arm64" elif defined(amd64): " --arch amd64" else: "") &
+        (when defined(MUSL): " --musl" else: "")
+
+    let (outp, err) = execCmdEx("nim build.nims build " & conf.configFile() & " --bundle " & ui & variant & " " & forceFlags & " --log --as " & conf.name)
 
     if err != 0:
         echo "\tSomething went wrong when building the project..."
