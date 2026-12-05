@@ -86,15 +86,17 @@ proc defineModule*(moduleName: string) =
                 #=======================================================
                 var target = y.s
                 if (hadAttr("directory")): 
+                    if not dirExists(x.s):
+                        Error_DirectoryNotFound(x.s)
                     try:
                         copyDirWithPermissions(x.s, move target)
-                    except OSError:
-                        discard
+                    except OSError as e:
+                        Error_FileOperationFailed("copy", x.s, e.msg)
                 else: 
                     try:
                         copyFileWithPermissions(x.s, move target)
-                    except OSError:
-                        discard
+                    except OSError as e:
+                        Error_FileOperationFailed("copy", x.s, e.msg)
 
         builtin "delete",
             alias       = unaliased, 
