@@ -205,6 +205,13 @@ proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
     for m in str.findAll(re"\|([^|\n]+)\|"):
         conf.analyzeCode(filename, m[1..^2])
 
+proc warnDynamic(filename: string, what: string) =
+    ## Code that's only known at runtime: whatever it
+    ## needs, the analysis can't find
+    let source = (if filename == "": "main script" else: filename.extractFilename())
+    warnings.add(source & ": " & what & " - what it uses can't be known\n" &
+                 "\t  (if it fails, try --implicit:<what it needs> - or just --implicit)")
+
 proc addFile(conf: BundleConfig, fname: string): bool =
     ## Bundle the given file (if it's there - otherwise:
     ## a warning, and the app will look for it when run)
@@ -257,6 +264,9 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 conf.files[conf.cleanedPath(src)] = readFile(src)
                                 conf.analyzeFile(src)
 
+                        elif nextItem.kind in {Word, Path, Inline}:
+                            warnDynamic(filename, "`import` with a name/path known at runtime")
+
                     elif item.s == ReadCall:
                         if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
@@ -275,6 +285,8 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 let (_, _, ext) = splitFile(fname)
                                 if ext == ".art":
                                     conf.analyzeFile(fname)
+                        elif nextItem.kind in {Word, Path, Inline}:
+                            warnDynamic(filename, "`do` with code known at runtime")
 
                     elif item.s == DictionaryCall:
                         if afterNextItem.kind == String and nextItem.isRelativeCall():
