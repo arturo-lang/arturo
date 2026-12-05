@@ -1100,7 +1100,7 @@ func Error_IncompatibleBlockSize*(functionName: string, got: int, expected: stri
 
 func Error_NotEnoughArguments*(functionName:string, got: int, functionArity: int) =
     panic:
-        toError ValueErr, """
+        toError RuntimeErr, """
             Cannot perform:
                 _$#_
 
