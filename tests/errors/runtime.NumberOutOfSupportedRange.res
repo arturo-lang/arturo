@@ -6,10 +6,10 @@
 
   Number out of supported range
   
-  Attempted operation: 
+  Attempted operation:
       factorial
   
-  With: 
+  With:
       -3 :integer
 
   ┃ File: tests/errors/runtime.NumberOutOfSupportedRange.art

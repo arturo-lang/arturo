@@ -4,13 +4,13 @@
 
   Erroneous type found
 
-  Cannot perform: 
+  Cannot perform:
       sort .by
   
   Incompatible value inside block:
       [:string...]
   
-  Expected: 
+  Expected:
       :dictionary :object
 
   ┃ File: tests/errors/runtime.IncompatibleBlockValueAttribute.art
