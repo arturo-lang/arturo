@@ -882,12 +882,6 @@ func Error_ConfigNotFound*(gkey: string, akey: string) =
             or using the option: .$#
         """ ~~ @[gkey, akey]
 
-func Error_OperationNotPermitted*(operation: string) =
-    panic:
-        toError VMErr, """
-            Operation not permitted: $#
-        """ ~~ @[operation]
-
 func Error_UnsupportedFeature*(feature: string, context: string) =
     panic:
         toError VMErr, """
