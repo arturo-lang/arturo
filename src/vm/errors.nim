@@ -1220,16 +1220,6 @@ func Error_LibrarySymbolNotFound*(path: string, sym: string) =
                 $#
         """ ~~ @[sym, path]
 
-func Error_ErrorLoadingLibrarySymbol*(path: string, sym: string) =
-    panic:
-        toError LibraryErr, """
-            Error loading symbol: 
-                $#
-            
-            From library: 
-                $#
-        """ ~~ @[sym, path]
-
 func Error_InvalidNativeDeclaration*(name: string, hint: string) =
     panic:
         toError LibraryErr, """
