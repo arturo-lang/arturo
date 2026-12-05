@@ -495,9 +495,8 @@ proc Error_UnrecognizedPackageCommand*(name: string) =
 proc Error_NoPackageCommand*() =
     panic(false):
         toError CmdlineErr, """
-            No package command given:
-            type _--help_ to see all the available options
-        """
+            No package command given
+        """, "Type `--help` to see all the available options"
 
 proc Error_ExtraneousParameter*(subcmd: string, name: string) =
     panic(false): 
@@ -509,9 +508,9 @@ proc Error_ExtraneousParameter*(subcmd: string, name: string) =
 proc Error_NotEnoughParameters*(name: string) =
     panic(false):
         toError CmdlineErr, """
-            Not enough parameters for _$#_ -
-            consult the help screen below
-        """ ~~ @[name]
+            Not enough parameters for:
+                _$#_
+        """ ~~ @[name], "Consult the help screen below"
 
 #------------------------
 # Package Errors
@@ -522,8 +521,7 @@ proc Error_CircularImport*(path: string) =
         toError PackageErr, """
             Circular import:
                 _$#_
-            is already being imported
-        """ ~~ @[path]
+        """ ~~ @[path], "This one is already being imported"
 
 func Error_PackageNotFound*(pkg: string) =
     panic:
@@ -577,19 +575,25 @@ func Error_PackageInvalidVersion*(vers: string) =
 func Error_PackageRequiresArturo*(pkg: string, requirement: string, current: string) =
     panic:
         toError PackageErr, """
-            Package _$#_ requires Arturo:
+            Cannot use package:
+                _$#_
+
+            Requires Arturo:
                 $#
-            but this is:
+
+            Current version:
                 $#
         """ ~~ @[pkg, requirement, current]
 
 func Error_PackageNeedsFeatures*(pkg: string, missing: string) =
     panic:
         toError PackageErr, """
-            Package _$#_ needs features this build doesn't have:
+            Cannot use package:
+                _$#_
+
+            Missing features:
                 $#
-            (see: sys\features)
-        """ ~~ @[pkg, missing]
+        """ ~~ @[pkg, missing], "`sys\\features` shows what this build has"
 
 #------------------------
 # Conversion Errors
