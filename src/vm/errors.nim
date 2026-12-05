@@ -1078,7 +1078,7 @@ proc Error_CircularReference*() =
             that contains itself
         """
 
-func Error_PathLiteralMofifyingString*() =
+func Error_PathLiteralModifyingString*() =
     panic:
         toError ValueErr, """ 
             In-place modification of strings

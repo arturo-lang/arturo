@@ -324,7 +324,7 @@ proc FetchPathSym*(pl: ValueArray, inplace: static bool = false): Value =
                     sto.pending = true
             of String:
                 when inplace:
-                    Error_PathLiteralMofifyingString()
+                    Error_PathLiteralModifyingString()
                 else:
                     result = newChar(result.s.runeAtPos(p.i))
             else: 
@@ -369,7 +369,7 @@ proc SetPathSym*(pl: ValueArray, val: Value) =
                 if pidx != pl.len - 1:
                     current = newChar(current.s.runeAtPos(p.i))
                 else:
-                    Error_PathLiteralMofifyingString()
+                    Error_PathLiteralModifyingString()
             else: 
                 discard
 
