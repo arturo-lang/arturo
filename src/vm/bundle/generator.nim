@@ -125,13 +125,14 @@ proc startVM() =
     discard run(str, @[], isFile=false)
 
 proc isPackageFile(p: string): bool =
-    return p.contains(PackageCache)
+    # (with forward slashes: on Windows, paths come with backslashes)
+    return p.replace('\\', '/').contains(PackageCache)
 
 proc cleanedPath(conf: BundleConfig, p: string): string =
     if not p.isPackageFile():
         return relativePath(p, conf.curpath)
 
-    return ":" & p.split(PackageCache)[^1]
+    return ":" & p.replace('\\', '/').split(PackageCache)[^1]
 
 proc relativePathTo(p: string): string =
     joinPath(pathStack[^1], p)
