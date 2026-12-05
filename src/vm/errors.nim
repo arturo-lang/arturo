@@ -1276,7 +1276,7 @@ func Error_InvalidTypeSpecification*(spec: string) =
 func Error_WrongArgumentType*(functionName: string, actual: string, val: string, paramPos: string, accepted: string) =
     panic:
         toError TypeErr, """
-            Cannot call function:
+            Cannot perform:
                 _$#_ $$
 
             Wrong argument (at position $#): 
@@ -1302,7 +1302,7 @@ func Error_WrongParameterType*(param: string, val: string, expected: string) =
 func Error_WrongAttributeType*(functionName: string, attributeName: string, val: string, accepted: string) =
     panic:
         toError TypeErr, """
-            Cannot call function:
+            Cannot perform:
                 _$#_ $$
 
             Wrong attribute value: 
