@@ -1063,6 +1063,38 @@ func Error_IncompatibleQuantityOperation*(operation: string, argA, argB, kindA, 
                 $# ($#)
         """ ~~ @[operation, argA, kindA, argB, kindB]
 
+func Error_InvalidValue*(functionName: string, what: string, val: string, expected: string) =
+    panic:
+        toError ValueErr, """
+            Cannot perform:
+                _$#_ $#
+
+            Invalid value:
+                $$
+
+            Expected:
+                $#
+        """ ~~ @[functionName, what, val, expected]
+
+func Error_IncompatibleAttributes*(functionName: string, attrs: string) =
+    panic:
+        toError ValueErr, """
+            Cannot perform:
+                _$#_
+
+            Attributes that cannot be used together:
+                $#
+        """ ~~ @[functionName, attrs]
+
+func Error_CannotUnpack*(target: string, reason: string) =
+    panic:
+        toError ValueErr, """
+            Cannot unpack values into:
+                $$
+
+            $#
+        """ ~~ @[target, reason]
+
 func Error_InvalidByte*(value: string) =
     panic:
         toError ValueErr, """
