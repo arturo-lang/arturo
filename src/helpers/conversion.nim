@@ -45,6 +45,8 @@ proc parseFL(s: string): float =
         raise newException(ValueError, "invalid float: " & s)
 
 template throwCannotConvert(): untyped =
+    if x.tpKind==UserType and getType(x.tid).isNil:
+        Error_UsingUndefinedType(x.tid)
     Error_CannotConvert(dumped(y), $(y.kind), (if x.tpKind==UserType: x.tid else: $(x.t)))
 
 template throwConversionFailed(hnt: string = ""): untyped =
