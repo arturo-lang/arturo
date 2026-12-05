@@ -928,13 +928,13 @@ proc Error_Interrupted*() =
 
 proc Error_StackOverflow*() =
     panic:
-        toError RuntimeErr, """
+        toError VMErr, """
             Stack overflow (maximum recursion depth exceeded)
         """
 
 proc Error_StackFull*() =
     panic:
-        toError RuntimeErr, """
+        toError VMErr, """
             Stack overflow (too many values left on the stack)
         """
 
