@@ -25,7 +25,7 @@ import helpers/jsonobject
 
 import vm/[globals, vm, exec, parse, packager, version]
 import vm/values/[value, types]
-import vm/values/custom/[vlogical, vsymbol]
+import vm/values/custom/[vlogical, vquantity, vsymbol]
 
 #=======================================
 # Types
@@ -42,6 +42,7 @@ type
         symbols     :   seq[string]
         modules     :   seq[string]
         needsUI     :   bool
+        currencies  :   bool
 
 #=======================================
 # Constants
@@ -284,6 +285,15 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
             of Inline, Block:
                 conf.analyzeBlock(filename, item.a)
 
+            of Quantity:
+                # currencies need exchange rates (online)
+                if item.q.atoms.hasCurrencies():
+                    conf.currencies = true
+
+            of Unit:
+                if item.u.hasCurrencies():
+                    conf.currencies = true
+
             of Path:
                 conf.symbols.add("get")
 
@@ -441,10 +451,16 @@ proc analyzeSources(filename: string, target: string): BundleConfig =
     result.symbols &= forceImplicit
 
     result.symbols = sorted(deduplicate(result.symbols))
-    result.modules = sorted(deduplicate(result.symbols.map(
+    result.modules = result.symbols.map(
         proc (z: string): string =
             symbolInfo(z, Syms[z]).module
-    )))
+    )
+
+    # exchange rates come with Quantities
+    if result.currencies:
+        result.modules.add("Quantities")
+
+    result.modules = sorted(deduplicate(result.modules))
 
 proc saveConfiguration(conf: BundleConfig) =
     let output = {

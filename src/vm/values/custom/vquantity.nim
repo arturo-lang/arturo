@@ -14,7 +14,13 @@
 
 import algorithm, std/enumutils, math, parseutils, sequtils, strutils, tables
 
-when not defined(WEB):
+import vm/bundle/uses
+
+# exchange rates (fetched online): everywhere but on the Web -
+# & in bundles without currencies (the bundler adds Quantities, if there are)
+const ExchangeRatesOnline = not defined(WEB) and bundleUses("Quantities")
+
+when ExchangeRatesOnline:
     import asyncdispatch, httpClient, std/json
 
 when not defined(WEB):
@@ -181,10 +187,19 @@ func isCurrency(q: Quantity): bool {.inline.} =
 func isTemperature(q: Quantity): bool {.inline.} =
     return q.signature == (static parsePropertyFormula("K"))
 
+proc hasCurrencies*(atoms: Atoms): bool =
+    ## Is any of the given units a currency?
+    ## (e.g. `USD`, or `EUR/kg`)
+    for atom in atoms:
+        if Quantities.getOrDefault(atom.unit.u).isCurrency():
+            return true
+
 proc getExchangeRate(curr: string): float =
     let s = toLowerAscii(curr)
     if ExchangeRates.len == 0:
-        when not defined(WEB):
+        when defined(BUNDLE) and not ExchangeRatesOnline:
+            Error_UnsupportedFeature("currency conversion", "this bundle")
+        elif ExchangeRatesOnline:
             let url = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json"
             let content = waitFor (newAsyncHttpClient().getContent(url))
             let response = parseJson(content)
