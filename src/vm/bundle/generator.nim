@@ -77,6 +77,7 @@ var
 
     forceUI             : bool = false
     forceImplicit       : seq[string] = @[]
+    implicitAll         : bool = false
     forceFlags          : string = ""
 
     warnings            : seq[string] = @[]
@@ -146,6 +147,32 @@ proc isStdlibSymbol(name: string, v: Value): bool =
     v.kind == Function or 
     (let info = symbolInfo(name, v); (not info.isNil) and (info.module != ""))
 
+proc implicitSymbols(): seq[string] =
+    ## What's to be bundled, no matter what the analysis finds:
+    ## everything (`implicit: true`) - or the given built-ins
+    ## & whole modules (capitalized: e.g. `Strings`)
+    var stdlib: seq[(string, string)]
+    for name, v in Syms.pairs:
+        if isStdlibSymbol(name, v):
+            let info = symbolInfo(name, v)
+            stdlib.add((name, (if info.isNil: "" else: info.module)))
+
+    if implicitAll:
+        return stdlib.mapIt(it[0])
+
+    for name in forceImplicit:
+        if name.len > 0 and name[0].isUpperAscii():
+            let fromModule = stdlib.filterIt(it[1] == name).mapIt(it[0])
+            if fromModule.len == 0:
+                echo "\timplicit: unknown module: " & name
+                quit(1)
+            result &= fromModule
+        elif stdlib.anyIt(it[0] == name):
+            result.add(name)
+        else:
+            echo "\timplicit: unknown built-in: " & name
+            quit(1)
+
 proc followingValues(bl: ValueArray, i: int): (Value, Value) =
     ## The two values after bl[i], skipping attributes
     ## (& an attribute label's value): e.g. for
@@ -172,11 +199,23 @@ proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
     if '|' notin str:
         return
 
+    # (all of a template's pieces together: one alone may not
+    # even parse - e.g. `<||if x [||> ... <||]||>`)
+    var pieces: seq[string]
     for m in str.findAll(re"<\|\|=?([\s\S]*?)\|\|>"):
-        conf.analyzeCode(filename, m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+        pieces.add(m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+    if pieces.len > 0:
+        conf.analyzeCode(filename, pieces.join("\n"))
 
     for m in str.findAll(re"\|([^|\n]+)\|"):
         conf.analyzeCode(filename, m[1..^2])
+
+proc warnDynamic(filename: string, what: string) =
+    ## Code that's only known at runtime: whatever it
+    ## needs, the analysis can't find
+    let source = (if filename == "": "main script" else: filename.extractFilename())
+    warnings.add(source & ": " & what & " - what it uses can't be known\n" &
+                 "\t  (if it fails, try --implicit:<what it needs> - or just --implicit)")
 
 proc addFile(conf: BundleConfig, fname: string): bool =
     ## Bundle the given file (if it's there - otherwise:
@@ -230,6 +269,9 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 conf.files[conf.cleanedPath(src)] = readFile(src)
                                 conf.analyzeFile(src)
 
+                        elif nextItem.kind in {Word, Path, Inline}:
+                            warnDynamic(filename, "`import` with a name/path known at runtime")
+
                     elif item.s == ReadCall:
                         if afterNextItem.kind == String and nextItem.isRelativeCall():
                             let fname = relativePathTo(afterNextItem.s)
@@ -248,6 +290,8 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                                 let (_, _, ext) = splitFile(fname)
                                 if ext == ".art":
                                     conf.analyzeFile(fname)
+                        elif nextItem.kind in {Word, Path, Inline}:
+                            warnDynamic(filename, "`do` with code known at runtime")
 
                     elif item.s == DictionaryCall:
                         if afterNextItem.kind == String and nextItem.isRelativeCall():
@@ -303,11 +347,17 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     if isStdlibSymbol(item.p[0].s, symv):
                         conf.symbols.add(item.p[0].s)
 
+                # & code in the rest of it: e.g. `a\[index map ...]`
+                for part in item.p[1..^1]:
+                    if part.kind in {Inline, Block}:
+                        conf.analyzeBlock(filename, part.a)
+
             of PathLabel:
                 conf.symbols.add("set")
 
-                if item.p[0].kind == Inline:
-                    conf.analyzeBlock(filename, item.p[0].a)
+                for part in item.p:
+                    if part.kind in {Inline, Block}:
+                        conf.analyzeBlock(filename, part.a)
 
             else:
                 discard
@@ -394,7 +444,12 @@ proc checkInfo(filepath: string): string =
             forceUI = forceUIOption.b == True
 
         if (let forceImplicitOption = bundleInfo.getOrDefault("implicit", nil); not forceImplicitOption.isNil):
-            forceImplicit = forceImplicitOption.a.map((z)=>z.s)
+            # `implicit: true`: everything
+            # `implicit: [shuffle Strings]`: those built-ins & modules
+            if forceImplicitOption.kind == Logical:
+                implicitAll = implicitAll or forceImplicitOption.b == True
+            else:
+                forceImplicit &= forceImplicitOption.a.map((z)=>z.s)
 
         if (let forceFlagsOption = bundleInfo.getOrDefault("flags", nil); not forceFlagsOption.isNil):
             forceFlags = forceFlagsOption.s
@@ -447,8 +502,16 @@ proc analyzeSources(filename: string, target: string): BundleConfig =
     pushpopPath dir:
         result.analyzeBlock("", doParse(filename, isFile=true).a)
 
+    # (before the implicit dependencies: they may need some too)
+    let implicit = implicitSymbols()
+    result.symbols &= implicit
+
+    # asking for UI functions means a UI build
+    # (but not just for everything)
+    if not implicitAll and implicit.anyIt(UiSymbols.contains(it)):
+        result.needsUI = true
+
     result.symbols.addImplicit()
-    result.symbols &= forceImplicit
 
     result.symbols = sorted(deduplicate(result.symbols))
     result.modules = result.symbols.map(
@@ -542,7 +605,10 @@ proc cleanUp() =
 # Main entry point
 #=======================================
 
-proc generateBundle*(filepath: string, target: string) =
+proc generateBundle*(filepath: string, target: string, implicit: seq[string] = @[], everything = false) =
+    forceImplicit = implicit
+    implicitAll = everything
+
     section "Firing up the VM":
         startVM()
 

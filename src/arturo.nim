@@ -29,7 +29,7 @@ when not defined(WEB):
     import helpers/terminal
 
 when not defined(WEB) and not defined(BUNDLE):
-    import parseopt, re, strutils
+    import parseopt, re, sequtils, strutils
     import vm/[bytecode, env, errors, version]
 
 import vm/vm
@@ -107,6 +107,9 @@ Experimental:
 
     -b, --bundle                            Bundle file as an executable
         --as <name>                         Rename executable to...
+        --implicit[:<names>]                Include these too, used or not:
+                                            built-ins & Modules (e.g. shuffle,Strings)
+                                            - or everything, if none given
 """
     #=======================================
     # Templates
@@ -189,6 +192,8 @@ when isMainModule and not defined(WEB):
         var muted: bool = not isColorFriendlyTerminal()
         var mutedErrors: bool = not isColorFriendlyTerminal(toStderr=true)
         var bundleName: string = ""
+        var bundleImplicit: seq[string] = @[]
+        var bundleEverything: bool = false
 
         var unrecognizedOption = ""
 
@@ -237,6 +242,13 @@ when isMainModule and not defined(WEB):
                                 token.next()
                                 if token.kind == cmdArgument:
                                     bundleName = token.key
+                        of "implicit":
+                            # `--implicit`: everything
+                            # `--implicit:shuffle,Strings`: just those
+                            if token.val == "":
+                                bundleEverything = true
+                            else:
+                                bundleImplicit &= token.val.split({',', ' '}).filterIt(it != "")
                         
                         else:
                             unrecognizedOption = token.key
@@ -278,7 +290,7 @@ when isMainModule and not defined(WEB):
                 runBytecode(Translation(constants: parsed.a, instructions: bcode[1]), filename, arguments)
             
             of generateBundle:
-                generateBundle(code, bundleName)
+                generateBundle(code, bundleName, bundleImplicit, bundleEverything)
 
             of packagerMode:
                 packagerMode(code, arguments)
