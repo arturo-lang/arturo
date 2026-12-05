@@ -1,10 +1,10 @@
-import.safe (size is a builtin): true 
+import (size is a builtin): true 
 area set? false 
 6 
 shape of size 7
 2
 20
-import.safe (greeting exists): true 
+import (greeting exists): true 
 twice set? false greeting: mine 
 mine hello! 10 
 greeting 
@@ -12,3 +12,9 @@ hello! 12
 11 101 2 
 counted: running
 10
+hello!
+import (hello exists): true 
+ours theirs 
+1
+2
+import (changing is ours now): true 

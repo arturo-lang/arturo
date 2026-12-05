@@ -83,14 +83,15 @@ item: 2 score: 20
 ----- Ruled -----
 <b>- - -- -- 
 !
-export.safe (size is a builtin): true 
+export (size is a builtin): true 
 nothing exported: false 
 42 6 3 
-export.safe (renamed, but double exists): true 
+export (renamed, but double exists): true 
 other set? false 
 1 2 
-export.safe (beta exists): true 
+export (beta exists): true 
 beta: 2 
+4 3 
 normal: 0 
 inline: 1 
 runner's own
