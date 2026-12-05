@@ -1112,7 +1112,7 @@ func Error_IncorrectNumberOfArgumentsForInitializer*(typeName: string, got: int,
                 $#
             
             Expected: 
-                $# $#
+                $# ($#)
         """ ~~ @[typeName, $got, $(expected.len), expected.join(", ")]
 
 func Error_MissingArgumentForInitializer*(typeName: string, missing: string) =
