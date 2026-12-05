@@ -23,9 +23,10 @@ proc bundleConfig() =
 
     # only what's actually used gets linked: e.g. whatever
     # only modules a bundle doesn't include would need
+    # (but for Windows/amd64: MinGW's GCC drops nothing there)
     if hostOS == "macosx":
         --passL:"-Wl,-dead_strip"
-    else:
+    elif not (defined(windows) and defined(amd64)):
         --passC:"-ffunction-sections -fdata-sections"
         --passL:"-Wl,--gc-sections"
 
