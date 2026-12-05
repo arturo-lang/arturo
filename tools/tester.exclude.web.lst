@@ -114,6 +114,7 @@ Magic constant
 Penta-power prime seeds
 Repunit primes
 XML/Input
+net.errors
 net.tls
 lib.system.cd
 runtime.DirectoryNotFound
