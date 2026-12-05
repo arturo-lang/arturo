@@ -776,12 +776,18 @@ func Error_InvalidKey*(key: string, value: string, hint: string = "") =
                 $$
         """ ~~ @[key, value], hint
 
-func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = "Block") =
+func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = "Block", size: int = -1) =
+    let size =
+        if size < 0: maxRange + 1
+        else: size
     var items = 
-        if what=="String": "characters" 
-        else: "items"
+        if what=="String": "character"
+        else: "item"
+    if size != 1: items &= "s"
 
-    let hint = """Given $# contains $# $#; so, a valid index should fall within 0..$#""" ~~ @[what, $(maxRange+1), items, $(maxRange)]
+    let hint =
+        if maxRange < 0: "Given $# is empty" ~~ @[what]
+        else: """Given $# contains $# $#; so, a valid index should fall within 0..$#""" ~~ @[what, $(size), items, $(maxRange)]
     panic:
         toError IndexErr, """
             Index out of bounds: 

@@ -1068,7 +1068,7 @@ proc defineModule*(moduleName: string) =
                             Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
                         let strLen = InPlaced.s.runeLen()
                         if y.i < 0 or y.i > strLen:
-                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String")
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String", size=strLen)
                         let at = InPlaced.s.runeToByteIndex(y.i)
                         if zKind==String: 
                             InPlaced.s.insert(z.s, at)
@@ -1076,7 +1076,7 @@ proc defineModule*(moduleName: string) =
                             InPlaced.s.insert($(z.c), at)
                     of Block: 
                         if y.i < 0 or y.i > InPlaced.a.len:
-                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block")
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block", size=InPlaced.a.len)
                         InPlaced.a.insert(z, y.i)
                     of Dictionary:
                         InPlaced.d[y.s] = z
@@ -1089,7 +1089,7 @@ proc defineModule*(moduleName: string) =
                         var copied = x.s
                         let strLen = copied.runeLen()
                         if y.i < 0 or y.i > strLen:
-                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String")
+                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String", size=strLen)
                         let at = copied.runeToByteIndex(y.i)
                         if zKind==String:
                             copied.insert(z.s, at)
@@ -1098,7 +1098,7 @@ proc defineModule*(moduleName: string) =
                         push(newString(copied))
                     of Block:
                         if y.i < 0 or y.i > x.a.len:
-                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block")
+                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block", size=x.a.len)
                         var copied = x.a
                         copied.insert(z, y.i)
                         push(newBlock(copied))
