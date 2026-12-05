@@ -608,6 +608,27 @@ func Error_CannotConvertDifferentDimensions*(convFrom, convTo: string) =
                 $#
         """ ~~ @[convFrom, convTo]
 
+func Error_ParsingFailed*(format: string, reason: string) =
+    # Nim's own parsers report errors as `file(line, column) Error: msg`
+    # (or, TOML: `file(line:column) msg`) - so, let's make it a bit more readable
+    var reason = reason
+    let opening = reason.find('(')
+    let closing = reason.find(')', max(opening, 0))
+    if opening != -1 and closing != -1:
+        let pos = reason[opening+1 ..< closing].split({',', ':'})
+        if pos.len == 2 and pos.allIt(it.strip().len > 0 and it.strip().allCharsInSet(Digits)):
+            var msg = reason[closing+1..^1].strip()
+            msg.removePrefix("Error:")
+            reason = "$# (line $#, column $#)" ~~ @[msg.strip(), pos[0].strip(), pos[1].strip()]
+    panic:
+        toError ConversionErr, """
+            Cannot parse input as:
+                _$#_
+
+            Reason:
+                $#
+        """ ~~ @[format, reason]
+
 #------------------------
 # Syntax Errors
 #------------------------
@@ -914,6 +935,36 @@ func Error_MissingFeature*(fName: string, feature: string) =
             Cannot use:
                 _$#_
         """ ~~ @[feature, fName], hint
+
+#------------------------
+# Database Errors
+#------------------------
+
+func Error_DatabaseFailed*(engine: string, reason: string) =
+    panic:
+        toError DatabaseErr, """
+            Database operation failed:
+                _$#_
+
+            Reason:
+                $#
+        """ ~~ @[engine, reason]
+
+#------------------------
+# Network Errors
+#------------------------
+
+func Error_NetworkFailed*(url: string, reason: string) =
+    var reason = reason.splitLines()[0]
+    reason.removePrefix("Additional info: ")
+    panic:
+        toError NetworkErr, """
+            Network operation failed:
+                $#
+
+            Reason:
+                $#
+        """ ~~ @[url, reason]
 
 #------------------------
 # UI Errors
