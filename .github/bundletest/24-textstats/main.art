@@ -1,0 +1,22 @@
+text: read relative "corpus.txt"
+
+words: map match lower text {/[a-z]+/} 'w -> w
+print ["lines:" size split.lines strip text]
+print ["words:" size words]
+print ["unique:" size unique words]
+
+freq: tally words
+top: first.n: 8 keys sort.values.descending freq
+loop top 'w [
+    n: freq\[w]
+    print [pad w 12 pad.right repeat "#" n 12 n]
+]
+
+longest: ""
+loop unique words 'w [
+    if (size w) > size longest -> longest: w
+]
+print ["longest:" longest]
+print ["capitalized:" join.with:", " unique match text {/\b[A-Z][a-z]+/}]
+print ["vowels:" size match lower text {/[aeiou]/}]
+print ["acronym:" join map split.words "best of times worst of times" 'w -> upper first w]

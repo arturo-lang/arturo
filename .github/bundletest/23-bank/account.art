@@ -1,0 +1,30 @@
+define :account [
+    init: method [owner :string, balance :integer][
+        this\owner: owner
+        this\balance: balance
+        this\history: []
+    ]
+
+    deposit: method [amount][
+        ensure -> amount > 0
+        this\balance: this\balance + amount
+        this\history: this\history ++ @[@['deposit amount]]
+    ]
+
+    withdraw: method [amount][
+        if amount > this\balance ->
+            throw ~"insufficient funds: |this\owner| has |this\balance|, wants |amount|"
+        this\balance: this\balance - amount
+        this\history: this\history ++ @[@['withdrawal amount]]
+    ]
+
+    string: method [][
+        ~"|this\owner|: $|this\balance| (|size this\history| transactions)"
+    ]
+
+    compare: method [that][
+        if this\balance > that\balance -> return 1
+        if this\balance < that\balance -> return neg 1
+        return 0
+    ]
+]

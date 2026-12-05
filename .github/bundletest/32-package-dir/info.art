@@ -1,0 +1,3 @@
+name: "pkgtest"
+version: 0.1.0
+executable: "main"

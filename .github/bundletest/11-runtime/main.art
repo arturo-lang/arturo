@@ -1,0 +1,7 @@
+; things that can't be bundled: code & files only known at runtime
+do "print 42"
+print parse "[1 2 3]"
+write "runtime: 7" "runtime.txt"
+print read "runtime.txt"
+print (dictionary "runtime.txt")\runtime
+delete "runtime.txt"

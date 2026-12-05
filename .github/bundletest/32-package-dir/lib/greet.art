@@ -1,0 +1,5 @@
+import ./"shout.art"
+
+greet: function [who][
+    shout ~"hello, |who|"
+]

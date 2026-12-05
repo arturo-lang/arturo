@@ -1,0 +1,23 @@
+items: read.json relative "data.json"
+
+print ["items:" size items]
+print ["out of stock:" map select items 'i -> zero? i\stock 'i -> i\name]
+
+byCategory: #[]
+loop items 'item [
+    cat: item\category
+    unless key? byCategory cat -> byCategory\[cat]: []
+    byCategory\[cat]: byCategory\[cat] ++ @[item]
+]
+
+loop sort keys byCategory 'cat [
+    its: byCategory\[cat]
+    value: sum map its 'i -> i\price * i\stock
+    print [pad cat 6 "→" size its "items, worth" round.to:2 value]
+]
+
+cheap: select items 'i -> i\price < 10
+print write.json #[
+    cheap: map cheap 'i -> i\name
+    total: size items
+] ø

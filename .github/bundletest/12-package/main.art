@@ -1,0 +1,2 @@
+import 'recase!
+print recase.kebab "Hello Bundle World"

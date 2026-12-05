@@ -1,0 +1,10 @@
+; a package, bundled as a folder: info.art (executable) &
+; bundle.info.art (implicit) - with imports from a subfolder
+import ./"lib/greet.art"
+
+; (in a block of its own: when this one gets compiled,
+; greet isn't known as a function yet)
+do [
+    greet "world"
+    greet "bundler"
+]

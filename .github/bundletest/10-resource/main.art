@@ -1,0 +1,3 @@
+lines: read.lines relative "data.txt"
+print size lines
+print first lines

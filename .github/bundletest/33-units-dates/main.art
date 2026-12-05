@@ -1,0 +1,12 @@
+d: 5`km + 300`m
+print ["distance:" d "=" d --> `m]
+print ["time:" 3`h + 20`min]
+speed: 120`km / 90`min
+print ["speed:" speed "=" speed --> `km/h]
+print ["area:" 3`m * 4`m]
+
+start: to :date.format:"yyyy-MM-dd" "2024-02-27"
+loop 0..4 'n [
+    d: after.days: n start
+    print [to :string.format:"yyyy-MM-dd" d d\Day leap? d\year]
+]

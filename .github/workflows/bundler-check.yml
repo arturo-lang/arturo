@@ -1,0 +1,126 @@
+name: "Bundler check"
+
+# Bundles a set of scripts (.github/bundletest) on every platform &
+# checks that each bundled executable, run from an empty folder, prints
+# exactly what the interpreter does
+#
+# Only on demand (Actions → Bundler check → Run workflow): it takes a
+# while - Windows/amd64 needs ~2.5 hours for all of them
+
+on:
+    workflow_dispatch:
+        inputs:
+            tests:
+                description: "Tests to run (space-separated folder names, e.g. '01-hello 23-bank') - all of them, if empty"
+                required: false
+                default: ''
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    Native:
+        name: Bundle (${{ matrix.os }}, ${{ matrix.arch }})
+        runs-on: ${{
+            (matrix.os == 'linux')   && (matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest') ||
+            (matrix.os == 'macos')   && (matrix.arch == 'arm64' && 'macos-latest' || 'macOS-15-intel') ||
+            (matrix.os == 'windows') && (matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-latest') ||
+                                        'ubuntu-latest' }}
+        timeout-minutes: 240
+
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [linux, macos, windows, freebsd]
+                arch: [amd64, arm64]
+                exclude:
+                    - {os: freebsd, arch: arm64}
+
+        defaults:
+            run:
+                shell: ${{
+                    (matrix.os == 'freebsd') && 'freebsd {0}' ||
+                    (matrix.os == 'windows') && 'msys2 {0}'   ||
+                                                'bash'        }}
+
+        steps:
+            - name: Checkout Arturo sources
+              uses: actions/checkout@v6
+              with:
+                submodules: recursive
+                path: arturo
+
+            - name: Install Arturo
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: compile
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: ${{ matrix.os }}
+                arch: ${{ matrix.arch }}
+                src: ${{ github.ref }}
+
+            - name: Bundle & run
+              run: |
+                # (on Windows, Nim isn't left in the PATH - & neither are the runtime DLLs;
+                # on FreeBSD, it's in a folder of its own)
+                if [ "${{ matrix.os }}" = "windows" ]; then
+                    export PATH="${{ github.workspace }}/nim/nim-2.4.2/bin":$PATH:"${{ github.workspace }}/bin"
+                elif [ "${{ matrix.os }}" = "freebsd" ]; then
+                    export PATH="/usr/local/nim/bin:$PATH"
+                fi
+
+                cd $GITHUB_WORKSPACE/arturo
+                arturo -v
+                export ARTURO_SOURCES="$GITHUB_WORKSPACE/arturo"
+                bash .github/bundletest/run.sh arturo ${{ inputs.tests }}
+
+    # legacy & musl builds are made inside containers (AlmaLinux 8 & Alpine):
+    # so, that's where they bundle too
+    Container:
+        name: Bundle (linux, ${{ matrix.arch }}, ${{ matrix.support }})
+        runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+        timeout-minutes: 240
+
+        strategy:
+            fail-fast: false
+            matrix:
+                support: [legacy, musl]
+                arch: [amd64, arm64]
+
+        steps:
+            - name: Checkout Arturo sources
+              uses: actions/checkout@v6
+              with:
+                submodules: recursive
+                path: arturo
+
+            - name: Build, bundle & run
+              run: |
+                if [ "${{ matrix.support }}" = "legacy" ]; then
+                    image="almalinux:8"
+                    deps="dnf install -y -q gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ make git tar xz file which findutils procps-ng binutils diffutils && export PATH=/opt/rh/gcc-toolset-13/root/usr/bin:\$PATH"
+                    flags="--log"
+                else
+                    image="alpine:3.22"
+                    deps="apk add --no-cache -q bash git gcc g++ musl-dev linux-headers make curl tar xz file diffutils coreutils"
+                    flags="--musl --log"
+                fi
+
+                docker run --rm -i -v "$PWD:/work" -e DEPS="$deps" -e FLAGS="$flags" -e TESTS="${{ inputs.tests }}" $image sh -c '
+                    set -e
+                    eval "$DEPS"
+                    git config --global --add safe.directory "*"
+
+                    curl -fsSL https://nim-lang.org/download/nim-2.4.2.tar.xz | tar xJ -C /opt
+                    (cd /opt/nim-2.4.2 && sh build.sh > /dev/null)
+                    export PATH="/opt/nim-2.4.2/bin:$PATH"
+
+                    cd /work/arturo
+                    ./build.nims --install $FLAGS
+                    export PATH="$HOME/.arturo/bin:$PATH"
+                    arturo -v
+
+                    export ARTURO_SOURCES=/work/arturo
+                    bash .github/bundletest/run.sh arturo $TESTS
+                '

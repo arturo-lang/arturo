@@ -1,0 +1,6 @@
+; a store backed by SQLite
+s: store "data.db"
+s\answer: 42
+s\name: "bundle"
+print s\answer
+print s\name

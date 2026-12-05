@@ -1,0 +1,17 @@
+define :point [
+    init: method [x y][
+        this\x: x
+        this\y: y
+    ]
+    string: method [][
+        ~"(|this\x|, |this\y|)"
+    ]
+    compare: method [that][
+        compare this\x that\x
+    ]
+]
+p: to :point [1 2]!
+q: to :point [3 4]!
+print p
+print sort @[q p]
+print 3`m + 20`cm

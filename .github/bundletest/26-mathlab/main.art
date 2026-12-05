@@ -1,0 +1,33 @@
+fact: function [n][
+    if n < 2 -> return 1
+    product 1..n
+]
+print ["50! =" fact 50]
+print ["digits of 2^200:" size digits 2^200]
+
+r: to :rational [1 3]
+s: r + to :rational [1 6]
+print ["1/3 + 1/6 =" s]
+print ["harmonic(10) =" sum map 1..10 'k -> to :rational @[1 k]]
+
+c: to :complex [3 4]
+print ["|3+4i| =" abs c]
+print ["(3+4i)^2 =" c * c]
+
+matmul: function [a b][
+    map 0..dec size a 'i ->
+        map 0..dec size first b 'j ->
+            sum map 0..dec size b 'k -> a\[i]\[k] * b\[k]\[j]
+]
+m: [[1 2] [3 4]]
+print ["m*m:" matmul m m]
+fibm: [[1 1] [1 0]]
+p: fibm
+loop 1..9 'x -> p: matmul p fibm
+print ["fib(10) via matrix:" p\0\1]
+
+print ["gcd/lcm:" gcd [84 36] lcm [4 6 10]]
+print ["primes < 50:" select 1..50 => prime?]
+print ["factors of 360:" factors.prime 360]
+print ["sqrt 2 ~" round.to:6 sqrt 2]
+print ["e ~" round.to:6 sum map 0..15 'k -> 1 // fact k]

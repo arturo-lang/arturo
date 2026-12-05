@@ -1,0 +1,3 @@
+; currencies need exchange rates (online)
+print 5`EUR > 1`USD
+print 1`USD < 1000`JPY

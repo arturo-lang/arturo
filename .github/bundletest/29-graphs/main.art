@@ -1,0 +1,69 @@
+graph: #[
+    A: #[B: 7 C: 9 F: 14]
+    B: #[A: 7 C: 10 D: 15]
+    C: #[A: 9 B: 10 D: 11 F: 2]
+    D: #[B: 15 C: 11 E: 6]
+    E: #[D: 6 F: 9]
+    F: #[A: 14 C: 2 E: 9]
+]
+
+dijkstra: function [g, source][
+    dist: #[]
+    prev: #[]
+    loop keys g 'v -> dist\[v]: infinite
+    dist\[source]: 0
+    queue: keys g
+
+    while [not? empty? queue][
+        u: queue\[index map queue 'q -> dist\[q] min map queue 'q -> dist\[q]]
+        queue: remove queue u
+        loop g\[u] [v, w][
+            alt: dist\[u] + w
+            if alt < dist\[v] [
+                dist\[v]: alt
+                prev\[v]: u
+            ]
+        ]
+    ]
+    @[dist prev]
+]
+
+[dist, prev]: dijkstra graph "A"
+loop sort keys dist 'v [
+    path: @[v]
+    while [key? prev first path] -> path: @[prev\[first path]] ++ path
+    print [v "=" dist\[v] "via" join.with:"→" path]
+]
+
+bfs: function [g, start][
+    seen: @[start]
+    queue: @[start]
+    while [not? empty? queue][
+        u: first queue
+        queue: drop queue
+        loop sort keys g\[u] 'v [
+            unless contains? seen v [
+                'seen ++ v
+                'queue ++ v
+            ]
+        ]
+    ]
+    seen
+]
+print ["BFS from A:" bfs graph "A"]
+
+deps: #[
+    app: ["ui" "db" "log"]
+    ui: ["log"]
+    db: ["log" "config"]
+    log: ["config"]
+    config: []
+]
+order: []
+visit: function [n][
+    if contains? order n -> return null
+    loop deps\[n] 'd -> visit d
+    'order ++ n
+]
+loop sort keys deps 'n -> visit n
+print ["build order:" order]

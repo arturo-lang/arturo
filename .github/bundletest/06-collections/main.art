@@ -1,0 +1,14 @@
+nums: 1..10
+evens: select nums => even?
+print evens
+print map evens 'x -> x * x
+print fold nums [a b] -> a + b
+print match "a1b22c333" {/\d+/}
+d: #[name: "Arturo" year: 2019]
+loop d [k v] -> print [k "=>" v]
+print to :string 3.14159
+print append upper "done" "!"
+s: 0
+loop 1..3 'i [ s: s + i ]
+print s
+print (dictionary [a: 1 b: 2])\a

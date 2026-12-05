@@ -1,0 +1,2 @@
+; whatever the (runtime-only) code needs, no matter what
+implicit: [print Strings]

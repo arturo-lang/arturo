@@ -1,0 +1,2 @@
+import relative "lib.art"
+do [print greet "bundle"]

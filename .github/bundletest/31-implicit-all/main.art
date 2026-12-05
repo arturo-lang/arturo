@@ -1,0 +1,18 @@
+; built-ins called by name, known only at runtime:
+; bundled with everything (--implicit, see: flags)
+calls: @[
+    @["sqrt" 16]
+    @["upper" "x"]
+    @["size" "hello"]
+    @["reverse" [1 2 3]]
+    @["sum" [1 2 3]]
+    @["capitalize" "word"]
+    @["even?" 4]
+    @["factors" 12]
+]
+loop calls 'c [
+    [name, arg]: c
+    print [name "→" call to :literal name @[arg]]
+]
+code: join @["print " "sort " "[3 1 2]"]
+do code
