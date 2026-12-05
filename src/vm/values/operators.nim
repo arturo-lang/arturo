@@ -101,46 +101,39 @@ template toNewBig(v: untyped): untyped =
     else:
         newInt(v)
 
-template throwDivisionByZeroError(v: untyped): untyped =
-    when v is int:
-        Error_DivisionByZero(Dumper(newInteger(v)))
-    elif v is float:
-        Error_DivisionByZero(Dumper(newFloating(v)))
-    elif v is VRational:
-        Error_DivisionByZero(Dumper(newRational(v)))
-    elif v is VComplex:
-        Error_DivisionByZero(Dumper(newComplex(v)))
-    else:
-        when not defined(WEB):
-            when v is Int:
-                Error_DivisionByZero(Dumper(newInteger(v)))
-            else:
-                Error_DivisionByZero(Dumper(v))
-        else:
-            when v is JsBigInt:
-                Error_DivisionByZero(Dumper(newInteger(v)))
-            else:
-                Error_DivisionByZero(Dumper(v))
+proc dividendOf[T](x: T): string {.noinline.} =
+    ## The value we tried to divide by zero,
+    ## for the error message
+    when T is Value: Dumper(x)
+    elif T is int: Dumper(newInteger(x))
+    elif T is float: Dumper(newFloating(x))
+    elif T is VRational: Dumper(newRational(x))
+    elif T is VComplex: Dumper(newComplex(x))
+    else: Dumper(newInteger(x))
 
-template notZero(v: untyped): untyped =
+template notZero(v: untyped, dividend: untyped): untyped =
     when v is VRational:
         if unlikely(isZero(v)):
-            throwDivisionByZeroError(v)
+            Error_DivisionByZero(dividendOf(dividend))
     elif v is VComplex:
         if unlikely(v.re==0 and v.im==0):
-            throwDivisionByZeroError(v)
+            Error_DivisionByZero(dividendOf(dividend))
     else:
         when defined(WEB):
             when v is JsBigInt:
                 if unlikely(v==big(0)):
-                    throwDivisionByZeroError(v)
+                    Error_DivisionByZero(dividendOf(dividend))
             else:
                 if unlikely(v==0):
-                    throwDivisionByZeroError(v)
+                    Error_DivisionByZero(dividendOf(dividend))
         else:
             if unlikely(v==0):
-                throwDivisionByZeroError(v)
+                Error_DivisionByZero(dividendOf(dividend))
     v
+
+template notZero(v: untyped): untyped =
+    ## (`x` being what we divide)
+    notZero(v, x)
 
 proc invalidOperation(op: string, x: Value, y: Value = nil): Value =
     if y.isNil:
@@ -336,12 +329,12 @@ template normalIntegerDivI*(x: var Value, y: int): untyped =
 template normalIntegerFDiv*(x, y: int): untyped =
     ## divide (floating-point division) two normal Integer values, checking for DivisionByZero
     ## and return result
-    newFloating(x / notZero(y))
+    newFloating(x / notZero(y, x))
 
 template normalIntegerFDivI*(x: var Value, y: int): untyped =
     ## divide (floating-point division) two normal Integer values, checking for DivisionByZero
     ## and set result in-place
-    x = newFloating(x.i / notZero(y))
+    x = newFloating(x.i / notZero(y, x))
 
 template normalIntegerMod*(x, y: int): untyped =
     ## modulo two normal Integer values, checking for DivisionByZero
@@ -360,7 +353,7 @@ template normalIntegerDivMod*(x, y: int): untyped =
     ## and return result
     if unlikely(y == -1): newBlock(@[normalIntegerNeg(x), newInteger(0)])
     else:
-        let (quotient, remainder) = math.divmod(x, notZero(y))
+        let (quotient, remainder) = math.divmod(x, notZero(y, x))
         newBlock(@[newInteger(quotient), newInteger(remainder)])
 
 template normalIntegerDivModI*(x: var Value, y: int): untyped =
@@ -368,7 +361,7 @@ template normalIntegerDivModI*(x: var Value, y: int): untyped =
     ## and set result in-place
     if unlikely(y == -1): x = newBlock(@[normalIntegerNeg(x.i), newInteger(0)])
     else:
-        let (quotient, remainder) = math.divmod(x.i, notZero(y))
+        let (quotient, remainder) = math.divmod(x.i, notZero(y, x))
         x = newBlock(@[newInteger(quotient), newInteger(remainder)])
 
 template normalIntegerPow*(x, y: int): untyped =

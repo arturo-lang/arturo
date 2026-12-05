@@ -735,14 +735,14 @@ func Error_NumberOutOfSupportedRange*(operation: string, arg: string, hint: stri
                 $$
         """ ~~ @[operation, arg], hint
 
-func Error_DivisionByZero*(arg: string) =
+func Error_DivisionByZero*(dividend: string) =
     panic:
         toError ArithmeticErr, """
             Division by zero
 
-            With value:
+            Tried to divide:
                 $$
-        """ ~~ @[arg]
+        """ ~~ @[dividend]
 
 func Error_ZeroDenominator*() =
     panic: 

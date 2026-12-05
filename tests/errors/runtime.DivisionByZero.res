@@ -2,12 +2,12 @@
 1
 2
 
-══╡ Arithmetic Error ╞════════════════════════════════════════════════════════════════════════════════════ <script> ══
+══╡ Arithmetic Error ╞══════════════════════════════════════════════ <script> ══
 
   Division by zero
   
-  With value:
-      0 :integer
+  Tried to divide:
+      2 :integer
 
   ┃ File: tests/errors/runtime.DivisionByZero.art
   ┃ Line: 4
@@ -17,3 +17,4 @@
   ┃    4 ║► print 2/0
   ┃    5 ║  print 3/1
   ┃    6 ║  print 3/2
+
