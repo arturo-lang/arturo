@@ -2052,7 +2052,7 @@ proc defineModule*(moduleName: string) =
                     mgk(@[x])
                     let res = stack.pop()
                     if res.kind notin {Block,Inline}:
-                        Error_CannotConvert(dumped(x), "block")
+                        Error_CannotConvert(dumped(x), "block", "The object's `block` magic method has to return a :block")
                     push(newInteger(res.a.len))
                 else:
                     push(newInteger(x.o.objectSize))

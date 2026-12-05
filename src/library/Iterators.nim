@@ -422,7 +422,7 @@ proc objectItems(obj: Value): ValueArray =
         mgk(@[obj])
         let res = stack.pop()
         if res.kind notin {Block,Inline}:
-            Error_CannotConvert(dumped(obj), "block")
+            Error_CannotConvert(dumped(obj), "block", "The object's `block` magic method has to return a :block")
         return res.a
     obj.o.flattenedObject()
 
