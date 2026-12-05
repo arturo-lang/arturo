@@ -188,12 +188,12 @@ proc defineModule*(moduleName: string) =
                 if verbose:
                     showError(e)
             except CatchableError, Defect:
-                let e = getCurrentException()
+                let e = toVError(getCurrentException())
                 CurrentLine = callerLine
                 dropUntil(stop)
                 push newError(e)
                 if verbose:
-                    showError(VError(e))
+                    showError(e)
 
     #----------------------------
     # Constants
