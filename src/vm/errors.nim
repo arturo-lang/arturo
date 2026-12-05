@@ -1368,10 +1368,17 @@ func Error_InvalidNativeType*(tp: string, hint: string = "") =
 func Error_InvalidNativeArgument*(fn: string, param: string, expected: string, got: string, hint: string = "") =
     panic:
         toError LibraryErr, """
-            Cannot call native function: $#
-            Wrong argument: $#
-                expected: $#
-                got: $#
+            Cannot call native function:
+                _$#_
+
+            Wrong argument:
+                $#
+
+            Expected:
+                $#
+
+            Got:
+                $#
         """ ~~ @[fn, param, expected, got], hint
 
 func Error_InvalidNativeValue*(what: string, expected: string, got: string, hint: string = "") =
@@ -1379,24 +1386,39 @@ func Error_InvalidNativeValue*(what: string, expected: string, got: string, hint
         panic:
             toError ConversionErr, """
                 Cannot store value as native type
-                    expected: $#
-                    got: $#
+
+                Expected:
+                    $#
+
+                Got:
+                    $#
             """ ~~ @[expected, got], hint
     else:
         panic:
             toError ConversionErr, """
                 Cannot store value as native type
-                Wrong value: $#
-                    expected: $#
-                    got: $#
+
+                Wrong value:
+                    $#
+
+                Expected:
+                    $#
+
+                Got:
+                    $#
             """ ~~ @[what, expected, got], hint
 
 func Error_NotEnoughBytes*(tp: string, needed: int, got: int, hint: string = "") =
     panic:
         toError ConversionErr, """
-            Not enough bytes for $#
-                needed: $#
-                got: $#
+            Not enough bytes for:
+                $#
+
+            Needed:
+                $#
+
+            Got:
+                $#
         """ ~~ @[tp, $needed, $got], hint
 
 func Error_InvalidNativeCallback*(hint: string) =
