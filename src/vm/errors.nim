@@ -785,17 +785,7 @@ func Error_ZeroDenominator*() =
 # Index Errors
 #------------------------
 
-func Error_InvalidIndex*(indx: int, value: string, hint: string = "") =
-    panic:
-        toError IndexErr, """
-            Invalid index:
-                $$
-
-            For value:
-                $$
-        """ ~~ @[$indx, value], hint
-
-func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = "Block", size: int = -1) =
+func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = "Block", size: int = -1, hint: string = "") =
     let size =
         if size < 0: maxRange + 1
         else: size
@@ -805,7 +795,8 @@ func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = 
     if size != 1: items &= "s"
 
     let hint =
-        if maxRange < 0: "Given $# is empty" ~~ @[what]
+        if hint != "": hint
+        elif maxRange < 0: "Given $# is empty" ~~ @[what]
         else: """Given $# contains $# $#; so, a valid index should fall within 0..$#""" ~~ @[what, $(size), items, $(maxRange)]
     panic:
         toError IndexErr, """

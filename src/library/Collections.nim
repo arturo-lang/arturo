@@ -852,7 +852,7 @@ proc defineModule*(moduleName: string) =
                                 push(newBlock(x.trans.instructions.map((w) =>
                                 newInteger(int(w)))))
                             else:
-                                Error_InvalidIndex(y.i, Dumper(x), "You may use `0` to get the data of a Bytecode value, and `1` to get the code block; every other value is not accepted.")
+                                Error_OutOfBounds(y.i, Dumper(x), 1, hint = "You may use `0` to get the data of a Bytecode value, and `1` to get the code block; every other value is not accepted.")
                         else:
                             Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal), stringify(Integer)])
                 of Dictionary:
@@ -936,7 +936,7 @@ proc defineModule*(moduleName: string) =
                             of 1:
                                 push(newFloating(x.z.im))
                             else:
-                                Error_InvalidIndex(y.i, Dumper(x), "You may use `0` to get the real part of a Complex value, or `1` to get the imaginary part; every other value is not accepted.")
+                                Error_OutOfBounds(y.i, Dumper(x), 1, hint = "You may use `0` to get the real part of a Complex value, or `1` to get the imaginary part; every other value is not accepted.")
                         else:
                             Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal), stringify(Integer)])
                 of Error:
@@ -1948,7 +1948,7 @@ proc defineModule*(moduleName: string) =
                             of 1:
                                 x.trans.instructions = z.a.map((w) => byte(w.i))
                             else:
-                                Error_InvalidIndex(y.i, Dumper(x), "You may use `0` to set the data of a Bytecode value, and `1` to set the code block; every other value is not accepted.")
+                                Error_OutOfBounds(y.i, Dumper(x), 1, hint = "You may use `0` to set the data of a Bytecode value, and `1` to set the code block; every other value is not accepted.")
                         else:
                             Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal), stringify(Integer)])
                 of Dictionary:
