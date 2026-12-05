@@ -507,7 +507,8 @@ proc buildExecutable(conf: BundleConfig) =
         else:
             conf.name
 
-    copyFile(TmpFolder / "bin" / finalName, currentFolder / finalName)
+    # (with its permissions: on Linux & FreeBSD, plain copyFile drops the executable bit)
+    copyFileWithPermissions(TmpFolder / "bin" / finalName, currentFolder / finalName)
 
 proc cleanUp() =
     removeDir(TmpFolder)
