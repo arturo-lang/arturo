@@ -146,6 +146,7 @@ do [
     ensure -> parseError = kindOf [read.yaml "a: [1, 2"]
     ensure -> parseError = kindOf [read.csv {a,"b}]
     ensure -> parseError = kindOf [read.xml "<a><b></a>"]
+    ensure -> parseError = kindOf [to :regex "("]
 
     db: open ":memory:"
     ensure -> databaseError = kindOf [query db "SELEC 1"]
