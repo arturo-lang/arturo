@@ -199,8 +199,13 @@ proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
     if '|' notin str:
         return
 
+    # (all of a template's pieces together: one alone may not
+    # even parse - e.g. `<||if x [||> ... <||]||>`)
+    var pieces: seq[string]
     for m in str.findAll(re"<\|\|=?([\s\S]*?)\|\|>"):
-        conf.analyzeCode(filename, m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+        pieces.add(m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+    if pieces.len > 0:
+        conf.analyzeCode(filename, pieces.join("\n"))
 
     for m in str.findAll(re"\|([^|\n]+)\|"):
         conf.analyzeCode(filename, m[1..^2])
