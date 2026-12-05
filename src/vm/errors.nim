@@ -1151,10 +1151,11 @@ func Error_IncompatibleQuantityOperation*(operation: string, argA, argB, kindA, 
         """ ~~ @[operation, argA, kindA, argB, kindB]
 
 func Error_InvalidValue*(functionName: string, what: string, val: string, expected: string) =
+    let what = if what == "": "" else: " " & what
     panic:
         toError ValueErr, """
             Cannot perform:
-                _$#_ $#
+                _$#_$#
 
             Invalid value:
                 $$
