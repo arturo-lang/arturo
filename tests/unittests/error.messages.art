@@ -172,3 +172,24 @@ do [
     ensure -> not? contains? output "Internal Error"
     passed
 ]
+
+topic "failing file operations"
+do [
+    fails?: function [action, operation][
+        e: try action
+        and? -> systemError = e\kind
+             -> contains? e\message operation
+    ]
+
+    ensure -> fails? [write "x" "nonexistent-dir/x.txt"] "Cannot write to"
+    ensure -> fails? [write.json #[a: 1] "nonexistent-dir/x.json"] "Cannot write to"
+    ensure -> fails? [copy "nonexistent.txt" "x.txt"] "Cannot copy"
+    ensure -> fails? [copy.directory "nonexistent-dir" "x"] "Directory not found"
+    ensure -> fails? [move "nonexistent.txt" "x.txt"] "Cannot move"
+    ensure -> fails? [rename "nonexistent.txt" "x.txt"] "Cannot rename"
+    ensure -> fails? [symlink "error.messages.art" "nonexistent-dir/l"] "Cannot create link to"
+
+    ; deleting something that isn't there is fine
+    delete "nonexistent.txt"
+    passed
+]

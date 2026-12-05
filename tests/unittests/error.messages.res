@@ -49,3 +49,6 @@
 
 >> `try.verbose` with non-VM errors
 [+] passed!
+
+>> failing file operations
+[+] passed!
