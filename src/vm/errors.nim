@@ -1098,17 +1098,18 @@ func Error_IncompatibleBlockSize*(functionName: string, got: int, expected: stri
                 $#
         """ ~~ @[functionName, $got, expected]
 
-func Error_NotEnoughArguments*(functionName:string, functionArity: int) =
+func Error_NotEnoughArguments*(functionName:string, got: int, functionArity: int) =
     panic:
         toError ValueErr, """
-            Not enough parameters
-
             Cannot perform:
                 _$#_
-            
-            Required: 
+
+            Not enough arguments:
                 $#
-        """ ~~ @[functionName, $functionArity]
+
+            Expected:
+                $#
+        """ ~~ @[functionName, $got, $functionArity]
 
 func Error_RangeWithZeroStep*() =
     panic:
@@ -1125,7 +1126,7 @@ func Error_IncorrectNumberOfArgumentsForInitializer*(typeName: string, got: int,
             Cannot initialize object of type: 
                 _:$#_
             
-            Wrong number of parameters: 
+            Wrong number of arguments: 
                 $#
             
             Expected: 

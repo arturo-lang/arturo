@@ -80,7 +80,7 @@ template require*(name: string, spec: untyped): untyped =
         const currentBuiltinName {.inject.} = name
 
         if unlikely(SP<(static spec.len)):
-            Error_NotEnoughArguments(currentBuiltinName, spec.len)
+            Error_NotEnoughArguments(currentBuiltinName, SP, spec.len)
 
     when (static spec.len)>=1 and spec!=NoArgs:
         let x {.inject.} = stack.pop()
