@@ -22,7 +22,7 @@ jobs:
             (matrix.os == 'macos')   && (matrix.arch == 'arm64' && 'macos-latest' || 'macOS-15-intel') ||
             (matrix.os == 'windows') && (matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-latest') ||
                                         'ubuntu-latest' }}
-        timeout-minutes: 120
+        timeout-minutes: 240
 
         strategy:
             fail-fast: false
@@ -75,7 +75,7 @@ jobs:
     Container:
         name: Bundle (linux, ${{ matrix.arch }}, ${{ matrix.support }})
         runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
-        timeout-minutes: 120
+        timeout-minutes: 240
 
         strategy:
             fail-fast: false
