@@ -23,6 +23,13 @@ import vm/values/[value, printable]
 # Helpers
 #=======================================
 
+proc markArgument*(names: openArray[string], pos: int): string =
+    ## the function's arguments, with
+    ## the one at given position marked
+    result = names[0..pos].join(" ") & fg(redColor) & " \u25c4" & resetColor()
+    if pos < names.high:
+        result &= " " & names[pos+1..^1].join(" ")
+
 proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value], expected: openArray[(string, set[ValueKind])]) =
     ## show relevant error message in case ``require`` 
     ## fails to validate the arguments passed to the 
@@ -30,11 +37,8 @@ proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value
     var expectedValues = toSeq((expected[pos][1]).items)
     let acceptedStr = expectedValues.map(proc(x:ValueKind):string = stringify(x)).join(", ")
     let names = expected.map(proc(aa:(string,set[ValueKind])):string = aa[0])
-    var actualStr = names[0..pos].join(" ") & fg(redColor) & " \u25c4" & resetColor()
-    if pos < names.high:
-        actualStr &= " " & names[pos+1..^1].join(" ")
 
-    Error_WrongArgumentType(name, actualStr, Dumper(params[^1]), $(pos+1), acceptedStr)
+    Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
 
 proc showWrongAttributeTypeError*(fName: string, aName: string, actual:Value, expected: set[ValueKind]): bool =
     ## show relevant error message in case an attribute

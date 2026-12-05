@@ -661,7 +661,10 @@ proc defineModule*(moduleName: string) =
                     if (let spec = x.data; not spec.isNil and spec.kind == Block):
                         # a function's own type check,
                         # for one of its parameters
-                        Error_WrongParameterType(spec.a[0].s, Dumper(FetchSym(spec.a[0].s)), spec.a[1..^1].map((t) => codify(t)).join(", "))
+                        # (see: `newFunctionFromDefinition`)
+                        let names = spec.a[1].a.map((n) => n.s)
+                        let pos = spec.a[2].i
+                        Error_WrongArgumentType(spec.a[0].s, markArgument(names, pos), Dumper(FetchSym(names[pos])), $(pos+1), spec.a[3..^1].map((t) => codify(t)).join(", "))
                     Error_AssertionFailed(x.codify())
 
     builtin "export",

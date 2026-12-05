@@ -1295,19 +1295,6 @@ func Error_WrongArgumentType*(functionName: string, actual: string, val: string,
                 $#
         """ ~~ @[functionName, actual, paramPos, val, accepted]
 
-func Error_WrongParameterType*(param: string, val: string, expected: string) =
-    panic:
-        toError TypeErr, """
-            Wrong argument for parameter:
-                _$#_
-
-            Got:
-                $$
-
-            Expected:
-                $#
-        """ ~~ @[param, val, expected]
-
 func Error_WrongAttributeType*(functionName: string, attributeName: string, val: string, accepted: string) =
     panic:
         toError TypeErr, """

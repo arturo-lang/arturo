@@ -676,11 +676,15 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
     if params.countIt(isParamType(it)) > 0:
         var args: seq[string]
         var body: ValueArray
+        # (all of them: in case a check fails,
+        # we have to show the full picture)
+        let argNames = newBlock()
 
         var i = 0
         while i < params.len:
             let varName = params[i]
             args.add(params[i].s)
+            argNames.a.add(newWord(params[i].s))
             argTypes[params[i].s] = {}
             if i+1 < params.len and isParamType(params[i+1]):
                 var typeArr: ValueArray
@@ -694,7 +698,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
                     j += 1
 
                 var typeCount = 0
-                var types: ValueArray = @[newLiteral(varName.s)]
+                var types: ValueArray = @[newString("function"), argNames, newInteger(args.len - 1)]
                 while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
                     typeArr.add(params[i+1])
@@ -797,11 +801,15 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
     if params.countIt(isParamType(it)) > 0:
         var args: seq[string]
         var body: ValueArray
+        # (all of them: in case a check fails,
+        # we have to show the full picture)
+        let argNames = newBlock()
 
         var i = 0
         while i < params.len:
             let varName = params[i]
             args.add(params[i].s)
+            argNames.a.add(newWord(params[i].s))
             argTypes[params[i].s] = {}
             if i+1 < params.len and isParamType(params[i+1]):
                 var typeArr: ValueArray
@@ -815,7 +823,7 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
                     j += 1
 
                 var typeCount = 0
-                var types: ValueArray = @[newLiteral(varName.s)]
+                var types: ValueArray = @[newString("method"), argNames, newInteger(args.len - 1)]
                 while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
                     typeArr.add(params[i+1])
