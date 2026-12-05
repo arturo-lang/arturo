@@ -16,6 +16,7 @@ import sequtils, strutils
 import extras/db_connector/sqlite3
 import extras/db_connector/db_sqlite as sqlite
 
+import vm/errors
 import vm/values/value
 
 #=======================================
@@ -59,13 +60,19 @@ type
 #-----------------------
 
 func openSqliteDb*(name: string): sqlite.DbConn =
-    sqlite.open(name, "", "", "")
+    try:
+        sqlite.open(name, "", "", "")
+    except DbError as e:
+        Error_DatabaseFailed("SQLite", e.msg); nil
 
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string] = @[]): QueryResult =
     var ret: ValueArray
 
-    for row in db.rows(sql(command), with):
-        ret.add(newStringBlock(row))
+    try:
+        for row in db.rows(sql(command), with):
+            ret.add(newStringBlock(row))
+    except DbError as e:
+        Error_DatabaseFailed("SQLite", e.msg)
 
     if ret.len>0 or command.toLowerAscii.contains("select"):
         result = (ValidQueryResult, ret)
