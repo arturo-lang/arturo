@@ -446,6 +446,15 @@ proc panic(throw: bool, error: VError) =
 # Constructors
 #=======================================
 
+# Hints
+
+func suggestions(alter: seq[string]): string =
+    ## "Perhaps you meant..." hint, with every
+    ## alternative aligned under the first one
+    const intro = "Perhaps you meant... "
+    if alter.len == 0: return ""
+    intro & alter.map((x) => "_" & x & "_ ?").join("\n" & align("or... ", intro.len))
+
 #------------------------
 # Value Errors
 #------------------------
@@ -827,10 +836,7 @@ func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = 
         """ ~~ @[$indx, value], hint
 
 func Error_KeyNotFound*(sym: string, collection: string, alter: seq[string]) =
-    let sep = "\n" & "\b\b\b\b\b\bor... "
-    let hint =
-        if alter.len == 0: ""
-        else: "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
+    let hint = suggestions(alter)
     panic:
         toError IndexErr, """
             Key not found: 
@@ -995,10 +1001,7 @@ func Error_CompatibleBrowserCouldNotOpenWindow*() =
 #------------------------
 
 func Error_SymbolNotFound*(sym: string, alter: seq[string]) =
-    let sep = "\n" & "\b\b\b\b\b\bor... "
-    let hint =
-        if alter.len == 0: ""
-        else: "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
+    let hint = suggestions(alter)
     panic:
         toError NameErr, """
             Identifier not found: 
@@ -1021,10 +1024,7 @@ func Error_SymbolsAlreadySet*(syms: seq[string]) =
         """ ~~ @[syms.join(", ")], hint
 
 func Error_ColorNameNotFound*(color: string, alter: seq[string]) =
-    let sep = "\n" & "\b\b\b\b\b\bor... "
-    let hint =
-        if alter.len == 0: ""
-        else: "Perhaps you meant... $$" ~~ @[alter.map((x) => "_" & x & "_ ?").join(sep)]
+    let hint = suggestions(alter)
     panic:
         toError NameErr, """
             Color name not recognized: 

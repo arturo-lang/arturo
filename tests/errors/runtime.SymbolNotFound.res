@@ -14,6 +14,6 @@
   ┃    3 ║  print "hello!"
 
   Hint: Perhaps you meant... type ?
-                             or... hypot ?
-                             or... type? ?
+                       or... hypot ?
+                       or... type? ?
 
