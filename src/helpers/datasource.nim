@@ -16,6 +16,7 @@ when not defined(WEB):
 
 when not defined(WEB):
     import helpers/url
+    import vm/errors
 
 when defined(PORTABLE):
     import tables
@@ -58,6 +59,8 @@ proc getSource*(src: string): DataSource {.inline.} =
             )
             try:
                 result = (waitFor client.getContent(src), WebData)
+            except CatchableError as e:
+                Error_NetworkFailed(src, e.msg)
             finally:
                 client.close()
         elif src.fileExists():
