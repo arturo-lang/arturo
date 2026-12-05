@@ -1,7 +1,7 @@
 
-══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
+══╡ Parse Error ╞═══════════════════════════════════════════════════ <script> ══
 
-  Problem when converting or parsing value
+  Problem when parsing input data
 
   Cannot parse input as:
       XML

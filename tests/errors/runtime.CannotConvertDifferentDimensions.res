@@ -1,7 +1,7 @@
 
 ══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
 
-  Problem when converting or parsing value
+  Problem when converting value
 
   Trying to convert quantity with property:
       length

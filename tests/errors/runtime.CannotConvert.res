@@ -3,7 +3,7 @@
 
 ══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
 
-  Problem when converting or parsing value
+  Problem when converting value
 
   Got value:
       1.2 :floating

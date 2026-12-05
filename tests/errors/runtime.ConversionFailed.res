@@ -3,7 +3,7 @@ false
 
 ══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
 
-  Problem when converting or parsing value
+  Problem when converting value
 
   Got value:
       boom :string
