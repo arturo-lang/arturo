@@ -285,7 +285,15 @@ proc toVError*(e: ref Exception): VError =
         elif e of ReturnTriggered: "`return` outside of a function"
         else: e.msg
 
-    result = toError(RuntimeErr, msg)
+    # (at least, let's get the kind right)
+    let kind =
+        if e of KeyError or e of IndexDefect: IndexErr
+        elif e of ValueError or e of RangeDefect: ValueErr
+        elif e of ArithmeticDefect or e of FloatingPointDefect: ArithmeticErr
+        elif e of IOError or e of OSError: SystemErr
+        else: RuntimeErr
+
+    result = toError(kind, msg)
     result.captureContext()
 
 proc printError(s: string) =
