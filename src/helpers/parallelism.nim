@@ -286,8 +286,7 @@ proc newTaskError*(e: ref Exception): Value =
     if traceback != -1:
         e.msg.setLen(traceback)
 
-    if e of VError: newError(VError(e))
-    else:           newError(RuntimeErr, e.msg)
+    newError(toVError(e))
 
 proc coopWait*[T](fut: Future[T]): T =
     ## Block on `fut` from any context. Drives scheduler on main,
