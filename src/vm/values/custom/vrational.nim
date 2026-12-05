@@ -73,7 +73,7 @@ template overflowGuard(op: string, main: untyped, alternative: untyped): untyped
         alternative
     else:
         # no big rationals to fall back to (in Web builds)
-        Error_IntegerOperationOverflow(op, $(x), $(y))
+        Error_IntegerOperationOverflow(op, @[$(x), $(y)])
 
 template tryOp(op: untyped): untyped =
     if unlikely(op): break overflowBlock

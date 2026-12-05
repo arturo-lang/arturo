@@ -713,9 +713,9 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if unlikely(x.iKind == BigInteger):
-                Error_NumberOutOfSupportedRange("factorial", Dumper(x), "Way too big a number to get the factorial of")
+                Error_IntegerOperationOverflow(currentBuiltinName, @[Dumper(x)], "Way too big a number to get the factorial of")
             elif unlikely(x.i < 0):
-                Error_NumberOutOfSupportedRange("factorial", Dumper(x), "The factorial is only defined for non-negative integers")
+                Error_InvalidValue(currentBuiltinName, "", Dumper(x), "a non-negative :integer")
             else:
                 push(factorial(x.i))
 
