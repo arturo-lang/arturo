@@ -682,10 +682,7 @@ proc defineModule*(moduleName: string) =
                     if aN.i == 1 or aN.i == 0:
                         push(x.rng[1, true])
                     elif aN.i < 0:
-                        # TODO(Collections\first) Better handling of errors related to the value of `n`
-                        #  to be handled in: https://github.com/arturo-lang/arturo/pull/1432
-                        #  labels: error handling, library
-                        raise newException(ValueError, "negative number of elements")
+                        Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                     else:
                         push(newRange(x.rng[0..min(aN.i, x.rng.len), true]))
                 elif xKind == Binary:
@@ -1167,10 +1164,7 @@ proc defineModule*(moduleName: string) =
                         if aN.i == 1 or aN.i == 0:
                             push(x.rng[x.rng.len, true])
                         elif aN.i < 0:
-                            # TODO(Collections\last) Better handling of errors related to the value of `n`
-                            #  to be handled in: https://github.com/arturo-lang/arturo/pull/1432
-                            #  labels: error handling, library
-                            raise newException(ValueError, "negative number of elements")
+                            Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                         else:
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
                 elif xKind == Binary:
@@ -1392,7 +1386,7 @@ proc defineModule*(moduleName: string) =
                 if checkAttr("n"): aN.i
                 else: 1
             
-            if n <= 0: raise newException(ValueError, "Attribute 'n can't be 0 or negative.")
+            if n <= 0: Error_InvalidValue(currentBuiltinName, ".n:", Dumper(newInteger(n)), "a positive :integer")
 
             # (asking for more than there is, just gets us 
             # whatever there is - and nothing, :null)
