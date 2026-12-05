@@ -1,4 +1,7 @@
-══╡ System Error ╞════════════════════════════════════════════════════════════════════════════════════════ <script> ══
+
+══╡ System Error ╞══════════════════════════════════════════════════ <script> ══
+
+  Problem when interacting with the system
 
   File not found: 
       ./test
@@ -8,3 +11,4 @@
   ┃ 
   ┃    1 ║► dictionary "./test"
   ┃    2 ║  
+

@@ -1,4 +1,7 @@
+
 ══╡ System Error ╞══════════════════════════════════════════════════ <script> ══
+
+  Problem when interacting with the system
 
   Directory not found: 
       this/directory/does/not/exist

@@ -4,6 +4,8 @@
 
 ══╡ Arithmetic Error ╞══════════════════════════════════════════════ <script> ══
 
+  Cannot perform arithmetic operation
+
   Division by zero
   
   Tried to divide:

@@ -2,6 +2,8 @@
 
 ══╡ Arithmetic Error ╞══════════════════════════════════════════════ <script> ══
 
+  Cannot perform arithmetic operation
+
   Number out of supported range
   
   Attempted operation: 

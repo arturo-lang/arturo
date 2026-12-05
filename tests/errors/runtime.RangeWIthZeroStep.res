@@ -2,7 +2,9 @@
 1..5 (2)
 1..5
 
-══╡ Value Error ╞═════════════════════════════════════════════════════════════════════════════════════════ <script> ══
+══╡ Value Error ╞═══════════════════════════════════════════════════ <script> ══
+
+  Erroneous value found
 
   Problem when creating Range
   
@@ -14,4 +16,5 @@
   ┃    3 ║  print range.step: 1 1 5
   ┃    4 ║  
   ┃    5 ║► print range.step: 0 1 5
-  ┃    6 ║
+  ┃    6 ║  
+

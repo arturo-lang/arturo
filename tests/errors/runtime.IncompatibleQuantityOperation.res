@@ -1,6 +1,8 @@
 
 ══╡ Value Error ╞═══════════════════════════════════════════════════ <script> ══
 
+  Erroneous value found
+
   Incompatible quantities for operation:
       add
   

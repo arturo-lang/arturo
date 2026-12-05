@@ -1,6 +1,8 @@
 
 ══╡ Arithmetic Error ╞══════════════════════════════════════════════ <script> ══
 
+  Cannot perform arithmetic operation
+
   Number operation overflow
   
   Attempted operation: 

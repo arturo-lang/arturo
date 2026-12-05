@@ -1,6 +1,8 @@
 hello
 
-══╡ Value Error ╞═════════════════════════════════════════════════════════════════════════════════════════ <script> ══
+══╡ Value Error ╞═══════════════════════════════════════════════════ <script> ══
+
+  Erroneous value found
 
   Not enough parameters
   
@@ -17,3 +19,4 @@ hello
   ┃    2 ║► print
   ┃    3 ║  print "hello"
   ┃    4 ║  print 2
+

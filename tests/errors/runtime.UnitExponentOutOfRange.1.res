@@ -1,6 +1,8 @@
 
 ══╡ Value Error ╞═══════════════════════════════════════════════════ <script> ══
 
+  Erroneous value found
+
   Unit exponent out of range
   
   Got:
