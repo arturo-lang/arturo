@@ -13,6 +13,7 @@
 import sequtils, sugar, tables
 import extras/parsetoml
 
+import vm/errors
 import vm/values/value
 
 #=======================================
@@ -39,6 +40,9 @@ proc parseTomlNode*(n: TomlValueRef): Value =
         else: discard
 
 proc parseTomlString*(src: string): Value =
-    parseTomlNode(parsetoml.parseString(src))
+    let node =
+        try: parsetoml.parseString(src)
+        except TomlError as e: Error_ParsingFailed("TOML", e.msg); nil
+    parseTomlNode(node)
 
     
