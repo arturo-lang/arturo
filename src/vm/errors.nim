@@ -464,7 +464,9 @@ proc Error_InvalidRegex*(pattern: string, reason: string) =
         toError ValueErr, """
             Invalid regular expression:
                 _$#_
-            $#
+
+            Reason:
+                $#
         """ ~~ @[pattern, reason]
 
 #------------------------
@@ -889,7 +891,9 @@ func Error_CannotChangeDirectory*(path: string, reason: string) =
         toError SystemErr, """
             Cannot change directory to: 
                 $#
-            $#
+
+            Reason:
+                $#
         """ ~~ @[path, reason.splitLines()[0]], errCode=EACCES
 
 #------------------------
