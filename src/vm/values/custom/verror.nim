@@ -190,10 +190,12 @@ const
     ArithmeticErr*  = VErrorKind(label: "Arithmetic Error"      , description: "")
     AssertionErr*   = VErrorKind(label: "Assertion Error"       , description: "Runtime check failed")
     ConversionErr*  = VErrorKind(label: "Conversion Error"      , description: "Problem when converting value to given type")
+    DatabaseErr*    = VErrorKind(label: "Database Error"        , description: "")
     IndexErr*       = VErrorKind(label: "Index Error"           , description: "Cannot resolve requested index")
     PackageErr*     = VErrorKind(label: "Package Error"         , description: "")
     LibraryErr*     = VErrorKind(label: "Library Error"         , description: "")
     NameErr*        = VErrorKind(label: "Name Error"            , description: "Cannot resolve requested value")
+    NetworkErr*     = VErrorKind(label: "Network Error"         , description: "")
     ValueErr*       = VErrorKind(label: "Value Error"           , description: "")
     TypeErr*        = VErrorKind(label: "Type Error"            , description: "Erroneous type found")
     UIErr*          = VErrorKind(label: "UI Error"              , description: "")
@@ -220,10 +222,12 @@ func kindByLabel*(label: string): VErrorKind =
     of "Arithmetic Error":  ArithmeticErr
     of "Assertion Error":   AssertionErr
     of "Conversion Error":  ConversionErr
+    of "Database Error":    DatabaseErr
     of "Index Error":       IndexErr
     of "Package Error":     PackageErr
     of "Library Error":     LibraryErr
     of "Name Error":        NameErr
+    of "Network Error":     NetworkErr
     of "Value Error":       ValueErr
     of "Type Error":        TypeErr
     of "UI Error":          UIErr

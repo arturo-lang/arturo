@@ -214,6 +214,11 @@ proc defineModule*(moduleName: string) =
         description = "a conversion error":
             newErrorKind(ConversionErr)
     
+    constant "databaseError",
+        alias       = unaliased,
+        description = "a database error":
+            newErrorKind(DatabaseErr)
+
     constant "indexError",
         alias       = unaliased,
         description = "an index error":
@@ -228,6 +233,11 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased,
         description = "a name error":
             newErrorKind(NameErr)
+
+    constant "networkError",
+        alias       = unaliased,
+        description = "a network error":
+            newErrorKind(NetworkErr)
 
     constant "packageError",
         alias       = unaliased,
