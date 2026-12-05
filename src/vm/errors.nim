@@ -461,7 +461,7 @@ func suggestions(alter: seq[string]): string =
 
 proc Error_InvalidRegex*(pattern: string, reason: string) =
     panic:
-        toError ValueErr, """
+        toError ParseErr, """
             Invalid regular expression:
                 _$#_
 
