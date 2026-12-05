@@ -57,9 +57,12 @@ jobs:
 
             - name: Bundle & run
               run: |
-                # (on Windows, Nim isn't left in the PATH - & neither are the runtime DLLs)
+                # (on Windows, Nim isn't left in the PATH - & neither are the runtime DLLs;
+                # on FreeBSD, it's in a folder of its own)
                 if [ "${{ matrix.os }}" = "windows" ]; then
                     export PATH="${{ github.workspace }}/nim/nim-2.4.2/bin":$PATH:"${{ github.workspace }}/bin"
+                elif [ "${{ matrix.os }}" = "freebsd" ]; then
+                    export PATH="/usr/local/nim/bin:$PATH"
                 fi
 
                 cd $GITHUB_WORKSPACE/arturo
