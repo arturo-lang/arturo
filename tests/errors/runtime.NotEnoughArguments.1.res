@@ -4,12 +4,13 @@ hello
 
   Erroneous value found
 
-  Not enough parameters
-  
   Cannot perform:
       print
   
-  Required: 
+  Not enough arguments:
+      0
+  
+  Expected:
       1
 
   ┃ File: tests/errors/runtime.NotEnoughArguments.1.art

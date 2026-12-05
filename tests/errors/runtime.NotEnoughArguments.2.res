@@ -3,12 +3,13 @@
 
   Erroneous value found
 
-  Not enough parameters
-  
   Cannot perform:
       map
   
-  Required: 
+  Not enough arguments:
+      2
+  
+  Expected:
       3
 
   ┃ File: tests/errors/runtime.NotEnoughArguments.2.art
