@@ -19,6 +19,9 @@ when defined(BUNDLE):
     import helpers/datasource
     import vm/[values/value]
 
+import vm/bundle/uses
+export uses
+
 #=======================================
 # Types
 #=======================================
@@ -38,10 +41,8 @@ when defined(BUNDLE):
 
     let BundleMain*     {.compileTime.} = BundleJson["main"].getStr()
     let BundleSymbols*  {.compileTime.} = BundleJson["symbols"].getElems().map((z) => z.getStr())
-    let BundleModules*  {.compileTime.} = BundleJson["modules"].getElems().map((z) => z.getStr())
 else:
     let BundleSymbols*  {.compileTime.} : seq[string] = @[]
-    let BundleModules*  {.compileTime.} : seq[string] = @[]
 
 #=======================================
 # Constants
