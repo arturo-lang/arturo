@@ -723,11 +723,10 @@ func Error_IntegerOperationOverflow*(operation: string, argA, argB: string) =
                 $$
         """ ~~ @[operation, argA, argB], hint
 
-func Error_NumberOutOfSupportedRange*(operation: string, arg: string) =
-    let hint = "Up to $#-bit integers supported" ~~ @[MaxIntSupported]
+func Error_NumberOutOfSupportedRange*(operation: string, arg: string, hint: string = "") =
     panic: 
         toError ArithmeticErr, """
-            Number operator out of valid range
+            Number out of supported range
 
             Attempted operation: 
                 _$#_
