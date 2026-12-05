@@ -29,6 +29,7 @@ topic "a runaway recursion is a regular error"
 do [
     out: run "stack-overflow"
     ensure -> contains? out "Stack overflow"
+    ensure -> contains? out "VM Error"
     ensure -> not? contains? out "Internal Error"
     passed
 ]

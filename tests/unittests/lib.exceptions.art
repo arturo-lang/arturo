@@ -154,7 +154,7 @@ do [
         ; a stack that's full is just an error, too
         err: try [loop 1..300000 'i -> 1]
         after: size stack
-        ensure -> runtimeError = err\kind
+        ensure -> vmError = err\kind
         ensure -> before = after
         passed
 
