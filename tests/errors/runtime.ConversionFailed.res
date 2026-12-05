@@ -5,10 +5,10 @@ false
 
   Problem when converting value
 
-  Got value:
+  Cannot convert:
       boom :string
   
-  Failed while trying to convert to:
+  To:
       :logical
 
   ┃ File: tests/errors/runtime.ConversionFailed.art

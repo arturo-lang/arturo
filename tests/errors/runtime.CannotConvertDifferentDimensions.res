@@ -3,7 +3,7 @@
 
   Problem when converting value
 
-  Trying to convert quantity with property:
+  Cannot convert:
       length
   
   To:
@@ -14,4 +14,7 @@
   ┃ 
   ┃    1 ║► 1`m --> `km/h
   ┃    2 ║  
+
+  Hint: Quantities of different dimensions cannot be converted
+        to one another
 
