@@ -36,6 +36,7 @@ runtime.KeyNotFound
 runtime.KeyNotFound.underscores
 runtime.NotEnoughArguments.1
 runtime.NotEnoughArguments.2
+runtime.NumberOutOfSupportedRange
 runtime.OutOfBounds
 runtime.RangeWIthZeroStep
 runtime.SymbolNotFound
