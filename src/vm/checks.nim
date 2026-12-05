@@ -29,8 +29,10 @@ proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value
     ## function
     var expectedValues = toSeq((expected[pos][1]).items)
     let acceptedStr = expectedValues.map(proc(x:ValueKind):string = stringify(x)).join(", ")
-    let actualStr = expected.map(proc(aa:(string,set[ValueKind])):string = aa[0]).join(" ") &
-        fg(redColor) & " \u25c4" & resetColor()
+    let names = expected.map(proc(aa:(string,set[ValueKind])):string = aa[0])
+    var actualStr = names[0..pos].join(" ") & fg(redColor) & " \u25c4" & resetColor()
+    if pos < names.high:
+        actualStr &= " " & names[pos+1..^1].join(" ")
 
     Error_WrongArgumentType(name, actualStr, Dumper(params[^1]), $(pos+1), acceptedStr)
 
@@ -78,7 +80,7 @@ template require*(name: string, spec: untyped): untyped =
         const currentBuiltinName {.inject.} = name
 
         if unlikely(SP<(static spec.len)):
-            Error_NotEnoughArguments(currentBuiltinName, spec.len)
+            Error_NotEnoughArguments(currentBuiltinName, SP, spec.len)
 
     when (static spec.len)>=1 and spec!=NoArgs:
         let x {.inject.} = stack.pop()

@@ -18,6 +18,19 @@ do [
 
 ]
 
+topic "databaseError, networkError & parseError"
+do [
+
+    ensure -> :errorKind = type databaseError
+    ensure -> "Database Error" = databaseError\label
+    ensure -> :errorKind = type networkError
+    ensure -> "Network Error" = networkError\label
+    ensure -> :errorKind = type parseError
+    ensure -> "Parse Error" = parseError\label
+    passed
+
+]
+
 topic "throws? (& throw)"
 do [
 

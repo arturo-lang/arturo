@@ -658,6 +658,10 @@ proc defineModule*(moduleName: string) =
             else:
                 execUnscoped(x)
                 if isFalse(stack.pop()):
+                    if (let spec = x.data; not spec.isNil and spec.kind == Block):
+                        # a function's own type check,
+                        # for one of its parameters
+                        Error_WrongParameterType(spec.a[0].s, Dumper(FetchSym(spec.a[0].s)), spec.a[1..^1].map((t) => codify(t)).join(", "))
                     Error_AssertionFailed(x.codify())
 
     builtin "export",
@@ -1173,8 +1177,7 @@ proc defineModule*(moduleName: string) =
             if xKind==Block and yKind!=Block:
                 for symbol in x.a:
                     if symbol.kind != Word:
-                        Error_OperationNotPermitted(
-                                "Can't assign unknown type.")
+                        Error_CannotUnpack(codify(x), "Not a valid name: " & codify(symbol))
 
                 for symbol in x.a:
                     SetSym(symbol.s, y, safe=true)
@@ -1184,7 +1187,7 @@ proc defineModule*(moduleName: string) =
                 if x.a.len > y.a.len:
                     # Example: [a b]: [1]
                     # Example: [a [b]]: [1]
-                    Error_OperationNotPermitted("Missing values to unpack")
+                    Error_CannotUnpack(codify(x), "Not enough values: got " & $(y.a.len) & ", expected " & $(x.a.len))
 
                 let diff = y.a.len - x.a.len
                 var leftItems = 0
@@ -1192,29 +1195,24 @@ proc defineModule*(moduleName: string) =
                 
                 for idx, el in x.a.pairs:
                     if el.kind notin {Block, Word, String, Literal}:
-                        Error_OperationNotPermitted(
-                                "Can't assign unknown type.")
+                        Error_CannotUnpack(codify(x), "Not a valid name: " & codify(el))
                     if el.kind == Block:
                         if blockFound:
                             # Example: [[a] [b]]: [1 2]
-                            Error_OperationNotPermitted(
-                                "Can't unpack multiple slices.")
+                            Error_CannotUnpack(codify(x), "Only one slice (e.g. `[b]`) is allowed")
                         if el.a.len == 1:
                             if el.a[0].kind notin {Word, String, Literal}:
-                                Error_OperationNotPermitted(
-                                    "Can't assign unknown type.")
+                                Error_CannotUnpack(codify(x), "Not a valid name: " & codify(el.a[0]))
                         if el.a.len > 1:
                             # Example: [[a b]]: [1 2]
-                            Error_OperationNotPermitted(
-                                "Unpacking slice supports only one assignment")
+                            Error_CannotUnpack(codify(x), "A slice takes a single name, e.g. `[b]`")
                         blockFound = true
                         leftItems = idx
 
                 if not blockFound:
                     if x.a.len < y.a.len:
                         # Example: [a]: [1 2]
-                        Error_OperationNotPermitted(
-                                "Missing assign variables to unpack")
+                        Error_CannotUnpack(codify(x), "Too many values: got " & $(y.a.len) & ", expected " & $(x.a.len))
 
                     for idx, symbol in x.a.pairs:
                         SetSym(symbol.s, y.a[idx], safe=true)

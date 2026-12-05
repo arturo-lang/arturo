@@ -422,7 +422,7 @@ proc objectItems(obj: Value): ValueArray =
         mgk(@[obj])
         let res = stack.pop()
         if res.kind notin {Block,Inline}:
-            Error_CannotConvert(dumped(obj), $(obj.kind), "block")
+            Error_CannotConvert(dumped(obj), "block")
         return res.a
     obj.o.flattenedObject()
 
@@ -560,7 +560,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
         var captured: Value
 
     if unlikely(yKind != Literal):
-        Error_OperationNotPermitted("`.parallel` requires a single literal param (e.g. `'x`)")
+        Error_InvalidValue(currentBuiltinName, ".parallel", Dumper(y), "a single :literal parameter, e.g. `'x`")
 
     let pName = y.s
     let pIdxName =
@@ -570,7 +570,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
     let pCap =
         if aParallel.kind == Integer:
             if aParallel.i < 1:
-                Error_OperationNotPermitted("`.parallel:` expects a positive integer")
+                Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
         else:
             blo.len
@@ -618,7 +618,7 @@ template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen:
     ## Used by `every?.parallel` / `some?.parallel`. First fiber whose
     ## body matches `hitWhen` decides; remaining fibers cancelled.
     if unlikely(yKind != Literal):
-        Error_OperationNotPermitted("`.parallel` requires a single literal param (e.g. `'x`)")
+        Error_InvalidValue(currentBuiltinName, ".parallel", Dumper(y), "a single :literal parameter, e.g. `'x`")
 
     let pName = y.s
     let pIdxName =
@@ -628,7 +628,7 @@ template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen:
     let pCap =
         if aParallel.kind == Integer:
             if aParallel.i < 1:
-                Error_OperationNotPermitted("`.parallel:` expects a positive integer")
+                Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
         else:
             blo.len
@@ -705,7 +705,7 @@ template runParallelBranch(
     when not defined(WEB):
         if not aParallel.isNil:
             if aParallel.kind notin tParallel:
-                Error_OperationNotPermitted("`.parallel` expects a logical flag or a positive integer")
+                Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), ":logical or a positive :integer")
             fetchIterableItemsForParallel(itDefVal)
             parallelInit
             parallelIterateBlock(withCap=itCap, withCounter=itCounter):
@@ -1098,7 +1098,7 @@ proc defineModule*(moduleName: string) =
             when not defined(WEB):
                 if not aParallel.isNil:
                     if (getAttr("first") != VNULL) or (getAttr("last") != VNULL):
-                        Error_OperationNotPermitted("`.parallel` cannot combine with `.first` / `.last`")
+                        Error_IncompatibleAttributes(currentBuiltinName, ".parallel & .first/.last")
 
             var elemLimit = -1
 
@@ -1338,7 +1338,7 @@ proc defineModule*(moduleName: string) =
             let aParallel {.used.} = popAttr("parallel")
             when not defined(WEB):
                 if doForever and (not aParallel.isNil):
-                    Error_OperationNotPermitted("`.parallel` cannot combine with `.forever`")
+                    Error_IncompatibleAttributes(currentBuiltinName, ".parallel & .forever")
             if doForever:
                 doIterate(set[IterCap]({}), true, nil):
                     discard
@@ -1582,7 +1582,7 @@ proc defineModule*(moduleName: string) =
             when not defined(WEB):
                 if not aParallel.isNil:
                     if (getAttr("first") != VNULL) or (getAttr("last") != VNULL) or (getAttr("n") != VNULL):
-                        Error_OperationNotPermitted("`.parallel` cannot combine with `.first` / `.last` / `.n`")
+                        Error_IncompatibleAttributes(currentBuiltinName, ".parallel & .first/.last/.n")
 
             var elemLimit = -1
 
@@ -1682,7 +1682,7 @@ proc defineModule*(moduleName: string) =
                     let aParallel = popAttr("parallel")
                     if not aParallel.isNil:
                         if aParallel.kind notin tParallel:
-                            Error_OperationNotPermitted("`.parallel` expects a logical flag or a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), ":logical or a positive :integer")
                         prepareIteration(doesAcceptLiterals=false)
                         fetchIterableItemsForParallel(VTRUE)
                         parallelShortCircuit( answerOnHit=VFALSE, defaultAnswer=VTRUE):
@@ -1738,7 +1738,7 @@ proc defineModule*(moduleName: string) =
                     let aParallel = popAttr("parallel")
                     if not aParallel.isNil:
                         if aParallel.kind notin tParallel:
-                            Error_OperationNotPermitted("`.parallel` expects a logical flag or a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), ":logical or a positive :integer")
                         prepareIteration(doesAcceptLiterals=false)
                         fetchIterableItemsForParallel(VFALSE)
                         parallelShortCircuit( answerOnHit=VTRUE, defaultAnswer=VFALSE):

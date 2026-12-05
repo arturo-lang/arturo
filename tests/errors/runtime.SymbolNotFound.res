@@ -3,7 +3,7 @@
 
   Cannot resolve requested value
 
-  Identifier not found: 
+  Identifier not found:
       y
 
   ┃ File: tests/errors/runtime.SymbolNotFound.art
@@ -14,6 +14,6 @@
   ┃    3 ║  print "hello!"
 
   Hint: Perhaps you meant... type ?
-                             or... hypot ?
-                             or... type? ?
+                       or... hypot ?
+                       or... type? ?
 

@@ -121,7 +121,10 @@ proc defineModule*(moduleName: string) =
                     return
 
                 var client = newHttpClient()
-                client.downloadFile(path,target)
+                try:
+                    client.downloadFile(path,target)
+                except CatchableError as e:
+                    Error_NetworkFailed(path, e.msg)
 
         builtin "mail",
             alias       = unaliased, 

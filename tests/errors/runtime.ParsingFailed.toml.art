@@ -1,0 +1,1 @@
+print read.toml "a = = 3"

@@ -21,6 +21,8 @@ when defined(windows):
 else:
     import posix
 
+import std/[strutils, unicode]
+
 import vm/errors
 import vm/runtime
 
@@ -78,8 +80,15 @@ proc sayNumber(num: int) =
         if n == 0: break
     say(cast[cstring](addr buffer[i]))
 
+const
+    # (the same as any other error's header - only, pre-built:
+    # we can't allocate anything at this point)
+    FaultHeader = "══╡ Internal Error ╞"
+    FaultReport = "\n" & FaultHeader & "═".repeat(80 - FaultHeader.runeLen) &
+                  "\n\n  Invalid memory access or stack overflow\n"
+
 proc reportFault() =
-    say("\n══╡ Internal Error ╞══\n\n  Invalid memory access or stack overflow\n")
+    say(cstring(FaultReport))
     if FSP > 0 and markerFile(CurrentLine).len > 0:
         say("\n  ┃ File: ")
         say(cstring(markerFile(CurrentLine)))

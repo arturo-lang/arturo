@@ -1,0 +1,20 @@
+; checks that failing to reach a url is a network error, on every path
+; that fetches one. It needs network access (well, DNS): so, it only
+; runs with ARTURO_TEST_NETWORK set (see tools/tester.art)
+
+url: "http://nonexistent.invalid/x"
+dl: "net.errors.tmp"
+
+check: function [label, action][
+    result: null
+    err: try [ result: do action ]
+    got: (error? err)? -> err\kind -> (error? result)? -> result\kind -> "no error"
+    print [pad.right label 20 ":" got]
+]
+
+check "read"            -> read url
+check "read.async"      -> wait read.async url
+check "download"        -> download.as: dl url
+check "download.async"  -> wait download.async.as: dl url
+
+if exists? dl -> delete dl

@@ -12,20 +12,21 @@
 
 import parsecsv, streams, tables
 
+import vm/errors
 import vm/values/value
 
 #=======================================
 # Methods
 #=======================================
 
-proc parseCsvInput*(input: string, withHeaders: bool = false, withDelimiter: char = ','): Value =
+proc parseCsv(input: string, withHeaders: bool, withDelimiter: char): Value =
     var x: CsvParser
     var s = newStringStream(input)
 
     var rows: ValueArray
 
     if not withHeaders:
-        open(x, s, "", separator=withDelimiter)
+        open(x, s, "input", separator=withDelimiter)
         while readRow(x):
             var row: ValueArray
 
@@ -34,7 +35,7 @@ proc parseCsvInput*(input: string, withHeaders: bool = false, withDelimiter: cha
 
             rows.add(newBlock(row))
     else:
-        open(x, s, "", separator=withDelimiter)
+        open(x, s, "input", separator=withDelimiter)
         readHeaderRow(x)
         while readRow(x):
             var row: ValueDict = initOrderedTable[string,Value]()
@@ -45,3 +46,9 @@ proc parseCsvInput*(input: string, withHeaders: bool = false, withDelimiter: cha
             rows.add(newDictionary(row))
 
     return newBlock(rows)
+
+proc parseCsvInput*(input: string, withHeaders: bool = false, withDelimiter: char = ','): Value =
+    try:
+        parseCsv(input, withHeaders, withDelimiter)
+    except CsvError as e:
+        Error_ParsingFailed("CSV", e.msg); nil

@@ -108,7 +108,7 @@ template pushByIndex(idx: int):untyped =
 
 proc storeByIndex(cnst: ValueArray, idx: int, doPop: static bool = true) {.inline.}=
     if unlikely(SP < 1):
-        Error_NotEnoughArguments(cnst[idx].s & ":", 1)
+        Error_NotEnoughArguments(cnst[idx].s & ":", SP, 1)
 
     var stackTop {.cursor.} = stack.peek(0)
 
@@ -125,7 +125,7 @@ proc storeByIndex(cnst: ValueArray, idx: int, doPop: static bool = true) {.inlin
 
 proc dStoreByIndex(cnst: ValueArray, idx: int, doPop: static bool = true) {.inline.}=
     if unlikely(SP < 1):
-        Error_NotEnoughArguments(cnst[idx].s & ":", 1)
+        Error_NotEnoughArguments(cnst[idx].s & ":", SP, 1)
 
     var stackTop {.cursor.} = stack.peek(0)
 
@@ -156,7 +156,7 @@ proc callFunction*(f: Value, fnName: string, args: ValueArray) =
                 safeToProceed = false
 
         if unlikely(SP < f.arity):
-            Error_NotEnoughArguments(fnName, f.arity)
+            Error_NotEnoughArguments(fnName, SP, f.arity)
 
         let fid = if f.memoize: hash(fnName) else: 0
 
@@ -172,7 +172,7 @@ template callFunction*(f: Value, fnName: string = "<closure>"):untyped =
     ## and execute it
     if f.fnKind==UserFunction:
         if unlikely(SP < f.arity):
-            Error_NotEnoughArguments(fnName, f.arity)
+            Error_NotEnoughArguments(fnName, SP, f.arity)
 
         let fid = if f.memoize: hash(fnName) else: 0
 
@@ -194,7 +194,7 @@ proc callMethod*(f: Value, methName: string, args: ValueArray) =
     for arg in args.reversed:
         push arg
     if unlikely(SP < f.marity):
-        Error_NotEnoughArguments(methName, f.marity)
+        Error_NotEnoughArguments(methName, SP, f.marity)
 
     execMethod(f)
 
@@ -202,7 +202,7 @@ template callMethod*(f: Value, methName: string = "<closure>"):untyped =
     ## Take a Method value, 
     ## and execute it
     if unlikely(SP < f.marity):
-        Error_NotEnoughArguments(methName, f.marity)
+        Error_NotEnoughArguments(methName, SP, f.marity)
 
     execMethod(f)
 

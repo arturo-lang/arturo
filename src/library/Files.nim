@@ -86,15 +86,17 @@ proc defineModule*(moduleName: string) =
                 #=======================================================
                 var target = y.s
                 if (hadAttr("directory")): 
+                    if not dirExists(x.s):
+                        Error_DirectoryNotFound(x.s)
                     try:
                         copyDirWithPermissions(x.s, move target)
-                    except OSError:
-                        discard
+                    except OSError as e:
+                        Error_FileOperationFailed("copy", x.s, e.msg)
                 else: 
                     try:
                         copyFileWithPermissions(x.s, move target)
-                    except OSError:
-                        discard
+                    except OSError as e:
+                        Error_FileOperationFailed("copy", x.s, e.msg)
 
         builtin "delete",
             alias       = unaliased, 
@@ -113,13 +115,13 @@ proc defineModule*(moduleName: string) =
             ; file deleted
             """:
                 #=======================================================
-                if (hadAttr("directory")): 
-                    try:
+                try:
+                    if (hadAttr("directory")): 
                         removeDir(x.s)
-                    except OSError:
-                        discard
-                else: 
-                    discard tryRemoveFile(x.s)
+                    else: 
+                        removeFile(x.s)
+                except OSError as e:
+                    Error_FileOperationFailed("delete", x.s, e.msg)
 
         builtin "move",
             alias       = unaliased, 
@@ -143,16 +145,13 @@ proc defineModule*(moduleName: string) =
             """:
                 #=======================================================
                 var target = y.s
-                if (hadAttr("directory")): 
-                    try:
+                try:
+                    if (hadAttr("directory")): 
                         moveDir(x.s, move target)
-                    except OSError:
-                        discard
-                else: 
-                    try:
+                    else: 
                         moveFile(x.s, move target)
-                    except OSError:
-                        discard
+                except OSError as e:
+                    Error_FileOperationFailed("move", x.s, e.msg)
 
         builtin "permissions",
             alias       = unaliased, 
@@ -410,18 +409,14 @@ proc defineModule*(moduleName: string) =
             ; file renamed
             """:
                 #=======================================================
-                var source = x.s
                 var target = y.s
-                if (hadAttr("directory")): 
-                    try:
-                        moveDir(move source, move target)
-                    except OSError:
-                        discard
-                else: 
-                    try:
-                        moveFile(move source, move target)
-                    except OSError:
-                        discard
+                try:
+                    if (hadAttr("directory")): 
+                        moveDir(x.s, move target)
+                    else: 
+                        moveFile(x.s, move target)
+                except OSError as e:
+                    Error_FileOperationFailed("rename", x.s, e.msg)
 
         builtin "symlink",
             alias       = unaliased,
@@ -448,15 +443,14 @@ proc defineModule*(moduleName: string) =
             ; to our desktop
             """:
                 #=======================================================
-                var source = x.s
                 var target = y.s
                 try:
                     if (hadAttr("hard")):
-                        createHardlink(move source, move target)
+                        createHardlink(x.s, move target)
                     else:
-                        createSymlink(move source, move target)
-                except OSError:
-                    discard
+                        createSymlink(x.s, move target)
+                except OSError as e:
+                    Error_FileOperationFailed("create link to", x.s, e.msg)
         
         builtin "timestamp",
             alias       = unaliased, 
@@ -591,27 +585,34 @@ proc defineModule*(moduleName: string) =
                 if xKind==Bytecode:
                     let dataS = codify(newBlock(y.trans.constants), unwrapped=true, safeStrings=true)
                     let codeS = x.trans.instructions
-                    discard writeBytecode(dataS, codeS, y.s)
+                    if not writeBytecode(dataS, codeS, y.s):
+                        Error_FileOperationFailed("write to", y.s, lastFileError())
                 else:
                     if (hadAttr("directory")):
-                        createDir(y.s)
+                        try:
+                            createDir(y.s)
+                        except OSError as e:
+                            Error_FileOperationFailed("create directory", y.s, e.msg)
                     else:
-                        if (hadAttr("binary")):
-                            writeToFile(y.s, x.n, append = (hadAttr("append")))
-                        else:
-                            let asJson = hadAttr("json")
-                            let asYaml = hadAttr("yaml")
-                            if asJson or asYaml:
-                                let pretty = not hadAttr("compact")
-                                let rez =
-                                    if asJson: jsonFromValue(x, pretty=pretty)
-                                    else:      yamlFromValue(x, pretty=pretty)
-                                if y.kind==String:
-                                    writeToFile(y.s, rez, append = (hadAttr("append")))
-                                else:
-                                    push(newString(rez))
+                        try:
+                            if (hadAttr("binary")):
+                                writeToFile(y.s, x.n, append = (hadAttr("append")))
                             else:
-                                writeToFile(y.s, x.s, append = (hadAttr("append")))
+                                let asJson = hadAttr("json")
+                                let asYaml = hadAttr("yaml")
+                                if asJson or asYaml:
+                                    let pretty = not hadAttr("compact")
+                                    let rez =
+                                        if asJson: jsonFromValue(x, pretty=pretty)
+                                        else:      yamlFromValue(x, pretty=pretty)
+                                    if y.kind==String:
+                                        writeToFile(y.s, rez, append = (hadAttr("append")))
+                                    else:
+                                        push(newString(rez))
+                                else:
+                                    writeToFile(y.s, x.s, append = (hadAttr("append")))
+                        except IOError as e:
+                            Error_FileOperationFailed("write to", y.s, e.msg)
 
         builtin "zip",
             alias       = unaliased, 

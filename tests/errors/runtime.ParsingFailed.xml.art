@@ -1,0 +1,1 @@
+print read.xml "<a><b></a>"

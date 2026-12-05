@@ -215,7 +215,7 @@ proc defineModule*(moduleName: string) =
                 if aOf.kind == Integer:
                     let size = aOf.i
                     if size < 0:
-                        Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
+                        Error_InvalidValue(currentBuiltinName, ".of:", Dumper(aOf), "non-negative dimensions")
                     let blk:ValueArray = safeRepeat(x, size)
                     push newBlock(blk)
                 else:
@@ -225,7 +225,7 @@ proc defineModule*(moduleName: string) =
                     for item in aOf.a.reversed:
                         requireValue(item, {Integer})
                         if item.i < 0:
-                            Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
+                            Error_InvalidValue(currentBuiltinName, ".of:", Dumper(item), "non-negative dimensions")
                         blk = safeRepeat(val, item.i)
                         val = newBlock(blk.map((v)=>copyValue(v)))
 
@@ -682,10 +682,7 @@ proc defineModule*(moduleName: string) =
                     if aN.i == 1 or aN.i == 0:
                         push(x.rng[1, true])
                     elif aN.i < 0:
-                        # TODO(Collections\first) Better handling of errors related to the value of `n`
-                        #  to be handled in: https://github.com/arturo-lang/arturo/pull/1432
-                        #  labels: error handling, library
-                        raise newException(ValueError, "negative number of elements")
+                        Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                     else:
                         push(newRange(x.rng[0..min(aN.i, x.rng.len), true]))
                 elif xKind == Binary:
@@ -1068,7 +1065,7 @@ proc defineModule*(moduleName: string) =
                             Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
                         let strLen = InPlaced.s.runeLen()
                         if y.i < 0 or y.i > strLen:
-                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String")
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String", size=strLen)
                         let at = InPlaced.s.runeToByteIndex(y.i)
                         if zKind==String: 
                             InPlaced.s.insert(z.s, at)
@@ -1076,7 +1073,7 @@ proc defineModule*(moduleName: string) =
                             InPlaced.s.insert($(z.c), at)
                     of Block: 
                         if y.i < 0 or y.i > InPlaced.a.len:
-                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block")
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block", size=InPlaced.a.len)
                         InPlaced.a.insert(z, y.i)
                     of Dictionary:
                         InPlaced.d[y.s] = z
@@ -1089,7 +1086,7 @@ proc defineModule*(moduleName: string) =
                         var copied = x.s
                         let strLen = copied.runeLen()
                         if y.i < 0 or y.i > strLen:
-                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String")
+                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String", size=strLen)
                         let at = copied.runeToByteIndex(y.i)
                         if zKind==String:
                             copied.insert(z.s, at)
@@ -1098,7 +1095,7 @@ proc defineModule*(moduleName: string) =
                         push(newString(copied))
                     of Block:
                         if y.i < 0 or y.i > x.a.len:
-                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block")
+                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block", size=x.a.len)
                         var copied = x.a
                         copied.insert(z, y.i)
                         push(newBlock(copied))
@@ -1167,10 +1164,7 @@ proc defineModule*(moduleName: string) =
                         if aN.i == 1 or aN.i == 0:
                             push(x.rng[x.rng.len, true])
                         elif aN.i < 0:
-                            # TODO(Collections\last) Better handling of errors related to the value of `n`
-                            #  to be handled in: https://github.com/arturo-lang/arturo/pull/1432
-                            #  labels: error handling, library
-                            raise newException(ValueError, "negative number of elements")
+                            Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                         else:
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
                 elif xKind == Binary:
@@ -1392,7 +1386,7 @@ proc defineModule*(moduleName: string) =
                 if checkAttr("n"): aN.i
                 else: 1
             
-            if n <= 0: raise newException(ValueError, "Attribute 'n can't be 0 or negative.")
+            if n <= 0: Error_InvalidValue(currentBuiltinName, ".n:", Dumper(newInteger(n)), "a positive :integer")
 
             # (asking for more than there is, just gets us 
             # whatever there is - and nothing, :null)
@@ -1743,7 +1737,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if y.i < 0:
-                Error_OperationNotPermitted("`repeat` expects a non-negative integer")
+                Error_InvalidValue(currentBuiltinName, "", Dumper(y), "a non-negative :integer")
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
@@ -2058,7 +2052,7 @@ proc defineModule*(moduleName: string) =
                     mgk(@[x])
                     let res = stack.pop()
                     if res.kind notin {Block,Inline}:
-                        Error_CannotConvert(dumped(x), $(x.kind), "block")
+                        Error_CannotConvert(dumped(x), "block")
                     push(newInteger(res.a.len))
                 else:
                     push(newInteger(x.o.objectSize))
@@ -2373,12 +2367,12 @@ proc defineModule*(moduleName: string) =
                                     InPlaced.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                     elif checkAttr("at"):
                         if aAt.i < 0:
-                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                            Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
-                            Error_OperationNotPermitted("`.every:` expects a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                         SetInPlaceAny(newStringBlock(splitEvery(InPlaced.s, aEvery.i)))
 
                     else:
@@ -2387,13 +2381,13 @@ proc defineModule*(moduleName: string) =
                 else:
                     if checkAttr("at"):
                         if aAt.i < 0:
-                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                            Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                         let at = min(aAt.i, InPlaced.a.len)
                         SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..at-1]),
                                 newBlock(InPlaced.a[at..^1])]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
-                            Error_OperationNotPermitted("`.every:` expects a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                         var ret: ValueArray
                         var length = InPlaced.a.len
                         var i = 0
@@ -2432,11 +2426,11 @@ proc defineModule*(moduleName: string) =
                         push(newStringBlock(toSeq(x.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                 elif checkAttr("at"):
                     if aAt.i < 0:
-                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
-                        Error_OperationNotPermitted("`.every:` expects a positive integer")
+                        Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                     push(newStringBlock(splitEvery(x.s, aEvery.i)))
                 
                 else:
@@ -2444,13 +2438,13 @@ proc defineModule*(moduleName: string) =
             else:
                 if checkAttr("at"):
                     if aAt.i < 0:
-                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                     let at = min(aAt.i, x.a.len)
                     push(newBlock(@[newBlock(x.a[0..at-1]), newBlock(
                             x.a[at..^1])]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
-                        Error_OperationNotPermitted("`.every:` expects a positive integer")
+                        Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                     var ret: ValueArray
                     var length = x.a.len
                     var i = 0

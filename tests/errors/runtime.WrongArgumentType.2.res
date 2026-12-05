@@ -1,16 +1,16 @@
 3
 
-══╡ Type Error ╞══════════════════════════════════════════════════════════════════════════════════════════ <script> ══
+══╡ Type Error ╞════════════════════════════════════════════════════ <script> ══
 
   Erroneous type found
 
-  Cannot call function:
+  Cannot perform:
       add valueA valueB ◄
   
-  Wrong argument (at position 2): 
+  Wrong argument (at position 2):
       done :string
   
-  Expected: 
+  Expected:
       :integer, :floating, :complex, :rational, :quantity, :color, :object
 
   ┃ File: tests/errors/runtime.WrongArgumentType.2.art
@@ -19,3 +19,4 @@
   ┃    3 ║  
   ┃    4 ║  ; adding something else
   ┃    5 ║► print add 1 "done"
+

@@ -1,0 +1,2 @@
+e: try.verbose -> decode "%%%"
+print e\kind

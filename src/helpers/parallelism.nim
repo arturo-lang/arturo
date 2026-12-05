@@ -286,8 +286,7 @@ proc newTaskError*(e: ref Exception): Value =
     if traceback != -1:
         e.msg.setLen(traceback)
 
-    if e of VError: newError(VError(e))
-    else:           newError(RuntimeErr, e.msg)
+    newError(toVError(e))
 
 proc coopWait*[T](fut: Future[T]): T =
     ## Block on `fut` from any context. Drives scheduler on main,
@@ -990,6 +989,8 @@ proc downloadFileAsync(client: AsyncHttpClient, url, target: string): Future[Val
     try:
         await client.downloadFile(url, target)
         result = VNULL
+    except CatchableError as e:
+        Error_NetworkFailed(url, e.msg)
     finally:
         try: client.close()
         except CatchableError: discard
@@ -1004,6 +1005,8 @@ proc readFileAsyncStr(f: AsyncFile): Future[string] {.async.} =
 proc readUrlAsyncStr(client: AsyncHttpClient, url: string): Future[string] {.async.} =
     try:
         result = await client.getContent(url)
+    except CatchableError as e:
+        Error_NetworkFailed(url, e.msg)
     finally:
         try: client.close()
         except CatchableError: discard

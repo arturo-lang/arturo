@@ -1,6 +1,7 @@
-══╡ Conversion Error ╞════════════════════════════════════════════════════════════════════════════════════ <script> ══
 
-  Problem when converting value to given type
+══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
+
+  Problem when converting value
 
   Trying to convert quantity with property:
       length
@@ -13,3 +14,4 @@
   ┃ 
   ┃    1 ║► 1`m --> `km/h
   ┃    2 ║  
+
