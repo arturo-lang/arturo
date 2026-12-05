@@ -115,13 +115,13 @@ proc defineModule*(moduleName: string) =
             ; file deleted
             """:
                 #=======================================================
-                if (hadAttr("directory")): 
-                    try:
+                try:
+                    if (hadAttr("directory")): 
                         removeDir(x.s)
-                    except OSError:
-                        discard
-                else: 
-                    discard tryRemoveFile(x.s)
+                    else: 
+                        removeFile(x.s)
+                except OSError as e:
+                    Error_FileOperationFailed("delete", x.s, e.msg)
 
         builtin "move",
             alias       = unaliased, 
