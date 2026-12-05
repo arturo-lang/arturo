@@ -12,9 +12,19 @@
 
 import vm/values/custom/[vbinary]
 
+when not defined(WEB):
+    var errno {.importc, header: "<errno.h>".}: cint
+    proc strerror(errnum: cint): cstring {.importc, header: "<string.h>".}
+
 #=======================================
 # Methods
 #=======================================
+
+when not defined(WEB):
+    proc lastFileError*(): string =
+        ## The reason the last failed file operation
+        ## (e.g. `open`) failed, according to the OS
+        $strerror(errno)
 
 proc writeToFile*(path: string, contents: string, append = false) {.tags: [WriteIOEffect].} =
     var fm : FileMode = fmWrite
@@ -27,7 +37,7 @@ proc writeToFile*(path: string, contents: string, append = false) {.tags: [Write
         finally:
             close(f)
     else: 
-        raise newException(IOError, "cannot open: " & path)
+        raise newException(IOError, lastFileError() & "\nAdditional info: " & path)
 
 proc writeToFile*(path: string, contents: VBinary, append = false) {.tags: [WriteIOEffect].} =
     var fm : FileMode = fmWrite
@@ -40,4 +50,4 @@ proc writeToFile*(path: string, contents: VBinary, append = false) {.tags: [Writ
         finally:
             close(f)
     else:
-        raise newException(IOError, "cannot open: " & path)
+        raise newException(IOError, lastFileError() & "\nAdditional info: " & path)
