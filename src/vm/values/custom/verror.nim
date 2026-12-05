@@ -189,7 +189,7 @@ const
     # Derived error types
     ArithmeticErr*  = VErrorKind(label: "Arithmetic Error"      , description: "Cannot perform arithmetic operation")
     AssertionErr*   = VErrorKind(label: "Assertion Error"       , description: "Runtime check failed")
-    ConversionErr*  = VErrorKind(label: "Conversion Error"      , description: "Problem when converting or parsing value")
+    ConversionErr*  = VErrorKind(label: "Conversion Error"      , description: "Problem when converting value")
     DatabaseErr*    = VErrorKind(label: "Database Error"        , description: "Problem when accessing database")
     IndexErr*       = VErrorKind(label: "Index Error"           , description: "Cannot resolve requested index")
     PackageErr*     = VErrorKind(label: "Package Error"         , description: "Problem when importing or installing package")
