@@ -20,7 +20,7 @@
 #  labels: error handling, enhancement
 
 # TODO(VM/errors) add support for VM "warnings"?
-#  provided that they could be turned off by default (or not?), 
+#  provided that they could be turned off by default (or not?),
 #  we could have warnings alongside errors: like errors, just not
 #  killing the execution, etc. One such warning could be a "deprecated"
 #  warning, for features that are to be eliminated + suggestions on
@@ -95,7 +95,7 @@ when defined(WEB):
     type WebEnvKind* = enum
         WebBrowser, WebNodeJS, WebDeno, WebUnknown
 
-    {.emit: 
+    {.emit:
     """
     // Nim's `quit` emits a bare `exit(code)`; shim it so it works in every JS host.
     if (typeof globalThis.exit === 'undefined') {
@@ -143,7 +143,7 @@ proc getMaxWidth(): int =
 # General formatting
 
 func applyEmphasis(s: string, before, after: string): string =
-    ## Replace `_text_` markers with `before`/`after`, but only 
+    ## Replace `_text_` markers with `before`/`after`, but only
     ## around whole words - so that underscores inside identifiers,
     ## paths, keys, user messages, etc are left alone
     func isWordChar(c: char): bool {.inline.} =
@@ -175,7 +175,7 @@ func applyEmphasis(s: string, before, after: string): string =
         inc i
 
 proc processPseudomarkdown(s: string): string =
-    result = 
+    result =
         when not defined(WEB):
             s.applyEmphasis(bold(), resetColor())
         else:
@@ -198,7 +198,7 @@ when not defined(WEB):
             result = strip(result)
         else:
             result = s
-        
+
         result = indent(result, padding)
 
 func `~~`*(s: string, inputs: seq[string]): string =
@@ -219,14 +219,14 @@ func `~~`*(s: string, inputs: seq[string]): string =
                     inc i
     else:
         replacements = inputs
-    
+
     finalS = finalS.replace("$$", "$#")
-    return finalS % replacements    
+    return finalS % replacements
 
 # Error messages
 
-# Line markers also say which file they come from: 
-# the upper bits are an index into SourceFiles, with 0 being 
+# Line markers also say which file they come from:
+# the upper bits are an index into SourceFiles, with 0 being
 # the entry script. Frames alone can't tell: a block runs
 # wherever it's passed to, not where it was written
 
@@ -256,7 +256,7 @@ func markerLine*(marker: int): int {.inline.} =
     marker and LineMask
 
 proc markerFile*(marker: int): lent string =
-    ## Get source file of given line marker. 
+    ## Get source file of given line marker.
     ## No copies: this is also used from the fault handler
     let id = marker shr LineBits
     if marker == 0 or id == UnknownFile:
@@ -310,14 +310,14 @@ proc printError(s: string) =
         echo s
 
 proc printErrorHeader(e: VError) {.used.} =
-    let preHeader = 
-        fg(redColor) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt & 
-        bold(redColor) & (e.kind.label) & 
+    let preHeader =
+        fg(redColor) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt &
+        bold(redColor) & (e.kind.label) &
         fg(redColor) & " {RightBracket}".fmt
 
-    let postHeader = 
-        getCurrentContext(e) & 
-        "{HorizLine}{HorizLine}".fmt & 
+    let postHeader =
+        getCurrentContext(e) &
+        "{HorizLine}{HorizLine}".fmt &
         resetColor()
 
     let middleStretch = getMaxWidth() - preHeader.realLen() - postHeader.realLen()
@@ -363,7 +363,7 @@ proc printCodePreview(e: VError) {.used.} =
                 var lineNum = $(lineNo+1)
                 var lineNumPre = ""
                 var lineNumPost = ""
-                if lineNo == e.context.line-1: 
+                if lineNo == e.context.line-1:
                     pointerArrow = "{VertLineD}".fmt & fg(redColor) & "{ArrowRight}".fmt & fg(grayColor)
                     line = bold(grayColor) & line & fg(grayColor)
                     lineNumPre = bold(grayColor)
@@ -501,7 +501,7 @@ proc Error_NoPackageCommand*() =
         """, "Type `--help` to see all the available options"
 
 proc Error_ExtraneousParameter*(subcmd: string, name: string) =
-    panic(false): 
+    panic(false):
         toError CmdlineErr, """
             Extraneous parameter for _$#_:
                 $#
@@ -620,7 +620,7 @@ func Error_ConversionFailed*(arg,toType: string, hint: string="") =
             Failed while trying to convert to:
                 :$#
         """ ~~ @[arg, toType.toLowerAscii()], hint
-          
+
 func Error_CannotConvertDifferentDimensions*(convFrom, convTo: string) =
     panic:
         toError ConversionErr, """
@@ -684,7 +684,7 @@ func Error_StrayClosingSquareBracket*() =
         """ ~~ @[]
 
 func Error_StrayClosingCurlyBracket*() =
-    panic: 
+    panic:
         toError SyntaxErr, """
             Found extraneous block symbol:
                 closing curly bracket (`}`)
@@ -721,7 +721,7 @@ func Error_NewlineInQuotedString*() =
         toError SyntaxErr, """
             Issue found when trying to parse:
                 String
-            
+
             Quoted string contains:
                 newline (`\n`)
         """ ~~ @[], "For multiline strings, you could use either: curly blocks `{..}` or triple `-` templates"
@@ -736,14 +736,14 @@ func Error_AssertionFailed*(context: string) =
             Tried:
                 $$
         """ ~~ @[context]
-          
+
 func Error_AssertionFailed*(context: string, message: string) =
-    panic: 
+    panic:
         toError AssertionErr, """
             Unable to ensure:
                 $$
 
-            Tried: 
+            Tried:
                 $$
         """ ~~ @[message, context]
 
@@ -753,14 +753,14 @@ func Error_AssertionFailed*(context: string, message: string) =
 
 func Error_IntegerOperationOverflow*(operation: string, argA, argB: string) =
     let hint = "Up to $#-bit integers supported" ~~ @[MaxIntSupported]
-    panic: 
+    panic:
         toError ArithmeticErr, """
             Number operation overflow
-            
-            Attempted operation: 
+
+            Attempted operation:
                 _$#_
-            
-            Between: 
+
+            Between:
                 $$
 
             And:
@@ -768,14 +768,14 @@ func Error_IntegerOperationOverflow*(operation: string, argA, argB: string) =
         """ ~~ @[operation, argA, argB], hint
 
 func Error_NumberOutOfSupportedRange*(operation: string, arg: string, hint: string = "") =
-    panic: 
+    panic:
         toError ArithmeticErr, """
             Number out of supported range
 
-            Attempted operation: 
+            Attempted operation:
                 _$#_
-            
-            With: 
+
+            With:
                 $$
         """ ~~ @[operation, arg], hint
 
@@ -789,7 +789,7 @@ func Error_DivisionByZero*(dividend: string) =
         """ ~~ @[dividend]
 
 func Error_ZeroDenominator*() =
-    panic: 
+    panic:
         toError(ArithmeticErr, """
             Cannot create Rational value
 
@@ -804,7 +804,7 @@ func Error_ZeroDenominator*() =
 func Error_InvalidIndex*(indx: int, value: string, hint: string = "") =
     panic:
         toError IndexErr, """
-            Invalid index: 
+            Invalid index:
                 $$
 
             For value:
@@ -814,7 +814,7 @@ func Error_InvalidIndex*(indx: int, value: string, hint: string = "") =
 func Error_InvalidKey*(key: string, value: string, hint: string = "") =
     panic:
         toError IndexErr, """
-            Invalid key: 
+            Invalid key:
                 $$
 
             For value:
@@ -825,7 +825,7 @@ func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = 
     let size =
         if size < 0: maxRange + 1
         else: size
-    var items = 
+    var items =
         if what=="String": "character"
         else: "item"
     if size != 1: items &= "s"
@@ -835,7 +835,7 @@ func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = 
         else: """Given $# contains $# $#; so, a valid index should fall within 0..$#""" ~~ @[what, $(size), items, $(maxRange)]
     panic:
         toError IndexErr, """
-            Index out of bounds: 
+            Index out of bounds:
                 $$
 
             For value:
@@ -846,7 +846,7 @@ func Error_KeyNotFound*(sym: string, collection: string, alter: seq[string]) =
     let hint = suggestions(alter)
     panic:
         toError IndexErr, """
-            Key not found: 
+            Key not found:
                 $#
 
             For value:
@@ -855,12 +855,12 @@ func Error_KeyNotFound*(sym: string, collection: string, alter: seq[string]) =
 
 func Error_UnsupportedKeyType*(keyType: string, value: string, expectedTypes: seq[string]) =
     let expected = expectedTypes.join(", ")
-    let plural = 
+    let plural =
         if expectedTypes.len > 1: "s"
         else: ""
     panic:
         toError IndexErr, """
-            Unsupported key: 
+            Unsupported key:
                 $$
 
             For value:
@@ -876,14 +876,14 @@ func Error_UnsupportedKeyType*(keyType: string, value: string, expectedTypes: se
 func Error_FileNotFound*(path: string) =
     panic:
         toError SystemErr, """
-            File not found: 
+            File not found:
                 $#
         """ ~~ @[path], errCode=ENOENT
 
 func Error_DirectoryNotFound*(path: string) =
     panic:
         toError SystemErr, """
-            Directory not found: 
+            Directory not found:
                 $#
         """ ~~ @[path], errCode=ENOENT
 
@@ -902,7 +902,7 @@ func Error_FileOperationFailed*(operation: string, path: string, reason: string)
 func Error_CannotChangeDirectory*(path: string, reason: string) =
     panic:
         toError SystemErr, """
-            Cannot change directory to: 
+            Cannot change directory to:
                 $#
 
             Reason:
@@ -956,7 +956,7 @@ func Error_UnsupportedFeature*(feature: string, context: string) =
         """ ~~ @[feature, context]
 
 func Error_MissingFeature*(fName: string, feature: string) =
-    let needed = 
+    let needed =
         case feature
             of "ui": "an Arturo build with UI"
             of "ffi": "any Arturo build but the fully static (musl) one"
@@ -1015,7 +1015,7 @@ func Error_CompatibleBrowserNotFound*() =
         toError UIErr, """
             Could not find any Chrome-compatible browser installed
         """
-          
+
 func Error_CompatibleBrowserCouldNotOpenWindow*() =
     panic:
         toError UIErr, """
@@ -1030,14 +1030,14 @@ func Error_SymbolNotFound*(sym: string, alter: seq[string]) =
     let hint = suggestions(alter)
     panic:
         toError NameErr, """
-            Identifier not found: 
+            Identifier not found:
                 _$#_
         """ ~~ @[sym], hint
 
 func Error_AliasNotFound*(sym: string) =
-    panic: 
+    panic:
         toError NameErr, """
-            Alias not found: 
+            Alias not found:
                 _$#_
         """ ~~ @[sym]
 
@@ -1053,7 +1053,7 @@ func Error_ColorNameNotFound*(color: string, alter: seq[string]) =
     let hint = suggestions(alter)
     panic:
         toError NameErr, """
-            Color name not recognized: 
+            Color name not recognized:
                 _$#_
         """ ~~ @[color], hint
 
@@ -1066,9 +1066,9 @@ func Error_CannotModifyConstant*(sym: string) =
         toError ValueErr, """
             Readonly constants cannot be modified in-place
 
-            Received: 
+            Received:
                 $#
-            
+
         """ ~~ @[sym]
 
 proc Error_CircularReference*() =
@@ -1080,21 +1080,21 @@ proc Error_CircularReference*() =
 
 func Error_PathLiteralModifyingString*() =
     panic:
-        toError ValueErr, """ 
+        toError ValueErr, """
             In-place modification of strings
             through PathLiteral values is not supported
         """
 
 func Error_IncompatibleBlockSize*(functionName: string, got: int, expected: string) =
-    panic: 
+    panic:
         toError ValueErr, """
             Cannot perform:
                 _$#_
 
-            Incompatible block size: 
+            Incompatible block size:
                 $#
 
-            Expected: 
+            Expected:
                 $#
         """ ~~ @[functionName, $got, expected]
 
@@ -1123,13 +1123,13 @@ func Error_RangeWithZeroStep*() =
 func Error_IncorrectNumberOfArgumentsForInitializer*(typeName: string, got: int, expected: seq[string]) =
     panic:
         toError ValueErr, """
-            Cannot initialize object of type: 
+            Cannot initialize object of type:
                 _:$#_
-            
-            Wrong number of arguments: 
+
+            Wrong number of arguments:
                 $#
-            
-            Expected: 
+
+            Expected:
                 $# ($#)
         """ ~~ @[typeName, $got, $(expected.len), expected.join(", ")]
 
@@ -1138,13 +1138,13 @@ func Error_MissingArgumentForInitializer*(typeName: string, missing: string) =
         toError ValueErr, """
             Cannot initialize object of type:
                 _:$#_
-            
-            Missing field: 
+
+            Missing field:
                 $#
         """ ~~ @[typeName, missing]
 
 func Error_IncompatibleQuantityOperation*(operation: string, argA, argB, kindA, kindB: string) =
-    panic: 
+    panic:
         toError ValueErr, """
             Incompatible quantities for operation:
                 _$#_
@@ -1214,46 +1214,46 @@ func Error_UnitExponentOutOfRange*(unit: string, exponent: int) =
 #------------------------
 
 func Error_IncompatibleValueType*(functionName: string, tp: string, expected: string) =
-    panic: 
+    panic:
         toError TypeErr, """
-            Cannot perform: 
+            Cannot perform:
                 _$#_
-            
+
             Incompatible value type for:
                 $#
 
-            Expected: 
+            Expected:
                 $#
         """ ~~ @[functionName, tp, expected]
 
 func Error_IncompatibleBlockValue*(functionName: string, val: string, expected: string) =
-    panic: 
+    panic:
         toError TypeErr, """
             Cannot perform:
                 _$#_
-                
+
             Incompatible value inside block parameter:
                 $#
 
-            Expected: 
+            Expected:
                 $#
         """ ~~ @[functionName, val, expected]
 
 func Error_IncompatibleBlockValueAttribute*(functionName: string, attributeName: string, val: string, expected: string) =
-    panic: 
+    panic:
         toError TypeErr, """
-            Cannot perform: 
+            Cannot perform:
                 _$#_ _$#_
 
             Incompatible value inside block:
                 $#
 
-            Expected: 
+            Expected:
                 $#
         """ ~~ @[functionName, attributeName, val, expected]
 
 func Error_UsingUndefinedType*(typeName: string) =
-    panic: 
+    panic:
         toError TypeErr, """
             Undefined or unknown type:
                 _:$#_
@@ -1279,10 +1279,10 @@ func Error_WrongArgumentType*(functionName: string, actual: string, val: string,
             Cannot perform:
                 _$#_ $$
 
-            Wrong argument (at position $#): 
+            Wrong argument (at position $#):
                 $$
 
-            Expected: 
+            Expected:
                 $#
         """ ~~ @[functionName, actual, paramPos, val, accepted]
 
@@ -1305,10 +1305,10 @@ func Error_WrongAttributeType*(functionName: string, attributeName: string, val:
             Cannot perform:
                 _$#_ $$
 
-            Wrong attribute value: 
+            Wrong attribute value:
                 $$
 
-            Expected: 
+            Expected:
                 $#
         """ ~~ @[functionName, attributeName, val, accepted]
 
@@ -1362,10 +1362,10 @@ func Error_LibraryNotLoaded*(path: string) =
 func Error_LibrarySymbolNotFound*(path: string, sym: string) =
     panic:
         toError LibraryErr, """
-            Symbol not found: 
+            Symbol not found:
                 $#
-            
-            In library: 
+
+            In library:
                 $#
         """ ~~ @[sym, path]
 
@@ -1490,15 +1490,15 @@ func ProgramError_panic*(message: string, code: int) =
 #                         let indx = (int)(op)-(int)opLoad0
 #                         if indx>=0 and indx<ConstStack.len:
 #                             ret &= " (" & $(ConstStack[indx]) & ")"
-#                     of opCall0..opCall30: 
+#                     of opCall0..opCall30:
 #                         let indx = (int)(op)-(int)opCall0
 #                         if indx>=0 and indx<ConstStack.len:
 #                             ret &= " (" & $(ConstStack[indx]) & ")"
 #                     else:
 #                         discard
-                
+
 #                 ret &= resetColor
-                    
+
 #             if i!=0:
 #                 ret &= ";"
 
@@ -1522,7 +1522,7 @@ func ProgramError_panic*(message: string, code: int) =
 #         #     e.msg = getLineError() & "uncaught system exception:;" & e.msg
 #         #     header = $(RuntimeError)
 
-            
+
 #         # if $(header) notin [RuntimeErr, AssertionErr, SyntaxErr, ProgramError, CompilerErr]:
 #         #     e.msg = getLineError() & "uncaught system exception:;" & e.msg
 #         #     header = RuntimeErr
@@ -1535,7 +1535,7 @@ func ProgramError_panic*(message: string, code: int) =
 
 #     when not defined(WEB):
 #         var message: string
-        
+
 #         if errorKind==ProgramErr:
 #             let liner = e.msg.split("<:>")[0].split("\n\n")[0]
 #             let msg = e.msg.split("<:>")[1]
@@ -1547,7 +1547,7 @@ func ProgramError_panic*(message: string, code: int) =
 
 #     let errMsgParts = message.strip().splitLines().map((x)=>(strutils.strip(x)).replace("~%"," ").replace("%&",";").replace("T@B","\t"))
 #     let alignedError = align("error", header.len)
-    
+
 #     var errMsg = errMsgParts[0] & fmt("\n{bold(redColor)}{repeat(' ',marker.len)} {alignedError} {separator}{resetColor} ")
 
 #     if errMsgParts.len > 1:
