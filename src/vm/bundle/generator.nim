@@ -398,7 +398,10 @@ proc addImplicit(syms: var seq[string]) =
     #  we should probably add it as an implicit symbol no matter what(?)
     #  labels: bundler,bug
     if syms.contains("define"):
-        syms.add(@["ensure", "function", "if", "greater?", "equal?", "return", "neg", "to"])
+        # (& the code it generates: e.g. with `define :point [x y]`,
+        # a constructor doing `this\x: x` - i.e. set - & a compare
+        # method reading this\x - i.e. get)
+        syms.add(@["ensure", "function", "if", "greater?", "equal?", "return", "neg", "to", "set", "get"])
 
     if syms.contains("is"):
         syms.add("function")
