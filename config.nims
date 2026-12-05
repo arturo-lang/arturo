@@ -145,8 +145,18 @@ proc configPlatform() =
         --passL:"-lm"
         --passL:"-pthread"
 
+    # code that's never called doesn't get linked: e.g. the parts
+    # of the vendored C libraries (SQLite, PCRE, mbedTLS...) we don't use
+    # (on macOS, it's just the linker; elsewhere, every function gets
+    # a section of its own too, so that the linker can drop it)
+    if hostOS == "macosx":
+        --passL:"-Wl,-dead_strip"
+    else:
+        --passC:"-ffunction-sections -fdata-sections"
+        --passL:"-Wl,--gc-sections"
+
 #=======================================
-# Main 
+# Main
 #=======================================
 
 proc main() =
