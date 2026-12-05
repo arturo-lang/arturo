@@ -1,4 +1,4 @@
-import relative "block-a.art"
+import.force relative "block-a.art"
 
 do [
     first [
