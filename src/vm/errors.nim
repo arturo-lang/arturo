@@ -978,8 +978,13 @@ func Error_DatabaseFailed*(engine: string, reason: string) =
 #------------------------
 
 func Error_NetworkFailed*(url: string, reason: string) =
-    var reason = reason.splitLines()[0]
-    reason.removePrefix("Additional info: ")
+    # Nim's OS errors look like: `<errno message>\nAdditional info: <reason>`
+    # and the errno part may well be a stale one (e.g. on Linux) - so,
+    # whenever there's an "additional" reason, that's the one we want
+    var reason = reason
+    let info = reason.find("Additional info: ")
+    if info != -1: reason = reason[info + "Additional info: ".len..^1]
+    reason = reason.strip().splitLines()[0]
     panic:
         toError NetworkErr, """
             Network operation failed:
