@@ -52,6 +52,7 @@ runtime.WrongArgumentType.1
 runtime.WrongArgumentType.2
 syntax.MissingClosingBracket
 syntax.NewlineInQuotedString
+syntax.StrayClosingBracket
 syntax.UnterminatedString.1
 syntax.UnterminatedString.2
 ABC incremental counts

@@ -3,10 +3,10 @@
 
   Unable to parse input code
 
-  Issue found when trying to parse:
+  Cannot parse:
       String
   
-  Quoted string contains:
+  Unexpected:
       newline (`\n`)
 
   ┃ File: tests/errors/syntax.NewlineInQuotedString.art

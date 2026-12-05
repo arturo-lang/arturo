@@ -1,8 +1,9 @@
-══╡ Syntax Error ╞════════════════════════════════════════════════════════════════════════════════════════ <script> ══
+
+══╡ Syntax Error ╞══════════════════════════════════════════════════ <script> ══
 
   Unable to parse input code
 
-  Issue found when trying to parse:
+  Cannot parse:
       Block
   
   Missing:
@@ -15,3 +16,4 @@
   ┃    2 ║► print [
   ┃    3 ║      this
   ┃    4 ║      is
+

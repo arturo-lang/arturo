@@ -3,7 +3,7 @@
 
   Problem when parsing input data
 
-  Cannot parse input as:
+  Cannot parse:
       JSON
   
   Reason:
