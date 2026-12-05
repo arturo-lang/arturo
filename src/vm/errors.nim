@@ -929,19 +929,18 @@ proc Error_StackFull*() =
 func Error_ConfigNotFound*(gkey: string, akey: string) =
     panic:
         toError VMErr, """
-            Configuration not found for: $#
-            you can either supply it globally via `config`
-            or using the option: .$#
-        """ ~~ @[gkey, akey]
+            Configuration not found for:
+                _$#_
+        """ ~~ @[gkey], "You can either supply it globally via `config`, or using the option: `.$#`" ~~ @[akey]
 
 func Error_UnsupportedFeature*(feature: string, context: string) =
     panic:
         toError VMErr, """
             Cannot perform:
                 _$#_
-                
-            Functionality not available 
-            in $#
+
+            Not available in:
+                $#
         """ ~~ @[feature, context]
 
 func Error_MissingFeature*(fName: string, feature: string) =
@@ -953,11 +952,12 @@ func Error_MissingFeature*(fName: string, feature: string) =
     let hint = "This one needs $#: download the appropriate one first (`sys\\features` shows what yours has) - see: https://arturo-lang.io/documentation/getting-started#build-variants" ~~ @[needed]
     panic:
         toError VMErr, """
-            Missing feature: _$#_
-
             Cannot use:
                 _$#_
-        """ ~~ @[feature, fName], hint
+
+            Missing feature:
+                _$#_
+        """ ~~ @[fName, feature], hint
 
 #------------------------
 # Database Errors
