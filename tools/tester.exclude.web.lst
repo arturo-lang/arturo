@@ -100,7 +100,7 @@ Subleq
 Top rank per group
 Ackermann function
 Safe primes and unsafe primes
-runtime.NumberOutOfPermittedRange
+runtime.InvalidOperation
 lib.arithmetic.bignum
 parser.bignum
 quantities

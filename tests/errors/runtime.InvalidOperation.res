@@ -13,7 +13,7 @@
   And:
       :integer (big)
 
-  ┃ File: tests/errors/runtime.NumberOutOfPermittedRange.art
+  ┃ File: tests/errors/runtime.InvalidOperation.art
   ┃ Line: 3
   ┃ 
   ┃    1 ║  print 2342342342423423534543534 ^ 10
