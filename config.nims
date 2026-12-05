@@ -148,10 +148,12 @@ proc configPlatform() =
     # code that's never called doesn't get linked: e.g. the parts
     # of the vendored C libraries (SQLite, PCRE, mbedTLS...) we don't use
     # (on macOS, it's just the linker; elsewhere, every function gets
-    # a section of its own too, so that the linker can drop it)
+    # a section of its own too, so that the linker can drop it
+    # - but for Windows/amd64: MinGW's GCC drops nothing there - & the
+    # sections of their own only make the symbol table way bigger)
     if hostOS == "macosx":
         --passL:"-Wl,-dead_strip"
-    else:
+    elif not (defined(windows) and defined(amd64)):
         --passC:"-ffunction-sections -fdata-sections"
         --passL:"-Wl,--gc-sections"
 
