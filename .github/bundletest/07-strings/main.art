@@ -1,0 +1,14 @@
+double: function [x][ x * 2 ]
+print double 21
+people: [[name: "Bob" age: 30] [name: "Alice" age: 25]]
+people: map people 'p -> dictionary p
+print map sort.by:'age people 'p -> p\name
+print join.with:", " ["a" "b" "c"]
+print pad.right "x" 5
+print split.every:2 "abcdef"
+print 1 + to :integer "123"
+print max [3 9 2]
+print round.to:2 3.14159
+print strip "  trimmed  "
+print get tally "mississippi" (to :literal "s")
+print size digest.sha "arturo"

@@ -1,0 +1,3 @@
+print ["args:" arg]
+print ["version:" sys\version]
+print ["features:" sys\features]

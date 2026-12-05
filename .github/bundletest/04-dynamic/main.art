@@ -1,0 +1,4 @@
+f: 'reverse
+print call f [[1 2 3]]
+print do "join.with:\"-\" [\"a\" \"b\"]"
+print do [capitalize "dynamic"]

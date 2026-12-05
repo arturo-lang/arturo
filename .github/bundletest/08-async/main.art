@@ -1,0 +1,6 @@
+t: do.async [ pause 20 21 * 2 ]
+print wait t
+print map.parallel 1..4 'x -> x * 10
+c: channel 'c
+do.async [ send c "via channel" ]
+print receive c
