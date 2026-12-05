@@ -1,8 +1,8 @@
 hello
 
-══╡ Value Error ╞═══════════════════════════════════════════════════ <script> ══
+══╡ Runtime Error ╞═════════════════════════════════════════════════ <script> ══
 
-  Erroneous value found
+  Something went wrong during execution
 
   Cannot perform:
       print
