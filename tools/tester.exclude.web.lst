@@ -50,6 +50,7 @@ runtime.UnitExponentOutOfRange.1
 runtime.UnitExponentOutOfRange.2
 runtime.WrongArgumentType.1
 runtime.WrongArgumentType.2
+runtime.WrongArgumentType.3
 syntax.MissingClosingBracket
 syntax.NewlineInQuotedString
 syntax.StrayClosingBracket
