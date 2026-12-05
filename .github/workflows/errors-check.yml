@@ -81,6 +81,7 @@ jobs:
                 echo "$out" | grep -q "http://nonexistent.invalid/x"        || fail "network: no url"
                 echo "$out" | grep -A1 "Reason:" | tail -1 | grep -q '[a-z]' || fail "network: no reason"
                 echo "$out" | grep -q "Additional info"                     && fail "network: raw message"
+                echo "$out" | grep -q "ioctl"                               && fail "network: stale errno message"
                 rm -f neterror.art
 
                 # parsing & database errors, the error kinds of Nim exceptions & `try.verbose`
