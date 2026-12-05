@@ -645,8 +645,8 @@ func Error_ParsingFailed*(format: string, reason: string) =
             reason = "$# (line $#, column $#)" ~~ @[msg.strip(), pos[0].strip(), pos[1].strip()]
     panic:
         toError ParseErr, """
-            Cannot parse input as:
-                _$#_
+            Cannot parse:
+                $#
 
             Reason:
                 $#
@@ -659,7 +659,7 @@ func Error_ParsingFailed*(format: string, reason: string) =
 func Error_MissingClosingSquareBracket*() =
     panic:
         toError SyntaxErr, """
-            Issue found when trying to parse:
+            Cannot parse:
                 Block
 
             Missing:
@@ -669,7 +669,7 @@ func Error_MissingClosingSquareBracket*() =
 func Error_MissingClosingParenthesis*() =
     panic:
         toError SyntaxErr, """
-            Issue found when trying to parse:
+            Cannot parse:
                 Inline
 
             Missing:
@@ -679,21 +679,30 @@ func Error_MissingClosingParenthesis*() =
 func Error_StrayClosingSquareBracket*() =
     panic:
         toError SyntaxErr, """
-            Found extraneous block symbol:
+            Cannot parse:
+                Code
+
+            Unexpected:
                 closing square bracket (`]`)
         """ ~~ @[]
 
 func Error_StrayClosingCurlyBracket*() =
     panic:
         toError SyntaxErr, """
-            Found extraneous block symbol:
+            Cannot parse:
+                Code
+
+            Unexpected:
                 closing curly bracket (`}`)
         """ ~~ @[]
 
 func Error_StrayClosingParenthesis*() =
     panic:
         toError SyntaxErr, """
-            Found extraneous block symbol:
+            Cannot parse:
+                Code
+
+            Unexpected:
                 closing parenthesis (`)`)
         """ ~~ @[]
 
@@ -709,7 +718,7 @@ func Error_UnterminatedString*(strtype: string) =
         missing = "closing curly bracket (`}`)"
     panic:
         toError SyntaxErr, """
-            Issue found when trying to parse:
+            Cannot parse:
                 String
 
             Missing:
@@ -719,10 +728,10 @@ func Error_UnterminatedString*(strtype: string) =
 func Error_NewlineInQuotedString*() =
     panic:
         toError SyntaxErr, """
-            Issue found when trying to parse:
+            Cannot parse:
                 String
 
-            Quoted string contains:
+            Unexpected:
                 newline (`\n`)
         """ ~~ @[], "For multiline strings, you could use either: curly blocks `{..}` or triple `-` templates"
 
