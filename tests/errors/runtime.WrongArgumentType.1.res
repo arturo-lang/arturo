@@ -4,7 +4,7 @@
   Erroneous type found
 
   Cannot call function:
-      map collection params action ◄
+      map collection params ◄ action
   
   Wrong argument (at position 2): 
       3 :integer
