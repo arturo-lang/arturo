@@ -1054,14 +1054,15 @@ func Error_MissingArgumentForInitializer*(typeName: string, missing: string) =
 func Error_IncompatibleQuantityOperation*(operation: string, argA, argB, kindA, kindB: string) =
     panic: 
         toError ValueErr, """
-            Incompatible operation between quantities
+            Incompatible quantities for operation:
+                _$#_
 
-            Attempted: 
-                $#
-            
-            With: 
-                $#
-        """ ~~ @[operation, truncate(argA & " (" & kindA & ") " & argB & " (" & kindB & ")", 60)]
+            Between:
+                $# ($#)
+
+            And:
+                $# ($#)
+        """ ~~ @[operation, argA, kindA, argB, kindB]
 
 func Error_InvalidByte*(value: string) =
     panic:

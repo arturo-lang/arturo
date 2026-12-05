@@ -27,7 +27,7 @@ program.panic
 program.panic.underscores
 runtime.CannotConvert
 runtime.CannotConvertDifferentDimensions
-runtime.CannotConvertDifferentDimensions.2
+runtime.IncompatibleQuantityOperation
 runtime.ConversionFailed
 runtime.DivisionByZero
 runtime.IncompatibleBlockValueAttribute

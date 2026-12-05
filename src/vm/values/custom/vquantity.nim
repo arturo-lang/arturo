@@ -544,7 +544,7 @@ when (NimMajor, NimMinor, NimPatch) >= (2, 2, 12):
 
 proc `+`*(a, b: Quantity): Quantity =
     if not (a =~ b):
-        Error_CannotConvertDifferentDimensions(getProperty(a), getProperty(b))
+        Error_IncompatibleQuantityOperation("add", $(a), $(b), getProperty(a), getProperty(b))
 
     let convB = b.convertTo(a.atoms)
 
@@ -569,7 +569,7 @@ when not defined(WEB):
 
 proc `-`*(a, b: Quantity): Quantity =
     if not (a =~ b):
-        Error_CannotConvertDifferentDimensions(getProperty(a), getProperty(b))
+        Error_IncompatibleQuantityOperation("sub", $(a), $(b), getProperty(a), getProperty(b))
 
     let convB = b.convertTo(a.atoms)
 
