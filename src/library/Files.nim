@@ -145,16 +145,13 @@ proc defineModule*(moduleName: string) =
             """:
                 #=======================================================
                 var target = y.s
-                if (hadAttr("directory")): 
-                    try:
+                try:
+                    if (hadAttr("directory")): 
                         moveDir(x.s, move target)
-                    except OSError:
-                        discard
-                else: 
-                    try:
+                    else: 
                         moveFile(x.s, move target)
-                    except OSError:
-                        discard
+                except OSError as e:
+                    Error_FileOperationFailed("move", x.s, e.msg)
 
         builtin "permissions",
             alias       = unaliased, 
