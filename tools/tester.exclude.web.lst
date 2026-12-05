@@ -29,6 +29,7 @@ runtime.CannotConvert
 runtime.CannotConvertDifferentDimensions
 runtime.IncompatibleQuantityOperation
 runtime.ConversionFailed
+runtime.DatabaseFailed
 runtime.DivisionByZero
 runtime.IncompatibleBlockValueAttribute
 runtime.IntegerOperationOverflow
@@ -38,6 +39,11 @@ runtime.NotEnoughArguments.1
 runtime.NotEnoughArguments.2
 runtime.NumberOutOfSupportedRange
 runtime.OutOfBounds
+runtime.ParsingFailed.csv
+runtime.ParsingFailed.json
+runtime.ParsingFailed.toml
+runtime.ParsingFailed.xml
+runtime.ParsingFailed.yaml
 runtime.RangeWIthZeroStep
 runtime.SymbolNotFound
 runtime.UnitExponentOutOfRange.1

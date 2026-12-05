@@ -1,0 +1,2 @@
+db: open ":memory:"
+print query db "SELEC 1"

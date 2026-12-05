@@ -1,0 +1,1 @@
+print read.json "[1, 2"
