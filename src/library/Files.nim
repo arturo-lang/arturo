@@ -585,27 +585,34 @@ proc defineModule*(moduleName: string) =
                 if xKind==Bytecode:
                     let dataS = codify(newBlock(y.trans.constants), unwrapped=true, safeStrings=true)
                     let codeS = x.trans.instructions
-                    discard writeBytecode(dataS, codeS, y.s)
+                    if not writeBytecode(dataS, codeS, y.s):
+                        Error_FileOperationFailed("write to", y.s, lastFileError())
                 else:
                     if (hadAttr("directory")):
-                        createDir(y.s)
+                        try:
+                            createDir(y.s)
+                        except OSError as e:
+                            Error_FileOperationFailed("create directory", y.s, e.msg)
                     else:
-                        if (hadAttr("binary")):
-                            writeToFile(y.s, x.n, append = (hadAttr("append")))
-                        else:
-                            let asJson = hadAttr("json")
-                            let asYaml = hadAttr("yaml")
-                            if asJson or asYaml:
-                                let pretty = not hadAttr("compact")
-                                let rez =
-                                    if asJson: jsonFromValue(x, pretty=pretty)
-                                    else:      yamlFromValue(x, pretty=pretty)
-                                if y.kind==String:
-                                    writeToFile(y.s, rez, append = (hadAttr("append")))
-                                else:
-                                    push(newString(rez))
+                        try:
+                            if (hadAttr("binary")):
+                                writeToFile(y.s, x.n, append = (hadAttr("append")))
                             else:
-                                writeToFile(y.s, x.s, append = (hadAttr("append")))
+                                let asJson = hadAttr("json")
+                                let asYaml = hadAttr("yaml")
+                                if asJson or asYaml:
+                                    let pretty = not hadAttr("compact")
+                                    let rez =
+                                        if asJson: jsonFromValue(x, pretty=pretty)
+                                        else:      yamlFromValue(x, pretty=pretty)
+                                    if y.kind==String:
+                                        writeToFile(y.s, rez, append = (hadAttr("append")))
+                                    else:
+                                        push(newString(rez))
+                                else:
+                                    writeToFile(y.s, x.s, append = (hadAttr("append")))
+                        except IOError as e:
+                            Error_FileOperationFailed("write to", y.s, e.msg)
 
         builtin "zip",
             alias       = unaliased, 
