@@ -3,7 +3,7 @@
 
   Cannot resolve requested value
 
-  Identifier not found: 
+  Identifier not found:
       y
 
   ┃ File: tests/errors/runtime.SymbolNotFound.art

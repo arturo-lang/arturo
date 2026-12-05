@@ -3,7 +3,7 @@
 
   Problem when interacting with the system
 
-  File not found: 
+  File not found:
       ./test
 
   ┃ File: tests/errors/runtime.FileNotFound.2.art
