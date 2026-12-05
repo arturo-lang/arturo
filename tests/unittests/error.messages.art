@@ -133,3 +133,42 @@ do [
     ensure -> ["false" "true"] = split.lines strip run "fibers-main"
     passed
 ]
+
+topic "error kinds"
+do [
+    kindOf: function [action][
+        e: try action
+        e\kind
+    ]
+
+    ensure -> conversionError = kindOf [read.json "[1, 2"]
+    ensure -> conversionError = kindOf [read.toml "a = = 3"]
+    ensure -> conversionError = kindOf [read.yaml "a: [1, 2"]
+    ensure -> conversionError = kindOf [read.csv {a,"b}]
+    ensure -> conversionError = kindOf [read.xml "<a><b></a>"]
+
+    db: open ":memory:"
+    ensure -> databaseError = kindOf [query db "SELEC 1"]
+    close db
+
+    ; (not even VM errors - but still, the right kind)
+    ensure -> valueError = kindOf [decode "%%%"]
+    passed
+]
+
+topic "position of parsing errors"
+do [
+    e: try -> read.json "[1, 2"
+    ensure -> contains? e\message "line 1, column 5"
+    e: try -> read.csv "a\nb,\"c"
+    ensure -> contains? e\message "line 2, column 4"
+    passed
+]
+
+topic "`try.verbose` with non-VM errors"
+do [
+    output: run "verbose-nim-error"
+    ensure -> contains? output "Value Error"
+    ensure -> not? contains? output "Internal Error"
+    passed
+]

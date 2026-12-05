@@ -40,3 +40,12 @@
 
 >> frames in tasks
 [+] passed!
+
+>> error kinds
+[+] passed!
+
+>> position of parsing errors
+[+] passed!
+
+>> `try.verbose` with non-VM errors
+[+] passed!
