@@ -601,7 +601,7 @@ func Error_PackageNeedsFeatures*(pkg: string, missing: string) =
 # Conversion Errors
 #------------------------
 
-func Error_CannotConvert*(arg,fromType,toType: string) =
+func Error_CannotConvert*(arg,toType: string) =
     panic:
         toError ConversionErr, """
             Got value:
@@ -611,7 +611,7 @@ func Error_CannotConvert*(arg,fromType,toType: string) =
                 :$#
         """ ~~ @[arg, toType.toLowerAscii()]
 
-func Error_ConversionFailed*(arg,fromType,toType: string, hint: string="") =
+func Error_ConversionFailed*(arg,toType: string, hint: string="") =
     panic:
         toError ConversionErr, """
             Got value:
