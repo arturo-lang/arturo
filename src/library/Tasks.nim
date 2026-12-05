@@ -199,7 +199,7 @@ proc defineModule*(moduleName: string) =
                             cancelTask(t)
                     push newBlock(collected)
                 elif xKind == Block:
-                    Error_IncompatibleValueType("wait", valueKind(x), ":task - or a block of them, with `.all`, `.first` or `.any`")
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":task - or a block of them, with `.all`, `.first` or `.any`")
                 elif x.tsk.state == taskCancelled:
                     push VNULL
                 else:

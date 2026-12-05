@@ -430,7 +430,7 @@ proc defineModule*(moduleName: string) =
             case y.kind
             of Range:
                 if not y.rng.numeric:
-                    Error_IncompatibleValueType("clamp", valueKind(y), "numeric range")
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(y), "numeric range")
                 
                 if (let minElem = y.rng.min()[1]; x.asFloat < float(minElem.i)): push(minElem)
                 elif (let maxElem = y.rng.max()[1]; x.asFloat > float(maxElem.i)): push(maxElem)

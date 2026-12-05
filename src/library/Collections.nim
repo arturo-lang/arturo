@@ -994,7 +994,7 @@ proc defineModule*(moduleName: string) =
             case xKind:
                 of String:
                     if yKind notin {String, Char, Literal, Word}:
-                        Error_IncompatibleValueType("index", valueKind(y), ":string, :char or :literal")
+                        Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     let what = if yKind == Char: $(y.c) else: y.s
                     let indx = x.s.find(what)
                     if indx != -1: push(newInteger(x.s.byteToRuneIndex(indx)))
@@ -1062,7 +1062,7 @@ proc defineModule*(moduleName: string) =
                 case InPlaced.kind:
                     of String: 
                         if zKind notin {String, Char}:
-                            Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(z), ":string or :char")
                         let strLen = InPlaced.s.runeLen()
                         if y.i < 0 or y.i > strLen:
                             Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String", size=strLen)
@@ -1082,7 +1082,7 @@ proc defineModule*(moduleName: string) =
                 case xKind:
                     of String:
                         if zKind notin {String, Char}:
-                            Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(z), ":string or :char")
                         var copied = x.s
                         let strLen = copied.runeLen()
                         if y.i < 0 or y.i > strLen:
@@ -1610,11 +1610,11 @@ proc defineModule*(moduleName: string) =
                 if InPlaced.kind == String:
                     if (hadAttr("index")):
                         if yKind != Integer:
-                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":integer")
                         SetInPlaceAny(newString(InPlaced.s.removeByIndex(y.i)))
                         return
                     if yKind notin {String, Char, Literal, Word, Block}:
-                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
+                        Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
                         if yKind != Char:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
@@ -1663,11 +1663,11 @@ proc defineModule*(moduleName: string) =
                 if xKind == String:
                     if (hadAttr("index")):
                         if yKind != Integer:
-                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":integer")
                         push(newString(x.s.removeByIndex(y.i)))
                         return
                     if yKind notin {String, Char, Literal, Word, Block}:
-                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
+                        Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
                         if yKind != Char:
                             push(newString(x.s.removeFirst(y.s)))
@@ -2799,7 +2799,7 @@ proc defineModule*(moduleName: string) =
                         elif yKind in {String, Literal, Word}:
                             push(newLogical(x.s.continuesWith(y.s, x.s.runeToByteIndex(at))))
                         else:
-                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(x.a[at] == y))
                     of Range:
@@ -2829,7 +2829,7 @@ proc defineModule*(moduleName: string) =
                         elif yKind in {String, Literal, Word}:
                             push(newLogical(y.s in x.s))
                         else:
-                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(x.a.inNestedBlock(y))
@@ -2958,7 +2958,7 @@ proc defineModule*(moduleName: string) =
                         elif xKind in {String, Literal, Word}:
                             push(newLogical(y.s.continuesWith(x.s, y.s.runeToByteIndex(at))))
                         else:
-                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(y.a[at] == x))
                     of Range:
@@ -2988,7 +2988,7 @@ proc defineModule*(moduleName: string) =
                         elif xKind in {String, Literal, Word}:
                             push(newLogical(x.s in y.s))
                         else:
-                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(y.a.inNestedBlock(x))

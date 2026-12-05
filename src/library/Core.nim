@@ -282,7 +282,7 @@ proc defineModule*(moduleName: string) =
                 fun = x
 
             if fun.kind notin {Function, Method}:
-                Error_IncompatibleValueType("call", valueKind(fun), ":function or :method")
+                Error_IncompatibleValueType(currentBuiltinName, valueKind(fun), ":function or :method")
 
             for v in y.a.reversed:
                 push(v)
