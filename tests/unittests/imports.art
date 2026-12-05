@@ -1,45 +1,69 @@
 ; IMPORTS
 ; (not in Web builds: there's no `import` there)
 
-; `.safe` never overwrites an existing symbol: either it
-; throws an error (and sets nothing), or it uses the new
-; names we give it
+; `import` never overwrites an existing symbol: it throws
+; an error (and sets nothing) - unless we give it new names
+; to use (`.as`), or tell it to overwrite them (`.force`)
 
-print ["import.safe (size is a builtin):" throws? [ import.safe relative "imports/shapes.art" ]]
+print ["import (size is a builtin):" throws? [ import relative "imports/shapes.art" ]]
 print ["area set?" set? 'area]
 
-import.safe: #[shapeSize: 'size] relative "imports/shapes.art"!
+import.as: #[shapeSize: 'size] relative "imports/shapes.art"!
 print [area 2 3]
 print shapeSize 7
 print size [1 2]
 print shapes\area 4 5
 
 greeting: "mine"
-print ["import.safe (greeting exists):" throws? [ import.safe relative "imports/greeting.art" ]]
+print ["import (greeting exists):" throws? [ import relative "imports/greeting.art" ]]
 print ["twice set?" set? 'twice "greeting:" greeting]
 
-import.safe: #[theirGreeting: 'greeting] relative "imports/greeting.art"!
+import.as: #[theirGreeting: 'greeting] relative "imports/greeting.art"!
 print [greeting theirGreeting twice 5]
 
 ; (a scoped import returns only what the file itself sets)
 print keys import.lean relative "imports/greeting.art"
 
 ; importing the very same thing again is not a clash
-import.safe: #[theirGreeting: 'greeting] relative "imports/greeting.art"!
+import.as: #[theirGreeting: 'greeting] relative "imports/greeting.art"!
 print [theirGreeting twice 6]
 
 ; and neither is getting it again through another module
-import.safe relative "imports/left.art"!
-import.safe relative "imports/right.art"!
+import relative "imports/left.art"!
+import relative "imports/right.art"!
 print [left 1 right 1 base 1]
 
 ; a file is run only once, however it's imported
-; - so a package's plain `import` of a dependency
+; - so a package's own import of a dependency
 ; doesn't clash with ours
-import.safe relative "imports/counted.art"!
-import.safe relative "imports/usesCounted.art"!
+import relative "imports/counted.art"!
+import relative "imports/usesCounted.art"!
 import relative "imports/counted.art"!
 print usesCounted\go 5
+
+; `.force` overwrites
+import.force relative "imports/greeting.art"!
+print greeting
+
+; a file's own `export` only sets what the import itself
+; then checks - so new names work for it too
+hello: "ours"
+print ["import (hello exists):" throws? [ import relative "imports/exporting.art" ]]
+import.as: #[theirHello: 'hello] relative "imports/exporting.art"!
+print [hello theirHello]
+
+; a file that has changed is run again: what it sets now
+; replaces what it had set before (but nothing else)
+write "changing: 1" relative "imports/changing.art"
+import relative "imports/changing.art"
+print changing
+pause 10
+write "changing: 2" relative "imports/changing.art"
+import relative "imports/changing.art"
+print changing
+changing: 3
+print ["import (changing is ours now):" throws? [ import relative "imports/changing.art" ]]
+delete relative "imports/changing.art"
 
 ; packages' requirements: Arturo versions (.requires)
 ; & features (.needs) - if unmet, it's an error
