@@ -1297,25 +1297,38 @@ func Error_WrongAttributeType*(functionName: string, attributeName: string, val:
 func Error_CannotStoreKey*(key: string, valueKind: string, storeKind: string) =
     panic:
         toError TypeErr, """
-            Unsupported value type: $#
-            For store of type: $#
-            When storing key: $#
-        """ ~~ @[valueKind, storeKind, key]
+            Cannot store key:
+                $#
+
+            Unsupported value type:
+                $#
+
+            For store of type:
+                $#
+        """ ~~ @[key, valueKind, storeKind]
 
 func Error_InvalidOperation*(operation: string, argA, argB: string) =
     if argB != "":
         panic:
             toError TypeErr, """
-                Invalid operation _$#_
-                Between: $#
-                    and: $#
+                Invalid operation:
+                    _$#_
+
+                Between:
+                    $#
+
+                And:
+                    $#
             """ ~~ @[operation, argA, argB]
     else:
         panic:
             toError TypeErr, """
-                Invalid operation _$#_
-                With: $#
-            """ ~~ @[operation, argA, argB]
+                Invalid operation:
+                    _$#_
+
+                With:
+                    $#
+            """ ~~ @[operation, argA]
 
 #------------------------
 # Library Errors
