@@ -27,7 +27,8 @@ proc bundleConfig() =
     if hostOS == "macosx":
         --passL:"-Wl,-dead_strip"
     elif not (defined(windows) and defined(amd64)):
-        --passC:"-ffunction-sections -fdata-sections"
+        --passC:"-ffunction-sections"
+        --passC:"-fdata-sections"
         --passL:"-Wl,--gc-sections"
 
 {. pop .}
