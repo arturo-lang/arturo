@@ -152,6 +152,12 @@ do [
     ensure -> databaseError = kindOf [query db "SELEC 1"]
     close db
 
+    c: to :complex [1 2]
+    ensure -> indexError = kindOf [c\5]
+    ensure -> indexError = kindOf [c\foo]
+    ensure -> valueError = kindOf [factorial neg 1]
+    ensure -> conversionError = kindOf [to :logical "boom"]
+
     ; (not even VM errors - but still, the right kind)
     ensure -> valueError = kindOf [decode "%%%"]
     passed
