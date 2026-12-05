@@ -196,6 +196,7 @@ const
     LibraryErr*     = VErrorKind(label: "Library Error"         , description: "Problem when using native library")
     NameErr*        = VErrorKind(label: "Name Error"            , description: "Cannot resolve requested value")
     NetworkErr*     = VErrorKind(label: "Network Error"         , description: "Problem when accessing network resource")
+    ParseErr*       = VErrorKind(label: "Parse Error"           , description: "Problem when parsing input data")
     ValueErr*       = VErrorKind(label: "Value Error"           , description: "Erroneous value found")
     TypeErr*        = VErrorKind(label: "Type Error"            , description: "Erroneous type found")
     UIErr*          = VErrorKind(label: "UI Error"              , description: "Problem with the user interface")
@@ -228,6 +229,7 @@ func kindByLabel*(label: string): VErrorKind =
     of "Library Error":     LibraryErr
     of "Name Error":        NameErr
     of "Network Error":     NetworkErr
+    of "Parse Error":       ParseErr
     of "Value Error":       ValueErr
     of "Type Error":        TypeErr
     of "UI Error":          UIErr

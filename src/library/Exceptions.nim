@@ -243,6 +243,11 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased,
         description = "a package error":
             newErrorKind(PackageErr)
+
+    constant "parseError",
+        alias       = unaliased,
+        description = "a parse error":
+            newErrorKind(ParseErr)
     
     constant "runtimeError",
         alias       = unaliased,
