@@ -173,43 +173,28 @@ proc hasNeeds(item: ValueDict): Option[ValueArray] {.inline.} =
 proc verifyRequirements(pkg: string, spec: ValueDict) =
     ## Verify that the current Arturo build meets the
     ## package's requirements - if not, it's an error:
-    ## - .requires: e.g. `[>= 0.10.0]`, `[> 0.9.83 < 0.12.0]` 
-    ##   (a version without an operator means: at least that one)
+    ## - .requires: a comparison with Arturo's version,
+    ##   e.g. `[>= 0.10.0]` (as in: `ArturoVersion >= 0.10.0`)
     ## - .needs: e.g. `[ui]`, `['ffi]`
 
     if (let requires = spec.hasRequirements(); requires.isSome):
-        let current = newVVersion(ArturoVersion)
         let reqs = requires.get()
-        var unmet = false
-        var malformed = false
-        var i = 0
-        while i < reqs.len:
-            var op = greaterequal
-            if reqs[i].kind == Symbol:
-                op = reqs[i].m
-                i += 1
-            if i >= reqs.len or reqs[i].kind != Version:
-                malformed = true
-                break
-
-            let c = cmp(current, reqs[i].version)
-            case op:
-                of greaterthan:         unmet = unmet or not (c > 0)
-                of greaterequal:        unmet = unmet or not (c >= 0)
-                of equal, doubleequal:  unmet = unmet or not (c == 0)
-                of lessthan:            unmet = unmet or not (c < 0)
-                of equalless:           unmet = unmet or not (c <= 0)
-                of lessgreater:         unmet = unmet or not (c != 0)
-                else:
-                    malformed = true
-                    break
-            i += 1
-
-        if malformed:
+        if reqs.len != 2 or reqs[0].kind != Symbol or reqs[1].kind != Version or
+           reqs[0].m notin {equal, greaterthan, greaterequal, lessthan, equalless, lessgreater}:
             ShowWarning MalformedRequires
-        elif unmet:
-            WillShowError()
-            Error_PackageRequiresArturo(pkg, reqs.map(proc (v: Value): string = codify(v)).join(" "), ArturoVersion)
+        else:
+            let c = cmp(newVVersion(ArturoVersion), reqs[1].version)
+            let met = case reqs[0].m:
+                of equal:           c == 0
+                of greaterthan:     c > 0
+                of greaterequal:    c >= 0
+                of lessthan:        c < 0
+                of equalless:       c <= 0
+                else:               c != 0
+
+            if not met:
+                WillShowError()
+                Error_PackageRequiresArturo(pkg, reqs.map(proc (v: Value): string = codify(v)).join(" "), ArturoVersion)
 
     if (let needs = spec.hasNeeds(); needs.isSome):
         var missing: seq[string]

@@ -13,7 +13,7 @@ hello! 12
 counted: running
 10
 requires (met): false 
-requires (at least): false 
+requires (malformed - ignored): false 
 requires (newer): true 
 requires (older): true 
 needs (nothing): false 
