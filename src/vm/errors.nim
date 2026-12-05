@@ -795,16 +795,6 @@ func Error_InvalidIndex*(indx: int, value: string, hint: string = "") =
                 $$
         """ ~~ @[$indx, value], hint
 
-func Error_InvalidKey*(key: string, value: string, hint: string = "") =
-    panic:
-        toError IndexErr, """
-            Invalid key:
-                $$
-
-            For value:
-                $$
-        """ ~~ @[key, value], hint
-
 func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = "Block", size: int = -1) =
     let size =
         if size < 0: maxRange + 1
@@ -826,8 +816,10 @@ func Error_OutOfBounds*(indx: int, value: string, maxRange: int, what: string = 
                 $$
         """ ~~ @[$indx, value], hint
 
-func Error_KeyNotFound*(sym: string, collection: string, alter: seq[string]) =
-    let hint = suggestions(alter)
+func Error_KeyNotFound*(sym: string, collection: string, alter: seq[string] = @[], hint: string = "") =
+    let hint =
+        if hint != "": hint
+        else: suggestions(alter)
     panic:
         toError IndexErr, """
             Key not found:

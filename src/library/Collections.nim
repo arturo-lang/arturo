@@ -843,7 +843,7 @@ proc defineModule*(moduleName: string) =
                                 push(newBlock(x.trans.instructions.map((w) =>
                                 newInteger(int(w)))))
                             else:
-                                Error_InvalidKey(y.s, Dumper(x), "You may use `data` to get the data of a Bytecode value, and `code` to get the code block; every other value is not accepted.")
+                                Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `data` to get the data of a Bytecode value, and `code` to get the code block; every other value is not accepted.")
                         of Integer:
                             case y.i
                             of 0:
@@ -914,7 +914,7 @@ proc defineModule*(moduleName: string) =
                         let got = x.e.getOrDefault(y.s, nil)
                         if got.isNil:
                             let allowedKeys = ((toSeq(x.e.keys())).map((dk) => "`" & dk & "`")).join(", ")
-                            Error_InvalidKey(y.s, Dumper(x), "To extract a specific component of a Date value, you may use any of the following: " & allowedKeys)
+                            Error_KeyNotFound(y.s, Dumper(x), hint = "To extract a specific component of a Date value, you may use any of the following: " & allowedKeys)
                         
                         push(got)
                     else:
@@ -928,7 +928,7 @@ proc defineModule*(moduleName: string) =
                             elif ("imaginary" == y.s or "im" == y.s):
                                 push(newFloating(x.z.im))
                             else:
-                                Error_InvalidKey(y.s, Dumper(x), "You may use `real` or `re` to get the real part of a Complex value, and `imaginary` or `im` to get the imaginary part; every other value is not accepted.")
+                                Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `real` or `re` to get the real part of a Complex value, and `imaginary` or `im` to get the imaginary part; every other value is not accepted.")
                         of Integer:
                             case y.i
                             of 0:
@@ -947,7 +947,7 @@ proc defineModule*(moduleName: string) =
                         of "kind":
                             push(newErrorKind(x.err.kind))
                         else:
-                            Error_InvalidKey(y.s, Dumper(x), "You may use `message` to get the message of an Error value, and `kind` to get its ErrorKind; every other value is not accepted.")
+                            Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `message` to get the message of an Error value, and `kind` to get its ErrorKind; every other value is not accepted.")
                     else:
                         Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal)])
                 of ErrorKind:
@@ -957,7 +957,7 @@ proc defineModule*(moduleName: string) =
                         elif y.s == "description":
                             push(newString(x.errkind.description))
                         else:
-                            Error_InvalidKey(y.s, Dumper(x), "You may use `label` to get the main label of an ErrorKind value, and `description` to get its description; every other value is not accepted.")
+                            Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `label` to get the main label of an ErrorKind value, and `description` to get its description; every other value is not accepted.")
                     else:
                         Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal)])
                 else: 
@@ -1940,7 +1940,7 @@ proc defineModule*(moduleName: string) =
                             elif ("code" == y.s):
                                 x.trans.instructions = z.a.map((w) => byte(w.i))
                             else:
-                                Error_InvalidKey(y.s, Dumper(x), "You may use `data` to set the data of a Bytecode value, and `code` to set the code block; every other value is not accepted.")
+                                Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `data` to set the data of a Bytecode value, and `code` to set the code block; every other value is not accepted.")
                         of Integer:
                             case y.i
                             of 0:
