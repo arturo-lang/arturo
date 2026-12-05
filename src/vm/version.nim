@@ -38,3 +38,7 @@ const
                                   " " & ArturoCodename
                                else: "") &     
                                " (" & systemArch & "/" & systemOs & ")"
+
+    ArturoFeatures*         =                                                   ## Optional features this build comes with
+                              (when defined(UI): @["ui"] else: newSeq[string]()) &           ## (`sys\features`, packages' `needs`)
+                              (when defined(FFI): @["ffi"] else: newSeq[string]())

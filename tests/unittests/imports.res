@@ -18,3 +18,11 @@ ours theirs
 1
 2
 import (changing is ours now): true 
+requires (met): false 
+requires (version): false 
+requires (newer version): true 
+requires (malformed - ignored): false 
+requires (newer): true 
+requires (older): true 
+needs (nothing): false 
+needs (unknown feature): true 

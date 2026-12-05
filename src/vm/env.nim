@@ -20,7 +20,7 @@ when not defined(WEB):
 
     import extras/db_connector/sqlite3
 
-import os, tables, times, system
+import os, sequtils, tables, times, system
 
 import helpers/system
 import helpers/terminal
@@ -108,10 +108,7 @@ proc getSystemInfo*(): ValueDict =
             "cpu"       : newDictionary(),
             "os"        : newLiteral(systemOs),
             "hostname"  : newString(""),
-            "features"  : newBlock(
-                (when defined(UI): @[newLiteral("ui")] else: newSeq[Value]()) &
-                (when defined(FFI): @[newLiteral("ffi")] else: newSeq[Value]())
-            )
+            "features"  : newBlock(ArturoFeatures.map(proc (f: string): Value = newLiteral(f)))
         }.toOrderedTable
         
         result["cpu"].d["arch"] = newLiteral(systemArch)
