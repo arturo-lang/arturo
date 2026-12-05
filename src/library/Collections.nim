@@ -215,7 +215,7 @@ proc defineModule*(moduleName: string) =
                 if aOf.kind == Integer:
                     let size = aOf.i
                     if size < 0:
-                        Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
+                        Error_InvalidValue(currentBuiltinName, ".of:", Dumper(aOf), "non-negative dimensions")
                     let blk:ValueArray = safeRepeat(x, size)
                     push newBlock(blk)
                 else:
@@ -225,7 +225,7 @@ proc defineModule*(moduleName: string) =
                     for item in aOf.a.reversed:
                         requireValue(item, {Integer})
                         if item.i < 0:
-                            Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
+                            Error_InvalidValue(currentBuiltinName, ".of:", Dumper(item), "non-negative dimensions")
                         blk = safeRepeat(val, item.i)
                         val = newBlock(blk.map((v)=>copyValue(v)))
 
@@ -1743,7 +1743,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if y.i < 0:
-                Error_OperationNotPermitted("`repeat` expects a non-negative integer")
+                Error_InvalidValue(currentBuiltinName, "", Dumper(y), "a non-negative :integer")
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
@@ -2373,12 +2373,12 @@ proc defineModule*(moduleName: string) =
                                     InPlaced.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                     elif checkAttr("at"):
                         if aAt.i < 0:
-                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                            Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
-                            Error_OperationNotPermitted("`.every:` expects a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                         SetInPlaceAny(newStringBlock(splitEvery(InPlaced.s, aEvery.i)))
 
                     else:
@@ -2387,13 +2387,13 @@ proc defineModule*(moduleName: string) =
                 else:
                     if checkAttr("at"):
                         if aAt.i < 0:
-                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                            Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                         let at = min(aAt.i, InPlaced.a.len)
                         SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..at-1]),
                                 newBlock(InPlaced.a[at..^1])]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
-                            Error_OperationNotPermitted("`.every:` expects a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                         var ret: ValueArray
                         var length = InPlaced.a.len
                         var i = 0
@@ -2432,11 +2432,11 @@ proc defineModule*(moduleName: string) =
                         push(newStringBlock(toSeq(x.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                 elif checkAttr("at"):
                     if aAt.i < 0:
-                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
-                        Error_OperationNotPermitted("`.every:` expects a positive integer")
+                        Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                     push(newStringBlock(splitEvery(x.s, aEvery.i)))
                 
                 else:
@@ -2444,13 +2444,13 @@ proc defineModule*(moduleName: string) =
             else:
                 if checkAttr("at"):
                     if aAt.i < 0:
-                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                     let at = min(aAt.i, x.a.len)
                     push(newBlock(@[newBlock(x.a[0..at-1]), newBlock(
                             x.a[at..^1])]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
-                        Error_OperationNotPermitted("`.every:` expects a positive integer")
+                        Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                     var ret: ValueArray
                     var length = x.a.len
                     var i = 0
