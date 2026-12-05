@@ -141,11 +141,11 @@ do [
         e\kind
     ]
 
-    ensure -> conversionError = kindOf [read.json "[1, 2"]
-    ensure -> conversionError = kindOf [read.toml "a = = 3"]
-    ensure -> conversionError = kindOf [read.yaml "a: [1, 2"]
-    ensure -> conversionError = kindOf [read.csv {a,"b}]
-    ensure -> conversionError = kindOf [read.xml "<a><b></a>"]
+    ensure -> parseError = kindOf [read.json "[1, 2"]
+    ensure -> parseError = kindOf [read.toml "a = = 3"]
+    ensure -> parseError = kindOf [read.yaml "a: [1, 2"]
+    ensure -> parseError = kindOf [read.csv {a,"b}]
+    ensure -> parseError = kindOf [read.xml "<a><b></a>"]
 
     db: open ":memory:"
     ensure -> databaseError = kindOf [query db "SELEC 1"]

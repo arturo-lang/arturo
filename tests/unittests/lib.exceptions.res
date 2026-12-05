@@ -2,7 +2,7 @@
 >> runtimeError
 [+] passed!
 
->> databaseError & networkError
+>> databaseError, networkError & parseError
 [+] passed!
 
 >> throws? (& throw)
