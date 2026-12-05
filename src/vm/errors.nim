@@ -887,6 +887,18 @@ func Error_DirectoryNotFound*(path: string) =
                 $#
         """ ~~ @[path], errCode=ENOENT
 
+func Error_FileOperationFailed*(operation: string, path: string, reason: string) =
+    # Nim's OS errors come as `<reason>\nAdditional info: <path>`
+    # and the path, we already show it
+    panic:
+        toError SystemErr, """
+            Cannot $#:
+                $#
+
+            Reason:
+                $#
+        """ ~~ @[operation, path, reason.strip().splitLines()[0]]
+
 func Error_CannotChangeDirectory*(path: string, reason: string) =
     panic:
         toError SystemErr, """
