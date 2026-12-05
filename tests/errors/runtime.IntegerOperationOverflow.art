@@ -1,4 +1,2 @@
-a: 1234567891234
-b: 2345678912345
-
-print a * b
+print factorial 20
+print factorial 100000000000000000000
