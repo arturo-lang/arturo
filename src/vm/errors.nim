@@ -614,12 +614,12 @@ func Error_CannotConvert*(arg,toType: string, hint: string="") =
 func Error_CannotConvertDifferentDimensions*(convFrom, convTo: string) =
     panic:
         toError ConversionErr, """
-            Trying to convert quantity with property:
+            Cannot convert:
                 $#
 
             To:
                 $#
-        """ ~~ @[convFrom, convTo]
+        """ ~~ @[convFrom, convTo], "Quantities of different dimensions cannot be converted to one another"
 
 func Error_ParsingFailed*(format: string, reason: string) =
     # Nim's own parsers report errors as `file(line, column) Error: msg`
