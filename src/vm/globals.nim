@@ -541,8 +541,14 @@ template checkInPlaceType(): untyped =
     ## a type the builtin accepts, just like any argument
     when declared(inPlaceSpec):
         when inPlaceSpec[0][1] != {} and not (ANY in inPlaceSpec[0][1]):
-            if unlikely(InPlaced.kind notin inPlaceSpec[0][1]):
-                showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
+            when card(inPlaceSpec[0][1]) <= 3:
+                # a few kinds: as many comparisons
+                const accepted = inPlaceSpec[0][1]
+                if unlikely(InPlaced.kind notin accepted):
+                    showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
+            else:
+                if unlikely(InPlaced.kind notin inPlaceSpec[0][1]):
+                    showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
 
 template ensureInPlace*(checked: static bool = true): untyped =
     ## To be used whenever, and always before, 
