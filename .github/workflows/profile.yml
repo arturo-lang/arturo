@@ -25,7 +25,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                variant: [head, v1, v2, v3, v4]
+                variant: [head, v5, v6, v7]
 
         steps:
             - uses: actions/checkout@v6
@@ -121,7 +121,7 @@ jobs:
                     for line in open(f):
                         n, b, h = line.split()
                         data.setdefault(n, {})[v] = (int(b), int(h))
-                vs = ["head", "v1", "v2", "v3", "v4"]
+                vs = ["head", "v5", "v6", "v7"]
                 print("## Extra instructions vs master (per in-place call for the single-builtin scripts, % for the others)\n")
                 print("| script | " + " | ".join(vs) + " |")
                 print("|---|" + "---|" * len(vs))

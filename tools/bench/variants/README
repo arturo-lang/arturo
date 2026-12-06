@@ -2,3 +2,6 @@ v1: allowed kinds as a `const` (immediate)
 v2: v1 + `cold` error proc
 v3: v1 + heap-only fast path (no full NaN-box decode)
 v4: v3 + `cold` error proc
+v5: head + `cold` error proc
+v6: accepted kinds as an immediate bitmask
+v7: v6 + `cold` error proc

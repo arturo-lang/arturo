@@ -1,0 +1,19 @@
+diff --git a/src/vm/checks.nim b/src/vm/checks.nim
+index cc4d55e76..0d81edf6d 100644
+--- a/src/vm/checks.nim
++++ b/src/vm/checks.nim
+@@ -40,7 +40,13 @@ proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value
+ 
+     Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
+ 
+-proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray[(string, set[ValueKind])]) {.noinline.} =
++when not defined(WEB) and (defined(gcc) or defined(clang) or defined(llvm_gcc)):
++    # never on the way of a working program
++    {.pragma: coldPath, noinline, codegenDecl: "__attribute__((cold)) $# $#$#".}
++else:
++    {.pragma: coldPath, noinline.}
++
++proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray[(string, set[ValueKind])]) {.coldPath.} =
+     ## same, for the value of an in-place target (`'x`);
+     ## kept out of line, so as not to weigh on the builtins
+     showWrongArgumentTypeError(name, 0, [actual], expected)

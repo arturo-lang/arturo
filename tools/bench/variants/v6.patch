@@ -1,0 +1,18 @@
+diff --git a/src/vm/globals.nim b/src/vm/globals.nim
+index 21cea06f3..0965b994c 100644
+--- a/src/vm/globals.nim
++++ b/src/vm/globals.nim
+@@ -541,7 +541,12 @@ template checkInPlaceType(): untyped =
+     ## a type the builtin accepts, just like any argument
+     when declared(inPlaceSpec):
+         when inPlaceSpec[0][1] != {} and not (ANY in inPlaceSpec[0][1]):
+-            if unlikely(InPlaced.kind notin inPlaceSpec[0][1]):
++            # one bit per accepted kind, right in the code
++            const accepted = block:
++                var m = 0'u64
++                for k in inPlaceSpec[0][1]: m = m or (1'u64 shl ord(k))
++                m
++            if unlikely(((1'u64 shl ord(InPlaced.kind)) and accepted) == 0):
+                 showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
+ 
+ template ensureInPlace*(checked: static bool = true): untyped =
