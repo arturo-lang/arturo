@@ -699,7 +699,7 @@ proc defineModule*(moduleName: string) =
             a: "hello"
             pad 'a 10                     ; a: "     hello"
             ..........
-            pad.with:`0` to :string 123 5   
+            pad.with:'0' to :string 123 5
             ; => 00123
         """:
             #=======================================================
