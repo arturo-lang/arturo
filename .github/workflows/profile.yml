@@ -57,11 +57,16 @@ jobs:
                 for side in base head; do
                     cd "$GITHUB_WORKSPACE/arturo-$side"
                     rm -rf .cache
+                    # same on both sides: keep the symbols (no codegen change)
+                    sed -i 's/^\( *\)--define:strip/\1--passC:"-g"\n\1--passL:"-g"/' .config/who.nims
+                    git diff --stat
                     if ! ./build.nims --arch amd64 --log --release --as arturo-bench > "$RUNNER_TEMP/build-$side.log" 2>&1; then
                         tail -100 "$RUNNER_TEMP/build-$side.log"
                         exit 1
                     fi
                     cp bin/arturo-bench "$RUNNER_TEMP/arturo-$side"
+                    mkdir -p "$RUNNER_TEMP/profile/c-$side"
+                    find .cache -name '*Colors*.c' -o -name '*Sets*.c' -o -name '*Crypto*.c' -o -name '*checks*.c' | xargs -I{} cp {} "$RUNNER_TEMP/profile/c-$side/" || true
                 done
                 file "$RUNNER_TEMP/arturo-base"
 
@@ -90,10 +95,15 @@ jobs:
                     cg_annotate --auto=no "$out/$name-head.cg" > "$out/$name-head.txt" 2>&1 || true
                     cg_annotate --auto=no --diff "$out/$name-base.cg" "$out/$name-head.cg" > "$out/$name-diff.txt" 2>&1 || true
                 done
-                for name in misc darken union encode; do
+                for name in invert darken union encode; do
                     echo "::group::$name diff"
                     head -80 "$out/$name-diff.txt"
                     echo "::endgroup::"
+                done
+                # the builtins themselves, side by side
+                for side in base head; do
+                    nm -S --size-sort -C "$RUNNER_TEMP/arturo-$side" > "$out/nm-$side.txt" || true
+                    objdump -d --no-show-raw-insn "$RUNNER_TEMP/arturo-$side" > "$out/objdump-$side.txt" || true
                 done
 
             - name: Upload
