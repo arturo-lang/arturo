@@ -1,14 +1,14 @@
 123
 123
 
-══╡ Conversion Error ╞════════════════════════════════════════════════════════════════════════════════════ <script> ══
+══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
 
-  Problem when converting value to given type
+  Problem when converting value
 
-  Got value:
+  Cannot convert:
       1.2 :floating
   
-  Conversion to given type is not supported:
+  To:
       :date
 
   ┃ File: tests/errors/runtime.CannotConvert.art
@@ -17,4 +17,7 @@
   ┃    1 ║  print to :integer "123"
   ┃    2 ║  print to :string 123
   ┃    3 ║► print to :date 1.2
-  ┃    4 ║
+  ┃    4 ║  
+
+  Hint: Conversion between these types is not supported
+

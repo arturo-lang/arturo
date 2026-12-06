@@ -1,8 +1,9 @@
-══╡ Syntax Error ╞════════════════════════════════════════════════════════════════════════════════════════ <script> ══
+
+══╡ Syntax Error ╞══════════════════════════════════════════════════ <script> ══
 
   Unable to parse input code
 
-  Issue found when trying to parse:
+  Cannot parse:
       String
   
   Missing:
@@ -15,3 +16,4 @@
   ┃    3 ║  }
   ┃    4 ║► this {
   ┃    5 ║  something else
+

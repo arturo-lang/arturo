@@ -23,6 +23,7 @@ import helpers/objects
 when defined(WEB):
     import jsffi, strutils
 
+import vm/errors
 import vm/values/[printable, value]
 import vm/values/custom/[vregex, verror]
 
@@ -240,7 +241,10 @@ when defined(WEB):
 #=======================================
 
 proc valueFromJson*(src: string): Value =
-    parseJsonNode(parseJson(src))
+    let node =
+        try: parseJson(src)
+        except JsonParsingError as e: Error_ParsingFailed("JSON", e.msg); nil
+    parseJsonNode(node)
 
 proc jsonFromValue*(val: Value, pretty: bool = true): string =
     let node = generateJsonNode(val)

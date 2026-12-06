@@ -23,16 +23,22 @@ import vm/values/[value, printable]
 # Helpers
 #=======================================
 
+proc markArgument*(names: openArray[string], pos: int): string =
+    ## the function's arguments, with
+    ## the one at given position marked
+    result = names[0..pos].join(" ") & fg(redColor) & " \u25c4" & resetColor()
+    if pos < names.high:
+        result &= " " & names[pos+1..^1].join(" ")
+
 proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value], expected: openArray[(string, set[ValueKind])]) =
     ## show relevant error message in case ``require`` 
     ## fails to validate the arguments passed to the 
     ## function
     var expectedValues = toSeq((expected[pos][1]).items)
     let acceptedStr = expectedValues.map(proc(x:ValueKind):string = stringify(x)).join(", ")
-    let actualStr = expected.map(proc(aa:(string,set[ValueKind])):string = aa[0]).join(" ") &
-        fg(redColor) & " \u25c4" & resetColor()
+    let names = expected.map(proc(aa:(string,set[ValueKind])):string = aa[0])
 
-    Error_WrongArgumentType(name, actualStr, Dumper(params[^1]), $(pos+1), acceptedStr)
+    Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
 
 proc showWrongAttributeTypeError*(fName: string, aName: string, actual:Value, expected: set[ValueKind]): bool =
     ## show relevant error message in case an attribute
@@ -78,7 +84,7 @@ template require*(name: string, spec: untyped): untyped =
         const currentBuiltinName {.inject.} = name
 
         if unlikely(SP<(static spec.len)):
-            Error_NotEnoughArguments(currentBuiltinName, spec.len)
+            Error_NotEnoughArguments(currentBuiltinName, SP, spec.len)
 
     when (static spec.len)>=1 and spec!=NoArgs:
         let x {.inject.} = stack.pop()

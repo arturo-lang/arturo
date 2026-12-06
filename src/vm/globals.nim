@@ -111,6 +111,17 @@ proc symbolInfo*(name: string, v: Value): ValueInfo =
 proc suggestAlternative(s: string, reference: SymSlots | SymTable | ValueDict = Syms): seq[string] {.inline.} =
     return s.getSimilar(toSeq(reference.keys()))
 
+proc suggestAlternativeField(s: string, obj: Value): seq[string] =
+    ## Like `suggestAlternative`, for objects:
+    ## without their magic methods (e.g. `init`)
+    var fields: seq[string]
+    for k in obj.o.keys:
+        block check:
+            for m in MagicMethod:
+                if k == $m: break check
+            fields.add(k)
+    return s.getSimilar(fields)
+
 #=======================================
 # Methods
 #=======================================
@@ -146,7 +157,7 @@ template GetObjectKey*(obj: Value, key: string, withError: static bool = true): 
     let toRet = obj.o.getOrDefault(key, nil)
     when withError:
         if unlikely(toRet.isNil):
-            Error_KeyNotFound(key, Dumper(obj), suggestAlternative(key, reference=obj.o))
+            Error_KeyNotFound(key, Dumper(obj), suggestAlternativeField(key, obj))
     toRet
 
 template GetArrayIndex*(arr: Value, indx: int): untyped =
@@ -313,7 +324,7 @@ proc FetchPathSym*(pl: ValueArray, inplace: static bool = false): Value =
                     sto.pending = true
             of String:
                 when inplace:
-                    Error_PathLiteralMofifyingString()
+                    Error_PathLiteralModifyingString()
                 else:
                     result = newChar(result.s.runeAtPos(p.i))
             else: 
@@ -358,7 +369,7 @@ proc SetPathSym*(pl: ValueArray, val: Value) =
                 if pidx != pl.len - 1:
                     current = newChar(current.s.runeAtPos(p.i))
                 else:
-                    Error_PathLiteralMofifyingString()
+                    Error_PathLiteralModifyingString()
             else: 
                 discard
 

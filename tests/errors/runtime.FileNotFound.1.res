@@ -1,6 +1,9 @@
-══╡ System Error ╞════════════════════════════════════════════════════════════════════════════════════════ <script> ══
 
-  File not found: 
+══╡ System Error ╞══════════════════════════════════════════════════ <script> ══
+
+  Problem when interacting with the system
+
+  File not found:
       *.art
 
   ┃ File: tests/errors/runtime.FileNotFound.1.art
@@ -8,3 +11,4 @@
   ┃ 
   ┃    1 ║► array "*.art"
   ┃    2 ║  
+

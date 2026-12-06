@@ -676,11 +676,15 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
     if params.countIt(isParamType(it)) > 0:
         var args: seq[string]
         var body: ValueArray
+        # (all of them: in case a check fails,
+        # we have to show the full picture)
+        let argNames = newBlock()
 
         var i = 0
         while i < params.len:
             let varName = params[i]
             args.add(params[i].s)
+            argNames.a.add(newWord(params[i].s))
             argTypes[params[i].s] = {}
             if i+1 < params.len and isParamType(params[i+1]):
                 var typeArr: ValueArray
@@ -694,9 +698,11 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
                     j += 1
 
                 var typeCount = 0
+                var types: ValueArray = @[newString("function"), argNames, newInteger(args.len - 1)]
                 while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
                     typeArr.add(params[i+1])
+                    types.add(params[i+1])
                     argTypes[varName.s].incl(if params[i+1].kind == Type: params[i+1].t else: Block)
                     if hasCallableType:
                         # avoid invoking the argument when a Function/Method
@@ -708,15 +714,19 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
                     typeCount += 1
                     i += 1
 
-                body.add(newWord("ensure"))
-                if typeCount == 1:
-                    body.add(newBlock(typeArr))
-                else:
-                    body.add(newBlock(@[
+                let check =
+                    if typeCount == 1: newBlock(typeArr)
+                    else: newBlock(@[
                         newWord("any?"),
                         newWord("array"),
                         newBlock(typeArr)
-                    ]))
+                    ])
+                # (so that, if it fails, `ensure` can tell
+                # it was a wrong argument - and which one)
+                check.data = newBlock(types)
+
+                body.add(newWord("ensure"))
+                body.add(check)
             else:
                 argTypes[varName.s].incl(Any)
             i += 1
@@ -791,11 +801,15 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
     if params.countIt(isParamType(it)) > 0:
         var args: seq[string]
         var body: ValueArray
+        # (all of them: in case a check fails,
+        # we have to show the full picture)
+        let argNames = newBlock()
 
         var i = 0
         while i < params.len:
             let varName = params[i]
             args.add(params[i].s)
+            argNames.a.add(newWord(params[i].s))
             argTypes[params[i].s] = {}
             if i+1 < params.len and isParamType(params[i+1]):
                 var typeArr: ValueArray
@@ -809,9 +823,11 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
                     j += 1
 
                 var typeCount = 0
+                var types: ValueArray = @[newString("method"), argNames, newInteger(args.len - 1)]
                 while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
                     typeArr.add(params[i+1])
+                    types.add(params[i+1])
                     argTypes[varName.s].incl(if params[i+1].kind == Type: params[i+1].t else: Block)
                     if hasCallableType:
                         # avoid invoking the argument when a Function/Method
@@ -823,15 +839,19 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
                     typeCount += 1
                     i += 1
 
-                body.add(newWord("ensure"))
-                if typeCount == 1:
-                    body.add(newBlock(typeArr))
-                else:
-                    body.add(newBlock(@[
+                let check =
+                    if typeCount == 1: newBlock(typeArr)
+                    else: newBlock(@[
                         newWord("any?"),
                         newWord("array"),
                         newBlock(typeArr)
-                    ]))
+                    ])
+                # (so that, if it fails, `ensure` can tell
+                # it was a wrong argument - and which one)
+                check.data = newBlock(types)
+
+                body.add(newWord("ensure"))
+                body.add(check)
             else:
                 argTypes[varName.s].incl(Any)
             i += 1

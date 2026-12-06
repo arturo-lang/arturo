@@ -188,12 +188,12 @@ proc defineModule*(moduleName: string) =
                 if verbose:
                     showError(e)
             except CatchableError, Defect:
-                let e = getCurrentException()
+                let e = toVError(getCurrentException())
                 CurrentLine = callerLine
                 dropUntil(stop)
                 push newError(e)
                 if verbose:
-                    showError(VError(e))
+                    showError(e)
 
     #----------------------------
     # Constants
@@ -214,6 +214,11 @@ proc defineModule*(moduleName: string) =
         description = "a conversion error":
             newErrorKind(ConversionErr)
     
+    constant "databaseError",
+        alias       = unaliased,
+        description = "a database error":
+            newErrorKind(DatabaseErr)
+
     constant "indexError",
         alias       = unaliased,
         description = "an index error":
@@ -229,10 +234,20 @@ proc defineModule*(moduleName: string) =
         description = "a name error":
             newErrorKind(NameErr)
 
+    constant "networkError",
+        alias       = unaliased,
+        description = "a network error":
+            newErrorKind(NetworkErr)
+
     constant "packageError",
         alias       = unaliased,
         description = "a package error":
             newErrorKind(PackageErr)
+
+    constant "parseError",
+        alias       = unaliased,
+        description = "a parse error":
+            newErrorKind(ParseErr)
     
     constant "runtimeError",
         alias       = unaliased,

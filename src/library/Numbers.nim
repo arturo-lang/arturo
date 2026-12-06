@@ -430,7 +430,7 @@ proc defineModule*(moduleName: string) =
             case y.kind
             of Range:
                 if not y.rng.numeric:
-                    Error_IncompatibleValueType("clamp", valueKind(y), "numeric range")
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(y), "numeric range")
                 
                 if (let minElem = y.rng.min()[1]; x.asFloat < float(minElem.i)): push(minElem)
                 elif (let maxElem = y.rng.max()[1]; x.asFloat > float(maxElem.i)): push(maxElem)
@@ -712,8 +712,10 @@ proc defineModule*(moduleName: string) =
             factorial 20        ; => 2432902008176640000
         """:
             #=======================================================
-            if unlikely(x.iKind == BigInteger or x.i < 0):
-                Error_InvalidOperation("factorial", valueKind(x, withBigInfo=true), "")
+            if unlikely(x.iKind == BigInteger):
+                Error_IntegerOperationOverflow(currentBuiltinName, @[Dumper(x)], "Way too big a number to get the factorial of")
+            elif unlikely(x.i < 0):
+                Error_InvalidValue(currentBuiltinName, "", Dumper(x), "a non-negative :integer")
             else:
                 push(factorial(x.i))
 

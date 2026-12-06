@@ -4,7 +4,7 @@
 
   Cannot resolve requested index
 
-  Key not found: 
+  Key not found:
       min_size
   
   For value:

@@ -93,7 +93,7 @@ proc defineModule*(moduleName: string) =
                     # block until each task settles, return values in input order
                     for t in x.a:
                         if unlikely(t.kind != Task):
-                            Error_OperationNotPermitted("`wait.all` expects a block of :task values")
+                            showWrongValueTypeError(currentBuiltinName, t, "", {Task})
                     var resolved: ValueArray = newSeq[Value](x.a.len)
                     let hasDeadline = checkAttr("timeout")
                     let deadline =
@@ -121,7 +121,7 @@ proc defineModule*(moduleName: string) =
                     # first to settle wins (success or failure); `.cancel` aborts the rest
                     for t in x.a:
                         if unlikely(t.kind != Task):
-                            Error_OperationNotPermitted("`wait.first` expects a block of :task values")
+                            showWrongValueTypeError(currentBuiltinName, t, "", {Task})
                     let winner = newFuture[Value]("Tasks.waitFirst")
                     for t in x.a:
                         let cap = t
@@ -159,12 +159,12 @@ proc defineModule*(moduleName: string) =
                     # block until first N settle, return values in completion order
                     let target = aAny.i
                     if target < 1:
-                        Error_OperationNotPermitted("`wait.any` count must be >= 1")
+                        Error_InvalidValue(currentBuiltinName, ".any:", Dumper(aAny), "a positive :integer")
                     if target > x.a.len:
-                        Error_OperationNotPermitted("`wait.any` count exceeds number of tasks")
+                        Error_InvalidValue(currentBuiltinName, ".any:", Dumper(aAny), "at most " & $(x.a.len) & " (the number of tasks)")
                     for t in x.a:
                         if unlikely(t.kind != Task):
-                            Error_OperationNotPermitted("`wait.any` expects a block of :task values")
+                            showWrongValueTypeError(currentBuiltinName, t, "", {Task})
                     var collected: ValueArray = @[]
                     let sentinel = newFuture[Value]("Tasks.waitAny")
                     for t in x.a:
@@ -199,7 +199,7 @@ proc defineModule*(moduleName: string) =
                             cancelTask(t)
                     push newBlock(collected)
                 elif xKind == Block:
-                    Error_IncompatibleValueType("wait", valueKind(x), ":task - or a block of them, with `.all`, `.first` or `.any`")
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":task - or a block of them, with `.all`, `.first` or `.any`")
                 elif x.tsk.state == taskCancelled:
                     push VNULL
                 else:

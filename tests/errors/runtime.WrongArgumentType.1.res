@@ -3,13 +3,13 @@
 
   Erroneous type found
 
-  Cannot call function:
-      map collection params action ◄
+  Cannot perform:
+      map collection params ◄ action
   
-  Wrong argument (at position 2): 
+  Wrong argument (at position 2):
       3 :integer
   
-  Expected: 
+  Expected:
       :null, :literal, :block
 
   ┃ File: tests/errors/runtime.WrongArgumentType.1.art

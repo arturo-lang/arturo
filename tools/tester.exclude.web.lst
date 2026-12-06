@@ -27,25 +27,33 @@ program.panic
 program.panic.underscores
 runtime.CannotConvert
 runtime.CannotConvertDifferentDimensions
-runtime.CannotConvertDifferentDimensions.2
+runtime.IncompatibleQuantityOperation
 runtime.ConversionFailed
+runtime.DatabaseFailed
 runtime.DivisionByZero
 runtime.IncompatibleBlockValueAttribute
 runtime.IntegerOperationOverflow
-runtime.IntegerParsingOverflow
 runtime.KeyNotFound
 runtime.KeyNotFound.underscores
 runtime.NotEnoughArguments.1
 runtime.NotEnoughArguments.2
+runtime.InvalidValue
 runtime.OutOfBounds
+runtime.ParsingFailed.csv
+runtime.ParsingFailed.json
+runtime.ParsingFailed.toml
+runtime.ParsingFailed.xml
+runtime.ParsingFailed.yaml
 runtime.RangeWIthZeroStep
 runtime.SymbolNotFound
 runtime.UnitExponentOutOfRange.1
 runtime.UnitExponentOutOfRange.2
 runtime.WrongArgumentType.1
 runtime.WrongArgumentType.2
+runtime.WrongArgumentType.3
 syntax.MissingClosingBracket
 syntax.NewlineInQuotedString
+syntax.StrayClosingBracket
 syntax.UnterminatedString.1
 syntax.UnterminatedString.2
 ABC incremental counts
@@ -94,7 +102,7 @@ Subleq
 Top rank per group
 Ackermann function
 Safe primes and unsafe primes
-runtime.NumberOutOfPermittedRange
+runtime.InvalidOperation
 lib.arithmetic.bignum
 parser.bignum
 quantities
@@ -108,6 +116,7 @@ Magic constant
 Penta-power prime seeds
 Repunit primes
 XML/Input
+net.errors
 net.tls
 lib.system.cd
 runtime.DirectoryNotFound

@@ -941,7 +941,7 @@ proc callNative*(nf: NativeFunction) =
 
     let arity = sig.params.len + (if sig.open: 1 else: 0)
     if unlikely(SP < arity):
-        Error_NotEnoughArguments(nf.name, arity)
+        Error_NotEnoughArguments(nf.name, SP, arity)
 
     var args = newSeq[Value](arity)
     for i in 0..<arity:

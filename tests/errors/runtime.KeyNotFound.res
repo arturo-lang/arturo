@@ -5,7 +5,7 @@ Doe
 
   Cannot resolve requested index
 
-  Key not found: 
+  Key not found:
       country
   
   For value:
@@ -24,6 +24,6 @@ Doe
   ┃   10 ║  print dict\age
 
   Hint: Perhaps you meant... surname ?
-                             or... age ?
-                             or... name ?
+                       or... age ?
+                       or... name ?
 

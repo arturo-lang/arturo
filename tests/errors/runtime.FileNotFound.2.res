@@ -1,6 +1,9 @@
-══╡ System Error ╞════════════════════════════════════════════════════════════════════════════════════════ <script> ══
 
-  File not found: 
+══╡ System Error ╞══════════════════════════════════════════════════ <script> ══
+
+  Problem when interacting with the system
+
+  File not found:
       ./test
 
   ┃ File: tests/errors/runtime.FileNotFound.2.art
@@ -8,3 +11,4 @@
   ┃ 
   ┃    1 ║► dictionary "./test"
   ┃    2 ║  
+

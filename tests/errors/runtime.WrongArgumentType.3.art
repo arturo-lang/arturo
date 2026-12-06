@@ -1,0 +1,6 @@
+f: function [a :integer b :string :char c][
+    print [a b c]
+]
+
+f 1 "x" 3
+f 1 2 3

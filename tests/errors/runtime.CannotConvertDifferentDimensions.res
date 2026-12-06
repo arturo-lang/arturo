@@ -1,8 +1,9 @@
-══╡ Conversion Error ╞════════════════════════════════════════════════════════════════════════════════════ <script> ══
 
-  Problem when converting value to given type
+══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
 
-  Trying to convert quantity with property:
+  Problem when converting value
+
+  Cannot convert:
       length
   
   To:
@@ -13,3 +14,7 @@
   ┃ 
   ┃    1 ║► 1`m --> `km/h
   ┃    2 ║  
+
+  Hint: Quantities of different dimensions cannot be converted
+        to one another
+

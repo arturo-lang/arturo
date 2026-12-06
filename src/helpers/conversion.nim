@@ -45,10 +45,12 @@ proc parseFL(s: string): float =
         raise newException(ValueError, "invalid float: " & s)
 
 template throwCannotConvert(): untyped =
-    Error_CannotConvert(dumped(y), $(y.kind), (if x.tpKind==UserType: x.tid else: $(x.t)))
+    if x.tpKind==UserType and getType(x.tid).isNil:
+        Error_UsingUndefinedType(x.tid)
+    Error_CannotConvert(dumped(y), (if x.tpKind==UserType: x.tid else: $(x.t)), "Conversion between these types is not supported")
 
 template throwConversionFailed(hnt: string = ""): untyped =
-    Error_ConversionFailed(dumped(y), $(y.kind), (if x.tpKind==UserType: x.tid else: $(x.t)), hnt)
+    Error_CannotConvert(dumped(y), (if x.tpKind==UserType: x.tid else: $(x.t)), hnt)
 
 #=======================================
 # Methods
@@ -255,7 +257,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         try:
                             return newSymbol(y.s)
                         except ValueError:
-                            throwConversionFailed("Make sure the string contains one of the supported symbols; see also: <https://github.com/arturo-lang/arturo/blob/564d547378d3897c1853e5466dd1b202f583245a/src/vm/values/custom/vsymbol.nim#L21-L124>.")
+                            throwConversionFailed("Make sure the string contains one of the supported symbols; see also: <https://github.com/arturo-lang/arturo/blob/master/src/vm/values/custom/vsymbol.nim>.")
                     of ErrorKind:
                         return newErrorKind(y.s)
                     of Regex:
@@ -271,7 +273,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         try:
                             return newColor(y.s)
                         except CatchableError:
-                            throwConversionFailed("Make sure the string contains a parseable color value, either an RGB/A hex value or a valid color name; see also: <https://github.com/arturo-lang/arturo/blob/564d547378d3897c1853e5466dd1b202f583245a/src/vm/values/custom/vcolor.nim#L615-L1191>.")
+                            throwConversionFailed("Make sure the string contains a parseable color value, either an RGB/A hex value or a valid color name; see also: <https://github.com/arturo-lang/arturo/blob/master/src/vm/values/custom/vcolor.nim>.")
                     of Date:
                         var dateFormat = "yyyy-MM-dd'T'HH:mm:sszzz"
                         if (not aFormat.isNil):

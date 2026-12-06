@@ -133,3 +133,70 @@ do [
     ensure -> ["false" "true"] = split.lines strip run "fibers-main"
     passed
 ]
+
+topic "error kinds"
+do [
+    kindOf: function [action][
+        e: try action
+        e\kind
+    ]
+
+    ensure -> parseError = kindOf [read.json "[1, 2"]
+    ensure -> parseError = kindOf [read.toml "a = = 3"]
+    ensure -> parseError = kindOf [read.yaml "a: [1, 2"]
+    ensure -> parseError = kindOf [read.csv {a,"b}]
+    ensure -> parseError = kindOf [read.xml "<a><b></a>"]
+    ensure -> parseError = kindOf [to :regex "("]
+
+    db: open ":memory:"
+    ensure -> databaseError = kindOf [query db "SELEC 1"]
+    close db
+
+    c: to :complex [1 2]
+    ensure -> indexError = kindOf [c\5]
+    ensure -> indexError = kindOf [c\foo]
+    ensure -> valueError = kindOf [factorial neg 1]
+    ensure -> conversionError = kindOf [to :logical "boom"]
+
+    ; (not even VM errors - but still, the right kind)
+    ensure -> valueError = kindOf [decode "%%%"]
+    passed
+]
+
+topic "position of parsing errors"
+do [
+    e: try -> read.json "[1, 2"
+    ensure -> contains? e\message "line 1, column 5"
+    e: try -> read.csv "a\nb,\"c"
+    ensure -> contains? e\message "line 2, column 4"
+    passed
+]
+
+topic "`try.verbose` with non-VM errors"
+do [
+    output: run "verbose-nim-error"
+    ensure -> contains? output "Value Error"
+    ensure -> not? contains? output "Internal Error"
+    passed
+]
+
+topic "failing file operations"
+do [
+    fails?: function [action, operation][
+        e: try action
+        and? -> systemError = e\kind
+             -> contains? e\message operation
+    ]
+
+    ensure -> fails? [write "x" "nonexistent-dir/x.txt"] "Cannot write to"
+    ensure -> fails? [write.json #[a: 1] "nonexistent-dir/x.json"] "Cannot write to"
+    ensure -> fails? [copy "nonexistent.txt" "x.txt"] "Cannot copy"
+    ensure -> fails? [copy.directory "nonexistent-dir" "x"] "Directory not found"
+    ensure -> fails? [move "nonexistent.txt" "x.txt"] "Cannot move"
+    ensure -> fails? [rename "nonexistent.txt" "x.txt"] "Cannot rename"
+    ensure -> fails? [symlink "error.messages.art" "nonexistent-dir/l"] "Cannot create link to"
+
+    ; deleting something that isn't there is fine
+    delete "nonexistent.txt"
+    passed
+]

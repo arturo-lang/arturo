@@ -1,6 +1,9 @@
+
 ══╡ System Error ╞══════════════════════════════════════════════════ <script> ══
 
-  Directory not found: 
+  Problem when interacting with the system
+
+  Directory not found:
       this/directory/does/not/exist
 
   ┃ File: tests/errors/runtime.DirectoryNotFound.art

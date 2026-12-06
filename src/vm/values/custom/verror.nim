@@ -179,24 +179,27 @@ const
 
 const
     # The core error types
-    RuntimeErr*     = VErrorKind(label: "Runtime Error"         , description: "")
+    RuntimeErr*     = VErrorKind(label: "Runtime Error"         , description: "Something went wrong during execution")
     SyntaxErr*      = VErrorKind(label: "Syntax Error"          , description: "Unable to parse input code")
     CmdlineErr*     = VErrorKind(label: "Command-line Error"    , description: "Something went wrong while processing given command-line arguments")
     ProgramErr*     = VErrorKind(label: "Program Error"         , description: "")
-    SystemErr*      = VErrorKind(label: "System Error"          , description: "")
-    VMErr*          = VErrorKind(label: "VM Error"              , description: "")
+    SystemErr*      = VErrorKind(label: "System Error"          , description: "Problem when interacting with the system")
+    VMErr*          = VErrorKind(label: "VM Error"              , description: "Problem with the VM or its configuration")
 
     # Derived error types
-    ArithmeticErr*  = VErrorKind(label: "Arithmetic Error"      , description: "")
+    ArithmeticErr*  = VErrorKind(label: "Arithmetic Error"      , description: "Cannot perform arithmetic operation")
     AssertionErr*   = VErrorKind(label: "Assertion Error"       , description: "Runtime check failed")
-    ConversionErr*  = VErrorKind(label: "Conversion Error"      , description: "Problem when converting value to given type")
+    ConversionErr*  = VErrorKind(label: "Conversion Error"      , description: "Problem when converting value")
+    DatabaseErr*    = VErrorKind(label: "Database Error"        , description: "Problem when accessing database")
     IndexErr*       = VErrorKind(label: "Index Error"           , description: "Cannot resolve requested index")
-    PackageErr*     = VErrorKind(label: "Package Error"         , description: "")
-    LibraryErr*     = VErrorKind(label: "Library Error"         , description: "")
+    PackageErr*     = VErrorKind(label: "Package Error"         , description: "Problem when importing or installing package")
+    LibraryErr*     = VErrorKind(label: "Library Error"         , description: "Problem when using native library")
     NameErr*        = VErrorKind(label: "Name Error"            , description: "Cannot resolve requested value")
-    ValueErr*       = VErrorKind(label: "Value Error"           , description: "")
+    NetworkErr*     = VErrorKind(label: "Network Error"         , description: "Problem when accessing network resource")
+    ParseErr*       = VErrorKind(label: "Parse Error"           , description: "Problem when parsing input data")
+    ValueErr*       = VErrorKind(label: "Value Error"           , description: "Erroneous value found")
     TypeErr*        = VErrorKind(label: "Type Error"            , description: "Erroneous type found")
-    UIErr*          = VErrorKind(label: "UI Error"              , description: "")
+    UIErr*          = VErrorKind(label: "UI Error"              , description: "Problem with the user interface")
 
 #=======================================
 # Constructors
@@ -220,10 +223,13 @@ func kindByLabel*(label: string): VErrorKind =
     of "Arithmetic Error":  ArithmeticErr
     of "Assertion Error":   AssertionErr
     of "Conversion Error":  ConversionErr
+    of "Database Error":    DatabaseErr
     of "Index Error":       IndexErr
     of "Package Error":     PackageErr
     of "Library Error":     LibraryErr
     of "Name Error":        NameErr
+    of "Network Error":     NetworkErr
+    of "Parse Error":       ParseErr
     of "Value Error":       ValueErr
     of "Type Error":        TypeErr
     of "UI Error":          UIErr

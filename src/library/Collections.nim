@@ -215,7 +215,7 @@ proc defineModule*(moduleName: string) =
                 if aOf.kind == Integer:
                     let size = aOf.i
                     if size < 0:
-                        Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
+                        Error_InvalidValue(currentBuiltinName, ".of:", Dumper(aOf), "non-negative dimensions")
                     let blk:ValueArray = safeRepeat(x, size)
                     push newBlock(blk)
                 else:
@@ -225,7 +225,7 @@ proc defineModule*(moduleName: string) =
                     for item in aOf.a.reversed:
                         requireValue(item, {Integer})
                         if item.i < 0:
-                            Error_OperationNotPermitted("`.of:` expects non-negative dimensions")
+                            Error_InvalidValue(currentBuiltinName, ".of:", Dumper(item), "non-negative dimensions")
                         blk = safeRepeat(val, item.i)
                         val = newBlock(blk.map((v)=>copyValue(v)))
 
@@ -682,10 +682,7 @@ proc defineModule*(moduleName: string) =
                     if aN.i == 1 or aN.i == 0:
                         push(x.rng[1, true])
                     elif aN.i < 0:
-                        # TODO(Collections\first) Better handling of errors related to the value of `n`
-                        #  to be handled in: https://github.com/arturo-lang/arturo/pull/1432
-                        #  labels: error handling, library
-                        raise newException(ValueError, "negative number of elements")
+                        Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                     else:
                         push(newRange(x.rng[0..min(aN.i, x.rng.len), true]))
                 elif xKind == Binary:
@@ -846,7 +843,7 @@ proc defineModule*(moduleName: string) =
                                 push(newBlock(x.trans.instructions.map((w) =>
                                 newInteger(int(w)))))
                             else:
-                                Error_InvalidKey(y.s, Dumper(x), "You may use `data` to get the data of a Bytecode value, and `code` to get the code block; every other value is not accepted.")
+                                Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `data` to get the data of a Bytecode value, and `code` to get the code block; every other value is not accepted.")
                         of Integer:
                             case y.i
                             of 0:
@@ -855,7 +852,7 @@ proc defineModule*(moduleName: string) =
                                 push(newBlock(x.trans.instructions.map((w) =>
                                 newInteger(int(w)))))
                             else:
-                                Error_InvalidIndex(y.i, Dumper(x), "You may use `0` to get the data of a Bytecode value, and `1` to get the code block; every other value is not accepted.")
+                                Error_OutOfBounds(y.i, Dumper(x), 1, hint = "You may use `0` to get the data of a Bytecode value, and `1` to get the code block; every other value is not accepted.")
                         else:
                             Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal), stringify(Integer)])
                 of Dictionary:
@@ -917,7 +914,7 @@ proc defineModule*(moduleName: string) =
                         let got = x.e.getOrDefault(y.s, nil)
                         if got.isNil:
                             let allowedKeys = ((toSeq(x.e.keys())).map((dk) => "`" & dk & "`")).join(", ")
-                            Error_InvalidKey(y.s, Dumper(x), "To extract a specific component of a Date value, you may use any of the following: " & allowedKeys)
+                            Error_KeyNotFound(y.s, Dumper(x), hint = "To extract a specific component of a Date value, you may use any of the following: " & allowedKeys)
                         
                         push(got)
                     else:
@@ -931,7 +928,7 @@ proc defineModule*(moduleName: string) =
                             elif ("imaginary" == y.s or "im" == y.s):
                                 push(newFloating(x.z.im))
                             else:
-                                Error_InvalidKey(y.s, Dumper(x), "You may use `real` or `re` to get the real part of a Complex value, and `imaginary` or `im` to get the imaginary part; every other value is not accepted.")
+                                Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `real` or `re` to get the real part of a Complex value, and `imaginary` or `im` to get the imaginary part; every other value is not accepted.")
                         of Integer:
                             case y.i
                             of 0:
@@ -939,7 +936,7 @@ proc defineModule*(moduleName: string) =
                             of 1:
                                 push(newFloating(x.z.im))
                             else:
-                                Error_InvalidIndex(y.i, Dumper(x), "You may use `0` to get the real part of a Complex value, or `1` to get the imaginary part; every other value is not accepted.")
+                                Error_OutOfBounds(y.i, Dumper(x), 1, hint = "You may use `0` to get the real part of a Complex value, or `1` to get the imaginary part; every other value is not accepted.")
                         else:
                             Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal), stringify(Integer)])
                 of Error:
@@ -950,7 +947,7 @@ proc defineModule*(moduleName: string) =
                         of "kind":
                             push(newErrorKind(x.err.kind))
                         else:
-                            Error_InvalidKey(y.s, Dumper(x), "You may use `message` to get the message of an Error value, and `kind` to get its ErrorKind; every other value is not accepted.")
+                            Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `message` to get the message of an Error value, and `kind` to get its ErrorKind; every other value is not accepted.")
                     else:
                         Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal)])
                 of ErrorKind:
@@ -960,7 +957,7 @@ proc defineModule*(moduleName: string) =
                         elif y.s == "description":
                             push(newString(x.errkind.description))
                         else:
-                            Error_InvalidKey(y.s, Dumper(x), "You may use `label` to get the main label of an ErrorKind value, and `description` to get its description; every other value is not accepted.")
+                            Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `label` to get the main label of an ErrorKind value, and `description` to get its description; every other value is not accepted.")
                     else:
                         Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal)])
                 else: 
@@ -997,7 +994,7 @@ proc defineModule*(moduleName: string) =
             case xKind:
                 of String:
                     if yKind notin {String, Char, Literal, Word}:
-                        Error_IncompatibleValueType("index", valueKind(y), ":string, :char or :literal")
+                        Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     let what = if yKind == Char: $(y.c) else: y.s
                     let indx = x.s.find(what)
                     if indx != -1: push(newInteger(x.s.byteToRuneIndex(indx)))
@@ -1065,10 +1062,10 @@ proc defineModule*(moduleName: string) =
                 case InPlaced.kind:
                     of String: 
                         if zKind notin {String, Char}:
-                            Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(z), ":string or :char")
                         let strLen = InPlaced.s.runeLen()
                         if y.i < 0 or y.i > strLen:
-                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String")
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), strLen, "String", size=strLen)
                         let at = InPlaced.s.runeToByteIndex(y.i)
                         if zKind==String: 
                             InPlaced.s.insert(z.s, at)
@@ -1076,7 +1073,7 @@ proc defineModule*(moduleName: string) =
                             InPlaced.s.insert($(z.c), at)
                     of Block: 
                         if y.i < 0 or y.i > InPlaced.a.len:
-                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block")
+                            Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block", size=InPlaced.a.len)
                         InPlaced.a.insert(z, y.i)
                     of Dictionary:
                         InPlaced.d[y.s] = z
@@ -1085,11 +1082,11 @@ proc defineModule*(moduleName: string) =
                 case xKind:
                     of String:
                         if zKind notin {String, Char}:
-                            Error_IncompatibleValueType("insert", valueKind(z), ":string or :char")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(z), ":string or :char")
                         var copied = x.s
                         let strLen = copied.runeLen()
                         if y.i < 0 or y.i > strLen:
-                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String")
+                            Error_OutOfBounds(y.i, Dumper(x), strLen, "String", size=strLen)
                         let at = copied.runeToByteIndex(y.i)
                         if zKind==String:
                             copied.insert(z.s, at)
@@ -1098,7 +1095,7 @@ proc defineModule*(moduleName: string) =
                         push(newString(copied))
                     of Block:
                         if y.i < 0 or y.i > x.a.len:
-                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block")
+                            Error_OutOfBounds(y.i, Dumper(x), x.a.len, "Block", size=x.a.len)
                         var copied = x.a
                         copied.insert(z, y.i)
                         push(newBlock(copied))
@@ -1167,10 +1164,7 @@ proc defineModule*(moduleName: string) =
                         if aN.i == 1 or aN.i == 0:
                             push(x.rng[x.rng.len, true])
                         elif aN.i < 0:
-                            # TODO(Collections\last) Better handling of errors related to the value of `n`
-                            #  to be handled in: https://github.com/arturo-lang/arturo/pull/1432
-                            #  labels: error handling, library
-                            raise newException(ValueError, "negative number of elements")
+                            Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                         else:
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
                 elif xKind == Binary:
@@ -1392,7 +1386,7 @@ proc defineModule*(moduleName: string) =
                 if checkAttr("n"): aN.i
                 else: 1
             
-            if n <= 0: raise newException(ValueError, "Attribute 'n can't be 0 or negative.")
+            if n <= 0: Error_InvalidValue(currentBuiltinName, ".n:", Dumper(newInteger(n)), "a positive :integer")
 
             # (asking for more than there is, just gets us 
             # whatever there is - and nothing, :null)
@@ -1616,11 +1610,11 @@ proc defineModule*(moduleName: string) =
                 if InPlaced.kind == String:
                     if (hadAttr("index")):
                         if yKind != Integer:
-                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":integer")
                         SetInPlaceAny(newString(InPlaced.s.removeByIndex(y.i)))
                         return
                     if yKind notin {String, Char, Literal, Word, Block}:
-                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
+                        Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
                         if yKind != Char:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
@@ -1669,11 +1663,11 @@ proc defineModule*(moduleName: string) =
                 if xKind == String:
                     if (hadAttr("index")):
                         if yKind != Integer:
-                            Error_IncompatibleValueType("remove", valueKind(y), ":integer")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":integer")
                         push(newString(x.s.removeByIndex(y.i)))
                         return
                     if yKind notin {String, Char, Literal, Word, Block}:
-                        Error_IncompatibleValueType("remove", valueKind(y), ":string, :char or :literal")
+                        Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
                         if yKind != Char:
                             push(newString(x.s.removeFirst(y.s)))
@@ -1743,7 +1737,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if y.i < 0:
-                Error_OperationNotPermitted("`repeat` expects a non-negative integer")
+                Error_InvalidValue(currentBuiltinName, "", Dumper(y), "a non-negative :integer")
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 if InPlaced.kind == String:
@@ -1946,7 +1940,7 @@ proc defineModule*(moduleName: string) =
                             elif ("code" == y.s):
                                 x.trans.instructions = z.a.map((w) => byte(w.i))
                             else:
-                                Error_InvalidKey(y.s, Dumper(x), "You may use `data` to set the data of a Bytecode value, and `code` to set the code block; every other value is not accepted.")
+                                Error_KeyNotFound(y.s, Dumper(x), hint = "You may use `data` to set the data of a Bytecode value, and `code` to set the code block; every other value is not accepted.")
                         of Integer:
                             case y.i
                             of 0:
@@ -1954,7 +1948,7 @@ proc defineModule*(moduleName: string) =
                             of 1:
                                 x.trans.instructions = z.a.map((w) => byte(w.i))
                             else:
-                                Error_InvalidIndex(y.i, Dumper(x), "You may use `0` to set the data of a Bytecode value, and `1` to set the code block; every other value is not accepted.")
+                                Error_OutOfBounds(y.i, Dumper(x), 1, hint = "You may use `0` to set the data of a Bytecode value, and `1` to set the code block; every other value is not accepted.")
                         else:
                             Error_UnsupportedKeyType(Dumper(y), Dumper(x), @[stringify(String), stringify(Word), stringify(Literal), stringify(Integer)])
                 of Dictionary:
@@ -2058,7 +2052,7 @@ proc defineModule*(moduleName: string) =
                     mgk(@[x])
                     let res = stack.pop()
                     if res.kind notin {Block,Inline}:
-                        Error_CannotConvert(dumped(x), $(x.kind), "block")
+                        Error_CannotConvert(dumped(x), "block", "The object's `block` magic method has to return a :block")
                     push(newInteger(res.a.len))
                 else:
                     push(newInteger(x.o.objectSize))
@@ -2373,12 +2367,12 @@ proc defineModule*(moduleName: string) =
                                     InPlaced.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                     elif checkAttr("at"):
                         if aAt.i < 0:
-                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                            Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                         SetInPlaceAny(newStringBlock(@[runeSubStr(InPlaced.s, 0, aAt.i),
                                 runeSubStr(InPlaced.s, aAt.i)]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
-                            Error_OperationNotPermitted("`.every:` expects a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                         SetInPlaceAny(newStringBlock(splitEvery(InPlaced.s, aEvery.i)))
 
                     else:
@@ -2387,13 +2381,13 @@ proc defineModule*(moduleName: string) =
                 else:
                     if checkAttr("at"):
                         if aAt.i < 0:
-                            Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                            Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                         let at = min(aAt.i, InPlaced.a.len)
                         SetInPlaceAny(newBlock(@[newBlock(InPlaced.a[0..at-1]),
                                 newBlock(InPlaced.a[at..^1])]))
                     elif checkAttr("every"):
                         if aEvery.i < 1:
-                            Error_OperationNotPermitted("`.every:` expects a positive integer")
+                            Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                         var ret: ValueArray
                         var length = InPlaced.a.len
                         var i = 0
@@ -2432,11 +2426,11 @@ proc defineModule*(moduleName: string) =
                         push(newStringBlock(toSeq(x.s.tokenize(aBy.a.map((k)=>(requireAttrValue("by",k,{String});k.s))))))
                 elif checkAttr("at"):
                     if aAt.i < 0:
-                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                     push(newStringBlock(@[runeSubStr(x.s, 0, aAt.i), runeSubStr(x.s, aAt.i)]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
-                        Error_OperationNotPermitted("`.every:` expects a positive integer")
+                        Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                     push(newStringBlock(splitEvery(x.s, aEvery.i)))
                 
                 else:
@@ -2444,13 +2438,13 @@ proc defineModule*(moduleName: string) =
             else:
                 if checkAttr("at"):
                     if aAt.i < 0:
-                        Error_OperationNotPermitted("`.at:` expects a non-negative integer")
+                        Error_InvalidValue(currentBuiltinName, ".at:", Dumper(aAt), "a non-negative :integer")
                     let at = min(aAt.i, x.a.len)
                     push(newBlock(@[newBlock(x.a[0..at-1]), newBlock(
                             x.a[at..^1])]))
                 elif checkAttr("every"):
                     if aEvery.i < 1:
-                        Error_OperationNotPermitted("`.every:` expects a positive integer")
+                        Error_InvalidValue(currentBuiltinName, ".every:", Dumper(aEvery), "a positive :integer")
                     var ret: ValueArray
                     var length = x.a.len
                     var i = 0
@@ -2805,7 +2799,7 @@ proc defineModule*(moduleName: string) =
                         elif yKind in {String, Literal, Word}:
                             push(newLogical(x.s.continuesWith(y.s, x.s.runeToByteIndex(at))))
                         else:
-                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(x.a[at] == y))
                     of Range:
@@ -2835,7 +2829,7 @@ proc defineModule*(moduleName: string) =
                         elif yKind in {String, Literal, Word}:
                             push(newLogical(y.s in x.s))
                         else:
-                            Error_IncompatibleValueType("contains?", valueKind(y), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(x.a.inNestedBlock(y))
@@ -2964,7 +2958,7 @@ proc defineModule*(moduleName: string) =
                         elif xKind in {String, Literal, Word}:
                             push(newLogical(y.s.continuesWith(x.s, y.s.runeToByteIndex(at))))
                         else:
-                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         push(newLogical(y.a[at] == x))
                     of Range:
@@ -2994,7 +2988,7 @@ proc defineModule*(moduleName: string) =
                         elif xKind in {String, Literal, Word}:
                             push(newLogical(x.s in y.s))
                         else:
-                            Error_IncompatibleValueType("in?", valueKind(x), ":string, :char, :literal or :regex")
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
                         if hadAttr("deep"):
                             push newLogical(y.a.inNestedBlock(x))

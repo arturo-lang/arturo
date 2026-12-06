@@ -16,6 +16,7 @@ import extras/libyaml
 
 import helpers/[jsonobject, objects]
 
+import vm/errors
 import vm/values/[printable, value]
 
 #=======================================
@@ -127,8 +128,8 @@ type
         anchors: Table[string, Value]
 
 proc yamlParsingError(ctx: YamlParsingContext) =
-    raise newException(ValueError,
-        "YAML: " & $(ctx.reader.yamlError()) &
+    Error_ParsingFailed("YAML",
+        $(ctx.reader.yamlError()) &
         " (line " & $(ctx.reader.yamlErrorLine()) &
         ", column " & $(ctx.reader.yamlErrorColumn()) & ")")
 
@@ -207,7 +208,7 @@ proc parseNode(ctx: var YamlParsingContext, event: YamlEvent): Value =
         of yamlAlias:
             let name = $(ctx.reader.yamlAnchor())
             if not ctx.anchors.hasKey(name):
-                raise newException(ValueError, "YAML: unknown alias (*" & name & ")")
+                Error_ParsingFailed("YAML", "unknown alias (*" & name & ")")
             result = ctx.anchors[name]
         else:
             raise newException(ValueError, "YAML: unexpected " & $event)

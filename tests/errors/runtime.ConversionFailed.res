@@ -3,12 +3,12 @@ false
 
 ══╡ Conversion Error ╞══════════════════════════════════════════════ <script> ══
 
-  Problem when converting value to given type
+  Problem when converting value
 
-  Got value:
+  Cannot convert:
       boom :string
   
-  Failed while trying to convert to:
+  To:
       :logical
 
   ┃ File: tests/errors/runtime.ConversionFailed.art
