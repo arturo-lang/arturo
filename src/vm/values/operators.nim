@@ -58,7 +58,7 @@ macro generateOperationA*(name: static[string], op: untyped, inplaceOp: untyped)
 
     result = quote do:
         if xKind in {Literal,PathLiteral}: 
-            ensureInPlaceAny()
+            ensureInPlaceAny(checked=false)
             if normalIntegerOperation(inPlace=true):
                 `normalIntegerI`(InPlaced)
             else:
@@ -77,7 +77,7 @@ macro generateOperationB*(name: static[string], op: untyped, inplaceOp: untyped)
 
     result = quote do:
         if xKind in {Literal,PathLiteral}: 
-            ensureInPlaceAny()
+            ensureInPlaceAny(checked=false)
             if normalIntegerOperation(inPlace=true):
                 `normalIntegerI`(InPlaced, y.i)
             else:
