@@ -1,0 +1,7 @@
+; darken
+c: #FF8040
+loop 1..250000 'n [
+    c: #FF8040
+    darken 'c 0.1
+]
+print "ok"

@@ -1,0 +1,104 @@
+name: "Profile"
+
+# where do the extra instructions of `inplace_misc` go?
+# master vs `inplace-type-check`, per script & per function
+
+on:
+    push:
+        branches:
+            - 'bench-inplace-type-check'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    BASE: "813bbd9105adbfe0f6c94e6ae70b263974b490a6"
+    HEAD: "60288b30ed06c134c31a53bf2c7e3a22cfc9bd6b"
+
+jobs:
+    Profile:
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                path: bench
+
+            - uses: actions/checkout@v6
+              with:
+                submodules: recursive
+                path: arturo-base
+                ref: ${{ env.BASE }}
+
+            - uses: actions/checkout@v6
+              with:
+                submodules: recursive
+                path: arturo-head
+                ref: ${{ env.HEAD }}
+
+            - name: Setup environment
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: compile
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: linux
+                arch: amd64
+                src: ${{ github.ref }}
+
+            - name: Install valgrind
+              run: |
+                sudo apt-get update
+                sudo apt-get install -y valgrind
+
+            - name: Build base & head (release)
+              run: |
+                for side in base head; do
+                    cd "$GITHUB_WORKSPACE/arturo-$side"
+                    rm -rf .cache
+                    if ! ./build.nims --arch amd64 --log --release --as arturo-bench > "$RUNNER_TEMP/build-$side.log" 2>&1; then
+                        tail -100 "$RUNNER_TEMP/build-$side.log"
+                        exit 1
+                    fi
+                    cp bin/arturo-bench "$RUNNER_TEMP/arturo-$side"
+                done
+                file "$RUNNER_TEMP/arturo-base"
+
+            - name: Profile
+              run: |
+                out="$RUNNER_TEMP/profile"
+                mkdir -p "$out"
+                cd bench/tools/bench/profile
+                {
+                    echo "## Instructions per script"
+                    echo ""
+                    echo "| script | master | branch | diff | per iteration |"
+                    echo "|---|---|---|---|---|"
+                } >> "$GITHUB_STEP_SUMMARY"
+                for f in *.art; do
+                    name="${f%.art}"
+                    for side in base head; do
+                        valgrind --tool=cachegrind --cache-sim=no \
+                            --cachegrind-out-file="$out/$name-$side.cg" \
+                            "$RUNNER_TEMP/arturo-$side" "$f" > /dev/null 2> "$out/$name-$side.err"
+                    done
+                    b=$(grep '^summary:' "$out/$name-base.cg" | awk '{print $2}')
+                    h=$(grep '^summary:' "$out/$name-head.cg" | awk '{print $2}')
+                    echo "| $name | $b | $h | $((h-b)) | $(python3 -c "print(round(($h-$b)/250000,2))") |" >> "$GITHUB_STEP_SUMMARY"
+                    cg_annotate --auto=no "$out/$name-base.cg" > "$out/$name-base.txt" 2>&1 || true
+                    cg_annotate --auto=no "$out/$name-head.cg" > "$out/$name-head.txt" 2>&1 || true
+                    cg_annotate --auto=no --diff "$out/$name-base.cg" "$out/$name-head.cg" > "$out/$name-diff.txt" 2>&1 || true
+                done
+                for name in misc darken union encode; do
+                    echo "::group::$name diff"
+                    head -80 "$out/$name-diff.txt"
+                    echo "::endgroup::"
+                done
+
+            - name: Upload
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                name: profile
+                path: ${{ runner.temp }}/profile

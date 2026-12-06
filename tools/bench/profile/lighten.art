@@ -1,0 +1,7 @@
+; lighten
+c: #FF8040
+loop 1..250000 'n [
+    c: #FF8040
+    lighten 'c 0.05
+]
+print "ok"

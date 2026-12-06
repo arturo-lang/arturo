@@ -1,0 +1,7 @@
+; encode
+t: "abc"
+loop 1..250000 'n [
+    t: "abc"
+    encode 't
+]
+print "ok"

@@ -4,9 +4,7 @@ name: "Benchmark"
 # that very master): the only difference is the branch itself
 
 on:
-    push:
-        branches:
-            - 'bench-inplace-type-check'
+    workflow_dispatch:
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}

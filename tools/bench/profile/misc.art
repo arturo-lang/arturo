@@ -1,0 +1,18 @@
+; in-place colors, sets & encoding
+c: #red
+s: [1 2 3]
+total: 0
+loop 1..250000 'n [
+    c: #FF8040
+    darken 'c 0.1
+    lighten 'c 0.05
+    invert 'c
+    s: @[1 2 3 n]
+    union 's [4 5 n]
+    intersection 's [1 2 n 5]
+    t: "abc"
+    encode 't
+    decode 't
+    total: total + size s
+]
+print [total c t]

@@ -1,0 +1,7 @@
+; decode
+t: "YWJj"
+loop 1..250000 'n [
+    t: "YWJj"
+    decode 't
+]
+print "ok"

@@ -1,0 +1,7 @@
+; invert
+c: #FF8040
+loop 1..250000 'n [
+    c: #FF8040
+    invert 'c
+]
+print "ok"

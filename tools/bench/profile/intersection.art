@@ -1,0 +1,7 @@
+; intersection
+s: [1 2 3]
+loop 1..250000 'n [
+    s: @[1 2 3 n]
+    intersection 's [1 2 n 5]
+]
+print "ok"
