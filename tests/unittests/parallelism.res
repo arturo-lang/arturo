@@ -38,6 +38,9 @@
 >> pause from main pumps the fiber scheduler
 [+] passed!
 
+>> execute.async — drains large output before exit
+[+] passed!
+
 >> do.async.isolated — subprocess flavor
 [+] passed!
 [+] passed!
