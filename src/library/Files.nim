@@ -548,10 +548,11 @@ proc defineModule*(moduleName: string) =
             """:
                 #=======================================================
                 let explicitAsync = hadAttr("async")
-                if explicitAsync and (xKind == Bytecode or hadAttr("directory") or y.kind == Null):
+                let asDirectory = hadAttr("directory")
+                if explicitAsync and (xKind == Bytecode or asDirectory or y.kind == Null):
                     var attrSuffix = ""
                     if hadAttr("append"):    attrSuffix &= ".append"
-                    if hadAttr("directory"): attrSuffix &= ".directory"
+                    if asDirectory:          attrSuffix &= ".directory"
                     if hadAttr("json"):      attrSuffix &= ".json"
                     if hadAttr("yaml"):      attrSuffix &= ".yaml"
                     if hadAttr("compact"):   attrSuffix &= ".compact"
@@ -561,7 +562,7 @@ proc defineModule*(moduleName: string) =
                     return
 
                 if (explicitAsync or not onMainFiber()) and
-                   xKind != Bytecode and not hadAttr("directory") and y.kind != Null:
+                   xKind != Bytecode and not asDirectory and y.kind != Null:
                     let path = y.s
                     let append = hadAttr("append")
                     let payload =
@@ -588,7 +589,7 @@ proc defineModule*(moduleName: string) =
                     if not writeBytecode(dataS, codeS, y.s):
                         Error_FileOperationFailed("write to", y.s, lastFileError())
                 else:
-                    if (hadAttr("directory")):
+                    if asDirectory:
                         try:
                             createDir(y.s)
                         except OSError as e:

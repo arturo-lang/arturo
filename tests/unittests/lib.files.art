@@ -1031,6 +1031,16 @@ do [
     ensure -> exists? ~"|dir|/folder"
     ensure -> exists? ~"|dir|/directory"
 
+    asyncDir: ~"|dir|/from-task"
+    result: wait do.async [write.directory null asyncDir]
+    ensure -> not? error? result
+    ensure -> directory? asyncDir
+
+    explicitDir: ~"|dir|/explicit-task"
+    result: wait write.directory.async null explicitDir
+    ensure -> not? error? result
+    ensure -> directory? explicitDir
+
     print "passed!"
 
 ]
