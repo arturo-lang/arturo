@@ -173,6 +173,19 @@ do [
 ]
 
 
+topic "execute.async — drains large output before exit"
+do [
+    child: execute.async.code.args: [
+        "-e"
+        {prints repeat "x" 1048576 prints "tail"}
+    ] ~{"|sys\binary|"}
+    captured: wait child
+    ensure -> captured\code = 0
+    ensure -> captured\output = (repeat "x" 1048576) ++ "tail"
+    passed
+]
+
+
 topic "do.async.isolated — subprocess flavor"
 do [
 

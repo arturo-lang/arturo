@@ -18,6 +18,8 @@ import std/[monotimes, tempfiles]
 import streams, strtabs, strutils, times
 when defined(posix):
     import posix
+elif defined(windows):
+    import winlean as win
 import asyncnet, deques
 # std/net has to be qualified, there's a sibling `helpers/net.nim`
 # and Nim resolves bare `net` to it first.
@@ -875,6 +877,30 @@ proc runInChildProcess*(tsk: VTask, blockSrc: string): Future[Value] {.async.} =
             raise newException(CatchableError,
                 "task subprocess exited with code " & $code)
 
+proc readAvailableOutput(p: Process, buffer: var openArray[char]): int =
+    ## A positive result is a byte count, 0 means no data yet, and -1 is EOF.
+    when defined(windows):
+        let handle = win.Handle(p.outputHandle())
+        var available, count: int32
+        if not win.peekNamedPipe(handle, lpTotalBytesAvail = addr available):
+            return -1
+        if available == 0:
+            return 0
+        if win.readFile(handle, addr buffer[0], min(available, int32(buffer.len)), addr count, nil) == 0:
+            return -1
+        result = if count > 0: int(count) else: -1
+    else:
+        var fd = TPollfd(fd: cint(p.outputHandle()), events: POLLIN)
+        let ready = posix.poll(addr fd, 1, 0)
+        if ready == 0 or (ready < 0 and errno == EINTR):
+            return 0
+        if ready < 0:
+            return -1
+        let count = posix.read(fd.fd, addr buffer[0], buffer.len)
+        if count < 0 and errno == EINTR:
+            return 0
+        result = if count > 0: count else: -1
+
 # `execCmdEx`-style spawn: stdout+stderr captured together. Non-zero
 # exit fails future with captured output in message.
 proc runShellInChildProcess*(tsk: VTask, fullCmd: string,
@@ -884,17 +910,27 @@ proc runShellInChildProcess*(tsk: VTask, fullCmd: string,
     detachToOwnGroup(p)
     tsk.process = p
     let started = getMonoTime()
-    while p.running and tsk.state != taskCancelled:
-        await sleepAsync(pollInterval(started))
+    var output = ""
+    var buffer: array[8192, char]
+    var outputClosed = false
+    while tsk.state != taskCancelled:
+        var count = 0
+        if not outputClosed:
+            count = readAvailableOutput(p, buffer)
+            outputClosed = count < 0
+            if count > 0:
+                let offset = output.len
+                output.setLen(offset + count)
+                copyMem(addr output[offset], addr buffer[0], count)
+
+        if not p.running and outputClosed:
+            break
+        # Yield even when output is ready so other tasks and timers can run.
+        await sleepAsync(if count > 0: 0 else: pollInterval(started))
     if tsk.state == taskCancelled and p.running:
         terminateGroup(p)
         discard p.waitForExit()
     let code = p.peekExitCode()
-    var output = ""
-    try:
-        output = p.outputStream.readAll()
-    except CatchableError:
-        discard
     p.close()
     # cancellation always → :null, regardless of `.code`. consistent with
     # the rest of the `:task` family (cancel is not a failure).
