@@ -25,7 +25,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                variant: [head, v5, v6, v7]
+                variant: [head, v1, v8, v9]
 
         steps:
             - uses: actions/checkout@v6
@@ -70,6 +70,8 @@ jobs:
                 for side in base head; do
                     cd "$GITHUB_WORKSPACE/arturo-$side"
                     rm -rf .cache
+                    # same on both sides: keep the symbols (no codegen change)
+                    sed -i 's/^\( *\)--define:strip/\1--passC:"-g"\n\1--passL:"-g"/' .config/who.nims
                     if ! ./build.nims --arch amd64 --log --release --as arturo-bench > "$RUNNER_TEMP/build-$side.log" 2>&1; then
                         tail -100 "$RUNNER_TEMP/build-$side.log"
                         exit 1
@@ -85,7 +87,7 @@ jobs:
                 for f in profile/*.art inplace_*.art notinplace_*.art; do
                     name=$(basename "${f%.art}")
                     for side in base head; do
-                        valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file=/dev/null \
+                        valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file="$out/$name-$side.cg" \
                             "$RUNNER_TEMP/arturo-$side" "$f" > "$out/$name-$side.out" 2> "$out/$name-$side.err"
                         grep -E "I\s+refs" "$out/$name-$side.err" | tr -d ',' | awk '{print $NF}' > "$out/$name-$side.ir"
                     done
@@ -100,6 +102,15 @@ jobs:
                 name: variant-${{ matrix.variant }}
                 path: ${{ runner.temp }}/out/results.txt
 
+            - uses: actions/upload-artifact@v4
+              with:
+                name: cg-${{ matrix.variant }}
+                path: |
+                  ${{ runner.temp }}/out/inplace_paths-*.cg
+                  ${{ runner.temp }}/out/inplace_append-*.cg
+                  ${{ runner.temp }}/out/invert-*.cg
+                  ${{ runner.temp }}/out/darken-*.cg
+
     Summary:
         needs: Variant
         if: always()
@@ -108,6 +119,7 @@ jobs:
             - uses: actions/download-artifact@v4
               with:
                 path: res
+                pattern: variant-*
 
             - name: Summarize
               run: |
@@ -121,7 +133,7 @@ jobs:
                     for line in open(f):
                         n, b, h = line.split()
                         data.setdefault(n, {})[v] = (int(b), int(h))
-                vs = ["head", "v5", "v6", "v7"]
+                vs = ["head", "v1", "v8", "v9"]
                 print("## Extra instructions vs master (per in-place call for the single-builtin scripts, % for the others)\n")
                 print("| script | " + " | ".join(vs) + " |")
                 print("|---|" + "---|" * len(vs))

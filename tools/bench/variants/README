@@ -5,3 +5,5 @@ v4: v3 + `cold` error proc
 v5: head + `cold` error proc
 v6: accepted kinds as an immediate bitmask
 v7: v6 + `cold` error proc
+v8: up to 3 kinds as comparisons, otherwise the bit test
+v9: v8 + `cold` error proc
