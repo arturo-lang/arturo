@@ -51,6 +51,7 @@ runtime.UnitExponentOutOfRange.2
 runtime.WrongArgumentType.1
 runtime.WrongArgumentType.2
 runtime.WrongArgumentType.3
+syntax.InvalidNumberLiteral
 syntax.MissingClosingBracket
 syntax.NewlineInQuotedString
 syntax.StrayClosingBracket
