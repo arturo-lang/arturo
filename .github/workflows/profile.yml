@@ -1,7 +1,7 @@
 name: "Profile"
 
-# where do the extra instructions of `inplace_misc` go?
-# master vs `inplace-type-check`, per script & per function
+# master vs variants of the in-place type check, in
+# executed instructions (cachegrind): one job per variant
 
 on:
     push:
@@ -17,9 +17,15 @@ env:
     HEAD: "60288b30ed06c134c31a53bf2c7e3a22cfc9bd6b"
 
 jobs:
-    Profile:
+    Variant:
+        name: Variant (${{ matrix.variant }})
         runs-on: ubuntu-latest
-        timeout-minutes: 120
+        timeout-minutes: 150
+
+        strategy:
+            fail-fast: false
+            matrix:
+                variant: [head, v1, v2, v3, v4]
 
         steps:
             - uses: actions/checkout@v6
@@ -52,63 +58,79 @@ jobs:
                 sudo apt-get update
                 sudo apt-get install -y valgrind
 
+            - name: Apply variant
+              if: matrix.variant != 'head'
+              run: |
+                cd arturo-head
+                git apply "$GITHUB_WORKSPACE/bench/tools/bench/variants/${{ matrix.variant }}.patch"
+                git diff --stat
+
             - name: Build base & head (release)
               run: |
                 for side in base head; do
                     cd "$GITHUB_WORKSPACE/arturo-$side"
                     rm -rf .cache
-                    # same on both sides: keep the symbols (no codegen change)
-                    sed -i 's/^\( *\)--define:strip/\1--passC:"-g"\n\1--passL:"-g"/' .config/who.nims
-                    git diff --stat
                     if ! ./build.nims --arch amd64 --log --release --as arturo-bench > "$RUNNER_TEMP/build-$side.log" 2>&1; then
                         tail -100 "$RUNNER_TEMP/build-$side.log"
                         exit 1
                     fi
                     cp bin/arturo-bench "$RUNNER_TEMP/arturo-$side"
-                    mkdir -p "$RUNNER_TEMP/profile/c-$side"
-                    find .cache -name '*Colors*.c' -o -name '*Sets*.c' -o -name '*Crypto*.c' -o -name '*checks*.c' | xargs -I{} cp {} "$RUNNER_TEMP/profile/c-$side/" || true
                 done
-                file "$RUNNER_TEMP/arturo-base"
 
             - name: Profile
               run: |
-                out="$RUNNER_TEMP/profile"
+                out="$RUNNER_TEMP/out"
                 mkdir -p "$out"
-                cd bench/tools/bench/profile
-                {
-                    echo "## Instructions per script"
-                    echo ""
-                    echo "| script | master | branch | diff | per iteration |"
-                    echo "|---|---|---|---|---|"
-                } >> "$GITHUB_STEP_SUMMARY"
-                for f in *.art; do
-                    name="${f%.art}"
+                cd bench/tools/bench
+                for f in profile/*.art inplace_*.art notinplace_*.art; do
+                    name=$(basename "${f%.art}")
                     for side in base head; do
-                        valgrind --tool=cachegrind --cache-sim=no \
-                            --cachegrind-out-file="$out/$name-$side.cg" \
-                            "$RUNNER_TEMP/arturo-$side" "$f" > /dev/null 2> "$out/$name-$side.err"
+                        valgrind --tool=cachegrind --cache-sim=no --cachegrind-out-file=/dev/null \
+                            "$RUNNER_TEMP/arturo-$side" "$f" > "$out/$name-$side.out" 2> "$out/$name-$side.err"
+                        grep -E "I\s+refs" "$out/$name-$side.err" | tr -d ',' | awk '{print $NF}' > "$out/$name-$side.ir"
                     done
-                    b=$(grep '^summary:' "$out/$name-base.cg" | awk '{print $2}')
-                    h=$(grep '^summary:' "$out/$name-head.cg" | awk '{print $2}')
-                    echo "| $name | $b | $h | $((h-b)) | $(python3 -c "print(round(($h-$b)/250000,2))") |" >> "$GITHUB_STEP_SUMMARY"
-                    cg_annotate --auto=no "$out/$name-base.cg" > "$out/$name-base.txt" 2>&1 || true
-                    cg_annotate --auto=no "$out/$name-head.cg" > "$out/$name-head.txt" 2>&1 || true
-                    cg_annotate --auto=no --diff "$out/$name-base.cg" "$out/$name-head.cg" > "$out/$name-diff.txt" 2>&1 || true
-                done
-                for name in invert darken union encode; do
-                    echo "::group::$name diff"
-                    head -80 "$out/$name-diff.txt"
-                    echo "::endgroup::"
-                done
-                # the builtins themselves, side by side
-                for side in base head; do
-                    nm -S --size-sort -C "$RUNNER_TEMP/arturo-$side" > "$out/nm-$side.txt" || true
-                    objdump -d --no-show-raw-insn "$RUNNER_TEMP/arturo-$side" > "$out/objdump-$side.txt" || true
+                    if ! cmp -s "$out/$name-base.out" "$out/$name-head.out"; then
+                        echo "::error::$name: different output"
+                    fi
+                    echo "$name $(cat $out/$name-base.ir) $(cat $out/$name-head.ir)" | tee -a "$out/results.txt"
                 done
 
-            - name: Upload
-              if: always()
-              uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v4
               with:
-                name: profile
-                path: ${{ runner.temp }}/profile
+                name: variant-${{ matrix.variant }}
+                path: ${{ runner.temp }}/out/results.txt
+
+    Summary:
+        needs: Variant
+        if: always()
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/download-artifact@v4
+              with:
+                path: res
+
+            - name: Summarize
+              run: |
+                python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+                import glob, os
+                calls = {"darken": 250000, "lighten": 250000, "invert": 250000, "union": 250000,
+                         "intersection": 250000, "encode": 250000, "decode": 250000}
+                data = {}
+                for f in sorted(glob.glob("res/variant-*/results.txt")):
+                    v = f.split("/")[1].replace("variant-", "")
+                    for line in open(f):
+                        n, b, h = line.split()
+                        data.setdefault(n, {})[v] = (int(b), int(h))
+                vs = ["head", "v1", "v2", "v3", "v4"]
+                print("## Extra instructions vs master (per in-place call for the single-builtin scripts, % for the others)\n")
+                print("| script | " + " | ".join(vs) + " |")
+                print("|---|" + "---|" * len(vs))
+                for n in sorted(data):
+                    row = []
+                    for v in vs:
+                        if v not in data[n]: row.append("-"); continue
+                        b, h = data[n][v]
+                        row.append(f"{(h-b)/calls[n]:+.1f}" if n in calls else f"{100*(h/b-1):+.3f}%")
+                    print(f"| {n} | " + " | ".join(row) + " |")
+                PY
+                cat "$GITHUB_STEP_SUMMARY"

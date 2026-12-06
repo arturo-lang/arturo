@@ -1,0 +1,36 @@
+diff --git a/src/vm/checks.nim b/src/vm/checks.nim
+index cc4d55e76..a616b10e2 100644
+--- a/src/vm/checks.nim
++++ b/src/vm/checks.nim
+@@ -40,7 +40,7 @@ proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value
+ 
+     Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
+ 
+-proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray[(string, set[ValueKind])]) {.noinline.} =
++proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray[(string, set[ValueKind])]) {.noinline, codegenDecl: "__attribute__((cold)) $# $#$#".} =
+     ## same, for the value of an in-place target (`'x`);
+     ## kept out of line, so as not to weigh on the builtins
+     showWrongArgumentTypeError(name, 0, [actual], expected)
+diff --git a/src/vm/globals.nim b/src/vm/globals.nim
+index 21cea06f3..916dc3711 100644
+--- a/src/vm/globals.nim
++++ b/src/vm/globals.nim
+@@ -540,9 +540,15 @@ template checkInPlaceType(): untyped =
+     ## The value about to be modified in place must be of
+     ## a type the builtin accepts, just like any argument
+     when declared(inPlaceSpec):
+-        when inPlaceSpec[0][1] != {} and not (ANY in inPlaceSpec[0][1]):
+-            if unlikely(InPlaced.kind notin inPlaceSpec[0][1]):
+-                showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
++        const allowed = inPlaceSpec[0][1]
++        when allowed != {} and not (ANY in allowed):
++            when defined(NANBOX) and (allowed * {Integer, Floating, Logical, Null, Char, Type}) == {}:
++                # only heap values are accepted: no need to decode anything else
++                if unlikely(not isRef(InPlaced) or heapObj(InPlaced).kind notin allowed):
++                    showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
++            else:
++                if unlikely(InPlaced.kind notin allowed):
++                    showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
+ 
+ template ensureInPlace*(checked: static bool = true): untyped =
+     ## To be used whenever, and always before, 
