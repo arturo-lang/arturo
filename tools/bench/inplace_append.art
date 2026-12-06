@@ -1,0 +1,10 @@
+; in-place `append` & `prepend`, on blocks & strings
+b: []
+s: ""
+loop 1..1500000 'n [
+    'b ++ n
+    's ++ 'x'
+]
+c: []
+loop 1..20000 'n -> prepend 'c n
+print [size b size s size c]

@@ -1,0 +1,11 @@
+; the same builtins as the in-place benchmarks, but not in place
+; (the check must not cost anything on the normal path)
+total: 0
+loop 1..200000 'n [
+    a: @[5 3 n 1 4 1 5 9 2 6]
+    a: chop drop take remove insert rotate unique reverse sort a 2 0 n 1 6
+    s: "  Hello, World  "
+    s: truncate replace pad capitalize lower upper strip s 20 "world" "there" 12
+    total: total + (sum a) + size s
+]
+print total

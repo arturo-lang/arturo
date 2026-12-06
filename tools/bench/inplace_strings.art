@@ -1,0 +1,14 @@
+; in-place string builtins (`ensureInPlace` on a :string)
+total: 0
+loop 1..400000 'n [
+    s: "  Hello, World  "
+    strip 's
+    upper 's
+    lower 's
+    capitalize 's
+    pad 's 20
+    replace 's "world" "there"
+    truncate 's 12
+    total: total + size s
+]
+print total

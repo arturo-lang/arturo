@@ -1,0 +1,12 @@
+; in-place arithmetic (not checked: must be exactly as fast as before)
+i: 0
+x: 0
+f: 0.0
+while [i < 3000000] [
+    inc 'i
+    add 'x 3
+    sub 'x 1
+    mul 'f 1.0
+    add 'f 0.5
+]
+print [i x f]
