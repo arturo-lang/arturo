@@ -169,8 +169,8 @@ proc defineModule*(moduleName: string) =
             attrs       = NoAttrs,
             returns     = {Event},
             example     = """
-            DataReady: event 'data-ready
-            ; => <event>(data-ready)
+            DataReady: event 'dataReady
+            ; => <event>(dataReady)
             """:
                 #=======================================================
                 push newEvent(x.s)
@@ -195,7 +195,7 @@ proc defineModule*(moduleName: string) =
             },
             returns     = {Nothing,Integer},
             example     = """
-            DataReady: event 'data-ready
+            DataReady: event 'dataReady
             on.with:'payload DataReady [ print ["got:" payload] ]
             ..........
             on CtrlC [ print "graceful shutdown..." ]
@@ -278,7 +278,7 @@ proc defineModule*(moduleName: string) =
             },
             returns     = {Nothing},
             example     = """
-            DataReady: event 'data-ready
+            DataReady: event 'dataReady
             on.with:'p DataReady [ print ["got:" p] ]
             emit.with: "hello" DataReady
             ; → got: hello   (fires on next dispatcher tick)
