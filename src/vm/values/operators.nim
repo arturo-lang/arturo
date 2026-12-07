@@ -12,14 +12,14 @@
 # Libraries
 #=======================================
 
-import lenientops, macros, math, strutils, tables, times
+import lenientops, macros, math, strutils, tables
 
 when defined(WEB):
     import helpers/jsbignums
 else:
     import helpers/bignums as BignumsHelper
 
-import helpers/intrinsics
+import helpers/[dates, intrinsics]
 
 import vm/[globals, errors, stack]
 
@@ -564,37 +564,6 @@ when not defined(WEB):
         ## (it keeps the original memory alive, if it was ours)
         let remaining = if x.pt.size > 0: max(x.pt.size - offset, 0) else: 0
         newPointer(cast[pointer](cast[int](x.pt.address) + offset), remaining, x.pt.owner)
-
-proc dateDiff(x: Value, y: Value): Value =
-    ## the time between given dates, as a :quantity (in seconds)
-    let diff = x.eobj[] - y.eobj[]
-    let secs = diff.inSeconds
-    let nsecs = (diff - initDuration(seconds=secs)).inNanoseconds
-    if nsecs == 0:
-        newQuantity(newInteger(secs), "s")
-    else:
-        newQuantity(newRational(toRational(int(secs)) + toRational(int(nsecs), 1_000_000_000)), "s")
-
-proc dateShift(x: Value, y: Value, op: string, sign: int): Value =
-    ## given date, shifted by a time :quantity
-    ## (days, weeks, months & years are calendar-aware,
-    ## as with `after` & `before`)
-    if unlikely(not (y.q =~ parseAtoms("s"))):
-        return invalidOperation(op, x, y)
-
-    let amount = toFloat(y.q.original) * float(sign)
-    if amount == trunc(amount):
-        let n = int(amount)
-        case $(y.q.atoms):
-            of "day": return newDate(x.eobj[] + initTimeInterval(days=n))
-            of "wk" : return newDate(x.eobj[] + initTimeInterval(weeks=n))
-            of "mo" : return newDate(x.eobj[] + initTimeInterval(months=n))
-            of "yr" : return newDate(x.eobj[] + initTimeInterval(years=n))
-            else: discard
-
-    let secs = toFloat(y.q.value) * float(sign)
-    let whole = floor(secs)
-    newDate(x.eobj[] + initDuration(seconds=int(whole), nanoseconds=int(round((secs - whole) * 1e9))))
 
 proc `+`*(x: Value, y: Value): Value =
     ## add given values and return the result
