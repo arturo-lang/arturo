@@ -40,6 +40,11 @@ proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value
 
     Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
 
+proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray[(string, set[ValueKind])]) {.noinline.} =
+    ## same, for the value of an in-place target (`'x`);
+    ## kept out of line, so as not to weigh on the builtins
+    showWrongArgumentTypeError(name, 0, [actual], expected)
+
 proc showWrongAttributeTypeError*(fName: string, aName: string, actual:Value, expected: set[ValueKind]): bool =
     ## show relevant error message in case an attribute
     ## fails to validate its argument
@@ -87,6 +92,13 @@ template require*(name: string, spec: untyped): untyped =
             Error_NotEnoughArguments(currentBuiltinName, SP, spec.len)
 
     when (static spec.len)>=1 and spec!=NoArgs:
+        # what an in-place target (`'x`) may hold: the
+        # first argument's types, minus Literal & PathLiteral
+        const inPlaceSpec {.inject, used.} = block:
+            var s = spec
+            s[0][1] = s[0][1] - {Literal, PathLiteral}
+            s
+
         let x {.inject.} = stack.pop()
         let xKind {.inject, used.} = x.kind
         when not (ANY in static spec[0][1]):
