@@ -460,10 +460,11 @@ proc defineModule*(moduleName: string) =
             ; yep
             ; d: [name: "John", age: 34]
             ..........
-            inspect fromBlock: #.raw [a b c d]
+            fromBlock: #.raw [a b c d]
+            inspect fromBlock
             ; [ :dictionary
-            ;         a  :        b :word
-            ;         c  :        d :word
+            ;     a : b :word
+            ;     c : d :word
             ; ]
             ..........
             e: #.lower [
@@ -1050,10 +1051,10 @@ proc defineModule*(moduleName: string) =
             ; hello
             ..........
             dict: #[
-                name: John
+                name: "John"
             ]
 
-            insert 'dict 'name "Jane"
+            insert 'dict "name" "Jane"
             ; dict: [name: "Jane"]
         """:
             #=======================================================
@@ -1595,8 +1596,8 @@ proc defineModule*(moduleName: string) =
             remove.once  [1 2 [1 2] 3 4 1 2 [1 2] 3 4]  [1 2]
             ; [[1 2] 3 4 1 2 [1 2] 3 4]
             ..........
-            remove.index: 2 "Ruby" "u"  ; => Rby
-            remove.index: 2 "Ruby" "a"  ; => Ruby
+            remove.index "Ruby" 1       ; => "Rby"
+            remove.index [1 2 3 4] 0    ; => [2 3 4]
             ..........
             remove.prefix "--empty --flag" "--"         ; => "empty --flag"
             remove.suffix "test.txt file.txt" ".txt"   ; => "test.txt file"
@@ -1824,7 +1825,7 @@ proc defineModule*(moduleName: string) =
             rotate [a b c d e] 1            ; => [e a b c d]
             rotate.left [a b c d e] 1       ; => [b c d e a]
 
-            rotate 1..6 4                   ; => [3 4 5 6 1 2]
+            rotate @1..6 4                  ; => [3 4 5 6 1 2]
         """:
             #=======================================================
             let offset = if (not hadAttr("left")): -y.i else: y.i
@@ -2082,7 +2083,7 @@ proc defineModule*(moduleName: string) =
         example     = """
             slice "Hello" 0 3             ; => "Hell"
             ..........
-            print slice 1..10 3 4         ; 4 5
+            print slice @1..10 3 4        ; 4 5
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
@@ -2335,9 +2336,9 @@ proc defineModule*(moduleName: string) =
             split.at: 4 "helloworld"
             ; => ["hell" "oworld"]
             ..........
-            arr: 1..9
+            arr: @1..9
             split.at:3 'arr
-            ; => [ [1 2 3 4] [5 6 7 8 9] ]
+            ; arr: [[1 2 3] [4 5 6 7 8 9]]
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
