@@ -100,29 +100,6 @@ when not defined(WEB):
             for k,v in ImportedModules[key].pairs:
                 if k in only: result[k] = v
 
-proc methodAsFunction(meth: Value, obj: Value): Value =
-    ## Given method of `obj`, as a function: calling it is the very
-    ## same as calling the method (with `this` set to `obj`)
-    var args =
-        if not meth.info.isNil and meth.info.args.len > 0: meth.info.args
-        else: {"": {Nothing}}.toOrderedTable
-    newBuiltin(
-        "", "", 0, meth.marity - 1, args,
-        initOrderedTable[string,(ValueSpec,string)](),
-        {Any}, "", opNop,
-        proc () =
-            push(obj)
-            execMethod(meth)
-    )
-
-proc methodsAsFunctions(obj: Value, all: bool): ValueDict =
-    ## The (public - or `all`) methods of given object, as
-    ## functions that can be called by their name alone
-    result = newOrderedTable[string,Value]()
-    for k,v in obj.o.pairs:
-        if v.kind == Method and (all or v.mpublic):
-            result[k] = methodAsFunction(v, obj)
-
 proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil) =
     ## Set given symbols, overwriting nothing (unless `force`d):
     ## if any of them is already set, set none of them - or set

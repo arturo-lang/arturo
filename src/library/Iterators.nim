@@ -415,17 +415,6 @@ template fetchIterableRange() {.dirty.} =
         if iterable.kind == Range: iterable.rng
         else: VRange(start: 1, stop: iterable.i, step: 1, infinite: false, numeric: true, forward: true)
 
-proc objectItems(obj: Value): ValueArray =
-    ## The items of an object: whatever its `block` magic
-    ## method gives back, if it has one - otherwise, its fields
-    if obj.magic.fetch(ToBlockM):
-        mgk(@[obj])
-        let res = stack.pop()
-        if res.kind notin {Block,Inline}:
-            Error_CannotConvert(dumped(obj), "block", "The object's `block` magic method has to return a :block")
-        return res.a
-    obj.o.flattenedObject()
-
 template fetchIterableItems(doesAcceptLiterals=true, defaultReturn: untyped) {.dirty.} =
     # Blocks are iterated in place (no copy of their items): `bloHold`
     # keeps the value alive, and `blo` is a view over its items.
