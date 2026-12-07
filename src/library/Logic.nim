@@ -85,7 +85,7 @@ proc defineModule*(moduleName: string) =
             x: 2
             y: 5
             
-            if and? x=2 y>5 [
+            if and? x=2 y>4 [
                 print "yep, that's correct!"
             ]
             
