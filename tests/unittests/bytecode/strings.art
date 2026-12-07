@@ -1,0 +1,26 @@
+s: "Hello, World!"
+print upper s
+print lower s
+print size s
+print reverse s
+print split.words "the quick brown fox"
+print join.with:"-" ["a" "b" "c"]
+print replace s "World" "Arturo"
+print contains? s "World"
+print prefix? s "Hello"
+print slice s 0 4
+print repeat "ab" 3
+print pad "x" 5
+print pad.right "x" 5
+print strip "   trim me   "
+print capitalize "arturo"
+print ~"interp: |2 * 21|"
+print "tab\tnewline\nquote\"backslash\\"
+print {raw "string" with \ stuff}
+print escape "a\"b"
+print to :integer "123"
+print to :string 3.5
+print "ünïcödé ✓" 
+print size "ünïcödé ✓"
+print ascii? "abc"
+print levenshtein "kitten" "sitting"

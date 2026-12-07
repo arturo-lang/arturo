@@ -1,0 +1,22 @@
+d: #[
+    name: "Arturo"
+    version: 1
+    tags: ["lang" "vm"]
+    nested: #[a: 1 b: #[c: "deep"]]
+]
+print d\name
+print d\nested\b\c
+print keys d
+print size values d
+d\version: 2
+print d\version
+d\extra: true
+print key? d "extra"
+print d\["name"]
+e: #["with space": 1 "content-type": "json" "ünï": 3]
+print e
+print e\["with space"]
+loop e [k v] -> print [k "=>" v]
+print extend #[a: 1] #[b: 2]
+print remove.key #[a: 1 b: 2] "a"
+print empty? #[]

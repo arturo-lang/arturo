@@ -1,0 +1,19 @@
+x: 10
+if x > 5 -> print "big"
+unless x > 50 -> print "not huge"
+print switch x = 10 -> "ten" -> "not ten"
+i: 0
+while [i < 3][
+    print ["while" i]
+    i: i + 1
+]
+loop 1..3 'k [
+    if k = 2 -> continue
+    print ["loop" k]
+]
+loop 1..10 'k [
+    if k > 3 -> break
+    print ["break-loop" k]
+]
+print do [1 + 2]
+loop.with:'idx ["a" "b" "c"] 'item -> print [idx item]

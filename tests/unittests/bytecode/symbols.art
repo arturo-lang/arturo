@@ -1,0 +1,9 @@
+ops: ['+ '- '* '/ '<=> '-->]
+print ops
+print '+ = '+
+print in? '<=> ops
+f: function [op][
+    switch op = '+ -> "plus" -> "something else"
+]
+print f '+
+print f '-

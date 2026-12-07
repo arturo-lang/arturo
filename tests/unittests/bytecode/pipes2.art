@@ -1,0 +1,7 @@
+1..10 | map 'x -> x * x
+      | select => even?
+      | sum
+      | print
+
+"hello world" | upper | split.words | print
+[3 1 2] | sort | reverse | print

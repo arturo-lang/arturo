@@ -1,0 +1,10 @@
+r: try [1 / 0]
+print type r
+e: try [throw "my message"]
+print e\message
+x: try [undefinedThing]
+print type x
+ensure -> 1 = 1
+print "ensured"
+throws? [1 / 0]
+print throws? [panic "x"]

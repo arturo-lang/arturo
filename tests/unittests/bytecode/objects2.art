@@ -1,0 +1,30 @@
+define :animal [
+    init: method [name sound][
+        \name: name
+        \sound: sound
+    ]
+    speak: method [][
+        print [\name "says" \sound]
+    ]
+    string: method [][\name]
+    compare: method [that][
+        if \name < that\name -> return neg 1
+        if \name > that\name -> return 1
+        return 0
+    ]
+]
+define :dog is :animal [
+    init: method [name][
+        super name "woof"
+    ]
+    fetch: method [][print [\name "fetches"]]
+]
+a: to :animal ["Cat" "meow"]!
+d: to :dog ["Rex"]!
+a\speak
+d\speak
+d\fetch
+print a
+print sort @[d a]
+print is? :animal d
+print type d
