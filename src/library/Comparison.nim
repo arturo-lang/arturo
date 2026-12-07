@@ -166,7 +166,7 @@ proc defineModule*(moduleName: string) =
         returns     = {Logical},
         example     = """
             greaterOrEqual? 5 2   ; => true
-            greaterOrEqual? 5 4-1 ; => false
+            greaterOrEqual? 5 4+2 ; => false
             
             print 2>=2            ; true
         """:
