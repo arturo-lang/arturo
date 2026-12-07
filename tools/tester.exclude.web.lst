@@ -86,12 +86,10 @@ Word wheel
 Words containing "the" substring
 Words from neighbour ones
 Harmonic series
-Wolstenholme numbers
 Factors of a Mersenne number
 Arithmetic/Rational
 CSV to HTML translation
 JSON
-Old Russian measure of length
 Ordered partitions
 Runge-Kutta method
 Strip block comments
@@ -103,9 +101,7 @@ runtime.InvalidOperation
 lib.arithmetic.bignum
 parser.bignum
 quantities.currencies
-Currency
 Curzon numbers
-Engel expansion
 Exceptions
 Juggler sequence
 Left factorials
