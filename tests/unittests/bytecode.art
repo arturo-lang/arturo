@@ -28,7 +28,9 @@ roundtrip: function [name][
 ; tests
 
 topic "compiling & running scripts from bytecode"
-loop ["basics" "rationals" "labels" "objects" "args" "empty" "error"] 'name [
+fixtures: sort map select list relative "bytecode" 'f -> suffix? f ".art"
+                     'f -> replace extract.filename f ".art" ""
+loop fixtures 'name [
     print ~"   - |name|"
     roundtrip name
 ]
@@ -126,5 +128,30 @@ topic "read.bytecode with a missing or invalid file"
 do [
     ensure -> throws? [read.bytecode relative "bytecode/doesnotexist.bcode"]
     ensure -> throws? [read.bytecode fixture "basics"]
+    passed
+]
+
+topic "values that have to be read back from bytecode as they were"
+do [
+    ; symbol literals
+    ensure -> '+ = '+
+    ensure -> not? '+ = '-
+    ensure -> 1 = index ['- '+ '*] '+
+
+    ; unit prefixes, as written in code
+    ensure -> "1:1`um" = express 1`um
+    ensure -> "2:1`km" = express 2`km
+    ensure -> 1`um = do express 1`um
+
+    ; constant folding with results that have no literal form
+    x: 3 - 5
+    ensure -> x = neg 2
+    ensure -> (2.0 - 5.5) = neg 3.5
+
+    b: to :bytecode [y: 3 - 5 z: '<=> @[y z 1`um 5:3]]
+    target: relative "bytecode/values.bcode"
+    write b target
+    ensure -> @[neg 2 '<=> 1`um 5:3] = do read.bytecode target
+    delete target
     passed
 ]

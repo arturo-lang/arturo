@@ -1,12 +1,29 @@
 
 >> compiling & running scripts from bytecode
-   - basics
-   - rationals
-   - labels
-   - objects
    - args
+   - basics
+   - blocks
+   - closures
+   - collections
+   - control
+   - dictionaries
    - empty
    - error
+   - errors2
+   - folding
+   - functions2
+   - iterators
+   - labels
+   - misc
+   - numbers
+   - objects
+   - objects2
+   - pipes2
+   - quantities
+   - rationals
+   - recursion
+   - strings
+   - symbols
 [+] passed!
 
 >> -c writes <script>.bcode
@@ -31,4 +48,7 @@
 [+] passed!
 
 >> read.bytecode with a missing or invalid file
+[+] passed!
+
+>> values that have to be read back from bytecode as they were
 [+] passed!
