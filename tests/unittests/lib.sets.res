@@ -5,6 +5,9 @@
 >> intersection
 [+] passed!
 
+>> intersect?
+[+] passed!
+
 >> powerset
 [+] passed!
 
