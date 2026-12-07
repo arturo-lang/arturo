@@ -750,10 +750,12 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                 else    : result &= $(v.c)
             result &= "'"
         of String       : 
-            if safeStrings and not (v.s.contains("»»") or v.s.endsWith("»")):
+            if safeStrings and not (v.s.contains("»»") or v.s.endsWith("»") or v.s.contains({'\n', '\r'})):
                 result &= "««" & v.s & "»»"
             elif safeStrings:
-                # it would close the safe string too early
+                # it would close the safe string too early, or -
+                # since safe strings read newlines as the platform's
+                # line ending - it wouldn't be read back as it was
                 result &= escape(v.s)
             else:
                 if (countLines(v.s)>1 or v.s.contains("\"")) and fitsInCurlies(v.s):
