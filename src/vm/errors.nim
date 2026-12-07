@@ -725,6 +725,21 @@ func Error_NewlineInQuotedString*() =
                 newline (`\n`)
         """ ~~ @[], "For multiline strings, you could use either: curly blocks `{..}` or triple `-` templates"
 
+func Error_InvalidNumberLiteral*(kind: string, digit: char) =
+    var problem = "Unexpected"
+    var what = "invalid digit (`" & $(digit) & "`)"
+    if digit == '\0':
+        problem = "Missing"
+        what = "digits"
+    panic:
+        toError SyntaxErr, """
+            Cannot parse:
+                $$ Integer
+
+            $#:
+                $$
+        """ ~~ @[kind, problem, what]
+
 #------------------------
 # Assertion Errors
 #------------------------

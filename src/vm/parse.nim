@@ -93,6 +93,7 @@ const
     PermittedQuantityChars      = Letters + Numbers + {'.', '/'}
     
     SemVerExtra                 = Letters + PermittedNumbers_Start + {'+', '-', '.'}
+    RadixTrailingChars          = PermittedIdentifiers_In
 
 #=======================================
 # Forward declarations
@@ -107,6 +108,15 @@ proc parseDataBlock*(blk: Value): Value
 
 template Empty(s: var string): bool =
     s.len == 0
+
+func radixName(base: int): string =
+    case base:
+        of 2  : "binary"
+        of 8  : "octal"
+        else  : "hexadecimal"
+
+template invalidRadixDigit(buf: untyped, pos: int): char =
+    (if buf[pos] in RadixTrailingChars: buf[pos] else: EOF)
 
 func addAnnotatedTokenToBlock(blok: var Value, token: Value, line: int)  =
     token.ln = uint32(line)
@@ -566,10 +576,18 @@ template parseNumber(p: var Parser, inPath: bool = false) =
             else:
                 numAllowedChars = {}
         
+            if numBase != 10 and p.buf[pos] notin numAllowedChars:
+                # a radix prefix (`0x`, `0b`, `0o`) with no valid digits after it
+                Error_InvalidNumberLiteral(radixName(numBase), invalidRadixDigit(p.buf, pos))
+
             if p.buf[pos] in numAllowedChars:
                 while p.buf[pos] in numAllowedChars:
                     add(p.value, p.buf[pos])
                     inc(pos)
+
+                # e.g. `0o049` or `0xfg`: don't silently split it in two
+                if p.buf[pos] in RadixTrailingChars or (p.buf[pos] == Dot and p.buf[pos+1] in Digits):
+                    Error_InvalidNumberLiteral(radixName(numBase), p.buf[pos])
 
                 when defined(WEB):
                     # (JS numbers can't hold more than 32 bits here)
