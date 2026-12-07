@@ -584,7 +584,7 @@ proc defineModule*(moduleName: string) =
                     return
 
                 if xKind==Bytecode:
-                    let dataS = codify(newBlock(y.trans.constants), unwrapped=true, safeStrings=true)
+                    let dataS = codify(newBlock(x.trans.constants), unwrapped=true, safeStrings=true)
                     let codeS = x.trans.instructions
                     if not writeBytecode(dataS, codeS, y.s):
                         Error_FileOperationFailed("write to", y.s, lastFileError())
