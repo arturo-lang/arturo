@@ -397,7 +397,7 @@ proc defineModule*(moduleName: string) =
         returns     = {Block},
         example     = """
             couple ["one" "two" "three"] [1 2 3]
-            ; => [[1 "one"] [2 "two"] [3 "three"]]
+            ; => [["one" 1] ["two" 2] ["three" 3]]
         """:
             #=======================================================
             push(newBlock(zip(x.a, y.a).map((z)=>newBlock(@[z[0], z[1]]))))
@@ -414,10 +414,10 @@ proc defineModule*(moduleName: string) =
         returns     = {Block},
         example     = """
             c: couple ["one" "two" "three"] [1 2 3]
-            ; c: [[1 "one"] [2 "two"] [3 "three"]]
+            ; c: [["one" 1] ["two" 2] ["three" 3]]
 
             decouple c
-            ; => ["one" "two" "three"] [1 2 3]
+            ; => [["one" "two" "three"] [1 2 3]]
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
@@ -2320,7 +2320,7 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Block, Nothing},
         example     = """
-            split "hello"                 ; => [`h` `e` `l` `l` `o`]
+            split "hello"                 ; => ["h" "e" "l" "l" "o"]
             ..........
             split.words "hello world"     ; => ["hello" "world"]
             split.by: "," "hello,world"   ; => ["hello" "world"]
