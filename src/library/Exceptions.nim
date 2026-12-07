@@ -57,7 +57,7 @@ proc defineModule*(moduleName: string) =
         example     = """
             err: try -> throw "Page not found"
             err\kind
-            ; => Generic Error
+            ; => Runtime Error
             err\message
             ; => Page not found
 
