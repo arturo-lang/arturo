@@ -40,19 +40,6 @@ when not defined(WEB):
 when not defined(WEB):
     template timeoutMsOf(v: Value): int = ParallelismHelper.timeoutMsOf(v)
 
-    proc cancelTask(tsk: Value) =
-        ## Move a `:task` value to the cancelled state and tear down its
-        ## underlying handle (subprocess or in-process producer's cancel hook).
-        ## Idempotent, calling on a non-pending task is a no-op.
-        if tsk.tsk.state != taskPending:
-            return
-        tsk.tsk.state = taskCancelled
-        if not tsk.tsk.process.isNil and tsk.tsk.process.running:
-            tsk.tsk.process.terminate()
-        if not tsk.tsk.cancelHandle.isNil:
-            try: tsk.tsk.cancelHandle()
-            except CatchableError: discard
-
 proc defineModule*(moduleName: string) =
     when not defined(WEB):
 
@@ -153,7 +140,7 @@ proc defineModule*(moduleName: string) =
                     let killLosers = hadAttr("cancel")
                     for t in x.a:
                         if t.tsk.state == taskPending and killLosers:
-                            cancelTask(t)
+                            t.tsk.cancel()
                     push res
                 elif (checkAttr("any")):
                     # block until first N settle, return values in completion order
@@ -196,7 +183,7 @@ proc defineModule*(moduleName: string) =
                     let killLosers = hadAttr("cancel")
                     for t in x.a:
                         if t.tsk.state == taskPending and killLosers:
-                            cancelTask(t)
+                            t.tsk.cancel()
                     push newBlock(collected)
                 elif xKind == Block:
                     Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":task - or a block of them, with `.all`, `.first` or `.any`")
@@ -245,7 +232,7 @@ proc defineModule*(moduleName: string) =
             cancel s          ; actually kills the child process
             """:
                 #=======================================================
-                cancelTask(x)
+                x.tsk.cancel()
 
         #----------------------------
         # Predicates
