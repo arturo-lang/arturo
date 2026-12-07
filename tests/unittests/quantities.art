@@ -5364,3 +5364,18 @@ do [
 
     passed
 ]
+
+topic « adding/subtracting 1 of a unit
+do [
+    a: 2`m
+    ensure -> "2.01 m" = to :string a + 1`cm
+    ensure -> "1.99 m" = to :string a - 1`cm
+
+    b: 2
+    ensure -> 3.0 = b + 1.0
+    ensure -> 1.0 = b - 1.0
+    ensure -> :floating = type b + 1.0
+    ensure -> :floating = type 1.0 + b
+
+    passed
+]
