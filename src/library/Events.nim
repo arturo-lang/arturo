@@ -205,7 +205,7 @@ proc defineModule*(moduleName: string) =
             on.done.with:'r t [ print ["ok:" r] ]
             on.failed.with:'e t [ print ["fail:" e] ]
             ..........
-            on.once E [ print "fires once" ]
+            on.once DataReady [ print "fires once" ]
             """:
                 #=======================================================
                 var handler = EventHandler(body: y)
