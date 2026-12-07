@@ -24,6 +24,8 @@ import vm/values/custom/quantities/preprocessor
 
 when not defined(WEB):
     import helpers/bignums as BignumsHelper
+else:
+    import helpers/jsbignums as BignumsHelper
 
 import vm/lib
 
@@ -44,8 +46,7 @@ template convertQuantity(x, y: Value, xKind, yKind: ValueKind): untyped =
         if y.iKind == NormalInteger:
             push newQuantity(toQuantity(y.i, qs))
         else:
-            when not defined(WEB):
-                push newQuantity(toQuantity(y.bi, qs))
+            push newQuantity(toQuantity(y.bi, qs))
     elif yKind==Floating:
         push newQuantity(toQuantity(y.f, qs))
     else:
@@ -166,13 +167,12 @@ proc defineModule*(moduleName: string) =
                 else:
                     push(newRational(r))
             else:
-                when not defined(WEB):
-                    if r.br.denominator() == 1:
-                        push(newInteger(r.br.numerator()))
-                    elif r.canBeCoerced():
-                        push(newFloating(toFloat(r)))
-                    else:
-                        push(newRational(r))
+                if r.br.denominator() == 1:
+                    push(newInteger(r.br.numerator()))
+                elif r.canBeCoerced():
+                    push(newFloating(toFloat(r)))
+                else:
+                    push(newRational(r))
 
     builtin "specify",
         alias       = unaliased,
@@ -329,5 +329,4 @@ proc defineModule*(moduleName: string) =
     # Constants
     #----------------------------
 
-    when not defined(WEB):
-        addPhysicalConstants()
+    addPhysicalConstants()
