@@ -310,13 +310,13 @@ proc processBlock*(
             if right.kind == ConstantValue and right.value.kind in {Integer, Floating}:
                 target.replaceNode(newConstant(left.value + right.value))
             # Convert 1 + X -> inc X
-            elif right.kind==VariableLoad and left.kind==ConstantValue and left.value == I1:
+            elif right.kind==VariableLoad and left.kind==ConstantValue and left.value.kind == Integer and left.value == I1:
                 target.op = opInc
                 target.arity = 1
                 target.setOnlyChild(right)
         
         # Convert X + 1 -> inc X
-        elif left.kind==VariableLoad and right.kind==ConstantValue and right.value == I1:
+        elif left.kind==VariableLoad and right.kind==ConstantValue and right.value.kind == Integer and right.value == I1:
             target.op = opInc
             target.arity = 1
             target.setOnlyChild(left)
@@ -368,7 +368,7 @@ proc processBlock*(
         if left.kind == ConstantValue and left.value.kind in {Integer,Floating} and right.kind == ConstantValue and right.value.kind in {Integer,Floating}:
             # Constant folding
             target.replaceNode(newConstant(left.value - right.value))
-        elif left.kind == VariableLoad and right.kind == ConstantValue and right.value == I1:
+        elif left.kind == VariableLoad and right.kind == ConstantValue and right.value.kind == Integer and right.value == I1:
             # Convert X - 1 -> dec X
             target.op = opDec
             target.arity = 1
