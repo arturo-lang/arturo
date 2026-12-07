@@ -13,11 +13,8 @@ parallelism
 compiler.ScriptNotExists
 runtime.FileNotFound.1
 runtime.FileNotFound.2
-evaluator
 lib.arithmetic
 lib.crypto
-lib.numbers
-quantities.signatures
 sorting
 assertion.AssertionFailed.1
 assertion.AssertionFailed.2
@@ -105,7 +102,7 @@ Safe primes and unsafe primes
 runtime.InvalidOperation
 lib.arithmetic.bignum
 parser.bignum
-quantities
+quantities.currencies
 Currency
 Curzon numbers
 Engel expansion
