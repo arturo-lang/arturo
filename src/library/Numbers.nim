@@ -1118,7 +1118,7 @@ proc defineModule*(moduleName: string) =
             print round to :rational [21 10]    ; 2.0
             print round to :rational [5 2]      ; 3.0
 
-            print round pi          ; 3.0
+            print round pi                      ; 3.0
             ..........
             print round.to:5 pi     ; 3.14159
             print round.to:2 pi     ; 3.14

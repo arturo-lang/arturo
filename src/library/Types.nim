@@ -937,7 +937,7 @@ proc defineModule*(moduleName: string) =
             is? :integer "boom"       ; => false
 
             is? [:string] ["one" "two"]     ; => true
-            is? [:integer] [1 "two"]       ; => false
+            is? [:integer] [1 "two"]        ; => false
 
             is? [3 :integer] [1 2 3]        ; => true
             is? [3 :integer] [1 2]          ; => false

@@ -1600,9 +1600,9 @@ proc defineModule*(moduleName: string) =
             remove.index [1 2 3 4] 0    ; => [2 3 4]
             ..........
             remove.prefix "--empty --flag" "--"         ; => "empty --flag"
-            remove.suffix "test.txt file.txt" ".txt"   ; => "test.txt file"
+            remove.suffix "test.txt file.txt" ".txt"    ; => "test.txt file"
             ..........
-            remove.instance [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]  ; => [1 5 3 4 5 6]
+            remove.instance [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]       ; => [1 5 3 4 5 6]
             remove.instance.once [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]  ; => [1 5 3 [6 2] 4 5 6]
         """:
             #=======================================================
