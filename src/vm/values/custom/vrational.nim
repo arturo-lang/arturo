@@ -203,7 +203,9 @@ func toRational*(x: float): VRational =
     if abs(x) >= IntLimit and abs(x) != Inf:
         return toBigRational(x)
 
-    let n: int = high(int) shr (sizeof(int) div 2 * 8)
+    # (`int` is 32-bit when targeting JS - but at runtime, 
+    # normal ints are exact up to 2^53 there; so, the same as native)
+    let n: int = when defined(WEB): 2147483647 else: high(int) shr (sizeof(int) div 2 * 8)
     var
         m11, m22 = 1
         m12, m21 = 0
@@ -213,6 +215,10 @@ func toRational*(x: float): VRational =
     var initial = x
 
     while m21 * ai + m22 <= n:
+        when defined(WEB):
+            # the next numerator wouldn't be exact anymore
+            if abs(float(m11) * float(ai) + float(m12)) > 9007199254740991.0: 
+                break
         swap m12, m11
         swap m22, m21
         m11 = m12 * ai + m11
