@@ -32,3 +32,7 @@ func replace*(pattern: string, self: RegExp, replacement: string): cstring =
 
 func replaceAll*(pattern: cstring, self: RegExp, replacement: cstring): cstring {.importjs: "#.replaceAll(#,#)".}
     ## Returns a new string with all matches of a pattern replaced by given replacement
+
+# (no `oids` in JS: we generate a similar id -
+# 8 hex digits of timestamp + 16 random ones)
+func withWebOid*(prefix: cstring): cstring {.importjs: "(# + Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') + Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join(''))".}

@@ -23,10 +23,7 @@ when not defined(WEB):
     import oids
 else:
     import helpers/jsbignums
-
-    # (no `oids` in JS: we generate a similar id -
-    # 8 hex digits of timestamp + 16 random ones)
-    func withWebOid(prefix: cstring): cstring {.importjs: "(# + Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') + Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join(''))".}
+    from helpers/js import withWebOid
 
 when not defined(WEB):
     import helpers/bignums as BignumsHelper
