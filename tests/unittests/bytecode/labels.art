@@ -1,0 +1,5 @@
+d: #[a: 1 "b c": 2 "content-length": 3]
+print d
+print d\["b c"]
+g: function [x][#["key with space": x]]
+print g 42

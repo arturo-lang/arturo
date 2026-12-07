@@ -1,0 +1,7 @@
+define :point [
+    init: method [x y][\x: x \y: y]
+    string: method [][~"(|\x|,|\y|)"]
+]
+p: to :point [1 2]!
+print p
+print type p

@@ -1,0 +1,31 @@
+print "hello world"
+print [1 2.5 "three" 'four :five]
+print to :char 955
+print 3.14159265358979
+print 1.0e-20
+print 12345678901234567890123
+print [true false null maybe]
+print "multi\nline \"quoted\" \\ back\ttab"
+print {
+    verbatim "string"
+    with «guillemets» and \backslashes
+}
+print "»»tricky and ends»"
+print "Γειά σου κόσμε 🌍"
+ελληνικά: 42
+print ελληνικά
+
+f: function [x][x * 2]
+print f 21
+print map 1..5 'x -> x * x
+print select 1..10 => even?
+
+d: #[name: "John" age: 34 tags: [a b c]]
+print d\name
+print d\tags\1
+
+loop 1..3 'i [ prints i ] print ""
+print ~"interpolated |1 + 2|"
+print [1.2.3-rc1 #red 'a\b\c]
+print match "aaab" {/a+b/}
+print 3`m + 20`cm
