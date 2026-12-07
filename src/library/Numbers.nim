@@ -230,7 +230,7 @@ proc defineModule*(moduleName: string) =
         attrs       = NoAttrs,
         returns     = {Floating},
         example     = """
-            a: to complex [1 1]     ; a: 1.0+1.0i
+            a: to :complex [1 1]    ; a: 1.0+1.0i
             print angle a           ; 0.7853981633974483
         """:
             #=======================================================
