@@ -338,11 +338,11 @@ proc defineModule*(moduleName: string) =
             ..........
             ; This example uses the universal new line character
             ; If you need to use carriage return for some reason, use join.with: "\\r\\n" instead.
-            $> join.lines ["# Recipe", "", "1. Apple", "2. Banana"]
-            => # Recipe
-
-            1. Apple
-            2. Banana
+            print join.lines ["# Recipe" "" "1. Apple" "2. Banana"]
+            ; # Recipe
+            ;
+            ; 1. Apple
+            ; 2. Banana
         """:
             #=======================================================
             if (hadAttr("path")):
@@ -671,7 +671,7 @@ proc defineModule*(moduleName: string) =
             a: "hello"
             pad 'a 10                     ; a: "     hello"
             ..........
-            pad.with:`0` to :string 123 5   
+            pad.with:'0' to :string 123 5
             ; => 00123
         """:
             #=======================================================

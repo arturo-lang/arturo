@@ -85,8 +85,8 @@ proc defineModule*(moduleName: string) =
             x: 2
             y: 5
             
-            if and? x=2 y>5 [
-                print "yep, that's correct!"]
+            if and? x=2 y>4 [
+                print "yep, that's correct!"
             ]
             
             ; yep, that's correct!
@@ -197,7 +197,7 @@ proc defineModule*(moduleName: string) =
             
             switch nand? x=2 y=3 
                 -> print "yep, that's correct!"
-                -> print "nope, that's not correct
+                -> print "nope, that's not correct"
 
             ; nope, that's not correct
         """:
@@ -245,7 +245,7 @@ proc defineModule*(moduleName: string) =
             
             switch nor? x>2 y=3
                 -> print "yep, that's correct!"
-                -> print "nope, that's not correct
+                -> print "nope, that's not correct"
 
             ; nope, that's not correct
         """:
@@ -387,7 +387,7 @@ proc defineModule*(moduleName: string) =
             
             switch xnor? x=2 y=3
                 -> print "yep, that's correct!"
-                -> print "nope, that's not correct
+                -> print "nope, that's not correct"
             
             ; yep, that's correct!
         """:
@@ -425,7 +425,7 @@ proc defineModule*(moduleName: string) =
             
             switch xor? x=2 y=3
                 -> print "yep, that's correct!"
-                -> print "nope, that's not correct
+                -> print "nope, that's not correct"
             
             ; nope, that's not correct
         """:

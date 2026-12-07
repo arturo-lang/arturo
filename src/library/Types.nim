@@ -68,7 +68,7 @@ proc defineModule*(moduleName: string) =
                 init: constructor [nick :string]
 
                 meow: method [][
-                    print [this\nick ":" "'meow!'"
+                    print [this\nick ":" "'meow!'"]
                 ]
             ]
 
@@ -401,9 +401,9 @@ proc defineModule*(moduleName: string) =
             to :rational [1 2]            ; 1/2
             to :rational @[neg 3 5]       ; -3/5
 
-            to :boolean 0                 ; false
-            to :boolean 1                 ; true
-            to :boolean "true"            ; true
+            to :logical 0                 ; false
+            to :logical 1                 ; true
+            to :logical "true"            ; true
 
             to :literal "symbol"          ; 'symbol
             ..........
@@ -798,7 +798,7 @@ proc defineModule*(moduleName: string) =
         example     = """
             errorKind? to :errorKind "Some error kind"
             ; => true
-            errorKind? genericError
+            errorKind? valueError
             ; => true
         """:
             #=======================================================
@@ -868,7 +868,7 @@ proc defineModule*(moduleName: string) =
             is? :integer "boom"       ; => false
 
             is? [:string] ["one" "two"]     ; => true
-            is? [:integer] [1 "two]         ; => false
+            is? [:integer] [1 "two"]        ; => false
 
             is? [3 :integer] [1 2 3]        ; => true
             is? [3 :integer] [1 2]          ; => false
@@ -1002,7 +1002,7 @@ proc defineModule*(moduleName: string) =
             method? greet
             ; => true
             
-            method? reply
+            method? var 'reply
             ; => false
         """:
             #=======================================================
@@ -1112,8 +1112,8 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Logical},
         example     = """
-            print quantity? 1:m         ; true
-            print quantity? 2:yd2       ; true    
+            print quantity? 1`m         ; true
+            print quantity? 2`yd2       ; true    
 
             print quantity? 3           ; false 
         """:

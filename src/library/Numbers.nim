@@ -230,7 +230,7 @@ proc defineModule*(moduleName: string) =
         attrs       = NoAttrs,
         returns     = {Floating},
         example     = """
-            a: to complex [1 1]     ; a: 1.0+1.0i
+            a: to :complex [1 1]    ; a: 1.0+1.0i
             print angle a           ; 0.7853981633974483
         """:
             #=======================================================
@@ -1118,7 +1118,7 @@ proc defineModule*(moduleName: string) =
             print round to :rational [21 10]    ; 2.0
             print round to :rational [5 2]      ; 3.0
 
-            print round pi          ; 3.0
+            print round pi                      ; 3.0
             ..........
             print round.to:5 pi     ; 3.14159
             print round.to:2 pi     ; 3.14
@@ -1238,7 +1238,7 @@ proc defineModule*(moduleName: string) =
             print sin 1.0               ; 0.8414709848078965
             ..........
             sin to :complex [1 1]
-            ; => 0.4983370305551868-0.5910838417210451i
+            ; => 1.2984575814159773+0.6349639147847361i
         """:
             #=======================================================
             processTrigonometric(sin)

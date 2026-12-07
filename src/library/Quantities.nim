@@ -249,11 +249,11 @@ proc defineModule*(moduleName: string) =
             ..........
             units.base 3`m          ; => `m
             units.base `m2          ; => `m2
-            units.base 8`J/s        ; => `J/s
-            units.base 7`W          ; => `J/s
+            units.base 8`J/s        ; => `kg.m2/s3
+            units.base 7`W          ; => `kg.m2/s3
             ..........
             specify 'ff 3`items
-            units 3`ff              ; => `items
+            units 3`ff              ; => `ff
             units.base 3`ff         ; => `items
             units.base 3`ff.ha      ; => `items.m2
             ..........

@@ -593,7 +593,7 @@ static:
     defConstant "helionMass",                   false,              "5.00641234e-27 kg",            "the mass of a helion"
     defConstant "impedanceOfVacuum",            true,               "376.730313461 ohm",            "the impedance of free space"
     defConstant "inverseConductanceQuantum",    false,              "12906.4037217 ohm",            "the inverse of the conductance of a superconductor"
-    defConstant "josephsonConstant",            true,               "483597.891e9 Hz/V",            "The inverse of the flux quantum"
+    defConstant "josephsonConstant",            true,               "483597.891e9 Hz/V",            "the inverse of the flux quantum"
     defConstant "magneticFluxQuantum",          false,              "2.067833758e-15 Wb",           "the magnetic flux of a superconductor"
     defConstant "molarGasConstant",             true,               "8.3144621 J/mol.K",            "the universal gas constant"
     defConstant "muonMass",                     false,              "1.883531475e-28 kg",           "the mass of a muon"
