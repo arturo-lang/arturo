@@ -11,7 +11,7 @@
       done :string
   
   Expected:
-      :integer, :floating, :complex, :rational, :quantity, :color, :object
+      :integer, :floating, :complex, :rational, :quantity, :color, :date, :object
 
   ┃ File: tests/errors/runtime.WrongArgumentType.2.art
   ┃ Line: 5
