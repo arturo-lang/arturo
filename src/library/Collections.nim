@@ -23,10 +23,7 @@ when not defined(WEB):
     import oids
 else:
     import helpers/jsbignums
-
-    # (no `oids` in JS: we generate a similar id -
-    # 8 hex digits of timestamp + 16 random ones)
-    func withWebOid(prefix: cstring): cstring {.importjs: "(# + Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') + Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join(''))".}
+    from helpers/js import withWebOid
 
 when not defined(WEB):
     import helpers/bignums as BignumsHelper
@@ -53,25 +50,6 @@ import vm/errors as err
 
 when defined(BUNDLE):
     import vm/bundle/resources
-
-#=======================================
-# Helpers
-#=======================================
-
-func asBytes(v: Value, res: var VBinary): bool =
-    ## get a byte (an :integer within 0..255) or a :binary,
-    ## as something to look for in a :binary
-    case v.kind:
-        of Integer:
-            if v.iKind == NormalInteger and v.i in 0..255:
-                res = @[byte(v.i)]
-                return true
-        of Binary:
-            res = v.n
-            return true
-        else:
-            discard
-    return false
 
 #=======================================
 # Definitions
