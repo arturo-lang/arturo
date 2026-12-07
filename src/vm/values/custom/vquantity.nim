@@ -199,7 +199,10 @@ proc hasCurrencies*(atoms: Atoms): bool =
 proc getExchangeRate(curr: string): float =
     let s = toLowerAscii(curr)
     if ExchangeRates.len == 0:
-        when defined(BUNDLE) and not ExchangeRatesOnline:
+        when defined(WEB):
+            # (no exchange rates to fetch)
+            Error_UnsupportedFeature("currency conversion", "Web builds")
+        elif defined(BUNDLE) and not ExchangeRatesOnline:
             Error_UnsupportedFeature("currency conversion", "this bundle")
         elif ExchangeRatesOnline:
             let url = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json"
