@@ -6,6 +6,10 @@ if [ $# -lt 2 ]; then
     echo "Usage: $0 <version> <codename> [test]"
     echo "Example: $0 0.10.0 'Arizona Bark'"
     echo "         $0 0.10.0 'Arizona Bark' test"
+    echo "         $0 0.10.2-alpha 'Arizona Bark'"
+    echo ""
+    echo "Test releases and versions with a suffix (-alpha, -rc1, ...)"
+    echo "are published as GitHub pre-releases."
     exit 1
 fi
 
@@ -19,6 +23,10 @@ if [ "$TEST_MODE" = "test" ]; then
 else
     COMMIT_MSG="Release $VERSION \"$CODENAME\""
     MODE_LABEL="PRODUCTION"
+fi
+
+if [ "$TEST_MODE" = "test" ] || [[ "$VERSION" == *-* ]]; then
+    MODE_LABEL="$MODE_LABEL (pre-release)"
 fi
 
 echo ""
@@ -69,5 +77,10 @@ echo " release Arturo $VERSION \"$CODENAME\""
 echo ""
 echo " Next steps:"
 echo "   - Wait for release workflow to complete"
-echo "   - Run tools/release_finalize.sh <NEXT_VERSION>"
+if [ "$TEST_MODE" = "test" ]; then
+    echo "   - gh release delete v$VERSION --cleanup-tag --yes"
+    echo "   - Run tools/release_undo.sh <DEV_VERSION> <REVISION>"
+else
+    echo "   - Run tools/release_finalize.sh <NEXT_VERSION>"
+fi
 echo ""
