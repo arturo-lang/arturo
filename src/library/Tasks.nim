@@ -19,10 +19,9 @@
 # Libraries
 #=======================================
 
-# `asyncdispatch`/`osproc` unusable on JS; gate the whole module.
+# `asyncdispatch` unusable on JS; gate the whole module.
 when not defined(WEB):
     import asyncdispatch
-    import osproc
     import times
 
     import helpers/parallelism as ParallelismHelper
