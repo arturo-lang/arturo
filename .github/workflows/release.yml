@@ -22,6 +22,8 @@ jobs:
         outputs:
             version: ${{ steps.extract.outputs.version }}
             tag_name: ${{ steps.extract.outputs.tag_name }}
+            prerelease: ${{ steps.extract.outputs.prerelease }}
+            test: ${{ steps.extract.outputs.test }}
         steps:
             - uses: actions/checkout@v6
               with:
@@ -41,7 +43,25 @@ jobs:
                 
                 echo "version=$VERSION" >> $GITHUB_OUTPUT
                 echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
-                
+
+                # Test releases (tools/release_trigger.sh ... test)
+                # are always pre-releases, and so is any version
+                # with a suffix (e.g. 0.10.2-alpha, 0.11.0-rc1)
+                if [[ "$(git log -1 --format=%s)" == "Test pre-release "* ]]; then
+                    TEST="true"
+                else
+                    TEST="false"
+                fi
+
+                if [ "$TEST" = "true" ] || [[ "$VERSION" == *-* ]]; then
+                    PRERELEASE="true"
+                else
+                    PRERELEASE="false"
+                fi
+
+                echo "test=$TEST" >> $GITHUB_OUTPUT
+                echo "prerelease=$PRERELEASE" >> $GITHUB_OUTPUT
+
                 # Read version files
                 FILE_VERSION=$(cat version/version | tr -d '\n\r')
                 FILE_REVISION=$(cat version/revision | tr -d '\n\r')
@@ -56,6 +76,8 @@ jobs:
                 echo "Revision:        $FILE_REVISION"
                 echo "Metadata:        $FILE_METADATA"
                 echo "Codename:        $FILE_CODENAME"
+                echo "Pre-release:     $PRERELEASE"
+                echo "Test:            $TEST"
                 echo "=========================================="
                 
                 # Validate version matches
@@ -182,8 +204,10 @@ jobs:
                 COMMIT_SHA=$(git rev-parse HEAD)
                 COMMIT_SHORT=$(git rev-parse --short HEAD)
                 
-                PREV_TAG=$(git tag --sort=-version:refname | grep "^v[0-9]*\.[0-9]*\.[0-9]*$" | sed -n '2p')
                 CURR_TAG="${{ needs.Validate.outputs.tag_name }}"
+                # latest stable tag before this one (the current tag
+                # is not in the list, if it's a pre-release one)
+                PREV_TAG=$(git tag --sort=-version:refname | grep "^v[0-9]*\.[0-9]*\.[0-9]*$" | grep -vx "$CURR_TAG" | head -1)
                 
                 # Generate release notes
                 bash tools/generatereleasenotes.sh \
@@ -198,13 +222,20 @@ jobs:
                 gh release create "${{ needs.Validate.outputs.tag_name }}" \
                   --title "Arturo ${{ needs.Validate.outputs.version }} ${CODENAME}" \
                   --notes-file release-notes.md \
+                  ${{ needs.Validate.outputs.prerelease == 'true' && '--prerelease' || '' }} \
                   ./assets/*
               env:
                 GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     Deploy:
         uses: arturo-lang/website/.github/workflows/deploy.yml@main
-        needs: Release
+        needs: 
+            - Validate
+            - Release
+        # pre-releases never replace the stable website;
+        # test ones go to its test folder
+        if: needs.Validate.outputs.prerelease != 'true' || needs.Validate.outputs.test == 'true'
         secrets: inherit
         with:
             channel: 'stable'
+            test: ${{ needs.Validate.outputs.test == 'true' }}
