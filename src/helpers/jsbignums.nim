@@ -69,7 +69,20 @@ func fitsSignedInt*(x: JsBigInt): bool {.inline.} =
 
 func getSignedInt*(x: JsBigInt): int {.importjs: "Number(#)".}
 
+func toCDouble*(x: JsBigInt): float {.importjs: "Number(#)".}
+
 func toString*(x: JsBigInt): string {.inline.} = $(toCstring(x))
+
+#=======================================
+# Comparisons (with normal Integers)
+#=======================================
+
+func `==`*(x: JsBigInt, y: int): bool {.inline.} = x == toBig(y)
+func `==`*(x: int, y: JsBigInt): bool {.inline.} = toBig(x) == y
+func `<`*(x: JsBigInt, y: int): bool {.inline.} = x < toBig(y)
+func `<`*(x: int, y: JsBigInt): bool {.inline.} = toBig(x) < y
+func `<=`*(x: JsBigInt, y: int): bool {.inline.} = x <= toBig(y)
+func `<=`*(x: int, y: JsBigInt): bool {.inline.} = toBig(x) <= y
 
 #=======================================
 # Comparisons (with Floating values)
