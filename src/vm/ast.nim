@@ -190,6 +190,14 @@ func addChildren*(node: Node, children: openArray[Node])  =
 #         node.parent.children.delete(node.parent.children.find(node))
 #         node.parent = nil
 
+proc isFoldable(v: Value): bool {.inline.} =
+    # a folded constant has to be something that could
+    # also be written as a literal (e.g. so that it can be
+    # stored in a bytecode file): negative numbers & 
+    # non-finite floats cannot
+    if v.kind == Floating: v.f >= 0.0 and v.f != Inf
+    else: not (v < I0)
+
 proc replaceNode(node: Node, newNode: Node) =
     newNode.line = node.line
     newNode.parent = node.parent
@@ -308,7 +316,9 @@ proc processBlock*(
         if left.kind == ConstantValue and left.value.kind in {Integer, Floating}:
             # Constant folding
             if right.kind == ConstantValue and right.value.kind in {Integer, Floating}:
-                target.replaceNode(newConstant(left.value + right.value))
+                let folded = left.value + right.value
+                if folded.isFoldable:
+                    target.replaceNode(newConstant(folded))
             # Convert 1 + X -> inc X
             elif right.kind==VariableLoad and left.kind==ConstantValue and left.value.kind == Integer and left.value == I1:
                 target.op = opInc
@@ -367,7 +377,9 @@ proc processBlock*(
 
         if left.kind == ConstantValue and left.value.kind in {Integer,Floating} and right.kind == ConstantValue and right.value.kind in {Integer,Floating}:
             # Constant folding
-            target.replaceNode(newConstant(left.value - right.value))
+            let folded = left.value - right.value
+            if folded.isFoldable:
+                target.replaceNode(newConstant(folded))
         elif left.kind == VariableLoad and right.kind == ConstantValue and right.value.kind == Integer and right.value == I1:
             # Convert X - 1 -> dec X
             target.op = opDec
@@ -380,7 +392,9 @@ proc processBlock*(
 
         if left.kind == ConstantValue and left.value.kind in {Integer,Floating} and 
            right.kind == ConstantValue and right.value.kind in {Integer,Floating}:
-            target.replaceNode(newConstant(op(left.value,right.value)))
+            let folded = op(left.value,right.value)
+            if folded.isFoldable:
+                target.replaceNode(newConstant(folded))
 
     proc optimizeAppend(target: var Node)  =
         var left = target.children[0]
