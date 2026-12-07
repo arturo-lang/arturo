@@ -725,7 +725,14 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
             else:
                 result &= fmt("to :complex [{v.z.re} {v.z.im}]")
         of Rational     :
-            result &= codify(v.rat) 
+            # under `safeStrings`, the result has to be read back
+            # as a single value, so we use the literal form
+            # (there is no literal for negative rationals, but
+            # then they can never be parsed as one either)
+            if safeStrings and not v.rat.isNegative:
+                result &= codify(v.rat, asLiteral=true)
+            else:
+                result &= codify(v.rat) 
         of Version      : result &= fmt("{v.major}.{v.minor}.{v.patch}{v.prerelease}{v.extra}")
         of Type         : 
             if v.tpKind==BuiltinType:
