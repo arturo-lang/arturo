@@ -50,6 +50,7 @@ jobs:
       BASE: ${{ needs.prepare.outputs.base }}
       START: ${{ matrix.start }}
       EXPECT: ${{ matrix.expect }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
 
@@ -71,5 +72,5 @@ jobs:
       - name: Update (Alpine)
         if: ${{ matrix.alpine }}
         run: |
-            docker run --rm -v "$PWD:/w" -w /w -e BASE -e START -e EXPECT alpine:latest \
+            docker run --rm -v "$PWD:/w" -w /w -e BASE -e START -e EXPECT -e GITHUB_TOKEN alpine:latest \
                 sh -c 'apk add -q bash curl unzip && .github/test-update.sh'
