@@ -285,6 +285,16 @@ func toRational*(x: Int, y: float): VRational =
     # create VRational from numerator and denominator (big Int and float)
     result = toRational(x) / toRational(y)
 
+func toRational*(num, den: string): VRational =
+    # create VRational from numerator and denominator (decimal strings)
+    # a normal one, if possible
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(newInt(num), newInt(den))
+    )
+
+    simplifyRational(result)
+
 func toBigRational*(x: int | Int | float): VRational =
     # create VRational from int, big Int or float
     result = VRational(
