@@ -1,0 +1,75 @@
+# TEMPORARY: to be removed before merging
+name: Self-update
+
+on:
+    push:
+        branches:
+            - fix-self-update
+    workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.prev.outputs.base }}
+    steps:
+      - id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+            # the previous nightly: so that there's something to update to
+            tag=$(gh release list -R arturo-lang/nightly --limit 2 --json tagName -q '.[1].tagName')
+            name=$(gh release view "$tag" -R arturo-lang/nightly --json assets -q '.assets[0].name')
+            prefix=$(echo "$name" | grep -oE '^arturo-nightly\.[0-9]+')
+            echo "base=https://github.com/arturo-lang/nightly/releases/download/$tag/$prefix" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: prepare
+    name: ${{ matrix.start }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04,       start: linux-amd64,           expect: linux-amd64 }
+          - { os: ubuntu-24.04,       start: linux-amd64-ui,        expect: linux-amd64-ui }
+          - { os: ubuntu-24.04-arm,   start: linux-arm64,           expect: linux-arm64 }
+          - { os: ubuntu-24.04-arm,   start: linux-arm64-ui,        expect: linux-arm64-ui }
+          - { os: ubuntu-22.04,       start: linux-amd64-legacy,    expect: linux-amd64-legacy }
+          - { os: ubuntu-22.04,       start: linux-amd64-ui-legacy, expect: linux-amd64-ui-legacy }
+          - { os: ubuntu-22.04-arm,   start: linux-arm64-legacy,    expect: linux-arm64-legacy }
+          - { os: ubuntu-24.04,       start: linux-amd64-musl,      expect: linux-amd64-musl,   alpine: true }
+          - { os: ubuntu-24.04-arm,   start: linux-arm64-musl,      expect: linux-arm64-musl,   alpine: true }
+          - { os: macos-latest,       start: macos-arm64,           expect: macos-arm64 }
+          - { os: macos-latest,       start: macos-arm64-ui,        expect: macos-arm64-ui }
+          - { os: macos-15-intel,     start: macos-amd64,           expect: macos-amd64 }
+          - { os: windows-latest,     start: windows-amd64,         expect: windows-amd64 }
+          - { os: windows-latest,     start: windows-amd64-ui,      expect: windows-amd64-ui }
+          - { os: windows-11-arm,     start: windows-arm64,         expect: windows-arm64 }
+    env:
+      BASE: ${{ needs.prepare.outputs.base }}
+      START: ${{ matrix.start }}
+      EXPECT: ${{ matrix.expect }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: UI dependencies
+        if: runner.os == 'Linux' && contains(matrix.start, '-ui') && !matrix.alpine
+        run: |
+            sudo apt-get update -qq
+            if [[ "$START" == *legacy* ]]; then
+                sudo apt-get install -y -qq libgtk-3-0 libwebkit2gtk-4.0-37
+            else
+                sudo apt-get install -y -qq libgtk-3-0 libwebkit2gtk-4.1-0
+            fi
+
+      - name: Update
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: .github/test-update.sh
+
+      - name: Update (Alpine)
+        if: ${{ matrix.alpine }}
+        run: |
+            docker run --rm -v "$PWD:/w" -w /w -e BASE -e START -e EXPECT alpine:latest \
+                sh -c 'apk add -q bash curl unzip && .github/test-update.sh'

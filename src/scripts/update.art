@@ -29,6 +29,41 @@ acceptance: $[][
 
 
 
+; » System detection
+
+; tested
+isMusl?: $[][
+
+	;; description: « are we on a musl-based system (e.g. Alpine) - or a musl build already?
+	;; returns: :logical
+
+	if sys\os <> "linux" -> return false
+
+	; musl builds are fully static: no FFI there
+	unless in? 'ffi sys\features -> return true
+
+	if exists? "/etc/alpine-release" -> return true
+	return contains? lower execute "ldd --version 2>&1" "musl"
+]
+
+; tested
+needsLegacy?: $[][
+
+	;; description: « is our glibc older than what standard builds need (2.38)?
+	;; returns: :logical
+
+	if sys\os <> "linux" -> return false
+
+	got: execute "getconf GNU_LIBC_VERSION 2>/dev/null || ldd --version 2>&1 | head -n1"
+	ver: match got {/(\d+)\.(\d+)/}
+	if empty? ver -> return false
+
+	[major minor]: map split.by:"." last ver => [to :integer &]
+	return or? (major < 2) and? (major = 2) (minor < 38)
+]
+
+
+
 ; » Main functions
 
 ; tested
@@ -38,22 +73,39 @@ chooseAsset: $[data :dictionary][
 	;; returns: :string
 
 	os: to :string sys\os
-	unless in? os ["macos" "linux"] ->
+	unless in? os ["macos" "linux" "windows" "freebsd"] ->
 		panic ~"your operating system (|os|) doesn't support self-updates"
 
+	names: map data\assets 'a -> a\name
+	available?: $[suffix][ some? names 'n -> suffix? n suffix ]
+
 	withUI: in? 'ui sys\features
+	base: ~"-|os|-|sys\cpu\arch|"
 
 	; current naming: -ui for builds with UI, nothing for the rest
 	; (older releases: nothing for builds with UI, -mini for the rest)
-	variant: switch some? data\assets 'a -> suffix? a\name "-ui.zip"
+	variant: switch available? ~"|base|-ui.zip"
 		-> switch withUI -> "-ui" -> ""
 		-> switch withUI -> "" -> "-mini"
 
-	wanted: ~"-|os|-|sys\cpu\arch||variant|.zip"
+	if isMusl? [
+		; fully static: no UI there
+		if available? ~"|base|-musl.zip" ->
+			variant: "-musl"
+	]
+
+	if and? variant <> "-musl" needsLegacy? [
+		if available? ~"|base||variant|-legacy.zip" ->
+			variant: variant ++ "-legacy"
+	]
+
+	wanted: ~"|base||variant|.zip"
 	asset: first select data\assets 'a -> suffix? a\name wanted
 
 	if null? asset ->
 		panic ~"no release found for your system (*|wanted|)"
+
+	inform ~"- Picked: |asset\name|"
 
 	return asset\browser_download_url
 ]
@@ -61,14 +113,16 @@ chooseAsset: $[data :dictionary][
 ; tested
 lookForReleases: $[][
 
-	;; description: « gets the Releases' data
+	;; description: « gets the Releases' data: stable ones for stable builds, nightlies for the rest
 	;; returns: :dictionary
 
-	url: "https://api.github.com/repos/arturo-lang/nightly/releases/latest"
+	repo: switch contains? to :string sys\version "-" -> "nightly" -> "arturo"
+	url: ~"https://api.github.com/repos/arturo-lang/|repo|/releases/latest"
 
+	inform ~"- Current version: |sys\version|"
 	inform "- Checking Arturo repository..."
 	data: read.json url
-	inform ~"- Latest version found: |data\body|"
+	inform ~"- Latest version found: |data\tag_name| (|repo|)"
 
 	return data
 ]
@@ -79,10 +133,11 @@ downloadArturo: $[url :string tempFile :string][
 	;; description: « download the asset from given link
 
 	ensure.that: "Is Arturo's download URL" ->
-		prefix? url « https://github.com/arturo-lang/nightly/releases/download
+		some? ["nightly" "arturo"] 'repo ->
+			prefix? url ~"https://github.com/arturo-lang/|repo|/releases/download/"
 
 	ensure.that: "Is the correct OS" ->
-		in? to :string sys\os lower url
+		contains? lower url ~"-|sys\os|-"
 
 	inform "- Downloading new version..."
 	download.as: tempFile url
@@ -94,9 +149,30 @@ unpack: $[tempFile :string binaryPath :string][
 	;; description: « replace binaryPath by the one in the downloaded .zip file
 
 	output: extract.directory binaryPath
+	exe: extract.basename binaryPath
+
+	; next to the binary: so that we can just rename it into place
+	staging: ~"|output|/.arturo-update"
+	if exists? staging -> delete.directory staging
 
 	inform ~"- Extracting into |output|..."
-	execute ~"unzip -o |tempFile| -d |output|"
+	unzip staging tempFile
+
+	newBinary: ~"|staging|/|exe|"
+	unless exists? newBinary ->
+		panic ~"no |exe| found in the downloaded archive"
+
+	switch sys\os = "windows" [
+		; a running .exe cannot be overwritten, but it can be renamed
+		old: binaryPath ++ ".old"
+		if exists? old -> delete old
+		rename binaryPath old
+	][
+		execute ~"chmod +x \"|newBinary|\""
+	]
+
+	rename newBinary binaryPath
+	delete.directory staging
 ]
 
 ; tested
@@ -105,18 +181,23 @@ cleanup: $[tempFile :string][
 	;; description: « remove a temp-file
 
 	inform 	"- Cleaning up..."
-	execute ~"rm |tempFile|"
+	delete tempFile
 	inform 	"- Done. :)"
 ]
 
 
 main: $[][
 
+	; left over from a previous update (on Windows)
+	old: sys\binary ++ ".old"
+	if exists? old ->
+		try -> delete old
+
 	data: lookForReleases
 	url: chooseAsset data
-	tempFile: "arturo.zip"
+	tempFile: path\temp ++ "arturo-update.zip"
 
-	if? not? acceptance -> exit
+	unless acceptance -> exit
 
 	downloadArturo url tempFile
 	unpack tempFile sys\binary
