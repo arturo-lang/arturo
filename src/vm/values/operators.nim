@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import lenientops, macros, math, strutils, tables
+import lenientops, macros, math, strutils, tables, times
 
 when defined(WEB):
     import helpers/jsbignums
@@ -565,6 +565,37 @@ when not defined(WEB):
         let remaining = if x.pt.size > 0: max(x.pt.size - offset, 0) else: 0
         newPointer(cast[pointer](cast[int](x.pt.address) + offset), remaining, x.pt.owner)
 
+proc dateDiff(x: Value, y: Value): Value =
+    ## the time between given dates, as a :quantity (in seconds)
+    let diff = x.eobj[] - y.eobj[]
+    let secs = diff.inSeconds
+    let nsecs = (diff - initDuration(seconds=secs)).inNanoseconds
+    if nsecs == 0:
+        newQuantity(newInteger(secs), "s")
+    else:
+        newQuantity(newRational(toRational(int(secs)) + toRational(int(nsecs), 1_000_000_000)), "s")
+
+proc dateShift(x: Value, y: Value, op: string, sign: int): Value =
+    ## given date, shifted by a time :quantity
+    ## (days, weeks, months & years are calendar-aware,
+    ## as with `after` & `before`)
+    if unlikely(not (y.q =~ parseAtoms("s"))):
+        return invalidOperation(op, x, y)
+
+    let amount = toFloat(y.q.original) * float(sign)
+    if amount == trunc(amount):
+        let n = int(amount)
+        case $(y.q.atoms):
+            of "day": return newDate(x.eobj[] + initTimeInterval(days=n))
+            of "wk" : return newDate(x.eobj[] + initTimeInterval(weeks=n))
+            of "mo" : return newDate(x.eobj[] + initTimeInterval(months=n))
+            of "yr" : return newDate(x.eobj[] + initTimeInterval(years=n))
+            else: discard
+
+    let secs = toFloat(y.q.value) * float(sign)
+    let whole = floor(secs)
+    newDate(x.eobj[] + initDuration(seconds=int(whole), nanoseconds=int(round((secs - whole) * 1e9))))
+
 proc `+`*(x: Value, y: Value): Value =
     ## add given values and return the result
 
@@ -602,6 +633,8 @@ proc `+`*(x: Value, y: Value): Value =
         of Quantity   || Floating       :   return newQuantity(x.q + y.f)
         of Quantity   || Rational       :   return newQuantity(x.q + y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q + y.q)
+        of Quantity   || Date           :   return dateShift(y, x, "add", 1)
+        of Date       || Quantity       :   return dateShift(x, y, "add", 1)
         of Pointer    || Integer        :   (when not defined(WEB): return pointerOffset(x, y.i))
         else:
             objectOperationOrNothing("add", AddM)
@@ -657,6 +690,7 @@ proc `+=`*(x: var Value, y: Value) =
         of Quantity   || Floating       :   x.q += y.f
         of Quantity   || Rational       :   x.q += y.rat
         of Quantity   || Quantity       :   x.q += y.q
+        of Date       || Quantity       :   x = dateShift(x, y, "add", 1)
         else:
             objectOperationOrNothing("add", AddM, inplace=true)
 
@@ -729,6 +763,8 @@ proc `-`*(x: Value, y: Value): Value =
         of Quantity   || Floating       :   return newQuantity(x.q - y.f)
         of Quantity   || Rational       :   return newQuantity(x.q - y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q - y.q)
+        of Date       || Quantity       :   return dateShift(x, y, "sub", -1)
+        of Date       || Date           :   return dateDiff(x, y)
         of Pointer    || Integer        :   (when not defined(WEB): return pointerOffset(x, -y.i))
         of Pointer    || Pointer        :   (when not defined(WEB): return newInteger(cast[int](x.pt.address) - cast[int](y.pt.address)))
         else:
@@ -785,6 +821,8 @@ proc `-=`*(x: var Value, y: Value) =
         of Quantity   || Floating       :   x.q -= y.f
         of Quantity   || Rational       :   x.q -= y.rat
         of Quantity   || Quantity       :   x.q -= y.q
+        of Date       || Quantity       :   x = dateShift(x, y, "sub", -1)
+        of Date       || Date           :   x = dateDiff(x, y)
         else:
             objectOperationOrNothing("sub", SubM, inplace=true)
 
