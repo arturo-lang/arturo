@@ -131,7 +131,7 @@ proc defineModule*(moduleName: string) =
         ; [scheme:http host:subdomain.website.com port:8080 user: password: path:/path/to/file.php query:q=something anchor:there]
         ..........
         extract #magenta
-        ; => [red:255 green:0 blue:255]
+        ; => [red:255 green:0 blue:255 alpha:255]
 
         extract.red #FF126D
         ; => 255
