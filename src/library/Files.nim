@@ -371,9 +371,14 @@ proc defineModule*(moduleName: string) =
                         else:
                             push(parseCsvInput(src, (hadAttr("withHeaders"))))
                     elif (hadAttr("bytecode")):
-                        let bcode = readBytecode(x.s)
-                        let parsed = doParse(bcode[0], isFile=false).a[0]
-                        push(newBytecode(Translation(constants: parsed.a, instructions: bcode[1])))
+                        var dataS: string
+                        var codeS: seq[byte]
+                        if not fileExists(x.s):
+                            Error_FileNotFound(x.s)
+                        if not readBytecode(x.s, dataS, codeS):
+                            Error_FileOperationFailed("read bytecode from", x.s, "not a valid bytecode file")
+                        let parsed = doParse(dataS, isFile=false).a[0]
+                        push(newBytecode(Translation(constants: parsed.a, instructions: codeS)))
                     else:
                         if (hadAttr("toml")):
                             push(parseTomlString(src))
