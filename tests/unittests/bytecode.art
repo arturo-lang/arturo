@@ -1,0 +1,130 @@
+; helper functions
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+fixture: $[name] -> relative ~"bytecode/|name|.art"
+
+runSource: $[path, args] -> execute ~{|sys\binary| --no-color "|path|" |args|}
+compile: $[path] -> execute ~{|sys\binary| --no-color -c "|path|"}
+runBytecode: $[path, args] -> execute ~{|sys\binary| --no-color -x "|path|" |args|}
+
+; compiles the fixture, runs it both from source
+; and from bytecode & checks that the output is the same
+roundtrip: function [name][
+    src: fixture name
+    args: (name = "args") ? -> "one two" -> ""
+    expected: runSource src args
+    compile src
+    ensure -> file? src ++ ".bcode"
+    got: runBytecode src ++ ".bcode" args
+    delete src ++ ".bcode"
+    if expected <> got [
+        print "expected:" print expected
+        print "got:" print got
+    ]
+    ensure -> expected = got
+]
+
+; tests
+
+topic "compiling & running scripts from bytecode"
+loop ["basics" "rationals" "labels" "objects" "args" "empty" "error"] 'name [
+    print ~"   - |name|"
+    roundtrip name
+]
+passed
+
+topic "-c writes <script>.bcode"
+do [
+    src: fixture "basics"
+    compile src
+    ensure -> file? src ++ ".bcode"
+    ensure -> 0 < size read.binary src ++ ".bcode"
+    delete src ++ ".bcode"
+    passed
+]
+
+topic "big, highly compressible data"
+do [
+    src: relative "bytecode/big.art"
+    write "s: \"" ++ (repeat "a" 3000000) ++ "\"\nprint size s" src
+    compile src
+    output: runBytecode src ++ ".bcode" ""
+    delete src
+    delete src ++ ".bcode"
+    ensure -> "3000000" = strip output
+    passed
+]
+
+topic "-x with a missing file"
+do [
+    output: runBytecode relative "bytecode/doesnotexist.bcode" ""
+    ensure -> contains? output "doesn't exist"
+    passed
+]
+
+topic "-x with a file that isn't bytecode"
+do [
+    ensure -> contains? runBytecode fixture "basics" "" "not valid bytecode"
+
+    garbage: relative "bytecode/garbage.bcode"
+    write "this is definitely not bytecode" garbage
+    output: runBytecode garbage ""
+    delete garbage
+    ensure -> contains? output "not valid bytecode"
+    passed
+]
+
+topic "-x with a truncated file"
+do [
+    src: fixture "basics"
+    compile src
+    full: read.binary src ++ ".bcode"
+    delete src ++ ".bcode"
+
+    truncated: relative "bytecode/truncated.bcode"
+    loop @[4 12 20 dec size full] 'cut [
+        write.binary slice full 0 cut-1 truncated
+        ensure -> contains? runBytecode truncated "" "not valid bytecode"
+    ]
+    delete truncated
+    passed
+]
+
+topic "to :bytecode"
+do [
+    b: to :bytecode [1 + 2]
+    ensure -> :bytecode = type b
+    ensure -> 3 = do b
+    passed
+]
+
+topic "write & read.bytecode"
+do [
+    target: relative "bytecode/written.bcode"
+
+    b: to :bytecode [x: 5:3 x + 1:3]
+    write b target
+    ensure -> file? target
+    c: read.bytecode target
+    ensure -> :bytecode = type c
+    ensure -> 2 = do c
+
+    b: to :bytecode [d: #["b c": 1 a: 2] d\["b c"] + d\a]
+    write b target
+    ensure -> 3 = do read.bytecode target
+
+    b: to :bytecode ["Γειά σου" ++ " κόσμε"]
+    write b target
+    ensure -> "Γειά σου κόσμε" = do read.bytecode target
+
+    delete target
+    passed
+]
+
+topic "read.bytecode with a missing or invalid file"
+do [
+    ensure -> throws? [read.bytecode relative "bytecode/doesnotexist.bcode"]
+    ensure -> throws? [read.bytecode fixture "basics"]
+    passed
+]
