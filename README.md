@@ -153,8 +153,6 @@ For that, the most convenient place for me would be the [GitHub Issues](https://
 
 For questions, quick ideas, and discussing generally the language, there is also a [dedicated Discord Server](https://discord.gg/YdVK2CB) for all things Arturo.
 
-<img src="https://starchart.cc/arturo-lang/arturo.svg#gh-light-mode-only">
-
 FAQ
 ------------------------------
 
