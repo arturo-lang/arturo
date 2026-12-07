@@ -13,7 +13,7 @@
 #=======================================
 
 when not defined(WEB):
-    import streams
+    import os, streams
 
     import extras/miniz
 
@@ -37,6 +37,8 @@ proc writeBytecode*(dataSeg: string, codeSeg: seq[byte], target: string, compres
     when not defined(WEB):
         var f = newFileStream(target, fmWrite)
         if not f.isNil:
+            defer: f.close()
+
             var finalDataSeg = dataSeg
             var finalCodeSeg = codeSeg
 
@@ -47,46 +49,67 @@ proc writeBytecode*(dataSeg: string, codeSeg: seq[byte], target: string, compres
                 finalDataSeg = compressString(dataSeg)
                 finalCodeSeg = compressBytes(codeSeg)
 
+            # segment lengths are always written as 64-bit integers,
+            # so that the file doesn't depend on the platform's `int`
+
             # write Data Segment
-            f.write(len(finalDataSeg))                              # first its length
+            f.write(int64(len(finalDataSeg)))                       # first its length
             f.write(finalDataSeg)                                   # then the segment itself
 
             # write Code Segment
-            f.write(len(finalCodeSeg))                              # first its length
-            f.writeData(addr(finalCodeSeg[0]), finalCodeSeg.len)    # write code segment
+            f.write(int64(len(finalCodeSeg)))                       # first its length
+            if finalCodeSeg.len > 0:
+                f.writeData(addr(finalCodeSeg[0]), finalCodeSeg.len) # write code segment
 
-            f.close()
-                    
             return true
         else:
             return false
     else:
         discard
 
-proc readBytecode*(origin: string): (string, seq[byte]) =
+proc readBytecode*(origin: string, dataSeg: var string, codeSeg: var seq[byte]): bool =
+    ## Read the bytecode file at `origin` into `dataSeg` and `codeSeg`;
+    ## returns false if it doesn't exist or isn't a valid bytecode file
     when not defined(WEB):
         var f = newFileStream(origin, fmRead)
-        if not f.isNil:
-            var magic = f.readUint32()
-            var compressed = false
-            if magic == BcodeMagicCompressed:
-                compressed = true
+        if f.isNil:
+            return false
+        defer: f.close()
 
-            var sz: int
-            f.read(sz)                                      # read data segment size
+        try:
+            let magic = f.readUint32()
+            if magic notin [BcodeMagic, BcodeMagicCompressed]:
+                return false
+            let compressed = magic == BcodeMagicCompressed
 
-            var dataSegment: string
-            f.readStr(sz, dataSegment)                      # read the data segment contents
+            let fileSize = getFileSize(origin)
 
-            f.read(sz)                                      # read code segment size
+            var sz = f.readInt64()                          # read data segment size
+            if sz < 0 or sz > fileSize:
+                return false
 
-            var codeSegment = newSeq[byte](sz)
-            discard f.readData(addr(codeSegment[0]), sz)    # read the code segment contents
+            var dataSegment = f.readStr(int(sz))            # read the data segment contents
+            if dataSegment.len != int(sz):
+                return false
+
+            sz = f.readInt64()                              # read code segment size
+            if sz < 0 or sz > fileSize:
+                return false
+
+            var codeSegment = newSeq[byte](int(sz))
+            if sz > 0:
+                if f.readData(addr(codeSegment[0]), int(sz)) != int(sz):
+                    return false
 
             if compressed:
                 dataSegment = uncompressString(dataSegment)
                 codeSegment = uncompressBytes(codeSegment)
 
-            return (dataSegment, codeSegment)               # return the result
+            dataSeg = dataSegment
+            codeSeg = codeSegment
+
+            return true
+        except CatchableError:
+            return false
     else:
         discard
