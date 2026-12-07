@@ -162,12 +162,13 @@ proc defineModule*(moduleName: string) =
             f: $[][ throw "some error" ]
             g: $[][ return "hi" ]
             
-            (genericError = err: <= try -> val: f)?
-                -> print err
+            (error? err: <= try -> val: f)?
+                -> print err\message
                 -> print val
-            ; => Generic Error: some error
+            ; some error
 
-            (genericError = err: <= try -> val: g)?
+            (error? err: <= try -> val: g)?
+                -> print err\message
                 -> print err
                 -> print val
             ; => hi
