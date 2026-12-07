@@ -233,9 +233,10 @@ jobs:
             - Validate
             - Release
         # pre-releases never replace the stable website;
-        # test ones go to its test folder
+        # test ones go to its test folder (with this release's files)
         if: needs.Validate.outputs.prerelease != 'true' || needs.Validate.outputs.test == 'true'
         secrets: inherit
         with:
             channel: 'stable'
             test: ${{ needs.Validate.outputs.test == 'true' }}
+            release: ${{ needs.Validate.outputs.tag_name }}
