@@ -33,7 +33,7 @@ when not defined(WEB):
 
     import helpers/csv
     import helpers/datasource
-    import helpers/io
+    import helpers/[bcode, io]
     import helpers/jsonobject
     import helpers/parallelism
     import helpers/url
@@ -377,8 +377,7 @@ proc defineModule*(moduleName: string) =
                             Error_FileNotFound(x.s)
                         if not readBytecode(x.s, dataS, codeS):
                             Error_FileOperationFailed("read bytecode from", x.s, "not a valid bytecode file")
-                        let parsed = doParse(dataS, isFile=false).a[0]
-                        push(newBytecode(Translation(constants: parsed.a, instructions: codeS)))
+                        push(newBytecode(Translation(constants: deserializeConstants(dataS), instructions: codeS)))
                     else:
                         if (hadAttr("toml")):
                             push(parseTomlString(src))
@@ -589,7 +588,7 @@ proc defineModule*(moduleName: string) =
                     return
 
                 if xKind==Bytecode:
-                    let dataS = codify(newBlock(x.trans.constants), unwrapped=true, safeStrings=true)
+                    let dataS = serializeConstants(x.trans.constants)
                     let codeS = x.trans.instructions
                     if not writeBytecode(dataS, codeS, y.s):
                         Error_FileOperationFailed("write to", y.s, lastFileError())
