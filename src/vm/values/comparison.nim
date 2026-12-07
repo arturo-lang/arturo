@@ -144,7 +144,7 @@ proc `==`*(x: Value, y: Value): bool =
             return x.s == y.s
         of Path, PathLabel, PathLiteral:
             return x.p == y.p
-        of Symbol:
+        of Symbol, SymbolLiteral:
             return x.m == y.m
         of Regex:
             return x.rx == y.rx
