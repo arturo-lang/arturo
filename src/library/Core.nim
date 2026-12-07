@@ -53,17 +53,6 @@ when defined(BUNDLE):
 # Helpers
 #=======================================
 
-proc replacingAmpersands(va: Value, what: Value): Value =
-    var theBlock = newBlock()
-    for v in va.a:
-        if v.kind == Symbol and v.m == ampersand:
-            theBlock.a.add(what)
-        elif v.kind == Block:
-            theBlock.a.add(v.replacingAmpersands(what))
-        else:
-            theBlock.a.add(v)
-    return theBlock
-
 when not defined(WEB):
     proc enterImport(path: string, name: string) =
         let importing = absolutePath(path)
