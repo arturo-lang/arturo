@@ -577,7 +577,7 @@ proc `+`*(x: Value, y: Value): Value =
         of Integer    || Floating       :   return newFloating(x.i + y.f)
         of BigInteger || Floating       :   return newFloating(x.bi + y.f)
         of Integer    || Rational       :   return newRational(x.i + y.rat)
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(x.bi + y.rat))
+        of BigInteger || Rational       :   return newRational(x.bi + y.rat)
         of Integer    || Complex        :   return newComplex(float(x.i) + y.z)
 
         of Floating   || Integer        :   return newFloating(x.f + float(y.i))
@@ -587,7 +587,7 @@ proc `+`*(x: Value, y: Value): Value =
         of Floating   || Complex        :   return newComplex(x.f + y.z)
 
         of Rational   || Integer        :   return newRational(x.rat + y.i)
-        of Rational   || BigInteger     :   (when not defined(WEB): return newRational(x.rat + y.bi))
+        of Rational   || BigInteger     :   return newRational(x.rat + y.bi)
         of Rational   || Floating       :   return newRational(x.rat + toRational(y.f))
         of Rational   || Rational       :   return newRational(x.rat + y.rat)
 
@@ -598,7 +598,7 @@ proc `+`*(x: Value, y: Value): Value =
         
         of Color      || Color          :   return newColor(x.l + y.l)
         of Quantity   || Integer        :   return newQuantity(x.q + y.i)
-        of Quantity   || BigInteger     :   (when not defined(WEB): return newQuantity(x.q + y.bi))
+        of Quantity   || BigInteger     :   return newQuantity(x.q + y.bi)
         of Quantity   || Floating       :   return newQuantity(x.q + y.f)
         of Quantity   || Rational       :   return newQuantity(x.q + y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q + y.q)
@@ -632,7 +632,7 @@ proc `+=`*(x: var Value, y: Value) =
         of Integer    || Floating       :   x = newFloating(x.i + y.f)
         of BigInteger || Floating       :   x = newFloating(x.bi + y.f)
         of Integer    || Rational       :   x = newRational(x.i + y.rat)
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(x.bi + y.rat))
+        of BigInteger || Rational       :   x = newRational(x.bi + y.rat)
         of Integer    || Complex        :   x = newComplex(float(x.i) + y.z)
 
         of Floating   || Integer        :   x.f = x.f + (float(y.i))
@@ -642,7 +642,7 @@ proc `+=`*(x: var Value, y: Value) =
         of Floating   || Complex        :   x = newComplex(x.f + y.z)
 
         of Rational   || Integer        :   x.rat += y.i
-        of Rational   || BigInteger     :   (when not defined(WEB): x.rat += y.bi)
+        of Rational   || BigInteger     :   x.rat += y.bi
         of Rational   || Floating       :   x.rat += toRational(y.f)
         of Rational   || Rational       :   x.rat += y.rat
 
@@ -653,7 +653,7 @@ proc `+=`*(x: var Value, y: Value) =
         
         of Color      || Color          :   x.l += y.l
         of Quantity   || Integer        :   x.q += y.i
-        of Quantity   || BigInteger     :   (when not defined(WEB): x.q += y.bi)
+        of Quantity   || BigInteger     :   x.q += y.bi
         of Quantity   || Floating       :   x.q += y.f
         of Quantity   || Rational       :   x.q += y.rat
         of Quantity   || Quantity       :   x.q += y.q
@@ -704,7 +704,7 @@ proc `-`*(x: Value, y: Value): Value =
         of Integer    || Floating       :   return newFloating(x.i - y.f)
         of BigInteger || Floating       :   return newFloating(x.bi - y.f)
         of Integer    || Rational       :   return newRational(x.i - y.rat)
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(x.bi - y.rat))
+        of BigInteger || Rational       :   return newRational(x.bi - y.rat)
         of Integer    || Complex        :   return newComplex(float(x.i) - y.z)
 
         of Floating   || Integer        :   return newFloating(x.f - float(y.i))
@@ -714,7 +714,7 @@ proc `-`*(x: Value, y: Value): Value =
         of Floating   || Complex        :   return newComplex(x.f - y.z)
 
         of Rational   || Integer        :   return newRational(x.rat - y.i)
-        of Rational   || BigInteger     :   (when not defined(WEB): return newRational(x.rat - y.bi))
+        of Rational   || BigInteger     :   return newRational(x.rat - y.bi)
         of Rational   || Floating       :   return newRational(x.rat - toRational(y.f))
         of Rational   || Rational       :   return newRational(x.rat - y.rat)
 
@@ -725,7 +725,7 @@ proc `-`*(x: Value, y: Value): Value =
         
         of Color      || Color          :   return newColor(x.l - y.l)
         of Quantity   || Integer        :   return newQuantity(x.q - y.i)
-        of Quantity   || BigInteger     :   (when not defined(WEB): return newQuantity(x.q - y.bi))
+        of Quantity   || BigInteger     :   return newQuantity(x.q - y.bi)
         of Quantity   || Floating       :   return newQuantity(x.q - y.f)
         of Quantity   || Rational       :   return newQuantity(x.q - y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q - y.q)
@@ -760,7 +760,7 @@ proc `-=`*(x: var Value, y: Value) =
         of Integer    || Floating       :   x = newFloating(x.i - y.f)
         of BigInteger || Floating       :   x = newFloating(x.bi - y.f)
         of Integer    || Rational       :   x = newRational(x.i - y.rat)
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(x.bi - y.rat))
+        of BigInteger || Rational       :   x = newRational(x.bi - y.rat)
         of Integer    || Complex        :   x = newComplex(float(x.i) - y.z)
 
         of Floating   || Integer        :   x.f = x.f - (float(y.i))
@@ -770,7 +770,7 @@ proc `-=`*(x: var Value, y: Value) =
         of Floating   || Complex        :   x = newComplex(x.f - y.z)
 
         of Rational   || Integer        :   x.rat -= y.i
-        of Rational   || BigInteger     :   (when not defined(WEB): x.rat -= y.bi)
+        of Rational   || BigInteger     :   x.rat -= y.bi
         of Rational   || Floating       :   x.rat -= toRational(y.f)
         of Rational   || Rational       :   x.rat -= y.rat
 
@@ -781,7 +781,7 @@ proc `-=`*(x: var Value, y: Value) =
         
         of Color      || Color          :   x.l -= y.l
         of Quantity   || Integer        :   x.q -= y.i
-        of Quantity   || BigInteger     :   (when not defined(WEB): x.q -= y.bi)
+        of Quantity   || BigInteger     :   x.q -= y.bi
         of Quantity   || Floating       :   x.q -= y.f
         of Quantity   || Rational       :   x.q -= y.rat
         of Quantity   || Quantity       :   x.q -= y.q
@@ -832,12 +832,12 @@ proc `*`*(x: Value, y: Value): Value =
         of Integer    || Floating       :   return newFloating(x.i * y.f)
         of BigInteger || Floating       :   return newFloating(x.bi * y.f)
         of Integer    || Rational       :   return newRational(x.i * y.rat)
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(x.bi * y.rat))
+        of BigInteger || Rational       :   return newRational(x.bi * y.rat)
         of Integer    || Complex        :   return newComplex(float(x.i) * y.z)
         of Integer    || Quantity       :   return newQuantity(x.i * y.q)
-        of BigInteger || Quantity       :   (when not defined(WEB): return newQuantity(x.bi * y.q))
+        of BigInteger || Quantity       :   return newQuantity(x.bi * y.q)
         of Integer    || Unit           :   return newQuantity(x, y.u)
-        of BigInteger || Unit           :   (when not defined(WEB): return newQuantity(x, y.u))
+        of BigInteger || Unit           :   return newQuantity(x, y.u)
 
         of Floating   || Integer        :   return newFloating(x.f * float(y.i))
         of Floating   || BigInteger     :   return newFloating(x.f * y.bi)
@@ -848,7 +848,7 @@ proc `*`*(x: Value, y: Value): Value =
         of Floating   || Unit           :   return newQuantity(x, y.u)
 
         of Rational   || Integer        :   return newRational(x.rat * y.i)
-        of Rational   || BigInteger     :   (when not defined(WEB): return newRational(x.rat * y.bi))
+        of Rational   || BigInteger     :   return newRational(x.rat * y.bi)
         of Rational   || Floating       :   return newRational(x.rat * toRational(y.f))
         of Rational   || Rational       :   return newRational(x.rat * y.rat)
         of Rational   || Quantity       :   return newQuantity(x.rat * y.q)
@@ -860,13 +860,13 @@ proc `*`*(x: Value, y: Value): Value =
         of Complex    || Complex        :   return newComplex(x.z * y.z)
         
         of Quantity   || Integer        :   return newQuantity(x.q * y.i)
-        of Quantity   || BigInteger     :   (when not defined(WEB): return newQuantity(x.q * y.bi))
+        of Quantity   || BigInteger     :   return newQuantity(x.q * y.bi)
         of Quantity   || Floating       :   return newQuantity(x.q * y.f)
         of Quantity   || Rational       :   return newQuantity(x.q * y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q * y.q)
 
         of Unit       || Integer        :   return newQuantity(y, x.u)
-        of Unit       || BigInteger     :   (when not defined(WEB): return newQuantity(y, x.u))
+        of Unit       || BigInteger     :   return newQuantity(y, x.u)
         of Unit       || Floating       :   return newQuantity(y, x.u)
         of Unit       || Rational       :   return newQuantity(y, x.u)
         of Unit       || Quantity       :   return newQuantity(y, x.u)
@@ -890,12 +890,12 @@ proc `*=`*(x: var Value, y: Value) =
         of Integer    || Floating       :   x = newFloating(x.i * y.f)
         of BigInteger || Floating       :   x = newFloating(x.bi * y.f)
         of Integer    || Rational       :   x = newRational(x.i * y.rat)
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(x.bi * y.rat))
+        of BigInteger || Rational       :   x = newRational(x.bi * y.rat)
         of Integer    || Complex        :   x = newComplex(float(x.i) * y.z)
         of Integer    || Quantity       :   x = newQuantity(x.i * y.q)
-        of BigInteger || Quantity       :   (when not defined(WEB): x = newQuantity(x.bi * y.q))
+        of BigInteger || Quantity       :   x = newQuantity(x.bi * y.q)
         of Integer    || Unit           :   x = newQuantity(x, y.u)
-        of BigInteger || Unit           :   (when not defined(WEB): x = newQuantity(x, y.u))
+        of BigInteger || Unit           :   x = newQuantity(x, y.u)
 
         of Floating   || Integer        :   x.f = x.f * (float(y.i))
         of Floating   || BigInteger     :   x = newFloating(x.f * y.bi)
@@ -906,7 +906,7 @@ proc `*=`*(x: var Value, y: Value) =
         of Floating   || Unit           :   x = newQuantity(x, y.u)
 
         of Rational   || Integer        :   x.rat *= y.i
-        of Rational   || BigInteger     :   (when not defined(WEB): x.rat *= y.bi)
+        of Rational   || BigInteger     :   x.rat *= y.bi
         of Rational   || Floating       :   x.rat *= toRational(y.f)
         of Rational   || Rational       :   x.rat *= y.rat
         of Rational   || Quantity       :   x = newQuantity(x.rat * y.q)
@@ -918,13 +918,13 @@ proc `*=`*(x: var Value, y: Value) =
         of Complex    || Complex        :   x.z *= y.z
         
         of Quantity   || Integer        :   x.q *= y.i
-        of Quantity   || BigInteger     :   (when not defined(WEB): x.q *= y.bi)
+        of Quantity   || BigInteger     :   x.q *= y.bi
         of Quantity   || Floating       :   x.q *= y.f
         of Quantity   || Rational       :   x.q *= y.rat
         of Quantity   || Quantity       :   x.q *= y.q
 
         of Unit       || Integer        :   x = newQuantity(y, x.u)
-        of Unit       || BigInteger     :   (when not defined(WEB): x = newQuantity(y, x.u))
+        of Unit       || BigInteger     :   x = newQuantity(y, x.u)
         of Unit       || Floating       :   x = newQuantity(y, x.u)
         of Unit       || Rational       :   x = newQuantity(y, x.u)
         of Unit       || Quantity       :   x = newQuantity(y, x.u)
@@ -976,7 +976,7 @@ proc `/`*(x: Value, y: Value): Value =
         of Integer    || Floating       :   return newFloating(x.i / notZero(y.f))
         of BigInteger || Floating       :   return newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   return newRational(x.i / notZero(y.rat))
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(x.bi / notZero(y.rat)))
+        of BigInteger || Rational       :   return newRational(x.bi / notZero(y.rat))
         of Integer    || Complex        :   return newComplex(float(x.i) / notZero(y.z))
 
         of Floating   || Integer        :   return newFloating(x.f / float(notZero(y.i)))
@@ -986,7 +986,7 @@ proc `/`*(x: Value, y: Value): Value =
         of Floating   || Complex        :   return newComplex(x.f / notZero(y.z))
 
         of Rational   || Integer        :   return newRational(x.rat / toRational(notZero(y.i)))
-        of Rational   || BigInteger     :   (when not defined(WEB): return newRational(x.rat / toRational(notZero(y.bi))))
+        of Rational   || BigInteger     :   return newRational(x.rat / toRational(notZero(y.bi)))
         of Rational   || Floating       :   return newRational(x.rat / toRational(notZero(y.f)))
         of Rational   || Rational       :   return newRational(x.rat / notZero(y.rat))
 
@@ -996,7 +996,7 @@ proc `/`*(x: Value, y: Value): Value =
         of Complex    || Complex        :   return newComplex(x.z / notZero(y.z))
         
         of Quantity   || Integer        :   return newQuantity(x.q / y.i)
-        of Quantity   || BigInteger     :   (when not defined(WEB): return newQuantity(x.q / y.bi))
+        of Quantity   || BigInteger     :   return newQuantity(x.q / y.bi)
         of Quantity   || Floating       :   return newQuantity(x.q / y.f)
         of Quantity   || Rational       :   return newQuantity(x.q / y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q / y.q)
@@ -1018,7 +1018,7 @@ proc `/=`*(x: var Value, y: Value) =
         of Integer    || Floating       :   x = newFloating(x.i / notZero(y.f))
         of BigInteger || Floating       :   x = newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   x = newRational(x.i / notZero(y.rat))
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(x.bi / notZero(y.rat)))
+        of BigInteger || Rational       :   x = newRational(x.bi / notZero(y.rat))
         of Integer    || Complex        :   x = newComplex(float(x.i) / notZero(y.z))
 
         of Floating   || Integer        :   x.f = x.f / (float(notZero(y.i)))
@@ -1028,7 +1028,7 @@ proc `/=`*(x: var Value, y: Value) =
         of Floating   || Complex        :   x = newComplex(x.f / notZero(y.z))
 
         of Rational   || Integer        :   x.rat /= toRational(notZero(y.i))
-        of Rational   || BigInteger     :   (when not defined(WEB): x = newRational(x.rat / toRational(notZero(y.bi))))
+        of Rational   || BigInteger     :   x = newRational(x.rat / toRational(notZero(y.bi)))
         of Rational   || Floating       :   x.rat /= toRational(notZero(y.f))
         of Rational   || Rational       :   x.rat /= notZero(y.rat)
 
@@ -1038,7 +1038,7 @@ proc `/=`*(x: var Value, y: Value) =
         of Complex    || Complex        :   x.z /= notZero(y.z)
         
         of Quantity   || Integer        :   x.q /= y.i
-        of Quantity   || BigInteger     :   (when not defined(WEB): x.q /= y.bi)
+        of Quantity   || BigInteger     :   x.q /= y.bi
         of Quantity   || Floating       :   x.q /= y.f
         of Quantity   || Rational       :   x.q /= y.rat
         of Quantity   || Quantity       :   x.q /= y.q
@@ -1055,7 +1055,7 @@ proc `//`*(x: Value, y: Value): Value =
         of Integer    || Floating       :   return newFloating(float(x.i) / notZero(y.f))
         of BigInteger || Floating       :   return newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   return newRational(x.i / notZero(y.rat))
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(x.bi / notZero(y.rat)))
+        of BigInteger || Rational       :   return newRational(x.bi / notZero(y.rat))
 
         of Floating   || Integer        :   return newFloating(x.f / float(notZero(y.i)))
         of Floating   || BigInteger     :   return newFloating(x.f / notZero(y.bi))
@@ -1063,12 +1063,12 @@ proc `//`*(x: Value, y: Value): Value =
         of Floating   || Rational       :   return newRational(toRational(x.f) / notZero(y.rat))
 
         of Rational   || Integer        :   return newRational(x.rat / notZero(y.i))
-        of Rational   || BigInteger     :   (when not defined(WEB): return newRational(x.rat / toRational(notZero(y.bi))))
+        of Rational   || BigInteger     :   return newRational(x.rat / toRational(notZero(y.bi)))
         of Rational   || Floating       :   return newRational(x.rat / toRational(notZero(y.f)))
         of Rational   || Rational       :   return newRational(x.rat / notZero(y.rat))
         
         of Quantity   || Integer        :   return newQuantity(x.q // y.i)
-        of Quantity   || BigInteger     :   (when not defined(WEB): return newQuantity(x.q // y.bi))
+        of Quantity   || BigInteger     :   return newQuantity(x.q // y.bi)
         of Quantity   || Floating       :   return newQuantity(x.q // y.f)
         of Quantity   || Rational       :   return newQuantity(x.q // y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q // y.q)
@@ -1088,7 +1088,7 @@ proc `//=`*(x: var Value, y: Value) =
         of Integer    || Floating       :   x = newFloating(float(x.i) / notZero(y.f))
         of BigInteger || Floating       :   x = newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   x = newRational(x.i / notZero(y.rat))
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(x.bi / notZero(y.rat)))
+        of BigInteger || Rational       :   x = newRational(x.bi / notZero(y.rat))
 
         of Floating   || Integer        :   x.f = x.f / (float(notZero(y.i)))
         of Floating   || BigInteger     :   x = newFloating(x.f / notZero(y.bi))
@@ -1096,12 +1096,12 @@ proc `//=`*(x: var Value, y: Value) =
         of Floating   || Rational       :   x = newRational(toRational(x.f) / notZero(y.rat))
 
         of Rational   || Integer        :   x.rat /= notZero(y.i)
-        of Rational   || BigInteger     :   (when not defined(WEB): x = newRational(x.rat / toRational(notZero(y.bi))))
+        of Rational   || BigInteger     :   x = newRational(x.rat / toRational(notZero(y.bi)))
         of Rational   || Floating       :   x.rat /= toRational(notZero(y.f))
         of Rational   || Rational       :   x.rat /= notZero(y.rat)
         
         of Quantity   || Integer        :   x.q //= y.i
-        of Quantity   || BigInteger     :   (when not defined(WEB): x.q //= y.bi)
+        of Quantity   || BigInteger     :   x.q //= y.bi
         of Quantity   || Floating       :   x.q //= y.f
         of Quantity   || Rational       :   x.q //= y.rat
         of Quantity   || Quantity       :   x.q //= y.q
@@ -1119,14 +1119,14 @@ proc `%`*(x: Value, y: Value): Value =
         of BigInteger || BigInteger     :   return newInteger(x.bi mod notZero(y.bi))
         of Integer    || Floating       :   return newFloating(float(x.i) mod notZero(y.f))
         of Integer    || Rational       :   return newRational(toRational(x.i) mod notZero(y.rat))
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(toRational(x.bi) mod notZero(y.rat)))
+        of BigInteger || Rational       :   return newRational(toRational(x.bi) mod notZero(y.rat))
 
         of Floating   || Integer        :   return newFloating(x.f mod float(notZero(y.i)))
         of Floating   || Floating       :   return newFloating(x.f mod notZero(y.f))
         of Floating   || Rational       :   return newRational(toRational(x.f) mod notZero(y.rat))
 
         of Rational   || Integer        :   return newRational(x.rat mod toRational(notZero(y.i)))
-        of Rational   || BigInteger     :   (when not defined(WEB): return newRational(x.rat mod toRational(notZero(y.bi))))
+        of Rational   || BigInteger     :   return newRational(x.rat mod toRational(notZero(y.bi)))
         of Rational   || Floating       :   return newRational(x.rat mod toRational(notZero(y.f)))
         of Rational   || Rational       :   return newRational(x.rat mod notZero(y.rat))
         
@@ -1152,14 +1152,14 @@ proc `%=`*(x: var Value, y: Value) =
         of BigInteger || BigInteger     :   modI(x.bi, notZero(y.bi))
         of Integer    || Floating       :   x = newFloating(float(x.i) mod notZero(y.f))
         of Integer    || Rational       :   x = newRational(toRational(x.i) mod notZero(y.rat))
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(toRational(x.bi) mod notZero(y.rat)))
+        of BigInteger || Rational       :   x = newRational(toRational(x.bi) mod notZero(y.rat))
 
         of Floating   || Integer        :   x.f = x.f mod float(notZero(y.i))
         of Floating   || Floating       :   x.f = x.f mod notZero(y.f)
         of Floating   || Rational       :   x = newRational(toRational(x.f) mod notZero(y.rat))
 
         of Rational   || Integer        :   x.rat = x.rat mod toRational(notZero(y.i))
-        of Rational   || BigInteger     :   (when not defined(WEB): x.rat = x.rat mod toRational(notZero(y.bi)))
+        of Rational   || BigInteger     :   x.rat = x.rat mod toRational(notZero(y.bi))
         of Rational   || Floating       :   x.rat = x.rat mod toRational(notZero(y.f))
         of Rational   || Rational       :   x.rat = x.rat mod notZero(y.rat)
         
@@ -1225,7 +1225,7 @@ proc `^`*(x: Value, y: Value): Value =
         of Integer    || Floating       :   return newFloating(pow(float(x.i), y.f))
         of BigInteger || Floating       :   return newFloating(pow(x.bi, y.f))
         of Integer    || Rational       :   return newRational(pow(float(x.i), toFloat(y.rat)))
-        of BigInteger || Rational       :   (when not defined(WEB): return newRational(pow(x.bi, toFloat(y.rat))))
+        of BigInteger || Rational       :   return newRational(pow(x.bi, toFloat(y.rat)))
 
         of Floating   || Integer        :   return newFloating(pow(x.f, float(y.i)))
         of Floating   || BigInteger     :   return newFloating(pow(x.f, y.bi))
@@ -1259,7 +1259,7 @@ proc `^=`*(x: var Value, y: Value) =
         of Integer    || Floating       :   x = newFloating(pow(float(x.i), y.f))
         of BigInteger || Floating       :   x = newFloating(pow(x.bi, y.f))
         of Integer    || Rational       :   x = newRational(pow(float(x.i), toFloat(y.rat)))
-        of BigInteger || Rational       :   (when not defined(WEB): x = newRational(pow(x.bi, toFloat(y.rat))))
+        of BigInteger || Rational       :   x = newRational(pow(x.bi, toFloat(y.rat)))
 
         of Floating   || Integer        :   x.f = pow(x.f, float(y.i))
         of Floating   || BigInteger     :   x = newFloating(pow(x.f, y.bi))

@@ -25,6 +25,8 @@ when ExchangeRatesOnline:
 
 when not defined(WEB):
     import helpers/bignums as BignumsHelper
+else:
+    import helpers/jsbignums as BignumsHelper
 
 import vm/values/custom/vrational
 import vm/errors
@@ -197,7 +199,10 @@ proc hasCurrencies*(atoms: Atoms): bool =
 proc getExchangeRate(curr: string): float =
     let s = toLowerAscii(curr)
     if ExchangeRates.len == 0:
-        when defined(BUNDLE) and not ExchangeRatesOnline:
+        when defined(WEB):
+            # (no exchange rates to fetch)
+            Error_UnsupportedFeature("currency conversion", "Web builds")
+        elif defined(BUNDLE) and not ExchangeRatesOnline:
             Error_UnsupportedFeature("currency conversion", "this bundle")
         elif ExchangeRatesOnline:
             let url = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json"
@@ -332,13 +337,8 @@ proc toQuantity*(v: QuantityValue, atoms: Atoms): Quantity =
 
         result.atoms.add(atom)
 
-when not defined(WEB):
-    proc toQuantity*(v: int | float | Int, atoms: Atoms): Quantity {.inline.} =
-        result = toQuantity(toRational(v), atoms)
-else:
-    proc toQuantity*(v: int | float, atoms: Atoms): Quantity {.inline.} =
-        result = toQuantity(toRational(v), atoms)
-
+proc toQuantity*(v: int | float | Int, atoms: Atoms): Quantity {.inline.} =
+    result = toQuantity(toRational(v), atoms)
 proc parseValue(s: string): QuantityValue =
     if s.contains("."):
         result = toRational(parseFloat(s))
@@ -347,19 +347,12 @@ proc parseValue(s: string): QuantityValue =
         try:
             result = toRational(parseInt(ratparts[0]), parseInt(ratparts[1]))
         except ValueError:
-            when not defined(WEB):
-                result = toRational(newInt(ratparts[0]), newInt(ratparts[1]))
-            else:
-                result = toRational(parseFloat(ratparts[0]) / parseFloat(ratparts[1]))
+            result = toRational(newInt(ratparts[0]), newInt(ratparts[1]))
     else:
         try:
             result = toRational(parseInt(s))
         except ValueError:
-            when not defined(WEB):
-                result = toRational(newInt(s))
-            else:
-                result = toRational(parseFloat(s))
-
+            result = toRational(newInt(s))
 proc toQuantity*(str: string): Quantity =
     let parts = str.split(" ")
 
@@ -511,12 +504,11 @@ func `==`*(a: Quantity, b: int | float | QuantityValue): bool =
 func `==`*(a: int | float | QuantityValue, b: Quantity): bool =
     return a == b.original
 
-when not defined(WEB):
-    func `==`*(a: Quantity, b: Int): bool =
-        return a.original == b
+func `==`*(a: Quantity, b: Int): bool =
+    return a.original == b
 
-    func `==`*(a: Int, b: Quantity): bool =
-        return a == b.original
+func `==`*(a: Int, b: Quantity): bool =
+    return a == b.original
 
 proc `<`*(a, b: Quantity): bool =
     if not (a =~ b):
@@ -532,12 +524,11 @@ func `<`*(a: Quantity, b: int | float | QuantityValue): bool =
 func `<`*(a: int | float | QuantityValue, b: Quantity): bool =
     return a < b.original
 
-when not defined(WEB):
-    func `<`*(a: Quantity, b: Int): bool =
-        return a.original < b
+func `<`*(a: Quantity, b: Int): bool =
+    return a.original < b
 
-    func `<`*(a: Int, b: Quantity): bool =
-        return a < b.original
+func `<`*(a: Int, b: Quantity): bool =
+    return a < b.original
 
 when (NimMajor, NimMinor, NimPatch) >= (2, 2, 12):
     {.push warning[InvalidCmpOp]: off.}
@@ -568,9 +559,8 @@ proc `+`*(a, b: Quantity): Quantity =
 proc `+`*(a: Quantity, b: int | float | QuantityValue): Quantity =
     result = toQuantity(a.original + b, a.atoms)
 
-when not defined(WEB):
-    proc `+`*(a: Quantity, b: Int): Quantity =
-        result = toQuantity(a.original + b, a.atoms)
+proc `+`*(a: Quantity, b: Int): Quantity =
+    result = toQuantity(a.original + b, a.atoms)
 
 proc `+=`*(a: var Quantity, b: Quantity) =
     a = a + b
@@ -578,9 +568,8 @@ proc `+=`*(a: var Quantity, b: Quantity) =
 proc `+=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a + b
 
-when not defined(WEB):
-    proc `+=`*(a: var Quantity, b: Int) =
-        a = a + b
+proc `+=`*(a: var Quantity, b: Int) =
+    a = a + b
 
 proc `-`*(a, b: Quantity): Quantity =
     if not (a =~ b):
@@ -593,9 +582,8 @@ proc `-`*(a, b: Quantity): Quantity =
 proc `-`*(a: Quantity, b: int | float | QuantityValue): Quantity =
     result = toQuantity(a.original - b, a.atoms)
 
-when not defined(WEB):
-    proc `-`*(a: Quantity, b: Int): Quantity =
-        result = toQuantity(a.original - b, a.atoms)
+proc `-`*(a: Quantity, b: Int): Quantity =
+    result = toQuantity(a.original - b, a.atoms)
 
 proc `-=`*(a: var Quantity, b: Quantity) =
     a = a - b
@@ -603,9 +591,8 @@ proc `-=`*(a: var Quantity, b: Quantity) =
 proc `-=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a - b
 
-when not defined(WEB):
-    proc `-=`*(a: var Quantity, b: Int) =
-        a = a - b
+proc `-=`*(a: var Quantity, b: Int) =
+    a = a - b
 
 proc `*`*(a, b: Quantity): Quantity =
     if a =~ b:
@@ -620,12 +607,11 @@ proc `*`*(a: Quantity, b: int | float | QuantityValue): Quantity =
 proc `*`*(a: int | float | QuantityValue, b: Quantity): Quantity =
     result = toQuantity(a * b.original, b.atoms)
 
-when not defined(WEB):
-    proc `*`*(a: Quantity, b: Int): Quantity =
-        result = toQuantity(a.original * b, a.atoms)
+proc `*`*(a: Quantity, b: Int): Quantity =
+    result = toQuantity(a.original * b, a.atoms)
 
-    proc `*`*(a: Int, b: Quantity): Quantity =
-        result = toQuantity(a * b.original, b.atoms)
+proc `*`*(a: Int, b: Quantity): Quantity =
+    result = toQuantity(a * b.original, b.atoms)
 
 proc `*=`*(a: var Quantity, b: Quantity) =
     a = a * b
@@ -633,9 +619,8 @@ proc `*=`*(a: var Quantity, b: Quantity) =
 proc `*=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a * b
 
-when not defined(WEB):
-    proc `*=`*(a: var Quantity, b: Int) =
-        a = a * b
+proc `*=`*(a: var Quantity, b: Int) =
+    a = a * b
 
 proc `/`*(a, b: Quantity): Quantity =
     if a =~ b:
@@ -647,9 +632,8 @@ proc `/`*(a, b: Quantity): Quantity =
 proc `/`*(a: Quantity, b: int | float | QuantityValue): Quantity =
     result = toQuantity(a.original / b, a.atoms)
 
-when not defined(WEB):
-    proc `/`*(a: Quantity, b: Int): Quantity =
-        result = toQuantity(a.original / b, a.atoms)
+proc `/`*(a: Quantity, b: Int): Quantity =
+    result = toQuantity(a.original / b, a.atoms)
 
 proc `/=`*(a: var Quantity, b: Quantity) =
     a = a / b
@@ -657,23 +641,20 @@ proc `/=`*(a: var Quantity, b: Quantity) =
 proc `/=`*(a: var Quantity, b: int | float | QuantityValue) =
     a = a / b
 
-when not defined(WEB):
-    proc `/=`*(a: var Quantity, b: Int) =
-        a = a / b
+proc `/=`*(a: var Quantity, b: Int) =
+    a = a / b
 
 proc `//`*(a: Quantity, b: int | float | Quantity | QuantityValue): Quantity =
     a / b
 
-when not defined(WEB):
-    proc `//`*(a: Quantity, b: Int): Quantity =
-        a / b
+proc `//`*(a: Quantity, b: Int): Quantity =
+    a / b
 
 proc `//=`*(a: var Quantity, b: int | float | Quantity | QuantityValue) =
     a = a // b
 
-when not defined(WEB):
-    proc `//=`*(a: var Quantity, b: Int) =
-        a = a // b
+proc `//=`*(a: var Quantity, b: Int) =
+    a = a // b
 
 proc `^`*(a: Quantity, b: int): Quantity =
     if b == 0:
@@ -805,13 +786,11 @@ proc inspect*(q: Quantity) =
 proc initQuantities*() =
     Properties = generateProperties()
 
-    when not defined(WEB):
-        Quantities = generateQuantities()
+    Quantities = generateQuantities()
 
     addRuntimeQuantities()
 
-    when not defined(WEB):
-        generateConstants()
+    generateConstants()
 
 #=======================================
 # Testing

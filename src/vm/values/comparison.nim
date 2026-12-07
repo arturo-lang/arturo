@@ -105,12 +105,12 @@ proc `==`*(x: Value, y: Value): bool =
             of BigInteger || Integer   : return x.bi == toBig(y.i)
             of BigInteger || Rational  : return false
             of BigInteger || Floating  : return x.bi == y.f
-            of BigInteger || Quantity  : (when not defined(WEB): return x.bi == y.q)
+            of BigInteger || Quantity  : return x.bi == y.q
 
             of Integer    || BigInteger: return toBig(x.i) == y.bi
-            of Rational   || BigInteger: (when not defined(WEB): return x.rat == toRational(y.bi))
+            of Rational   || BigInteger: return x.rat == toRational(y.bi)
             of Floating   || BigInteger: return x.f == y.bi
-            of Quantity   || BigInteger: (when not defined(WEB): return x.q == y.bi)
+            of Quantity   || BigInteger: return x.q == y.bi
 
             of Error      || ErrorKind : return x.err.kind == y.errkind
             of ErrorKind  || Error     : return x.errkind  == y.err.kind
@@ -310,12 +310,12 @@ proc `<`*(x: Value, y: Value): bool {.inline.}=
             of BigInteger || Integer   :   return x.bi < toBig(y.i)
             of BigInteger || Rational  :   return false
             of BigInteger || Floating  :   return x.bi < y.f
-            of BigInteger || Quantity  :   (when not defined(WEB): return x.bi < y.q)
+            of BigInteger || Quantity  :   return x.bi < y.q
 
             of Integer    || BigInteger:   return toBig(x.i)      < y.bi
-            of Rational   || BigInteger:   (when not defined(WEB): return x.rat           < toRational(y.bi))
+            of Rational   || BigInteger:   return x.rat           < toRational(y.bi)
             of Floating   || BigInteger:   return x.f             < y.bi
-            of Quantity   || BigInteger:   (when not defined(WEB): return x.q             < y.bi)
+            of Quantity   || BigInteger:   return x.q             < y.bi
             else:
                 discard
 
@@ -394,12 +394,12 @@ proc `>`*(x: Value, y: Value): bool {.inline.}=
             of BigInteger || Integer   :   return x.bi > toBig(y.i)
             of BigInteger || Rational  :   return false
             of BigInteger || Floating  :   return x.bi > y.f
-            of BigInteger || Quantity  :   (when not defined(WEB): return x.bi > y.q)
+            of BigInteger || Quantity  :   return x.bi > y.q
 
             of Integer    || BigInteger:   return toBig(x.i)      > y.bi
-            of Rational   || BigInteger:   (when not defined(WEB): return x.rat           > toRational(y.bi))
+            of Rational   || BigInteger:   return x.rat           > toRational(y.bi)
             of Floating   || BigInteger:   return x.f             > y.bi
-            of Quantity   || BigInteger:   (when not defined(WEB): return x.q             > y.bi)
+            of Quantity   || BigInteger:   return x.q             > y.bi
             else:
                 discard
 

@@ -23,6 +23,8 @@ import helpers/intrinsics
 
 when not defined(WEB):
     import helpers/bignums
+else:
+    import helpers/jsbignums
 
 import vm/errors
 
@@ -46,16 +48,14 @@ type
                 num*: int
                 den*: int
             of BigRational:
-                when not defined(WEB):
-                    br*: Rat
+                br*: Rat
 
 #=======================================
 # Forward declarations
 #=======================================
 
 func toRational*(num, den: int): VRational {.inline.}
-when not defined(WEB):
-    func toBigRational*(x: int | Int | float): VRational
+func toBigRational*(x: int | Int | float): VRational
 
 func `/`*(x, y: VRational): VRational
 func `$`*(x: VRational): string
@@ -69,14 +69,15 @@ template overflowGuard(op: string, main: untyped, alternative: untyped): untyped
         main
         return
 
-    when not defined(WEB):
-        alternative
-    else:
-        # no big rationals to fall back to (in Web builds)
-        Error_IntegerOperationOverflow(op, @[$(x), $(y)])
+    alternative
 
 template tryOp(op: untyped): untyped =
     if unlikely(op): break overflowBlock
+
+# (`$` on a JS BigInt adds an `n` suffix)
+template bigString(x: Int): string =
+    when defined(WEB): toString(x)
+    else: $x
 
 func reduce(x: var VRational) =
     let common = safeGcd(x.num, x.den)
@@ -90,25 +91,23 @@ func reduce(x: var VRational) =
         Error_ZeroDenominator()
         #raise newException(DivByZeroDefect, "division by zero")
 
-when not defined(WEB):
-    func simplifyRational(x: var VRational) =
-        if x.rKind == BigRational:
-            let num = numerator(x.br)
-            let den = denominator(x.br)
-            if fitsSignedInt(num) and fitsSignedInt(den):
-                let n = getSignedInt(num)
-                # (low(int) can't be negated: it stays a big one)
-                if n != low(int):
-                    x = toRational(n, getSignedInt(den))
+func simplifyRational(x: var VRational) =
+    if x.rKind == BigRational:
+        let num = numerator(x.br)
+        let den = denominator(x.br)
+        if fitsSignedInt(num) and fitsSignedInt(den):
+            let n = getSignedInt(num)
+            # (low(int) can't be negated: it stays a big one)
+            if n != low(int):
+                x = toRational(n, getSignedInt(den))
 
 func canBeCoerced*(x: VRational): bool =
     if x.rKind == NormalRational:
         let quotient = x.num / x.den
         return quotient == round(quotient, 10)
     else:
-        when not defined(WEB):
-            let quotient = float64(float(toCDouble(numerator(x.br)) / toCDouble(denominator(x.br))))
-            return quotient == round(quotient, 10)
+        let quotient = float64(float(toCDouble(numerator(x.br)) / toCDouble(denominator(x.br))))
+        return quotient == round(quotient, 10)
 
 # Public
 
@@ -116,22 +115,19 @@ func isZero*(x: VRational): bool =
     if x.rKind == NormalRational:
         result = x.num == 0
     else:
-        when not defined(WEB):
-            result = numerator(x.br) == 0
+        result = numerator(x.br) == 0
 
 func isNegative*(x: VRational): bool =
     if x.rKind == NormalRational:
         result = x.num < 0
     else:
-        when not defined(WEB):
-            result = numerator(x.br) < 0
+        result = numerator(x.br) < 0
 
 func isPositive*(x: VRational): bool =
     if x.rKind == NormalRational:
         result = x.num > 0
     else:
-        when not defined(WEB):
-            result = numerator(x.br) > 0
+        result = numerator(x.br) > 0
 
 func sign*(x: VRational): int =
     if x.rKind == NormalRational:
@@ -139,24 +135,23 @@ func sign*(x: VRational): int =
         elif x.num < 0: result = -1
         else: result = 0
     else:
-        when not defined(WEB):
-            let n = numerator(x.br)
-            if n > 0: result = 1
-            elif n < 0: result = -1
-            else: result = 0
+        let n = numerator(x.br)
+        if n > 0: result = 1
+        elif n < 0: result = -1
+        else: result = 0
 
 #=======================================
 # Templates
 #=======================================
 
 template getNumerator*(x: VRational, big: bool = false): untyped =
-    when big and not defined(WEB):
+    when big:
         numerator(x.br)
     else:
         x.num
 
 template getDenominator*(x: VRational, big: bool = false): untyped =
-    when big and not defined(WEB):
+    when big:
         denominator(x.br)
     else:
         x.den
@@ -173,11 +168,10 @@ func copyRational*(rat: VRational): VRational {.inline.} =
             den: rat.den
         )
     else:
-        when not defined(WEB):
-            result = VRational(
-                rKind: BigRational,
-                br: copyRat(rat.br)
-            )
+        result = VRational(
+            rKind: BigRational,
+            br: copyRat(rat.br)
+        )
 
 func toRational*(num, den: int): VRational {.inline.} =
     # create VRational from numerator and denominator (both int's)
@@ -202,23 +196,29 @@ func toRational*(x: int): VRational =
 
 func toRational*(x: float): VRational =
     # create VRational from float
-    when not defined(WEB):
-        # too big for an int (it'd overflow, below): a whole number
-        # anyway, so it's exact as a big one
-        if abs(x) >= 9223372036854775808.0 and abs(x) != Inf:
-            return toBigRational(x)
+    # too big for an int (it'd overflow, below): a whole number
+    # anyway, so it's exact as a big one
+    # (in Web builds, normal ints are exact only up to 2^53)
+    const IntLimit = when defined(WEB): 9007199254740992.0 else: 9223372036854775808.0
+    if abs(x) >= IntLimit and abs(x) != Inf:
+        return toBigRational(x)
 
-    let n: int = high(int) shr (sizeof(int) div 2 * 8)
+    # (`int` is 32-bit when targeting JS - but at runtime, 
+    # normal ints are exact up to 2^53 there; so, the same as native)
+    let n: int = when defined(WEB): 2147483647 else: high(int) shr (sizeof(int) div 2 * 8)
     var
         m11, m22 = 1
         m12, m21 = 0
         ai = int(x)
         x = x
     
-    when not defined(WEB):
-        var initial = x
-        
+    var initial = x
+
     while m21 * ai + m22 <= n:
+        when defined(WEB):
+            # the next numerator wouldn't be exact anymore
+            if abs(float(m11) * float(ai) + float(m12)) > 9007199254740991.0: 
+                break
         swap m12, m11
         swap m22, m21
         m11 = m12 * ai + m11
@@ -227,13 +227,10 @@ func toRational*(x: float): VRational =
             break # division by zero
         x = 1 / (x - float(ai))
         if abs(x) > float(high(int32)): 
-            when not defined(WEB):
-                if m11 == 0 or m21 == 0: 
-                    return toBigRational(initial)
-                else: 
-                    break
-            else:
-                break # representation failure; should throw error?
+            if m11 == 0 or m21 == 0: 
+                return toBigRational(initial)
+            else: 
+                break
         ai = int(x)
     result = toRational(m11, m21)
 
@@ -245,69 +242,78 @@ func toRational*(x: int, y: float): VRational =
     # create VRational from numerator and denominator (int and float)
     result = toRational(x) / toRational(y)
 
-when not defined(WEB):
-    func toRational*(x: Int): VRational = 
-        # create VRational from big Int
-        result = VRational(
-            rKind: BigRational,
-            br: newRat(x)
-        )
+func toRational*(x: Int): VRational = 
+    # create VRational from big Int
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(x)
+    )
 
-    func toRational*(x: Rat): VRational =
-        # create VRational from Rat
-        result = VRational(
-            rKind: BigRational,
-            br: x
-        )
+func toRational*(x: Rat): VRational =
+    # create VRational from Rat
+    result = VRational(
+        rKind: BigRational,
+        br: x
+    )
 
-    func toRational*(num: Int, den: int): VRational =
-        # create VRational from numerator and denominator (big Int - int)
-        result = VRational(
-            rKind: BigRational,
-            br: newRat(num, newInt(den))
-        )
+func toRational*(num: Int, den: int): VRational =
+    # create VRational from numerator and denominator (big Int - int)
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(num, newInt(den))
+    )
 
-    func toRational*(num: int, den: Int): VRational =
-        # create VRational from numerator and denominator (int - big Int)
-        result = VRational(
-            rKind: BigRational,
-            br: newRat(newInt(num), den)
-        )
+func toRational*(num: int, den: Int): VRational =
+    # create VRational from numerator and denominator (int - big Int)
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(newInt(num), den)
+    )
 
-    func toRational*(num: Int, den: Int): VRational =
-        # create VRational from numerator and denominator (big Int's)
-        result = VRational(
-            rKind: BigRational,
-            br: newRat(num, den)
-        )
+func toRational*(num: Int, den: Int): VRational =
+    # create VRational from numerator and denominator (big Int's)
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(num, den)
+    )
 
-    func toRational*(x: float, y: Int): VRational =
-        # create VRational from numerator and denominator (float and big Int)
-        result = toRational(x) / toRational(y)
+func toRational*(x: float, y: Int): VRational =
+    # create VRational from numerator and denominator (float and big Int)
+    result = toRational(x) / toRational(y)
 
-    func toRational*(x: Int, y: float): VRational =
-        # create VRational from numerator and denominator (big Int and float)
-        result = toRational(x) / toRational(y)
+func toRational*(x: Int, y: float): VRational =
+    # create VRational from numerator and denominator (big Int and float)
+    result = toRational(x) / toRational(y)
 
-    func toBigRational*(x: int | Int | float): VRational =
-        # create VRational from int, big Int or float
-        result = VRational(
-            rKind: BigRational,
-            br: newRat(x)
-        )
+func toRational*(num, den: string): VRational =
+    # create VRational from numerator and denominator (decimal strings)
+    # a normal one, if possible
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(newInt(num), newInt(den))
+    )
+
+    simplifyRational(result)
+
+func toBigRational*(x: int | Int | float): VRational =
+    # create VRational from int, big Int or float
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(x)
+    )
         
-        simplifyRational(result)
+    simplifyRational(result)
 
-    func toBigRational*(x: VRational): VRational =
-        # create an explicitly-big VRational from a VRational
-        result = VRational(
-            rKind: BigRational,
-            br: newRat(x.num, x.den)
-        )
+func toBigRational*(x: VRational): VRational =
+    # create an explicitly-big VRational from a VRational
+    result = VRational(
+        rKind: BigRational,
+        br: newRat(x.num, x.den)
+    )
 
-        # we don't call `simplifyRational` here,
-        # since this could again degrade it to a Normal rational!
-        
+    # we don't call `simplifyRational` here,
+    # since this could again degrade it to a Normal rational!
+
 #=======================================
 # Converters
 #=======================================
@@ -316,20 +322,18 @@ func toFloat*(x: VRational): float =
     if x.rKind == NormalRational:
         result = x.num / x.den
     else:
-        when not defined(WEB):
-            result = toCDouble(x.br)
+        result = toCDouble(x.br)
 
 func toInt*(x: VRational): int =
     if x.rKind == NormalRational:
         result = x.num div x.den
     else:
-        when not defined(WEB):
-            let num = numerator(x.br)
-            let den = denominator(x.br)
-            if fitsSignedInt(num) and fitsSignedInt(den):
-                result = getSignedInt(num) div getSignedInt(den)
-            else:
-                raise newException(ValueError, "cannot convert to int")
+        let num = numerator(x.br)
+        let den = denominator(x.br)
+        if fitsSignedInt(num) and fitsSignedInt(den):
+            result = getSignedInt(num) div getSignedInt(den)
+        else:
+            raise newException(ValueError, "cannot convert to int")
 
 #=======================================
 # Arithmetic Operators
@@ -351,20 +355,17 @@ func `+`*(x, y: VRational): VRational =
                 result.den = common
                 reduce(result)
             do:
-                when not defined(WEB):
-                    result = toBigRational(x) + y
-        else:
-            when not defined(WEB):
                 result = toBigRational(x) + y
+        else:
+            result = toBigRational(x) + y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x + toBigRational(y)
-            else:
-                result = VRational(
-                    rKind: BigRational,
-                    br: x.br + y.br
-                )
+        if y.rKind == NormalRational:
+            result = x + toBigRational(y)
+        else:
+            result = VRational(
+                rKind: BigRational,
+                br: x.br + y.br
+            )
 
 func `+`*(x: VRational, y: int): VRational =
     # add VRational and int
@@ -379,11 +380,9 @@ func `+`*(x: VRational, y: int): VRational =
             result.den = x.den
             reduce(result)
         do:
-            when not defined(WEB):
-                result = toBigRational(x) + y
+            result = toBigRational(x) + y
     else:
-        when not defined(WEB):
-            result = x + toBigRational(y)
+        result = x + toBigRational(y)
 
 func `+`*(x: VRational, y: float): VRational = 
     # add VRational and float
@@ -393,14 +392,13 @@ func `+`*(x: int, y: VRational): VRational {.inline.} =
     # add int and VRational
     y + x
 
-when not defined(WEB):
-    func `+`*(x: VRational, y: Int): VRational =
-        # add VRational and Int
-        x + toRational(y)
+func `+`*(x: VRational, y: Int): VRational =
+    # add VRational and Int
+    x + toRational(y)
 
-    func `+`*(x: Int, y: VRational): VRational =
-        # add Int and VRational
-        toRational(x) + y
+func `+`*(x: Int, y: VRational): VRational =
+    # add Int and VRational
+    toRational(x) + y
 
 func `+=`*(x: var VRational, y: VRational) =
     # add two VRationals, in-place
@@ -416,17 +414,14 @@ func `+=`*(x: var VRational, y: VRational) =
                 x.den = common
                 reduce(x)
             do:
-                when not defined(WEB):
-                    x = toBigRational(x) + y
-        else:
-            when not defined(WEB):
                 x = toBigRational(x) + y
+        else:
+            x = toBigRational(x) + y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                x += toBigRational(y)
-            else:
-                x.br = x.br + y.br
+        if y.rKind == NormalRational:
+            x += toBigRational(y)
+        else:
+            x.br = x.br + y.br
 
 func `+=`*(x: var VRational, y: int) =
     # add VRational and int, in-place
@@ -437,20 +432,17 @@ func `+=`*(x: var VRational, y: int) =
             tryOp: mulIntWithOverflow(y, x.den, m)
             tryOp: addIntWithOverflowI(x.num, m, x.num)
         do:
-            when not defined(WEB):
-                x = toBigRational(x) + y
+            x = toBigRational(x) + y
     else:
-        when not defined(WEB):
-            x += toBigRational(y)
+        x += toBigRational(y)
 
 func `+=`*(x: var VRational, y: float) =
     # add VRational and float, in-place
     x += toRational(y)
 
-when not defined(WEB):
-    func `+=`*(x: var VRational, y: Int) =
-        # add VRational and Int, in-place
-        x += toRational(y)
+func `+=`*(x: var VRational, y: Int) =
+    # add VRational and Int, in-place
+    x += toRational(y)
 
 func `-`*(x: VRational): VRational =
     # negate a VRational
@@ -461,11 +453,10 @@ func `-`*(x: VRational): VRational =
             den: x.den
         )
     else:
-        when not defined(WEB):
-            result = VRational(
-                rKind: BigRational,
-                br: neg(x.br)
-            )
+        result = VRational(
+            rKind: BigRational,
+            br: neg(x.br)
+        )
 
 func `-`*(x, y: VRational): VRational =
     # subtract two VRationals
@@ -483,20 +474,17 @@ func `-`*(x, y: VRational): VRational =
                 result.den = common
                 reduce(result)
             do:
-                when not defined(WEB):
-                    result = toBigRational(x) - y
-        else:
-            when not defined(WEB):
                 result = toBigRational(x) - y
+        else:
+            result = toBigRational(x) - y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x - toBigRational(y)
-            else:
-                result = VRational(
-                    rKind: BigRational,
-                    br: x.br - y.br
-                )
+        if y.rKind == NormalRational:
+            result = x - toBigRational(y)
+        else:
+            result = VRational(
+                rKind: BigRational,
+                br: x.br - y.br
+            )
 
 func `-`*(x: VRational, y: int): VRational =
     # subtract int from VRational
@@ -510,11 +498,9 @@ func `-`*(x: VRational, y: int): VRational =
             tryOp: subIntWithOverflow(x.num, m, result.num)
             result.den = x.den
         do:
-            when not defined(WEB):
-                result = toBigRational(x) - y
+            result = toBigRational(x) - y
     else:
-        when not defined(WEB):
-            result = x - toBigRational(y)
+        result = x - toBigRational(y)
 
 func `-`*(x: VRational, y: float): VRational = 
     # add VRational and float
@@ -532,20 +518,17 @@ func `-`*(x: int, y: VRational): VRational =
             tryOp: subIntWithOverflow(m, y.num, result.num)
             result.den = y.den
         do:
-            when not defined(WEB):
-                result = x - toBigRational(y)
+            result = x - toBigRational(y)
     else:
-        when not defined(WEB):
-            result = toBigRational(x) - y
+        result = toBigRational(x) - y
 
-when not defined(WEB):
-    func `-`*(x: VRational, y: Int): VRational =
-        # subtract Int from VRational
-        x - toRational(y)
+func `-`*(x: VRational, y: Int): VRational =
+    # subtract Int from VRational
+    x - toRational(y)
 
-    func `-`*(x: Int, y: VRational): VRational =
-        # subtract VRational from Int
-        toRational(x) - y
+func `-`*(x: Int, y: VRational): VRational =
+    # subtract VRational from Int
+    toRational(x) - y
 
 func `-=`*(x: var VRational, y: VRational) =
     # subtract two VRationals, in-place
@@ -561,18 +544,15 @@ func `-=`*(x: var VRational, y: VRational) =
                 x.den = common
                 reduce(x)
             do:
-                when not defined(WEB):
-                    x = toBigRational(x) - y
-        else:
-            when not defined(WEB):
                 x = toBigRational(x) - y
+        else:
+            x = toBigRational(x) - y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                x -= toBigRational(y)
-            else:
-                x.br = x.br - y.br
-    
+        if y.rKind == NormalRational:
+            x -= toBigRational(y)
+        else:
+            x.br = x.br - y.br
+
 func `-=`*(x: var VRational, y: int) =
     # subtract int from VRational, in-place
     if x.rKind == NormalRational:
@@ -582,20 +562,17 @@ func `-=`*(x: var VRational, y: int) =
             tryOp: mulIntWithOverflow(y, x.den, m)
             tryOp: subIntWithOverflowI(x.num, m, x.num)
         do:
-            when not defined(WEB):
-                x = toBigRational(x) - y
+            x = toBigRational(x) - y
     else:
-        when not defined(WEB):
-            x -= toBigRational(y)
+        x -= toBigRational(y)
 
 func `-=`*(x: var VRational, y: float) =
     # subtract float from VRational, in-place
     x -= toRational(y)
 
-when not defined(WEB):
-    func `-=`*(x: var VRational, y: Int) =
-        # subtract Int from VRational, in-place
-        x -= toRational(y)
+func `-=`*(x: var VRational, y: Int) =
+    # subtract Int from VRational, in-place
+    x -= toRational(y)
 
 func `*`*(x, y: VRational): VRational =
     # multiply two VRationals
@@ -610,21 +587,18 @@ func `*`*(x, y: VRational): VRational =
                 tryOp: mulIntWithOverflow(x.den, y.den, result.den)
                 reduce(result)
             do:
-                when not defined(WEB):
-                    result = toBigRational(x) * y
-        else:
-            when not defined(WEB):
                 result = toBigRational(x) * y
+        else:
+            result = toBigRational(x) * y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x * toBigRational(y)
-            else:
-                result = VRational(
-                    rKind: BigRational,
-                    br: x.br * y.br
-                )
-    
+        if y.rKind == NormalRational:
+            result = x * toBigRational(y)
+        else:
+            result = VRational(
+                rKind: BigRational,
+                br: x.br * y.br
+            )
+
 func `*`*(x: VRational, y: int): VRational =
     # multiply VRational by int
     if x.rKind == NormalRational:
@@ -636,11 +610,9 @@ func `*`*(x: VRational, y: int): VRational =
             result.den = x.den
             reduce(result)
         do:
-            when not defined(WEB):
-                result = toBigRational(x) * y
+            result = toBigRational(x) * y
     else:
-        when not defined(WEB):
-            result = x * toBigRational(y)
+        result = x * toBigRational(y)
 
 func `*`*(x: VRational, y: float): VRational = 
     # multiply VRational by float
@@ -654,14 +626,13 @@ func `*`*(x: int, y: VRational): VRational {.inline.} =
     # multiply int by VRational
     y * x
 
-when not defined(WEB):
-    func `*`*(x: VRational, y: Int): VRational =
-        # multiply VRational by Int
-        x * toRational(y)
+func `*`*(x: VRational, y: Int): VRational =
+    # multiply VRational by Int
+    x * toRational(y)
 
-    func `*`*(x: Int, y: VRational): VRational =
-        # multiply Int by VRational
-        toRational(x) * y
+func `*`*(x: Int, y: VRational): VRational =
+    # multiply Int by VRational
+    toRational(x) * y
 
 func `*=`*(x: var VRational, y: VRational) =
     # multiply two VRationals, in-place
@@ -678,17 +649,14 @@ func `*=`*(x: var VRational, y: VRational) =
 
                 reduce(x)
             do:
-                when not defined(WEB):
-                    x = toBigRational(x) * y
-        else:
-            when not defined(WEB):
                 x = toBigRational(x) * y
+        else:
+            x = toBigRational(x) * y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                x *= toBigRational(y)
-            else:
-                x.br = x.br * y.br
+        if y.rKind == NormalRational:
+            x *= toBigRational(y)
+        else:
+            x.br = x.br * y.br
 
 func `*=`*(x: var VRational, y: int) =
     # multiply VRational by int, in-place
@@ -698,20 +666,17 @@ func `*=`*(x: var VRational, y: int) =
             tryOp: mulIntWithOverflowI(x.num, y, x.num)
             reduce(x)
         do:
-            when not defined(WEB):
-                x = toBigRational(x) * y
+            x = toBigRational(x) * y
     else:
-        when not defined(WEB):
-            x *= toBigRational(y)
+        x *= toBigRational(y)
 
 func `*=`*(x: var VRational, y: float) = 
     # multiply VRational by float, in-place
     x *= toRational(y)
 
-when not defined(WEB):
-    func `*=`*(x: var VRational, y: Int) =
-        # multiply VRational by Int, in-place
-        x *= toRational(y)
+func `*=`*(x: var VRational, y: Int) =
+    # multiply VRational by Int, in-place
+    x *= toRational(y)
 
 func `/`*(x, y: VRational): VRational =
     # divide two VRationals
@@ -726,20 +691,17 @@ func `/`*(x, y: VRational): VRational =
                 tryOp: mulIntWithOverflow(x.den, y.num, result.den)
                 reduce(result)
             do:
-                when not defined(WEB):
-                    result = toBigRational(x) / y
-        else:
-            when not defined(WEB):
                 result = toBigRational(x) / y
+        else:
+            result = toBigRational(x) / y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x / toBigRational(y)
-            else:
-                result = VRational(
-                    rKind: BigRational,
-                    br: x.br / y.br
-                )
+        if y.rKind == NormalRational:
+            result = x / toBigRational(y)
+        else:
+            result = VRational(
+                rKind: BigRational,
+                br: x.br / y.br
+            )
 
 func `/`*(x: VRational, y: int): VRational =
     # divide VRational by int
@@ -752,11 +714,9 @@ func `/`*(x: VRational, y: int): VRational =
             tryOp: mulIntWithOverflow(x.den, y, result.den)
             reduce(result)
         do:
-            when not defined(WEB):
-                result = toBigRational(x) / y
+            result = toBigRational(x) / y
     else:
-        when not defined(WEB):
-            result = x / toBigRational(y)
+        result = x / toBigRational(y)
 
 func `/`*(x: int, y: VRational): VRational =
     # divide int by VRational
@@ -769,24 +729,21 @@ func `/`*(x: int, y: VRational): VRational =
             result.den = y.num
             reduce(result)
         do:
-            when not defined(WEB):
-                result = toBigRational(x) / y
-    else:
-        when not defined(WEB):
             result = toBigRational(x) / y
+    else:
+        result = toBigRational(x) / y
 
 func `/`*(x: VRational, y: float): VRational = 
     # divide VRational by float
     x / toRational(y)
 
-when not defined(WEB):
-    func `/`*(x: VRational, y: Int): VRational =
-        # divide VRational by Int
-        x / toRational(y)
+func `/`*(x: VRational, y: Int): VRational =
+    # divide VRational by Int
+    x / toRational(y)
 
-    func `/`*(x: Int, y: VRational): VRational =
-        # divide Int by VRational
-        toRational(x) / y
+func `/`*(x: Int, y: VRational): VRational =
+    # divide Int by VRational
+    toRational(x) / y
 
 
 func `/=`*(x: var VRational, y: VRational) =
@@ -801,17 +758,14 @@ func `/=`*(x: var VRational, y: VRational) =
                 x.den = den
                 reduce(x)
             do:
-                when not defined(WEB):
-                    x = toBigRational(x) / y
-        else:
-            when not defined(WEB):
                 x = toBigRational(x) / y
+        else:
+            x = toBigRational(x) / y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                x /= toBigRational(y)
-            else:
-                x.br = x.br / y.br
+        if y.rKind == NormalRational:
+            x /= toBigRational(y)
+        else:
+            x.br = x.br / y.br
 
 func `/=`*(x: var VRational, y: int) =
     # divide VRational by int, in-place
@@ -819,17 +773,15 @@ func `/=`*(x: var VRational, y: int) =
         x.den *= y
         reduce(x)
     else:
-        when not defined(WEB):
-            x /= toBigRational(y)
+        x /= toBigRational(y)
 
 func `/=`*(x: var VRational, y: float) = 
     # divide VRational by float, in-place
     x /= toRational(y)
 
-when not defined(WEB):
-    func `/=`*(x: var VRational, y: Int) =
-        # divide VRational by Int, in-place
-        x /= toRational(y)
+func `/=`*(x: var VRational, y: Int) =
+    # divide VRational by Int, in-place
+    x /= toRational(y)
 
 func `div`*(x, y: VRational): int =
     # integer division of two VRationals
@@ -868,14 +820,12 @@ func `^`*(x: VRational, y: int): VRational =
                 tryOp: powIntWithOverflow(x.num, y, result.num)
                 tryOp: powIntWithOverflow(x.den, y, result.den)
         do:
-            when not defined(WEB):
-                result = toBigRational(x) ^ y
+            result = toBigRational(x) ^ y
     else:
-        when not defined(WEB):
-            result = VRational(
-                rKind: BigRational,
-                br: x.br ^ y
-            )
+        result = VRational(
+            rKind: BigRational,
+            br: x.br ^ y
+        )
 
 func `^`*(x: VRational, y: float): VRational =
     # power of VRational with float exponent
@@ -883,11 +833,10 @@ func `^`*(x: VRational, y: float): VRational =
         let res = pow(toFloat(x), y)
         result = toRational(res)
     else:
-        when not defined(WEB):
-            result = VRational(
-                rKind: BigRational,
-                br: x.br ^ y
-            )
+        result = VRational(
+            rKind: BigRational,
+            br: x.br ^ y
+        )
 
 #=======================================
 # Comparison Operators
@@ -899,14 +848,12 @@ func cmp*(x, y: VRational): int =
         if y.rKind == NormalRational:
             result = sign(x - y)
         else:
-            when not defined(WEB):
-                result = cmp(toBigRational(x), y)
+            result = cmp(toBigRational(x), y)
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = cmp(x, toBigRational(y))
-            else:
-                result = cmp(x.br, y.br)
+        if y.rKind == NormalRational:
+            result = cmp(x, toBigRational(y))
+        else:
+            result = cmp(x.br, y.br)
 
 func `<`*(x, y: VRational): bool =
     # compare two VRationals, and 
@@ -915,14 +862,12 @@ func `<`*(x, y: VRational): bool =
         if y.rKind == NormalRational:
             result = sign(x - y) < 0
         else:
-            when not defined(WEB):
-                result = toBigRational(x) < y
+            result = toBigRational(x) < y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x < toBigRational(y)
-            else:
-                result = x.br < y.br
+        if y.rKind == NormalRational:
+            result = x < toBigRational(y)
+        else:
+            result = x.br < y.br
 
 func `<=`*(x, y: VRational): bool =
     # compare two VRationals, and
@@ -931,14 +876,12 @@ func `<=`*(x, y: VRational): bool =
         if y.rKind == NormalRational:
             result = sign(x - y) <= 0
         else:
-            when not defined(WEB):
-                result = toBigRational(x) <= y
+            result = toBigRational(x) <= y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x <= toBigRational(y)
-            else:
-                result = x.br <= y.br
+        if y.rKind == NormalRational:
+            result = x <= toBigRational(y)
+        else:
+            result = x.br <= y.br
 
 func `==`*(x, y: VRational): bool =
     # compare two VRationals, and
@@ -948,21 +891,18 @@ func `==`*(x, y: VRational): bool =
         if y.rKind == NormalRational:
             result = sign(x - y) == 0
         else:
-            when not defined(WEB):
-                result = toBigRational(x) == y
+            result = toBigRational(x) == y
     else:
-        when not defined(WEB):
-            if y.rKind == NormalRational:
-                result = x == toBigRational(y)
-            else:
-                result = x.br == y.br
+        if y.rKind == NormalRational:
+            result = x == toBigRational(y)
+        else:
+            result = x.br == y.br
 
 func `==`*(x: VRational, y: int): bool =
     if x.rKind == NormalRational:
         return (x.den == 1) and (x.num == y)
     else:
-        when not defined(WEB):
-            return (denominator(x.br)==1) and (numerator(x.br)==y)
+        return (denominator(x.br)==1) and (numerator(x.br)==y)
 
 func `==`*(x: int, y: VRational): bool {.inline.} =
     return y == x
@@ -973,15 +913,14 @@ func `==`*(x: VRational, y: float): bool =
 func `==`*(x: float, y: VRational): bool {.inline.} =
     y == x
 
-when not defined(WEB):
-    func `==`*(x: VRational, y: Int): bool =
-        if x.rKind == NormalRational:
-            return (x.den == 1) and (x.num == y)
-        else:
-            return (denominator(x.br)==1) and (numerator(x.br)==y)
+func `==`*(x: VRational, y: Int): bool =
+    if x.rKind == NormalRational:
+        return (x.den == 1) and (x.num == y)
+    else:
+        return (denominator(x.br)==1) and (numerator(x.br)==y)
 
-    func `==`*(x: Int, y: VRational): bool =
-        y == x
+func `==`*(x: Int, y: VRational): bool =
+    y == x
 
 func `<`*(x: VRational, y: int): bool =
     return toFloat(x) < float(y)
@@ -995,12 +934,11 @@ func `<`*(x: VRational, y: float): bool =
 func `<`*(x: float, y: VRational): bool =
     return x < toFloat(y)
 
-when not defined(WEB):
-    func `<`*(x: VRational, y: Int): bool =
-        return toFloat(x) < toCDouble(y)
+func `<`*(x: VRational, y: Int): bool =
+    return toFloat(x) < toCDouble(y)
 
-    func `<`*(x: Int, y: VRational): bool =
-        return toCDouble(x) < toFloat(y)
+func `<`*(x: Int, y: VRational): bool =
+    return toCDouble(x) < toFloat(y)
 
 #=======================================
 # Methods
@@ -1024,9 +962,8 @@ func reciprocal*(x: VRational): VRational =
         else:
             raise newException(DivByZeroDefect, "division by zero")
     else:
-        when not defined(WEB):
-            result.rKind = BigRational
-            result.br = inv(x.br)
+        result.rKind = BigRational
+        result.br = inv(x.br)
 
 func abs*(x: VRational): VRational =
     # absolute value of VRational
@@ -1037,11 +974,10 @@ func abs*(x: VRational): VRational =
             den: abs(x.den)
         )
     else:
-        when not defined(WEB):
-            result = VRational(
-                rKind: BigRational,
-                br: abs(x.br)
-            )
+        result = VRational(
+            rKind: BigRational,
+            br: abs(x.br)
+        )
 
 func neg*(x: VRational): VRational =
     # negation of VRational
@@ -1052,11 +988,10 @@ func neg*(x: VRational): VRational =
             den: x.den
         )
     else:
-        when not defined(WEB):
-            result = VRational(
-                rKind: BigRational,
-                br: neg(x.br)
-            )
+        result = VRational(
+            rKind: BigRational,
+            br: neg(x.br)
+        )
 
 func floorDiv*(x, y: VRational): int =
     # floor division between given VRationals
@@ -1100,6 +1035,8 @@ func hash*(x: VRational): Hash =
     else:
         when not defined(WEB):
             result = hash(x.br[])
+        else:
+            result = hash(x.br)
 
 #=======================================
 # -> String
@@ -1113,21 +1050,19 @@ func codify*(x: VRational): string =
         else:
             result = fmt("to :rational [{x.num} {x.den}]")
     else:
-        when not defined(WEB):
-            let num = numerator(x.br)
-            let den = denominator(x.br)
-            if num < 0:
-                result = fmt("to :rational @[neg {num * -1} {den}]")
-            else:
-                result = fmt("to :rational [{num} {den}]")
+        let num = numerator(x.br)
+        let den = denominator(x.br)
+        if num < 0:
+            result = fmt("to :rational @[neg {bigString(neg(num))} {bigString(den)}]")
+        else:
+            result = fmt("to :rational [{bigString(num)} {bigString(den)}]")
 
 func `$`*(x: VRational): string =
     # convert VRational to string
     if x.rKind == NormalRational:
         result = $x.num & "/" & $x.den
     else:
-        when not defined(WEB):
-            result = $x.br
+        result = $x.br
 
 func stringify*(x: VRational, mode: static RationalMode = RegularRational): string =
     # convert VRational to normalized string
@@ -1140,8 +1075,7 @@ func stringify*(x: VRational, mode: static RationalMode = RegularRational): stri
             else:
                 result = (toFloat(x)).formatFloat(ffDecimal, 1)
         else:
-            when not defined(WEB):
-                result = (toFloat(x)).formatFloat(ffDecimal, 1)
+            result = (toFloat(x)).formatFloat(ffDecimal, 1)
     else:
         if x.rKind == NormalRational:
             if x.den == 1:
@@ -1152,11 +1086,10 @@ func stringify*(x: VRational, mode: static RationalMode = RegularRational): stri
                 else:
                     result = $x.num & "/" & $x.den
         else:
-            when not defined(WEB):
-                if x.br.denominator == 1:
-                    result = $x.br.numerator
+            if x.br.denominator == 1:
+                result = bigString(x.br.numerator)
+            else:
+                if x.canBeCoerced:
+                    result = $(toFloat(x))
                 else:
-                    if x.canBeCoerced:
-                        result = $(toFloat(x))
-                    else:
-                        result = $x.br
+                    result = $x.br
