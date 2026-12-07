@@ -37,7 +37,7 @@ isMusl?: $[][
 	;; description: « are we on a musl-based system (e.g. Alpine) - or a musl build already?
 	;; returns: :logical
 
-	if sys\os <> "linux" -> return false
+	if "linux" <> to :string sys\os -> return false
 
 	; musl builds are fully static: no FFI there
 	unless in? 'ffi sys\features -> return true
@@ -52,7 +52,7 @@ needsLegacy?: $[][
 	;; description: « is our glibc older than what standard builds need (2.38)?
 	;; returns: :logical
 
-	if sys\os <> "linux" -> return false
+	if "linux" <> to :string sys\os -> return false
 
 	got: execute "getconf GNU_LIBC_VERSION 2>/dev/null || ldd --version 2>&1 | head -n1"
 	ver: match got {/(\d+)\.(\d+)/}
@@ -121,7 +121,22 @@ lookForReleases: $[][
 
 	inform ~"- Current version: |sys\version|"
 	inform "- Checking Arturo repository..."
-	data: read.json url
+	; (with a token, if there's one around: to avoid API rate limits)
+	headers: #[]
+	headers\["Accept"]: "application/vnd.github+json"
+	headers\["User-Agent"]: "arturo"
+	loop ["GITHUB_TOKEN" "GH_TOKEN"] 'var [
+		if key? env var [
+			headers\["Authorization"]: "Bearer " ++ env\[var]
+			break
+		]
+	]
+
+	response: request.headers: headers url ø
+	if response\status <> 200 ->
+		panic ~"could not check for releases (|response\status|)"
+
+	data: read.json response\body
 	inform ~"- Latest version found: |data\tag_name| (|repo|)"
 
 	return data
@@ -162,7 +177,7 @@ unpack: $[tempFile :string binaryPath :string][
 	unless exists? newBinary ->
 		panic ~"no |exe| found in the downloaded archive"
 
-	switch sys\os = "windows" [
+	switch "windows" = to :string sys\os [
 		; a running .exe cannot be overwritten, but it can be renamed
 		old: binaryPath ++ ".old"
 		if exists? old -> delete old
