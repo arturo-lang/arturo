@@ -734,7 +734,11 @@ proc codify*(unit: SubUnit): string =
         of User: UserUnits[unit.name]
 
 proc codify*(punit: PrefixedUnit): string =
-    $(punit.p) & codify(punit.u)
+    # the prefix as written in code (e.g. `u`), not its symbol (e.g. `μ`)
+    let prefix =
+        if punit.p == No_Prefix: ""
+        else: (symbolName(punit.p)).replace("_Prefix","")
+    prefix & codify(punit.u)
 
 proc codify*(atom: Atom): string =
     codify(atom.unit) & codify(atom.power)
