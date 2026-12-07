@@ -35,3 +35,37 @@ do [
     passed
 
 ]
+topic « date arithmetic
+do [
+
+    a: to :date .format:"yyyy-MM-dd'T'HH:mm:sszzz" "1995-02-03T12:00:00+08:00"
+    b: to :date .format:"yyyy-MM-dd'T'HH:mm:sszzz" "2025-06-09T12:00:00+08:00"
+
+    print b - a
+    print a - b
+    print (b - a) --> `days
+    print (a + 1:2`s) - a
+
+    ensure -> b = a + b - a
+    ensure -> 90`min = (a + 90`min) - a
+    ensure -> (a - 30`s) = a - 1:2`min
+    ensure -> (a + 1`h) = a + 3600`s
+
+    ensure -> (after.days:1 a) = a + 1`day
+    ensure -> (after.days:3 a) = 3`days + a
+    ensure -> (before.weeks:2 a) = a - 2`wk
+    ensure -> (after.months:1 a) = a + 1`mo
+    ensure -> (before.years:2 a) = a - 2`yr
+
+    c: a
+    'c + 1`day
+    'c - 2`days
+    ensure -> c = before.days:1 a
+
+    ensure -> throws? [a + 3`m]
+    ensure -> throws? [a + 3]
+    ensure -> throws? [3`days - a]
+
+    passed
+
+]

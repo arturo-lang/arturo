@@ -19,7 +19,7 @@ when defined(WEB):
 else:
     import helpers/bignums as BignumsHelper
 
-import helpers/intrinsics
+import helpers/[dates, intrinsics]
 
 import vm/[globals, errors, stack]
 
@@ -602,6 +602,8 @@ proc `+`*(x: Value, y: Value): Value =
         of Quantity   || Floating       :   return newQuantity(x.q + y.f)
         of Quantity   || Rational       :   return newQuantity(x.q + y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q + y.q)
+        of Quantity   || Date           :   return dateShift(y, x, "add", 1)
+        of Date       || Quantity       :   return dateShift(x, y, "add", 1)
         of Pointer    || Integer        :   (when not defined(WEB): return pointerOffset(x, y.i))
         else:
             objectOperationOrNothing("add", AddM)
@@ -657,6 +659,7 @@ proc `+=`*(x: var Value, y: Value) =
         of Quantity   || Floating       :   x.q += y.f
         of Quantity   || Rational       :   x.q += y.rat
         of Quantity   || Quantity       :   x.q += y.q
+        of Date       || Quantity       :   x = dateShift(x, y, "add", 1)
         else:
             objectOperationOrNothing("add", AddM, inplace=true)
 
@@ -729,6 +732,8 @@ proc `-`*(x: Value, y: Value): Value =
         of Quantity   || Floating       :   return newQuantity(x.q - y.f)
         of Quantity   || Rational       :   return newQuantity(x.q - y.rat)
         of Quantity   || Quantity       :   return newQuantity(x.q - y.q)
+        of Date       || Quantity       :   return dateShift(x, y, "sub", -1)
+        of Date       || Date           :   return dateDiff(x, y)
         of Pointer    || Integer        :   (when not defined(WEB): return pointerOffset(x, -y.i))
         of Pointer    || Pointer        :   (when not defined(WEB): return newInteger(cast[int](x.pt.address) - cast[int](y.pt.address)))
         else:
@@ -785,6 +790,8 @@ proc `-=`*(x: var Value, y: Value) =
         of Quantity   || Floating       :   x.q -= y.f
         of Quantity   || Rational       :   x.q -= y.rat
         of Quantity   || Quantity       :   x.q -= y.q
+        of Date       || Quantity       :   x = dateShift(x, y, "sub", -1)
+        of Date       || Date           :   x = dateDiff(x, y)
         else:
             objectOperationOrNothing("sub", SubM, inplace=true)
 

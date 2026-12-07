@@ -40,11 +40,11 @@ proc defineModule*(moduleName: string) =
         rule        = InfixPrecedence,
         description = "add given values and return result",
         args        = {
-            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Literal,PathLiteral,Pointer},
-            "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Object}
+            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Date,Object,Literal,PathLiteral,Pointer},
+            "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Date,Object}
         },
         attrs       = NoAttrs,
-        returns     = {Integer,Floating,Complex,Rational,Color,Quantity,Object,Nothing},
+        returns     = {Integer,Floating,Complex,Rational,Color,Quantity,Date,Object,Nothing},
         example     = """
             print add 1 2      ; 3
             print 1 + 3        ; 4
@@ -246,11 +246,11 @@ proc defineModule*(moduleName: string) =
         rule        = InfixPrecedence,
         description = "subtract given values and return result",
         args        = {
-            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Literal,PathLiteral,Pointer},
-            "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Object,Pointer}
+            "valueA": {Integer,Floating,Complex,Rational,Color,Quantity,Date,Object,Literal,PathLiteral,Pointer},
+            "valueB": {Integer,Floating,Complex,Rational,Color,Quantity,Date,Object,Pointer}
         },
         attrs       = NoAttrs,
-        returns     = {Integer,Floating,Complex,Rational,Color,Quantity,Object,Nothing},
+        returns     = {Integer,Floating,Complex,Rational,Color,Quantity,Date,Object,Nothing},
         example     = """
             print sub 2 1      ; 1
             print 5 - 3        ; 2
