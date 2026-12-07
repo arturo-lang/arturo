@@ -21,38 +21,33 @@ import macros, math, strscans, strutils, tables
 # yes, we are using the system's rational type, since
 # it's not GMP-based in any case, but only for the values
 # that can be encoded without the help of the GMP library
-when not defined(WEB):
-    import std/rationals
-    import sequtils
+import std/rationals
+import sequtils
 
 #=======================================
 # Types
 #=======================================
-when defined(WEB):
-    type
-        Constant = tuple
-            definition: string
-            description: string
-else:
-    type
-        Atom = tuple
-            kind: string
-            expo: int
+type
+    Atom = tuple
+        kind: string
+        expo: int
 
-        CTRational = Rational[int]
+    # (always with 64-bit ints: at compile-time, 
+    # `int` is just 32-bit, when targeting JS)
+    CTRational = Rational[int64]
 
-        Quantity = tuple
-            original: CTRational
-            value: CTRational
-            signature: int64
-            atoms: seq[Atom]
-            base: bool
+    Quantity = tuple
+        original: CTRational
+        value: CTRational
+        signature: int64
+        atoms: seq[Atom]
+        base: bool
 
-        Constant = tuple
-            definition: string
-            value: Quantity
-            precalculated: bool
-            description: string
+    Constant = tuple
+        definition: string
+        value: Quantity
+        precalculated: bool
+        description: string
 
 #=======================================
 # Variables
@@ -68,10 +63,9 @@ var
     constants           {.compileTime.} : OrderedTable[string,Constant]
     parsable            {.compileTime.} : OrderedTable[string, (string, string)]
 
-when not defined(WEB):
-    var
-        baseUnits           {.compileTime.} : seq[string]
-        defs                {.compileTime.} : OrderedTable[string, Quantity]
+var
+    baseUnits           {.compileTime.} : seq[string]
+    defs                {.compileTime.} : OrderedTable[string, Quantity]
 
 #=======================================
 # Constants
@@ -110,98 +104,115 @@ template unitId(str: string): string =
 # Helpers
 #=======================================
 
-when not defined(WEB):
-    # The std library doesn't support this!
-    func `^`(x: CTRational, y: int): CTRational =
-        if y < 0:
-            result.num = x.den ^ -y
-            result.den = x.num ^ -y
-        else:
-            result.num = x.num ^ y
-            result.den = x.den ^ y
+# The same as std's `toRational`, but for 64-bit ints
+func toCTRational(x: float): CTRational =
+    let n = high(int64) shr 32
+    var
+        m11, m22 = 1'i64
+        m12, m21 = 0'i64
+        ai = int64(x)
+        x = x
+    while m21 * ai + m22 <= n:
+        swap m12, m11
+        swap m22, m21
+        m11 = m12 * ai + m11
+        m21 = m22 * ai + m21
+        if x == float(ai): break # division by 0
+        x = 1 / (x - float(ai))
+        if x > float(high(int32)): break # representation failure
+        ai = int64(x)
+    result = m11 // m21
 
-    proc getDefined(str: string): Quantity =
-        let (pref, unit) = parsable[str]
-        result = defs[unit]
+# The std library doesn't support this!
+func `^`(x: CTRational, y: int): CTRational =
+    if y < 0:
+        result.num = x.den ^ -y
+        result.den = x.num ^ -y
+    else:
+        result.num = x.num ^ y
+        result.den = x.den ^ y
 
-        if pref != "No":
-            var prefVal = toRational(pow(10.0, abs(float(prefixes[pref].val))))
-            if prefixes[pref].val < 0:
-                prefVal = reciprocal(prefVal)
+proc getDefined(str: string): Quantity =
+    let (pref, unit) = parsable[str]
+    result = defs[unit]
 
-            result.value *= prefVal
-            result.original *= prefVal
+    if pref != "No":
+        var prefVal = toCTRational(pow(10.0, abs(float(prefixes[pref].val))))
+        if prefixes[pref].val < 0:
+            prefVal = reciprocal(prefVal)
 
-    proc getConverted(q: Quantity): CTRational =
-        result = q.value
-        if not q.base:
-            for atom in q.atoms:
-                let atomUnit = getDefined(atom.kind)
-                result *= atomUnit.value ^ atom.expo
+        result.value *= prefVal
+        result.original *= prefVal
+
+proc getConverted(q: Quantity): CTRational =
+    result = q.value
+    if not q.base:
+        for atom in q.atoms:
+            let atomUnit = getDefined(atom.kind)
+            result *= atomUnit.value ^ atom.expo
 
 #=======================================
 # Constructors
 #=======================================
 
-when not defined(WEB):
-    proc newQuantity(v: CTRational, atoms: seq[Atom], base: static bool = false): Quantity =
-        result.original = v
-        result.value = v
-        result.atoms = atoms
+proc newQuantity(v: CTRational, atoms: seq[Atom], base: static bool = false): Quantity =
+    result.original = v
+    result.value = v
+    result.atoms = atoms
 
-        result.signature = 
-            when base:
-                int64(pow(MagicPower, float(baseUnits.find(atoms[0].kind))))
-            else:
-                result.atoms.map(proc (item:Atom): int64 =
-                    let got = getDefined(item.kind)
-                    got.signature * item.expo
-                ).foldl(a + b, int64(0))
+    result.signature = 
+        when base:
+            int64(pow(MagicPower, float(baseUnits.find(atoms[0].kind))))
+        else:
+            result.atoms.map(proc (item:Atom): int64 =
+                let got = getDefined(item.kind)
+                got.signature * item.expo
+            ).foldl(a + b, int64(0))
 
-        when not base:
-            result.value = result.getConverted()
+    when not base:
+        result.value = result.getConverted()
 
-        result.base = base
+    result.base = base
 
-    proc parseAtoms(str: string): seq[Atom] =
-        proc parseAtom(atstr: string, denominator: static bool=false): Atom =
-            var i = 0
-            while i < atstr.len and atstr[i] notin '2'..'9':
-                result.kind.add atstr[i]
-                inc i
+proc parseAtoms(str: string): seq[Atom] =
+    proc parseAtom(atstr: string, denominator: static bool=false): Atom =
+        var i = 0
+        while i < atstr.len and atstr[i] notin '2'..'9':
+            result.kind.add atstr[i]
+            inc i
 
-            if i < atstr.len:
-                result.expo = parseInt(atstr[i..^1])
-            else:
-                result.expo = 1
+        if i < atstr.len:
+            result.expo = parseInt(atstr[i..^1])
+        else:
+            result.expo = 1
 
-            when denominator:
-                result.expo = -result.expo
+        when denominator:
+            result.expo = -result.expo
 
-        let parts = str.split("/")
+    let parts = str.split("/")
 
-        for part in parts[0].split("."):
-            if part != "1":
-                result.add parseAtom(part)
+    for part in parts[0].split("."):
+        if part != "1":
+            result.add parseAtom(part)
 
-        if parts.len > 1:
-            for part in parts[1].split("."):
-                result.add parseAtom(part, denominator=true)
+    if parts.len > 1:
+        for part in parts[1].split("."):
+            result.add parseAtom(part, denominator=true)
 
-    proc parseQuantity*(s: string): Quantity =
-        proc parseValue(str: string): CTRational =
-            if str.contains(":"):
-                let parts = str.replace("pi", $(PI)).split(":")
-                return toRational(parseFloat(parts[0]) / parseFloat(parts[1]))
-            else:
-                return toRational(parseFloat(str))
+proc parseQuantity*(s: string): Quantity =
+    proc parseValue(str: string): CTRational =
+        if str.contains(":"):
+            let parts = str.replace("pi", $(PI)).split(":")
+            return toCTRational(parseFloat(parts[0]) / parseFloat(parts[1]))
+        else:
+            return toCTRational(parseFloat(str))
 
-        var components = s.split(" ")
+    var components = s.split(" ")
 
-        return newQuantity(
-            parseValue(components[0]),
-            parseAtoms(components[1])
-        )
+    return newQuantity(
+        parseValue(components[0]),
+        parseAtoms(components[1])
+    )
 
 proc parsePropertyFormula*(str: string):int64 =
     proc getTypeAndExpo(s: string): tuple[tp: string, exp: int] =
@@ -249,12 +260,11 @@ proc defUnit*(unit: string, symbol: string, prefixed: bool, definition: string, 
     units[unit] = symbol
     unitDefinitions[unit] = definition
 
-    when not defined(WEB):
-        if definition[0] in 'A'..'Z':
-            baseUnits.add(unit)
-            defs[unit] = newQuantity(1//1, @[(kind: unit, expo: 1)], base=true)
-        else:
-            defs[unit] = parseQuantity(definition)
+    if definition[0] in 'A'..'Z':
+        baseUnits.add(unit)
+        defs[unit] = newQuantity(1'i64 // 1'i64, @[(kind: unit, expo: 1)], base=true)
+    else:
+        defs[unit] = parseQuantity(definition)
 
     for alias in aliases:
         if parsable.hasKey(alias):
@@ -274,27 +284,20 @@ proc defUnit*(unit: string, symbol: string, prefixed: bool, definition: string, 
                 parsable[prefixedUnit] = (prefix, unit)
 
 proc defConstant*(name: string, precalculated: bool, definition: string, description: string) =
-    when not defined(WEB):
-        if precalculated:
-            constants[name] = (
-                definition: definition, 
-                value: parseQuantity(definition),
-                precalculated: precalculated,
-                description: description
-            )
-        else:
-            constants[name] = (
-                definition: definition, 
-                value: newQuantity(1//1, @[(kind: name, expo: 1)], base=true),
-                precalculated: precalculated,
-                description: description
-            )
-    else:
+    if precalculated:
         constants[name] = (
-            definition: definition,
+            definition: definition, 
+            value: parseQuantity(definition),
+            precalculated: precalculated,
             description: description
         )
-
+    else:
+        constants[name] = (
+            definition: definition, 
+            value: newQuantity(1'i64 // 1'i64, @[(kind: name, expo: 1)], base=true),
+            precalculated: precalculated,
+            description: description
+        )
 proc defCurrency*(currency: string, symbol: string) =
     defUnit(currency, symbol, false, "0 USD")
 
@@ -302,58 +305,70 @@ proc defCurrency*(currency: string, symbol: string) =
 # Macros & Generators
 #=======================================
 
-when not defined(WEB):
 
-    # Overloads
+# Overloads
 
-    proc newLit(ct: CTRational): NimNode =
-        nnkObjConstr.newTree(
-            newIdentNode("VRational"),
-            nnkExprColonExpr.newTree(
-                newIdentNode("rKind"),
-                newIdentNode("NormalRational")
-            ),
-            nnkExprColonExpr.newTree(
-                newIdentNode("num"),
-                newLit(ct.num)
-            ),
-            nnkExprColonExpr.newTree(
-                newIdentNode("den"),
-                newLit(ct.den)
+proc newLit(ct: CTRational): NimNode =
+    when defined(WEB):
+        # values that don't fit in a (compile-time) JS int
+        # go through strings - and they still end up as 
+        # normal rationals, if they fit at runtime
+        let fits = ct.num in int64(low(int32))..int64(high(int32)) and
+                   ct.den in int64(low(int32))..int64(high(int32))
+        if not fits:
+            return nnkCall.newTree(
+                newIdentNode("toRational"),
+                newLit($ct.num),
+                newLit($ct.den)
             )
+
+    nnkObjConstr.newTree(
+        newIdentNode("VRational"),
+        nnkExprColonExpr.newTree(
+            newIdentNode("rKind"),
+            newIdentNode("NormalRational")
+        ),
+        nnkExprColonExpr.newTree(
+            newIdentNode("num"),
+            newLit(int(ct.num))
+        ),
+        nnkExprColonExpr.newTree(
+            newIdentNode("den"),
+            newLit(int(ct.den))
         )
+    )
 
-    # Helpers
+# Helpers
 
-    proc getAtomsSeq(ats: seq[Atom]): NimNode =
-        var atoms = nnkBracket.newTree()
-        for atom in ats:
-            let (expo, kind) = parsable[atom.kind]
-            atoms.add nnkTupleConstr.newTree(
-                nnkTupleConstr.newTree(
-                    newIdentNode(prefixId(expo)),
-                    nnkObjConstr.newTree(
-                        newIdentNode("SubUnit"),
-                        nnkExprColonExpr.newTree(
-                            newIdentNode("kind"),
-                            newIdentNode("Core")
-                        ),
-                        nnkExprColonExpr.newTree(
-                            newIdentNode("core"),
-                            newIdentNode(unitId(kind))
-                        )
+proc getAtomsSeq(ats: seq[Atom]): NimNode =
+    var atoms = nnkBracket.newTree()
+    for atom in ats:
+        let (expo, kind) = parsable[atom.kind]
+        atoms.add nnkTupleConstr.newTree(
+            nnkTupleConstr.newTree(
+                newIdentNode(prefixId(expo)),
+                nnkObjConstr.newTree(
+                    newIdentNode("SubUnit"),
+                    nnkExprColonExpr.newTree(
+                        newIdentNode("kind"),
+                        newIdentNode("Core")
+                    ),
+                    nnkExprColonExpr.newTree(
+                        newIdentNode("core"),
+                        newIdentNode(unitId(kind))
                     )
-                ),
-                nnkCall.newTree(
-                    newIdentNode("AtomExponent"),
-                    newLit(atom.expo)
                 )
+            ),
+            nnkCall.newTree(
+                newIdentNode("AtomExponent"),
+                newLit(atom.expo)
             )
-
-        result = nnkPrefix.newTree(
-            newIdentNode("@"),
-            atoms
         )
+
+    result = nnkPrefix.newTree(
+        newIdentNode("@"),
+        atoms
+    )
 
 # Main
 
@@ -566,15 +581,47 @@ macro getNoUnitFound*(): untyped =
 
 macro generateQuantities*(): untyped =
     let items = nnkTableConstr.newTree()
-    when not defined(WEB):
-        for (unit,quantity) in pairs(defs):
-            var atomsSeq = getAtomsSeq(quantity.atoms)
+    for (unit,quantity) in pairs(defs):
+        var atomsSeq = getAtomsSeq(quantity.atoms)
 
-            if not (quantity.value == 0 // 1 and quantity.signature != (static parsePropertyFormula("C"))):
-                # if the value is 0 and it's not a currency unit,
-                # it means we should have properly calculated it, but couldn't.
-                # postpone their calculation for `addRuntimeQuantities`
-                items.add nnkExprColonExpr.newTree(
+        if not (quantity.value == 0'i64 // 1'i64 and quantity.signature != (static parsePropertyFormula("C"))):
+            # if the value is 0 and it's not a currency unit,
+            # it means we should have properly calculated it, but couldn't.
+            # postpone their calculation for `addRuntimeQuantities`
+            items.add nnkExprColonExpr.newTree(
+                nnkObjConstr.newTree(
+                    newIdentNode("SubUnit"),
+                    nnkExprColonExpr.newTree(
+                        newIdentNode("kind"),
+                        newIdentNode("Core")
+                    ),
+                    nnkExprColonExpr.newTree(
+                        newIdentNode("core"),
+                        newIdentNode(unitId(unit))
+                    )
+                ),
+                nnkTupleConstr.newTree(
+                    newLit(quantity.original),
+                    newLit(quantity.value),
+                    newLit(quantity.signature),
+                    atomsSeq,
+                    newLit(quantity.base),
+                    newLit(false)
+                )
+            )
+
+    nnkDotExpr.newTree(
+        items,
+        newIdentNode("toTable")
+    )
+
+macro addRuntimeQuantities*(): untyped =
+    let items = nnkStmtList.newTree()
+    for (unit,quantity) in pairs(defs):
+        if quantity.value == 0'i64 // 1'i64 and quantity.signature != (static parsePropertyFormula("C")):
+            items.add nnkAsgn.newTree(
+                nnkBracketExpr.newTree(
+                    newIdentNode("Quantities"),
                     nnkObjConstr.newTree(
                         newIdentNode("SubUnit"),
                         nnkExprColonExpr.newTree(
@@ -586,77 +633,42 @@ macro generateQuantities*(): untyped =
                             newIdentNode(unitId(unit))
                         )
                     ),
-                    nnkTupleConstr.newTree(
-                        newLit(quantity.original),
-                        newLit(quantity.value),
-                        newLit(quantity.signature),
-                        atomsSeq,
-                        newLit(quantity.base),
-                        newLit(false)
-                    )
+                ),
+                nnkCall.newTree(
+                    newIdentNode("toQuantity"),
+                    newLit(unitDefinitions[unit].split(" ")[0]),
+                    getAtomsSeq(parseAtoms(unitDefinitions[unit].split(" ")[1]))
                 )
-
-    nnkDotExpr.newTree(
-        items,
-        newIdentNode("toTable")
-    )
-
-macro addRuntimeQuantities*(): untyped =
-    let items = nnkStmtList.newTree()
-    when not defined(WEB):
-        for (unit,quantity) in pairs(defs):
-            if quantity.value == 0 // 1 and quantity.signature != (static parsePropertyFormula("C")):
-                items.add nnkAsgn.newTree(
-                    nnkBracketExpr.newTree(
-                        newIdentNode("Quantities"),
-                        nnkObjConstr.newTree(
-                            newIdentNode("SubUnit"),
-                            nnkExprColonExpr.newTree(
-                                newIdentNode("kind"),
-                                newIdentNode("Core")
-                            ),
-                            nnkExprColonExpr.newTree(
-                                newIdentNode("core"),
-                                newIdentNode(unitId(unit))
-                            )
-                        ),
-                    ),
-                    nnkCall.newTree(
-                        newIdentNode("toQuantity"),
-                        newLit(unitDefinitions[unit].split(" ")[0]),
-                        getAtomsSeq(parseAtoms(unitDefinitions[unit].split(" ")[1]))
-                    )
-                )
+            )
 
     items
 
 macro generateConstants*(): untyped =
     let res = nnkStmtList.newTree()
     for (name, content) in pairs(constants):
-        when not defined(WEB):
-            let (definition, quantity, precalculated, _) = content
+        let (definition, quantity, precalculated, _) = content
 
-            if precalculated:
-                res.add nnkAsgn.newTree(
-                    newIdentNode(name),
-                    nnkTupleConstr.newTree(
-                        newLit(quantity.original),
-                        newLit(quantity.value),
-                        newLit(quantity.signature),
-                        getAtomsSeq(quantity.atoms),
-                        newLit(false),
-                        newLit(false)
-                    )
+        if precalculated:
+            res.add nnkAsgn.newTree(
+                newIdentNode(name),
+                nnkTupleConstr.newTree(
+                    newLit(quantity.original),
+                    newLit(quantity.value),
+                    newLit(quantity.signature),
+                    getAtomsSeq(quantity.atoms),
+                    newLit(false),
+                    newLit(false)
                 )
-            else:
-                res.add nnkAsgn.newTree(
-                    newIdentNode(name),
-                    nnkCall.newTree(
-                        newIdentNode("toQuantity"),
-                        newLit(definition.split(" ")[0]),
-                        getAtomsSeq(parseAtoms(definition.split(" ")[1]))
-                    )
+            )
+        else:
+            res.add nnkAsgn.newTree(
+                newIdentNode(name),
+                nnkCall.newTree(
+                    newIdentNode("toQuantity"),
+                    newLit(definition.split(" ")[0]),
+                    getAtomsSeq(parseAtoms(definition.split(" ")[1]))
                 )
+            )
 
     res
 
