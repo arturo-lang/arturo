@@ -847,12 +847,20 @@ proc compressBytes*(src: seq[byte], level: int = 6): seq[byte] =
   return cast[seq[uint8]](compressString(cast[string](src), level))
 
 proc uncompressString*(zsrc: string): string =
-  var maxLenOut = zsrc.len * 1000
-  result = newString(maxLenOut)
-  var uncompressedSize = uint64 maxLenOut
-  var status = mz_uncompress(cast[ptr uint8](result.cstring), cast[ptr mz_ulong](addr uncompressedSize), cast[ptr uint8](cstring zsrc), mz_ulong zsrc.len)
-  assert status == 0
-  result.setLen(uncompressedSize)
+  # we don't know the uncompressed size beforehand,
+  # so we start with a guess and grow the buffer as needed
+  var maxLenOut = max(zsrc.len * 8, 1024)
+  while true:
+    result = newString(maxLenOut)
+    var uncompressedSize = mz_ulong maxLenOut
+    let status = mz_uncompress(cast[ptr uint8](result.cstring), addr uncompressedSize, cast[ptr uint8](cstring zsrc), mz_ulong zsrc.len)
+    if status == MZ_OK:
+      result.setLen(int uncompressedSize)
+      return
+    elif status == MZ_BUF_ERROR and maxLenOut < high(int32):
+      maxLenOut = min(maxLenOut * 4, int high(int32))
+    else:
+      raise newException(ValueError, "corrupted compressed data")
 
 proc uncompressBytes*(zsrc: seq[byte]): seq[byte] =
   return cast[seq[uint8]](uncompressString(cast[string](zsrc)))
