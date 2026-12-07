@@ -194,9 +194,10 @@ proc isFoldable(v: Value): bool {.inline.} =
     # a folded constant has to be something that could
     # also be written as a literal (e.g. so that it can be
     # stored in a bytecode file): negative numbers & 
-    # non-finite floats cannot
-    if v.kind == Floating: v.f >= 0.0 and v.f != Inf
-    else: not (v < I0)
+    # non-finite floats cannot - except for -1, which
+    # has its own opcode anyway (and never becomes a constant)
+    if v.kind == Floating: (v.f >= 0.0 and v.f != Inf) or v.f == -1.0
+    else: not (v < I0) or (v.iKind == NormalInteger and v.i == -1)
 
 proc replaceNode(node: Node, newNode: Node) =
     newNode.line = node.line
