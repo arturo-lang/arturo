@@ -767,7 +767,12 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                     result &= escape(v.s)
         of Word         : result &= v.s
         of Literal      : result &= "'" & v.s
-        of Label        : result &= v.s & ":"
+        of Label        : 
+            # e.g. `"content length": 1`
+            if safeStrings and not isIdentifier(v.s):
+                result &= escape(v.s) & ":"
+            else:
+                result &= v.s & ":"
         of Attribute         : result &= "." & v.s
         of AttributeLabel    : result &= "." & v.s & ":"
         of Path,
