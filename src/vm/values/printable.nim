@@ -725,7 +725,14 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
             else:
                 result &= fmt("to :complex [{v.z.re} {v.z.im}]")
         of Rational     :
-            result &= codify(v.rat) 
+            # under `safeStrings`, the result has to be read back
+            # as a single value, so we use the literal form
+            # (there is no literal for negative rationals, but
+            # then they can never be parsed as one either)
+            if safeStrings and not v.rat.isNegative:
+                result &= codify(v.rat, asLiteral=true)
+            else:
+                result &= codify(v.rat) 
         of Version      : result &= fmt("{v.major}.{v.minor}.{v.patch}{v.prerelease}{v.extra}")
         of Type         : 
             if v.tpKind==BuiltinType:
@@ -743,10 +750,12 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                 else    : result &= $(v.c)
             result &= "'"
         of String       : 
-            if safeStrings and not (v.s.contains("»»") or v.s.endsWith("»")):
+            if safeStrings and not (v.s.contains("»»") or v.s.endsWith("»") or v.s.contains({'\n', '\r'})):
                 result &= "««" & v.s & "»»"
             elif safeStrings:
-                # it would close the safe string too early
+                # it would close the safe string too early, or -
+                # since safe strings read newlines as the platform's
+                # line ending - it wouldn't be read back as it was
                 result &= escape(v.s)
             else:
                 if (countLines(v.s)>1 or v.s.contains("\"")) and fitsInCurlies(v.s):
@@ -760,7 +769,12 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                     result &= escape(v.s)
         of Word         : result &= v.s
         of Literal      : result &= "'" & v.s
-        of Label        : result &= v.s & ":"
+        of Label        : 
+            # e.g. `"content length": 1`
+            if safeStrings and not isIdentifier(v.s):
+                result &= escape(v.s) & ":"
+            else:
+                result &= v.s & ":"
         of Attribute         : result &= "." & v.s
         of AttributeLabel    : result &= "." & v.s & ":"
         of Path,

@@ -1,0 +1,19 @@
+fact: function [n][
+    if n = 0 -> return 1
+    n * fact n - 1
+]
+print fact 10
+print fact 30
+
+fib: $[n][
+    if n < 2 -> return n
+    (fib n-1) + fib n-2
+]
+print map 0..15 => fib
+
+ackermann: function [m n][
+    if m = 0 -> return n + 1
+    if n = 0 -> return ackermann m - 1 1
+    ackermann m - 1 ackermann m n - 1
+]
+print ackermann 2 3

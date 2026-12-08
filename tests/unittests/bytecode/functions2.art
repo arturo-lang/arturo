@@ -1,0 +1,16 @@
+greet: function [name][~"Hello, |name|!"]
+print greet "World"
+withDefault: function [x][
+    y: (attr 'times) ?? 1
+    repeat x y
+]
+print withDefault "ab"
+print withDefault.times:3 "ab"
+typed: function [a :integer b :floating][a + b]
+print typed 1 2.5
+noArgs: function [][42]
+print noArgs
+apply: function [f, v][f v]
+print apply 'upper "x"
+print call 'add [1 2]
+print arity\print

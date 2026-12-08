@@ -480,6 +480,23 @@ proc Error_ScriptNotExists*(name: string) =
                 _$#_
         """ ~~ @[name]
 
+proc Error_InvalidBytecode*(name: string) =
+    panic(false):
+        toError CmdlineErr, """
+            Given file is not valid bytecode:
+                _$#_
+        """ ~~ @[name]
+
+proc Error_CannotWriteBytecode*(name: string, reason: string) =
+    panic(false):
+        toError CmdlineErr, """
+            Cannot write bytecode to:
+                _$#_
+
+            Reason:
+                $#
+        """ ~~ @[name, reason]
+
 proc Error_UnrecognizedOption*(name: string) =
     panic(false):
         toError CmdlineErr, """

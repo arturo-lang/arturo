@@ -1,0 +1,18 @@
+base: 5
+addBase: function [x][x + base]
+print addBase 10
+print map 1..5 => addBase
+base: 100
+print addBase 1
+
+total: 0
+accumulate: function [x].export:[total][
+    total: total + x
+]
+accumulate 3
+accumulate 4
+print total
+
+twice: function [f x][call f @[call f @[x]]]
+print twice 'inc 5
+print twice $[y][y * 3] 2

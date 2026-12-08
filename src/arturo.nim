@@ -29,8 +29,9 @@ when not defined(WEB):
     import helpers/terminal
 
 when not defined(WEB) and not defined(BUNDLE):
-    import parseopt, re, sequtils, strutils
+    import os, parseopt, re, sequtils, strutils
     import vm/[bytecode, env, errors, version]
+    import helpers/[bcode, io]
 
 import vm/vm
 
@@ -278,16 +279,22 @@ when isMainModule and not defined(WEB):
                 var target = code & ".bcode"
 
                 let evaled = newBytecode(run(code, arguments, isFile=true, doExecute=false))
-                let dataS = codify(newBlock(evaled.trans.constants), unwrapped=true, safeStrings=true)
+                var dataS: string
+                run(proc () = dataS = serializeConstants(evaled.trans.constants))
                 let codeS = evaled.trans.instructions
 
-                discard writeBytecode(dataS, codeS, target, compressed=true)
+                if not writeBytecode(dataS, codeS, target, compressed=true):
+                    Error_CannotWriteBytecode(target, lastFileError())
 
             of readBcode:
                 let filename = if code.endsWith(".bcode"): code[0..^7] else: code
-                let bcode = readBytecode(code)
-                let parsed = doParse(bcode[0], isFile=false).a[0]
-                runBytecode(Translation(constants: parsed.a, instructions: bcode[1]), filename, arguments)
+                if not fileExists(code):
+                    Error_ScriptNotExists(code)
+                var dataS: string
+                var codeS: seq[byte]
+                if not readBytecode(code, dataS, codeS):
+                    Error_InvalidBytecode(code)
+                runBytecode(Translation(constants: deserializeConstants(dataS), instructions: codeS), filename, arguments)
             
             of generateBundle:
                 generateBundle(code, bundleName, bundleImplicit, bundleEverything)

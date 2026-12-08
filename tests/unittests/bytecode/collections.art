@@ -1,0 +1,36 @@
+a: [5 3 8 1 9 2]
+print sort a
+print sort.descending a
+print reverse a
+print first a
+print last a
+print size a
+print sum a
+print product a
+print max a
+print min a
+print unique [1 1 2 2 3]
+print flatten [[1 2] [3 [4 5]]]
+print select a => odd?
+print filter a => odd?
+print map a 'x -> x * 10
+print fold a [acc x] -> acc + x
+print couple ["a" "b"] [1 2]
+print index a 8
+print in? 9 a
+print take a 2
+print drop a 2
+print append [1 2] 3
+print remove [1 2 3 2] 2
+print range 1 10 .step: 3
+print @1..5
+print permutate [1 2 3]
+print combine.by:2 [1 2 3]
+print tally "mississippi"
+print every? [2 4 6] => even?
+print some? [1 3 4] => even?
+print [1 2 3] ++ [4 5]
+b: [1 2 3]
+'b ++ 4
+print b
+print sample.seed:1 [1]

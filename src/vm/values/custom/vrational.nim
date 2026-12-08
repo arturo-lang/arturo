@@ -1042,9 +1042,15 @@ func hash*(x: VRational): Hash =
 # -> String
 #=======================================
 
-func codify*(x: VRational): string =
+func codify*(x: VRational, asLiteral: bool = false): string =
     # generate code for given VRational
-    if x.rKind == NormalRational:
+    # (`asLiteral`: as e.g. `5:3` - only for non-negative ones)
+    if asLiteral:
+        if x.rKind == NormalRational:
+            result = $x.num & ":" & $x.den
+        else:
+            result = bigString(numerator(x.br)) & ":" & bigString(denominator(x.br))
+    elif x.rKind == NormalRational:
         if x.num < 0:
             result = fmt("to :rational @[neg {x.num * -1} {x.den}]")
         else:

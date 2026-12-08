@@ -114,3 +114,4 @@ net.errors
 net.tls
 lib.system.cd
 runtime.DirectoryNotFound
+bytecode

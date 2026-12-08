@@ -1,0 +1,29 @@
+print type 1
+print type 1.0
+print type "s"
+print type 'w
+print type [1]
+print type #[]
+print type null
+print type true
+print type :integer
+print type 1..2
+print type 1:2
+print type 1`m
+print type `m
+print type 1.2.3
+print type #red
+print type {/re/}
+print type 'a\b
+print type to :char 65
+print is? :integer 5
+print integer? 5
+print string? "x"
+print block? []
+print null? null
+print 1.2.3 < 1.10.0
+print #red
+print {/a+/}
+print color #green "text"
+print to :color [255 0 0]
+print to :version "2.0.1"

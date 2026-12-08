@@ -1,0 +1,9 @@
+print 1`um
+print 3`km + 200`m
+print 5`mm * 2
+print 1`dam
+print 2`Mm
+print 100`cm
+print 3`m / 2`s
+print to :string 12`kg
+print [1`ns 2`ms 3`us]
