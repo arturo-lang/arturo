@@ -95,6 +95,7 @@ Commands:
     -e, --evaluate                          Evaluate given code string
 
     -r, --repl                              Show repl / interactive console
+    -u, --update                            Update Arturo to its latest version
     
     -h, --help                              Show this help screen
     -v, --version                           Show current version
