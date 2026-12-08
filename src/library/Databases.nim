@@ -86,24 +86,20 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "sqlite": ({Logical},"support for SQLite databases"),
-            "mysql" : ({Logical},"support for MySQL databases")
+            "mysql" : ({Logical},"support for MySQL databases (not available yet)")
         },
         returns     = {Database},
         example     = """
             db: open "my.db"    ; opens an SQLite database named 'my.db'
         """:
             #=======================================================
-            var dbKind = SqliteDatabase
+            # SQLite is the only one supported for now
+            # (`.mysql` used to be accepted, but did nothing at all)
+            discard hadAttr("sqlite")
+            if hadAttr("mysql"):
+                Error_DatabaseFailed("MySQL", "not supported yet")
 
-            if (hadAttr("mysql")):
-                dbKind = MysqlDatabase
-
-            let dbName = x.s
-
-            if dbKind == SqliteDatabase:
-                push(newDatabase(openSqliteDb(dbName)))
-            # elif dbKind == MysqlDatabase:
-            #     push(newDatabase(openMysqlDb(dbName)))
+            push(newDatabase(openSqliteDb(x.s)))
 
     builtinWhen not defined(WEB), "query",
         alias       = unaliased,
