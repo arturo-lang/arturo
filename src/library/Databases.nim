@@ -62,7 +62,7 @@ proc defineModule*(moduleName: string) =
         attrs       = NoAttrs,
         returns     = {Nothing},
         example     = """
-            db: open "my.db"    ; opens an SQLite database named 'my.db'
+            db: database "my.db"    ; opens an SQLite database named 'my.db'
 
             print query db "SELECT * FROM users"
 
@@ -76,7 +76,7 @@ proc defineModule*(moduleName: string) =
             # elif x.dbKind == MysqlDatabase:
             #     closeMysqlDb(x.mysqldb)
 
-    builtinWhen not defined(WEB), "open",
+    builtinWhen not defined(WEB), "database",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -90,7 +90,7 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Database},
         example     = """
-            db: open "my.db"    ; opens an SQLite database named 'my.db'
+            db: database "my.db"    ; opens an SQLite database named 'my.db'
         """:
             #=======================================================
             # SQLite is the only one supported for now
@@ -121,7 +121,7 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Integer,Block,Dictionary,Any,Null},
         example     = """
-            db: open "my.db"    ; opens an SQLite database named 'my.db'
+            db: database "my.db"    ; opens an SQLite database named 'my.db'
 
             ; perform a simple query
             print query db "SELECT * FROM users"
