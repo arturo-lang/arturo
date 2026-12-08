@@ -117,6 +117,7 @@ proc defineModule*(moduleName: string) =
             "first" : ({Logical},"return the first row only (or null)"),
             "value" : ({Logical},"return the first column of the first row only (or null)"),
             "dict"  : ({Logical},"return rows as dictionaries, by column name"),
+            "changes": ({Logical},"return the number of rows inserted, updated or deleted"),
             "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
         returns     = {Integer,Block,Dictionary,Any,Null},
@@ -141,12 +142,13 @@ proc defineModule*(moduleName: string) =
                 else: with = aWith.a
 
             let returnId = hadAttr("id")
+            let returnChanges = hadAttr("changes")
             let firstRow = hadAttr("first")
             let firstValue = hadAttr("value")
             let asDict = hadAttr("dict") and not firstValue
 
-            if [returnId, firstRow, firstValue].countIt(it) > 1:
-                Error_IncompatibleAttributes(currentBuiltinName, ".id, .first & .value")
+            if [returnId, returnChanges, firstRow, firstValue].countIt(it) > 1:
+                Error_IncompatibleAttributes(currentBuiltinName, ".id, .changes, .first & .value")
 
             if x.dbKind == SqliteDatabase:
                 let got =
@@ -158,6 +160,8 @@ proc defineModule*(moduleName: string) =
                 # with .id, just the id (never the rows too)
                 if returnId:
                     push(newInteger(getLastIdSqliteDb(x.sqlitedb)))
+                elif returnChanges:
+                    push(newInteger(getChangesSqliteDb(x.sqlitedb)))
                 elif firstRow:
                     push(if got.len == 0: VNULL else: got[0])
                 elif firstValue:

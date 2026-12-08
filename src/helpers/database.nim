@@ -187,5 +187,8 @@ proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArra
 func getLastIdSqliteDb*(db: sqlite.DbConn): int64 = 
     last_insert_rowid(db)
 
+func getChangesSqliteDb*(db: sqlite.DbConn): int =
+    int(changes(db))
+
 func closeSqliteDb*(db: sqlite.DbConn) =
     sqlite.close(db)
