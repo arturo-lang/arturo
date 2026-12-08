@@ -86,7 +86,9 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "sqlite": ({Logical},"support for SQLite databases"),
-            "mysql" : ({Logical},"support for MySQL databases (not available yet)")
+            "mysql" : ({Logical},"support for MySQL databases (not available yet)"),
+            "readonly": ({Logical},"open it read-only: any write is an error"),
+            "existing": ({Logical},"the database has to exist already (instead of being created)")
         },
         returns     = {Database},
         example     = """
@@ -99,7 +101,10 @@ proc defineModule*(moduleName: string) =
             if hadAttr("mysql"):
                 Error_DatabaseFailed("MySQL", "not supported yet")
 
-            push(newDatabase(openSqliteDb(x.s)))
+            push(newDatabase(openSqliteDb(x.s,
+                readonly = hadAttr("readonly"),
+                create = not hadAttr("existing")
+            )))
 
     builtinWhen not defined(WEB), "query",
         alias       = unaliased,

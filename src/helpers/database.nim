@@ -49,11 +49,15 @@ import vm/values/custom/[vbinary, vlogical]
 # SQLite
 #-----------------------
 
-func openSqliteDb*(name: string): sqlite.DbConn =
-    try:
-        sqlite.open(name, "", "", "")
-    except DbError as e:
-        Error_DatabaseFailed("SQLite", e.msg); nil
+proc openSqliteDb*(name: string, readonly = false, create = true): sqlite.DbConn =
+    var flags = if readonly: SQLITE_OPEN_READONLY else: SQLITE_OPEN_READWRITE
+    if create and not readonly:
+        flags = flags or SQLITE_OPEN_CREATE
+
+    if open_v2(name.cstring, result, int32(flags), nil) != SQLITE_OK:
+        let reason = $(errmsg(result))
+        discard sqlite3.close(result)
+        Error_DatabaseFailed("SQLite", reason)
 
 proc bindSqliteParam(ps: SqlPrepared, idx: int, v: Value) =
     # bind each value with its actual type - not as text

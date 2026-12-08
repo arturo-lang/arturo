@@ -55,6 +55,9 @@ const
   SQLITE_NOTADB* = 26         # File opened that is not a database file
   SQLITE_ROW* = 100           # sqlite3_step() has another row ready
   SQLITE_DONE* = 101          # sqlite3_step() has finished executing
+  SQLITE_OPEN_READONLY* = 0x00000001
+  SQLITE_OPEN_READWRITE* = 0x00000002
+  SQLITE_OPEN_CREATE* = 0x00000004
   SQLITE_COPY* = 0
   SQLITE_CREATE_INDEX* = 1
   SQLITE_CREATE_TABLE* = 2
@@ -172,6 +175,8 @@ proc commit_hook*(para1: PSqlite3, para2: proc (para1: pointer): int32{.cdecl.},
     importc: "sqlite3_commit_hook".}
 proc open*(filename: cstring, ppDb: var PSqlite3): int32{.cdecl, mylib,
     importc: "sqlite3_open".}
+proc open_v2*(filename: cstring, ppDb: var PSqlite3, flags: int32,
+              zVfs: cstring): int32{.cdecl, mylib, importc: "sqlite3_open_v2".}
 proc open16*(filename: pointer, ppDb: var PSqlite3): int32{.cdecl, mylib,
     importc: "sqlite3_open16".}
 proc errcode*(db: PSqlite3): int32{.cdecl, mylib, importc: "sqlite3_errcode".}
