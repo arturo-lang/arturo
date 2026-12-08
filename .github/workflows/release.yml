@@ -190,6 +190,12 @@ jobs:
                 path: ./assets
                 skip_unpack: true
 
+            - name: Checksums
+              run: |
+                cd assets
+                sha256sum * > SHA256SUMS
+                cat SHA256SUMS
+
             - name: Debug environment
               run: |
                 echo "Version: ${{ needs.Validate.outputs.version }}"
