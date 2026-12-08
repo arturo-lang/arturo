@@ -113,7 +113,7 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "id"    : ({Logical},"return last INSERT id"),
-            "with"  : ({Block},"use arguments for parametrized statement")
+            "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
         returns     = {Integer,Block,Null},
         example     = """
@@ -131,15 +131,17 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             var with: ValueArray
+            var named: ValueDict
             if checkAttr("with"):
-                with = aWith.a
+                if aWith.kind == Dictionary: named = aWith.d
+                else: with = aWith.a
 
             if x.dbKind == SqliteDatabase:
                 if yKind == String:
-                    if (let got = execSqliteDb(x.sqlitedb, y.s, with); got[0]==ValidQueryResult):
+                    if (let got = execSqliteDb(x.sqlitedb, y.s, with, named); got[0]==ValidQueryResult):
                         push(newBlock(got[1]))
                 else:
-                    if (let got = execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with); got[0]==ValidQueryResult):
+                    if (let got = execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with, named); got[0]==ValidQueryResult):
                         push(newBlock(got[1]))
 
                 if (hadAttr("id")):

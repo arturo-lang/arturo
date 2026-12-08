@@ -10,7 +10,7 @@
 # Libraries
 #=======================================
 
-import sequtils, strutils
+import sequtils, strutils, tables
 
 #import db_mysql as mysql
 import extras/db_connector/sqlite3
@@ -103,7 +103,7 @@ proc sqliteColumn(stmt: PStmt, col: int32): Value =
         else:
             newString($(column_text(stmt, col)))
 
-proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): QueryResult =
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil): QueryResult =
     var ret: ValueArray
 
     try:
@@ -115,10 +115,22 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): 
             # exactly as many parameters as the statement takes:
             # neither missing nor extra ones (both are most likely mistakes)
             let count = int(bind_parameter_count(ps.PStmt))
-            if with.len != count:
-                raise newException(DbError, "Expected " & $(count) & " parameter(s), got " & $(with.len))
-            for i in 0..<count:
-                bindSqliteParam(ps, i+1, with[i])
+            let given = if named.isNil: with.len else: named.len
+            if given != count:
+                raise newException(DbError, "Expected " & $(count) & " parameter(s), got " & $(given))
+            if named.isNil:
+                for i in 0..<count:
+                    bindSqliteParam(ps, i+1, with[i])
+            else:
+                # named parameters (:name, @name or $name), from a dictionary
+                for i in 1..count:
+                    let name = bind_parameter_name(ps.PStmt, int32(i))
+                    if name.isNil:
+                        raise newException(DbError, "Unnamed parameter (?) - use a block for these, not a dictionary")
+                    let key = ($(name))[1..^1]
+                    if not named.hasKey(key):
+                        raise newException(DbError, "Missing parameter: " & key)
+                    bindSqliteParam(ps, i, named[key])
             let stmt = ps.PStmt
             let cols = column_count(stmt)
             while step(stmt) == SQLITE_ROW:
@@ -140,14 +152,14 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): 
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string]): QueryResult =
     execSqliteDb(db, command, with.map(proc (s: string): Value = newString(s)))
 
-proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArray = @[]): QueryResult =
+proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArray = @[], named: ValueDict = nil): QueryResult =
     var ret: ValueArray
 
     db.exec(sql"BEGIN")
 
     try:
         for command in commands:
-            ret = concat(ret, execSqliteDb(db, command, with)[1])
+            ret = concat(ret, execSqliteDb(db, command, with, named)[1])
     except CatchableError:
         # don't leave the transaction open: everything after it
         # would end up in it - & never be committed
