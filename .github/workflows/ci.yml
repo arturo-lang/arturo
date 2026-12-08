@@ -163,7 +163,8 @@ jobs:
                         exit 1
                     fi
 
-                    arturo -p install unitt
+                    git clone --depth 1 --branch v4 https://github.com/RickBarretto/unitt.git ../unitt
+                    git -C ../unitt rev-parse HEAD
                     if ! arturo tools/unitt-tester.art; then
                         exit 1
                     fi

@@ -1,0 +1,24 @@
+import relative {../../../../../unitt/src/unitt.art}!
+
+describe "Unitt async file fixtures" [
+    lifetime.each.scratch []
+    directories: new []
+
+    it.async "writes inside its own scratch directory" [
+        append 'directories dir
+        pause 5
+        output: join.path @[dir "result.txt"]
+        write "ready" output
+        expects -> "ready" = read.file output
+    ]
+
+    it.async "uses a second scratch directory" [
+        append 'directories dir
+        expects -> directory? dir
+    ]
+
+    it "removes each scratch directory after its case" [
+        expects -> 2 = size unique directories
+        expects -> every? directories 'location -> not? exists? location
+    ]
+]

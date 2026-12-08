@@ -1,10 +1,4 @@
-
-exe: switch sys\os = 'windows
-    -> "unitt.bat" 
-    -> "unitt"
-
-print list normalize ~"|path\home|/.arturo/packages/bin/"
-
-fullpath: normalize ~"|path\home|/.arturo/packages/bin/|exe|"
-code: execute.code.directly ~"|fullpath| --clean"
-panic.unstyled.code: code ""
+runner: relative "../../unitt/src/app.art"
+ensure.that: "Check out Unitt v4 beside the Arturo checkout." -> exists? runner
+code: execute.code.directly.args: @[runner "--failed-only"] "arturo"
+if not? zero? code -> panic.unstyled.code: code ""
