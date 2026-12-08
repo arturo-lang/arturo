@@ -314,27 +314,17 @@ func newRational*(rat: VRational): Value {.inline.} =
     ## create Rational value from VRational
     ValueRef(kind: Rational, rat: rat)
 
-when not defined(WEB):
-    func newRational*(n: int | float | Int): Value {.inline.} =
-        ## create Rational value from int, float or Int
-        ValueRef(kind: Rational, rat: toRational(n))
+func newRational*(n: int | float | Int): Value {.inline.} =
+    ## create Rational value from int, float or Int
+    ValueRef(kind: Rational, rat: toRational(n))
 
-    func newRational*(num: int | float | Int, den: int | float | Int): Value {.inline.} = 
-        ## create Rational value from numerator + denominator (int, float or Int)
-        ValueRef(kind: Rational, rat: toRational(num, den))
+func newRational*(num: int | float | Int, den: int | float | Int): Value {.inline.} = 
+    ## create Rational value from numerator + denominator (int, float or Int)
+    ValueRef(kind: Rational, rat: toRational(num, den))
 
-    func newRational*(rat: Rat): Value {.inline.} =
-        ## create Rational value from Rat
-        ValueRef(kind: Rational, rat: toRational(rat))
-else:
-    func newRational*(n: int | float): Value {.inline.} =
-        ## create Rational value from int or float
-        ValueRef(kind: Rational, rat: toRational(n))
-
-    func newRational*(num: int | float, den: int | float): Value {.inline.} = 
-        ## create Rational value from numerator + denominator (int or float)
-        ValueRef(kind: Rational, rat: toRational(num, den))
-
+func newRational*(rat: Rat): Value {.inline.} =
+    ## create Rational value from Rat
+    ValueRef(kind: Rational, rat: toRational(rat))
 func newRational*(num: Value, den: Value): Value {.inline.} =
     ## create Rational value from numerator + denominator (Value)
     if num.kind == Integer and den.kind == Integer:
@@ -342,28 +332,24 @@ func newRational*(num: Value, den: Value): Value {.inline.} =
             if den.iKind == NormalInteger:
                 return newRational(num.i, den.i)
             else:
-                when not defined(WEB):
-                    return newRational(num.i, den.bi)
+                return newRational(num.i, den.bi)
         else:
-            when not defined(WEB):
-                if den.iKind == NormalInteger:
-                    return newRational(num.bi, den.i)
-                else:
-                    return newRational(num.bi, den.bi)
+            if den.iKind == NormalInteger:
+                return newRational(num.bi, den.i)
+            else:
+                return newRational(num.bi, den.bi)
     else:
         if num.kind == Integer:
             if num.iKind == NormalInteger:
                 return newRational(num.i, den.f)
             else:
-                when not defined(WEB):
-                    return newRational(num.bi, den.f)
+                return newRational(num.bi, den.f)
         else:
             if den.kind == Integer:
                 if den.iKind == NormalInteger:
                     return newRational(num.f, den.i)
                 else:
-                    when not defined(WEB):
-                        return newRational(num.f, den.bi)
+                    return newRational(num.f, den.bi)
             else:
                 return newRational(num.f, den.f)
 
@@ -480,8 +466,7 @@ proc newQuantity*(v: Value, atoms: VUnit): Value {.inline.} =
         if v.iKind == NormalInteger:
             result.q = toQuantity(v.i, atoms)
         else:
-            when not defined(WEB):
-                result.q = toQuantity(v.bi, atoms)
+            result.q = toQuantity(v.bi, atoms)
     elif v.kind == Floating:
         result.q = toQuantity(v.f, atoms)
     else:

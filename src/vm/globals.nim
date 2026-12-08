@@ -536,7 +536,21 @@ proc showInPlaceError*(varname: string) =
     else:
         Error_SymbolNotFound(varname, suggestAlternative(varname))
 
-template ensureInPlace*(): untyped = 
+template checkInPlaceType(): untyped =
+    ## The value about to be modified in place must be of
+    ## a type the builtin accepts, just like any argument
+    when declared(inPlaceSpec):
+        when inPlaceSpec[0][1] != {} and not (ANY in inPlaceSpec[0][1]):
+            when card(inPlaceSpec[0][1]) <= 3:
+                # a few kinds: as many comparisons
+                const accepted = inPlaceSpec[0][1]
+                if unlikely(InPlaced.kind notin accepted):
+                    showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
+            else:
+                if unlikely(InPlaced.kind notin inPlaceSpec[0][1]):
+                    showWrongInPlaceTypeError(currentBuiltinName, InPlaced, inPlaceSpec)
+
+template ensureInPlace*(checked: static bool = true): untyped =
     ## To be used whenever, and always before, 
     ## we want to access an InPlace symbol
     var InPlaceAddr {.inject.}: ptr Value = Syms.addrById(symIdOf(x))
@@ -544,8 +558,9 @@ template ensureInPlace*(): untyped =
         showInPlaceError(x.s)
     if unlikely(InPlaced.readonly):
         Error_CannotModifyConstant(x.s)
+    when checked: checkInPlaceType()
 
-template ensureInPlaceAny*(): untyped =
+template ensureInPlaceAny*(checked: static bool = true): untyped =
     ## To be used whenever, and always before, 
     ## we want to access an InPlace symbol
     ## In contrast to `ensureInPlace`, this
@@ -567,6 +582,7 @@ template ensureInPlaceAny*(): untyped =
             fetchedPathSym = copyValue(fetchedPathSym)
             SetPathSym(x.p, fetchedPathSym)
         InPlaceAddr = addr fetchedPathSym
+    when checked: checkInPlaceType()
 
 # TODO(VM/globals) In-place writes should set their symbol by id
 #  `ensureInPlace` & `ensureInPlaceAny` already get to the symbol by id, but when the value has to be replaced altogether, `SetInPlace` & `SetInPlaceAny` still go by name (`SetSym(x.s, ...)`). They could use `SetSymById(symIdOf(x), ...)` instead.

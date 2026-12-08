@@ -351,12 +351,12 @@ proc defineModule*(moduleName: string) =
             ; => Hello, John!
 
             greet.later "John"
-            ; => John I'm afraid, I'll greet you later!
+            ; => John I'm afraid, I'll greet you later
             
             ; Have in mind that `attr?` won't pop your attribute's stack
             
             greet "Joe"
-            ; => Joe I'm afraid, I'll greet you later!
+            ; => Joe I'm afraid, I'll greet you later
             
         """:
             #=======================================================

@@ -197,7 +197,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             let res = intersection(toOrderedSet(x.a), toOrderedSet(y.a))
-            if len(res) >= 0:
+            if len(res) > 0:
                 push(VTRUE)
             else:
                 push(VFALSE)

@@ -34,6 +34,17 @@ do [
 
 ]
 
+topic « intersect?
+do [
+    ensure -> intersect? [1 2 3 4] [3 4 5 6]
+    ensure -> intersect? ["one" "two" "three"] ["three" "four" "five"]
+    ensure -> not? intersect? [1 2 3] [4 5 6]
+    ensure -> not? intersect? ["one" "two" "three"] ["four" "five" "six"]
+    ensure -> not? intersect? [] [1 2 3]
+    passed
+
+]
+
 topic « powerset
 do [
     set: [1 2 3 4] 

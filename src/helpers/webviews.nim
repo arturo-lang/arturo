@@ -23,8 +23,9 @@ when defined(UI):
     import helpers/parallelism
     import helpers/url
     import helpers/windows
+    import vm/checks
     import vm/values/value
-    import vm/values/custom/verror
+    import vm/values/custom/[verror, vsymbol]
 
     export webview
 
@@ -260,3 +261,41 @@ when defined(UI):
 
     proc getWindow*(w: Webview): Window =
         webview_get_window(w)
+
+    proc isSeparator(v: Value): bool =
+        v.kind == Symbol and v.m == doubleminus
+
+    # a block made only of label/block pairs (and separators)
+    # is a submenu; any other block is the code to run
+    proc isSubmenu(blk: Value): bool =
+        if blk.a.len == 0: return false
+        var i = 0
+        while i < blk.a.len:
+            if blk.a[i].isSeparator:
+                i += 1
+            elif blk.a[i].kind == String and i + 1 < blk.a.len and blk.a[i+1].kind == Block:
+                i += 2
+            else:
+                return false
+        true
+
+    proc toMenu*(title: string, items: Value, action: proc (code: Value): MenuAction): Menu =
+        ## a menu out of given block of items: label/block pairs - with each
+        ## block being either a submenu or the code to run (through `action`)
+        ## - and `--` for separators
+        result = newMenu(title)
+        var i = 0
+        while i < items.a.len:
+            let item = items.a[i]
+            if item.isSeparator:
+                discard result.addSeparator()
+                i += 1
+            elif item.kind == String and i + 1 < items.a.len and items.a[i+1].kind == Block:
+                let content = items.a[i+1]
+                if content.isSubmenu:
+                    discard result.addSubmenu(item.s, toMenu(item.s, content, action))
+                else:
+                    discard result.addItem(item.s, action(content))
+                i += 2
+            else:
+                showWrongValueAttrTypeError("webview", "menu", item, "a :string label followed by a :block - or -- for a separator")

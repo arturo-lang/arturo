@@ -872,3 +872,17 @@ proc getType*(tid: string, safe: static bool = false): Prototype {.inline.} =
 
 proc newPrototype*(name: string, content: ValueDict, inherits: Value, fields: ValueDict = newOrderedTable[string,Value](), super: ValueDict = newOrderedTable[string,Value]()): Prototype {.inline.} =
     Prototype(name: name, content: content, inherits: inherits, fields: fields, super: super)
+
+when not defined(WEB):
+    proc cancel*(tsk: VTask) =
+        ## Move given task to the cancelled state and tear down its
+        ## underlying handle (subprocess or in-process producer's cancel hook).
+        ## Idempotent, calling on a non-pending task is a no-op.
+        if tsk.state != taskPending:
+            return
+        tsk.state = taskCancelled
+        if not tsk.process.isNil and tsk.process.running:
+            tsk.process.terminate()
+        if not tsk.cancelHandle.isNil:
+            try: tsk.cancelHandle()
+            except CatchableError: discard

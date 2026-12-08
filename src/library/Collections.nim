@@ -23,10 +23,7 @@ when not defined(WEB):
     import oids
 else:
     import helpers/jsbignums
-
-    # (no `oids` in JS: we generate a similar id -
-    # 8 hex digits of timestamp + 16 random ones)
-    func withWebOid(prefix: cstring): cstring {.importjs: "(# + Math.floor(Date.now() / 1000).toString(16).padStart(8, '0') + Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join(''))".}
+    from helpers/js import withWebOid
 
 when not defined(WEB):
     import helpers/bignums as BignumsHelper
@@ -53,25 +50,6 @@ import vm/errors as err
 
 when defined(BUNDLE):
     import vm/bundle/resources
-
-#=======================================
-# Helpers
-#=======================================
-
-func asBytes(v: Value, res: var VBinary): bool =
-    ## get a byte (an :integer within 0..255) or a :binary,
-    ## as something to look for in a :binary
-    case v.kind:
-        of Integer:
-            if v.iKind == NormalInteger and v.i in 0..255:
-                res = @[byte(v.i)]
-                return true
-        of Binary:
-            res = v.n
-            return true
-        else:
-            discard
-    return false
 
 #=======================================
 # Definitions
@@ -397,7 +375,7 @@ proc defineModule*(moduleName: string) =
         returns     = {Block},
         example     = """
             couple ["one" "two" "three"] [1 2 3]
-            ; => [[1 "one"] [2 "two"] [3 "three"]]
+            ; => [["one" 1] ["two" 2] ["three" 3]]
         """:
             #=======================================================
             push(newBlock(zip(x.a, y.a).map((z)=>newBlock(@[z[0], z[1]]))))
@@ -414,10 +392,10 @@ proc defineModule*(moduleName: string) =
         returns     = {Block},
         example     = """
             c: couple ["one" "two" "three"] [1 2 3]
-            ; c: [[1 "one"] [2 "two"] [3 "three"]]
+            ; c: [["one" 1] ["two" 2] ["three" 3]]
 
             decouple c
-            ; => ["one" "two" "three"] [1 2 3]
+            ; => [["one" "two" "three"] [1 2 3]]
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
@@ -460,10 +438,11 @@ proc defineModule*(moduleName: string) =
             ; yep
             ; d: [name: "John", age: 34]
             ..........
-            inspect fromBlock: #.raw [a b c d]
+            fromBlock: #.raw [a b c d]
+            inspect fromBlock
             ; [ :dictionary
-            ;         a  :        b :word
-            ;         c  :        d :word
+            ;     a : b :word
+            ;     c : d :word
             ; ]
             ..........
             e: #.lower [
@@ -1050,10 +1029,10 @@ proc defineModule*(moduleName: string) =
             ; hello
             ..........
             dict: #[
-                name: John
+                name: "John"
             ]
 
-            insert 'dict 'name "Jane"
+            insert 'dict "name" "Jane"
             ; dict: [name: "Jane"]
         """:
             #=======================================================
@@ -1595,13 +1574,13 @@ proc defineModule*(moduleName: string) =
             remove.once  [1 2 [1 2] 3 4 1 2 [1 2] 3 4]  [1 2]
             ; [[1 2] 3 4 1 2 [1 2] 3 4]
             ..........
-            remove.index: 2 "Ruby" "u"  ; => Rby
-            remove.index: 2 "Ruby" "a"  ; => Ruby
+            remove.index "Ruby" 1       ; => "Rby"
+            remove.index [1 2 3 4] 0    ; => [2 3 4]
             ..........
             remove.prefix "--empty --flag" "--"         ; => "empty --flag"
-            remove.suffix "test.txt file.txt" ".txt"   ; => "test.txt file"
+            remove.suffix "test.txt file.txt" ".txt"    ; => "test.txt file"
             ..........
-            remove.instance [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]  ; => [1 5 3 4 5 6]
+            remove.instance [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]       ; => [1 5 3 4 5 6]
             remove.instance.once [1 [6 2] 5 3 [6 2] 4 5 6] [6 2]  ; => [1 5 3 [6 2] 4 5 6]
         """:
             #=======================================================
@@ -1824,7 +1803,7 @@ proc defineModule*(moduleName: string) =
             rotate [a b c d e] 1            ; => [e a b c d]
             rotate.left [a b c d e] 1       ; => [b c d e a]
 
-            rotate 1..6 4                   ; => [3 4 5 6 1 2]
+            rotate @1..6 4                  ; => [3 4 5 6 1 2]
         """:
             #=======================================================
             let offset = if (not hadAttr("left")): -y.i else: y.i
@@ -2082,7 +2061,7 @@ proc defineModule*(moduleName: string) =
         example     = """
             slice "Hello" 0 3             ; => "Hell"
             ..........
-            print slice 1..10 3 4         ; 4 5
+            print slice @1..10 3 4        ; 4 5
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
@@ -2319,7 +2298,7 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Block, Nothing},
         example     = """
-            split "hello"                 ; => [`h` `e` `l` `l` `o`]
+            split "hello"                 ; => ["h" "e" "l" "l" "o"]
             ..........
             split.words "hello world"     ; => ["hello" "world"]
             split.by: "," "hello,world"   ; => ["hello" "world"]
@@ -2335,9 +2314,9 @@ proc defineModule*(moduleName: string) =
             split.at: 4 "helloworld"
             ; => ["hell" "oworld"]
             ..........
-            arr: 1..9
+            arr: @1..9
             split.at:3 'arr
-            ; => [ [1 2 3 4] [5 6 7 8 9] ]
+            ; arr: [[1 2 3] [4 5 6 7 8 9]]
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:

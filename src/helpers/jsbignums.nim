@@ -6,7 +6,7 @@
 # @file: helpers/jsbignums.nim
 #=======================================================
 
-## Big Integer helpers for Web builds, on top of JS' BigInt.
+## Big Integer (and Rational) helpers for Web builds, on top of JS' BigInt.
 ##
 ## They are the counterpart of `helpers/bignums` (GMP),
 ## with the same names & semantics - so that the same code
@@ -19,11 +19,25 @@ when not defined(WEB):
 # Libraries
 #=======================================
 
-import std/jsbigints
+import std/[hashes, jsbigints, math]
 
 # (the in-place operators of `jsbigints` are left out: on object 
 # fields - e.g. `x.bi *= y` - their JS output is broken)
 export jsbigints except `+=`, `-=`, `*=`, `/=`, inc, dec
+
+#=======================================
+# Types
+#=======================================
+
+type
+    # (same name as in `helpers/bignums`)
+    Int* = JsBigInt
+
+    # always kept in canonical form: 
+    # reduced, with a positive denominator
+    Rat* = ref object
+        num: JsBigInt
+        den: JsBigInt
 
 #=======================================
 # Constants
@@ -43,13 +57,32 @@ func toBig*(x: int): JsBigInt {.importjs: "BigInt(#)".}
 
 func toFloat*(x: JsBigInt): float {.importjs: "Number(#)".}
 
+func newInt*(x: int): JsBigInt {.importjs: "BigInt(#)".}
+func newInt*(x: string): JsBigInt {.inline.} = big(cstring(x))
+
+# (for integer-valued floats only)
+func floatToBig(x: float): JsBigInt {.importjs: "BigInt(#)".}
+
 func fitsSignedInt*(x: JsBigInt): bool {.inline.} =
     {.cast(noSideEffect).}:
         MinSafeInteger <= x and x <= MaxSafeInteger
 
 func getSignedInt*(x: JsBigInt): int {.importjs: "Number(#)".}
 
+func toCDouble*(x: JsBigInt): float {.importjs: "Number(#)".}
+
 func toString*(x: JsBigInt): string {.inline.} = $(toCstring(x))
+
+#=======================================
+# Comparisons (with normal Integers)
+#=======================================
+
+func `==`*(x: JsBigInt, y: int): bool {.inline.} = x == toBig(y)
+func `==`*(x: int, y: JsBigInt): bool {.inline.} = toBig(x) == y
+func `<`*(x: JsBigInt, y: int): bool {.inline.} = x < toBig(y)
+func `<`*(x: int, y: JsBigInt): bool {.inline.} = toBig(x) < y
+func `<=`*(x: JsBigInt, y: int): bool {.inline.} = x <= toBig(y)
+func `<=`*(x: int, y: JsBigInt): bool {.inline.} = toBig(x) <= y
 
 #=======================================
 # Comparisons (with Floating values)
@@ -204,3 +237,106 @@ func bitXor*(x, y: int): JsBigInt {.inline.} = toBig(x) xor toBig(y)
 func bitNot*(x: int): JsBigInt {.inline.} = not toBig(x)
 func bitShl*(x, y: int): JsBigInt {.inline.} = wrapToInt(toBig(x) shl toBig(y), 64)
 func bitShr*(x, y: int): JsBigInt {.inline.} = toBig(x) shr toBig(y)
+
+#=======================================
+# Big Rationals
+#=======================================
+
+# Helpers
+
+func bitLen(x: JsBigInt): int {.inline.} =
+    if x == big(0): 0 
+    else: len(toCstring(abs(x), 2))
+
+func canonicalize(x: Rat) =
+    if x.den == big(0):
+        raise newException(DivByZeroDefect, "division by zero")
+    if x.den < big(0):
+        x.num = -x.num
+        x.den = -x.den
+    let common = gcd(x.num, x.den)
+    if common != big(1) and common != big(0):
+        x.num = x.num div common
+        x.den = x.den div common
+
+func initRat(num, den: JsBigInt): Rat {.inline.} =
+    result = Rat(num: num, den: den)
+    canonicalize(result)
+
+# Constructors
+
+func newRat*(x: int = 0): Rat {.inline.} = Rat(num: toBig(x), den: big(1))
+func newRat*(x, y: int): Rat {.inline.} = initRat(toBig(x), toBig(y))
+func newRat*(x: JsBigInt): Rat {.inline.} = Rat(num: x, den: big(1))
+func newRat*(x, y: JsBigInt): Rat {.inline.} = initRat(x, y)
+
+func newRat*(x: float): Rat =
+    ## the exact value of the given float
+    if x != x or x == Inf or x == NegInf:
+        raise newException(ValueError, "cannot convert to rational: " & $x)
+    var v = x
+    var den = big(1)
+    while floor(v) != v:
+        v *= 2.0
+        den = den * big(2)
+    initRat(floatToBig(v), den)
+
+func copyRat*(x: Rat): Rat {.inline.} = Rat(num: x.num, den: x.den)
+
+# Accessors
+
+func numerator*(x: Rat): JsBigInt {.inline.} = x.num
+func denominator*(x: Rat): JsBigInt {.inline.} = x.den
+
+# Converters
+
+func toCDouble*(x: Rat): float =
+    # (keeping ~64 significant bits for the division,
+    # so that huge numerators & denominators still work)
+    let shift = 64 - (bitLen(x.num) - bitLen(x.den))
+    if shift > 0:
+        result = toFloat((x.num shl big(shift)) div x.den) * pow(2.0, float(-shift))
+    else:
+        result = toFloat(x.num div (x.den shl big(-shift))) * pow(2.0, float(-shift))
+
+func `$`*(x: Rat): string =
+    if x.den == big(1): toString(x.num)
+    else: toString(x.num) & "/" & toString(x.den)
+
+# Comparison
+
+func cmp*(x, y: Rat): int =
+    let d = x.num * y.den - y.num * x.den
+    if d < big(0): -1 
+    elif d > big(0): 1 
+    else: 0
+
+func `==`*(x, y: Rat): bool {.inline.} = x.num == y.num and x.den == y.den
+func `<`*(x, y: Rat): bool {.inline.} = cmp(x, y) < 0
+func `<=`*(x, y: Rat): bool {.inline.} = cmp(x, y) <= 0
+
+# Arithmetic
+
+func `+`*(x, y: Rat): Rat {.inline.} = initRat(x.num * y.den + y.num * x.den, x.den * y.den)
+func `-`*(x, y: Rat): Rat {.inline.} = initRat(x.num * y.den - y.num * x.den, x.den * y.den)
+func `*`*(x, y: Rat): Rat {.inline.} = initRat(x.num * y.num, x.den * y.den)
+func `/`*(x, y: Rat): Rat {.inline.} = initRat(x.num * y.den, x.den * y.num)
+
+func inv*(x: Rat): Rat {.inline.} = initRat(x.den, x.num)
+func neg*(x: Rat): Rat {.inline.} = Rat(num: -x.num, den: x.den)
+func abs*(x: Rat): Rat {.inline.} = Rat(num: abs(x.num), den: x.den)
+
+func `^`*(x: Rat, y: int): Rat =
+    if y < 0:
+        initRat(x.den ** toBig(-y), x.num ** toBig(-y))
+    else:
+        Rat(num: x.num ** toBig(y), den: x.den ** toBig(y))
+
+func `^`*(x: Rat, y: float): Rat {.inline.} = newRat(pow(toCDouble(x), y))
+
+func pow*(x: Rat, y: int): Rat {.inline.} = x ^ y
+func pow*(x: Rat, y: float): Rat {.inline.} = x ^ y
+
+# Hashing
+
+func hash*(x: Rat): Hash {.inline.} = hash($x)

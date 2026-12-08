@@ -15,7 +15,8 @@ import std/sequtils, strutils, sugar, tables
 import vm/values/[value, comparison]
 import vm/values/custom/[vsymbol]
 
-import vm/[exec, errors]
+import vm/[exec, errors, opcodes, stack]
+import vm/values/printable
 
 #=======================================
 # Constants
@@ -306,3 +307,37 @@ proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
 
     # embed magic methods as well
     result.magic = magicMethods
+
+proc methodAsFunction*(meth: Value, obj: Value): Value =
+    ## Given method of `obj`, as a function: calling it is the very
+    ## same as calling the method (with `this` set to `obj`)
+    var args =
+        if not meth.info.isNil and meth.info.args.len > 0: meth.info.args
+        else: {"": {Nothing}}.toOrderedTable
+    newBuiltin(
+        "", "", 0, meth.marity - 1, args,
+        initOrderedTable[string,(ValueSpec,string)](),
+        {Any}, "", opNop,
+        proc () =
+            push(obj)
+            execMethod(meth)
+    )
+
+proc methodsAsFunctions*(obj: Value, all: bool): ValueDict =
+    ## The (public - or `all`) methods of given object, as
+    ## functions that can be called by their name alone
+    result = newOrderedTable[string,Value]()
+    for k,v in obj.o.pairs:
+        if v.kind == Method and (all or v.mpublic):
+            result[k] = methodAsFunction(v, obj)
+
+proc objectItems*(obj: Value): ValueArray =
+    ## The items of an object: whatever its `block` magic
+    ## method gives back, if it has one - otherwise, its fields
+    if obj.magic.fetch(ToBlockM):
+        mgk(@[obj])
+        let res = stack.pop()
+        if res.kind notin {Block,Inline}:
+            Error_CannotConvert(dumped(obj), "block", "The object's `block` magic method has to return a :block")
+        return res.a
+    obj.o.flattenedObject()

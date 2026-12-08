@@ -55,34 +55,6 @@ var
 # Helpers
 #=======================================
 
-when defined(WEB):
-    proc replaceInterpolated(s: string, replacer: proc (code: string): string): string =
-        # same as: s.replace(re"\|([^\|]+)\|", ...)
-        var i = 0
-        while i < s.len:
-            if s[i] == '|':
-                let j = s.find('|', i+1)
-                if j > i+1:
-                    result.add replacer(s[i+1 ..< j])
-                    i = j+1
-                    continue
-            result.add s[i]
-            inc i
-
-    proc hasInterpolated(s: string): bool =
-        # same as: s.find(re"\|([^\|]+)\|").isSome
-        var i = s.find('|')
-        while i >= 0:
-            let j = s.find('|', i+1)
-            if j > i+1: return true
-            i = j
-        return false
-
-    proc hasEmbeddable(s: string): bool =
-        # same as: s.contains(re"(?s)(\<\|\|.*?\|\|\>)")
-        let i = s.find("<||")
-        return i >= 0 and s.find("||>", i+3) >= 0
-
 template replaceStrWith(str: var string, src: Value, dst: Value): untyped =
     requireValue(src, {String,Regex})
     requireValue(dst, {String})
@@ -366,11 +338,11 @@ proc defineModule*(moduleName: string) =
             ..........
             ; This example uses the universal new line character
             ; If you need to use carriage return for some reason, use join.with: "\\r\\n" instead.
-            $> join.lines ["# Recipe", "", "1. Apple", "2. Banana"]
-            => # Recipe
-
-            1. Apple
-            2. Banana
+            print join.lines ["# Recipe" "" "1. Apple" "2. Banana"]
+            ; # Recipe
+            ;
+            ; 1. Apple
+            ; 2. Banana
         """:
             #=======================================================
             if (hadAttr("path")):
