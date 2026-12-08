@@ -89,7 +89,8 @@ proc defineModule*(moduleName: string) =
             "mysql" : ({Logical},"support for MySQL databases (not available yet)"),
             "readonly": ({Logical},"open it read-only: any write is an error"),
             "existing": ({Logical},"the database has to exist already (instead of being created)"),
-            "timeout": ({Integer,Quantity},"how long to wait for a locked database (default: 5 seconds)")
+            "timeout": ({Integer,Quantity},"how long to wait for a locked database (default: 5 seconds)"),
+            "strict": ({Logical},"enforce foreign key constraints")
         },
         returns     = {Database},
         example     = """
@@ -112,7 +113,8 @@ proc defineModule*(moduleName: string) =
             push(newDatabase(openSqliteDb(x.s,
                 readonly = hadAttr("readonly"),
                 create = not hadAttr("existing"),
-                timeout = timeout
+                timeout = timeout,
+                strict = hadAttr("strict")
             )))
 
     builtinWhen not defined(WEB), "query",
