@@ -106,6 +106,22 @@ proc sqliteColumn(stmt: PStmt, col: int32): Value =
         else:
             newString($(column_text(stmt, col)))
 
+proc prepareSqliteStmt(db: sqlite.DbConn, command: string): PStmt =
+    var tail: cstring
+    if prepare_v2(db, command.cstring, command.len.cint, result, addr tail) != SQLITE_OK:
+        discard finalize(result)
+        dbError(db)
+
+    # one statement at a time: anything after it (other than
+    # whitespace or comments) would be silently ignored
+    if not tail.isNil and tail[0] != '\0':
+        var next: PStmt
+        let rc = prepare_v2(db, tail, -1, next, nil)
+        discard finalize(next)
+        if rc != SQLITE_OK or not next.isNil:
+            discard finalize(result)
+            raise newException(DbError, "Only one statement at a time")
+
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil): QueryResult =
     var ret: ValueArray
 
@@ -113,7 +129,7 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], n
         # always let SQLite parse the statement & bind the parameters
         # (never paste them into the text: a `?` in a string literal
         # isn't a parameter)
-        let ps = db.prepare(command)
+        let ps = SqlPrepared(prepareSqliteStmt(db, command))
         try:
             # exactly as many parameters as the statement takes:
             # neither missing nor extra ones (both are most likely mistakes)
