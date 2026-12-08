@@ -18,7 +18,7 @@ import extras/db_connector/db_sqlite as sqlite
 
 import vm/errors
 import vm/values/[printable, value]
-import vm/values/custom/vlogical
+import vm/values/custom/[vbinary, vlogical]
 
 #=======================================
 # Types
@@ -86,6 +86,23 @@ proc bindSqliteParam(ps: SqlPrepared, idx: int, v: Value) =
         else:
             ps.bindParam(idx, $(v))
 
+proc sqliteColumn(stmt: PStmt, col: int32): Value =
+    # each value with its actual type - not as text
+    case column_type(stmt, col):
+        of SQLITE_INTEGER:
+            newInteger(column_int64(stmt, col))
+        of SQLITE_FLOAT:
+            newFloating(column_double(stmt, col))
+        of SQLITE_BLOB:
+            var bytes = newSeq[Byte](column_bytes(stmt, col))
+            if bytes.len > 0:
+                copyMem(addr bytes[0], column_blob(stmt, col), bytes.len)
+            newBinary(bytes)
+        of SQLITE_NULL:
+            VNULL
+        else:
+            newString($(column_text(stmt, col)))
+
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): QueryResult =
     var ret: ValueArray
 
@@ -102,8 +119,13 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): 
                 raise newException(DbError, "The number of \"?\" given exceeds the number of parameters present in the query.")
             for i in 0..<count:
                 bindSqliteParam(ps, i+1, with[i])
-            for row in db.rows(ps):
-                ret.add(newStringBlock(row))
+            let stmt = ps.PStmt
+            let cols = column_count(stmt)
+            while step(stmt) == SQLITE_ROW:
+                var row: ValueArray
+                for col in 0..<cols:
+                    row.add(sqliteColumn(stmt, col))
+                ret.add(newBlock(row))
         finally:
             if finalize(ps.PStmt) != SQLITE_OK:
                 dbError(db)
