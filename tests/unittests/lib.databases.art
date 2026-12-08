@@ -1,0 +1,163 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic « database
+do [
+    db: database ":memory:"
+    ensure -> database? db
+    close db
+    close db
+    passed
+
+    ensure -> throws? [query db "SELECT 1"]
+    passed
+
+    ensure -> throws? [database.mysql "test"]
+    passed
+
+    dbFile: "lib.databases.test.db"
+    if exists? dbFile -> delete dbFile
+
+    ensure -> throws? [database.existing dbFile]
+    ensure -> throws? [database.readonly dbFile]
+    ensure -> not? exists? dbFile
+    passed
+
+    db: database dbFile
+    query db "CREATE TABLE t(x)"
+    close db
+
+    db: database.existing dbFile
+    query db "INSERT INTO t VALUES (1)"
+    close db
+    passed
+
+    db: database.readonly dbFile
+    ensure -> 1 = query.value db "SELECT x FROM t"
+    ensure -> throws? [query db "INSERT INTO t VALUES (2)"]
+    close db
+    passed
+
+    writer: database dbFile
+    query writer "BEGIN IMMEDIATE"
+    db: database.timeout: 100 dbFile
+    ensure -> throws? [query db "INSERT INTO t VALUES (3)"]
+    query writer "COMMIT"
+    close writer
+    close db
+    passed
+
+    db: database.strict ":memory:"
+    query.script db {
+        CREATE TABLE p(id INTEGER PRIMARY KEY);
+        CREATE TABLE c(pid INTEGER REFERENCES p(id));
+    }
+    ensure -> throws? [query db "INSERT INTO c VALUES (1)"]
+    close db
+    passed
+
+    delete dbFile
+]
+
+topic « query
+do [
+    db: database ":memory:"
+    query db "CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, data BLOB)"
+
+    ensure -> [] = query db "SELECT * FROM users"
+    passed
+
+    ensure -> 1 = query.id db .with: @["John" 34 1.5 null] "INSERT INTO users(name, age, score, data) VALUES (?, ?, ?, ?)"
+    ensure -> 2 = query.id db .with: #[name: "Jane" age: 9] "INSERT INTO users(name, age) VALUES (:name, :age)"
+    passed
+
+    ensure -> [[1 "John" 34 1.5] [2 "Jane" 9 0.0]] = query db "SELECT id, name, age, ifnull(score, 0.0) FROM users"
+    ensure -> every? flatten query db "SELECT data FROM users" => null?
+    ensure -> null? query.value db "SELECT score FROM users WHERE id = 2"
+    passed
+
+    ensure -> [[1]] = query db .with: [30] "SELECT id FROM users WHERE age > ?"
+    ensure -> [[2]] = query db .with: @[true] "SELECT id FROM users WHERE age < 10 = ?"
+    passed
+
+    ensure -> [1 "John"] = query.first db "SELECT id, name FROM users ORDER BY id"
+    ensure -> null? query.first db "SELECT * FROM users WHERE id = 100"
+    passed
+
+    ensure -> 2 = query.value db "SELECT count(*) FROM users"
+    ensure -> null? query.value db "SELECT * FROM users WHERE id = 100"
+    passed
+
+    ensure -> (query.first.dict db "SELECT id, name FROM users WHERE id = 2") = #[id: 2 name: "Jane"]
+    ensure -> ["John" "Jane"] = map query.dict db "SELECT name FROM users ORDER BY id" 'row -> row\name
+    passed
+
+    ensure -> 2 = query.changes db "UPDATE users SET age = age + 1"
+    passed
+
+    ensure -> "?" = query.value db "SELECT '?'"
+    ensure -> ["?" "x"] = query.first db .with: ["x"] "SELECT '?', ?"
+    passed
+
+    ensure -> throws? [query db "SELECT ?"]
+    ensure -> throws? [query db .with: [1 2] "SELECT ?"]
+    ensure -> throws? [query db .with: #[a: 1] "SELECT :b"]
+    ensure -> throws? [query db "SELECT 1; SELECT 2"]
+    ensure -> throws? [query db "SELECT * FROM nothere"]
+    ensure -> throws? [query.id.changes db "SELECT 1"]
+    passed
+
+    ensure -> null? query.script db "CREATE TABLE a(x); CREATE TABLE b(x);"
+    ensure -> throws? [query.script.with: [1] db "SELECT ?"]
+    passed
+
+    close db
+]
+
+topic « transaction
+do [
+    db: database ":memory:"
+    query db "CREATE TABLE t(x)"
+
+    transaction db [
+        query db "INSERT INTO t VALUES (1)"
+        query db "INSERT INTO t VALUES (2)"
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> throws? [
+        transaction db [
+            query db "INSERT INTO t VALUES (3)"
+            throw "oops"
+        ]
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> throws? [
+        transaction db [
+            query db "INSERT INTO t VALUES (3)"
+            query db "INSERT INTO nothere VALUES (4)"
+        ]
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> throws? [transaction db [transaction db [query db "SELECT 1"]]]
+    passed
+
+    f: function [][
+        transaction.immediate db [
+            query db "INSERT INTO t VALUES (5)"
+            return 1
+        ]
+    ]
+    f
+    ensure -> 3 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    close db
+    ensure -> throws? [transaction db [query db "SELECT 1"]]
+    passed
+]
