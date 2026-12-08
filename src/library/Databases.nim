@@ -137,15 +137,17 @@ proc defineModule*(moduleName: string) =
                 else: with = aWith.a
 
             if x.dbKind == SqliteDatabase:
-                if yKind == String:
-                    if (let got = execSqliteDb(x.sqlitedb, y.s, with, named); got[0]==ValidQueryResult):
-                        push(newBlock(got[1]))
-                else:
-                    if (let got = execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with, named); got[0]==ValidQueryResult):
-                        push(newBlock(got[1]))
+                let got =
+                    if yKind == String:
+                        execSqliteDb(x.sqlitedb, y.s, with, named)
+                    else:
+                        execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with, named)
 
+                # with .id, just the id (never the rows too)
                 if (hadAttr("id")):
                     push(newInteger(getLastIdSqliteDb(x.sqlitedb)))
+                elif got[0]==ValidQueryResult:
+                    push(newBlock(got[1]))
 
             # elif x.dbKind == MysqlDatabase:
             #     execMysqlDb(x.mysqldb, y.s)
