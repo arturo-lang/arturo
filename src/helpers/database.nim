@@ -84,8 +84,14 @@ proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: seq[strin
 
     db.exec(sql"BEGIN")
 
-    for command in commands:
-        ret = concat(ret, execSqliteDb(db, command, with)[1])
+    try:
+        for command in commands:
+            ret = concat(ret, execSqliteDb(db, command, with)[1])
+    except CatchableError:
+        # don't leave the transaction open: everything after it
+        # would end up in it - & never be committed
+        discard db.tryExec(sql"ROLLBACK")
+        raise
 
     db.exec(sql"COMMIT")
 
