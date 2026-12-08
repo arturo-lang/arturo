@@ -10,7 +10,7 @@
 # Libraries
 #=======================================
 
-import sequtils, strutils, tables, times
+import sequtils, tables, times
 
 #import db_mysql as mysql
 import extras/db_connector/sqlite3
@@ -19,17 +19,6 @@ import extras/db_connector/db_sqlite as sqlite
 import vm/errors
 import vm/values/[printable, value]
 import vm/values/custom/[vbinary, vlogical]
-
-#=======================================
-# Types
-#=======================================
-
-type
-    QueryResultKind* = enum
-        EmptyQueryResult,
-        ValidQueryResult
-
-    QueryResult* = (QueryResultKind, ValueArray)
 
 #=======================================
 # Methods
@@ -122,7 +111,7 @@ proc prepareSqliteStmt(db: sqlite.DbConn, command: string): PStmt =
             discard finalize(result)
             raise newException(DbError, "Only one statement at a time")
 
-proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil): QueryResult =
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil): ValueArray =
     var ret: ValueArray
 
     try:
@@ -163,22 +152,21 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], n
     except DbError as e:
         Error_DatabaseFailed("SQLite", e.msg)
 
-    if ret.len>0 or command.toLowerAscii.contains("select"):
-        result = (ValidQueryResult, ret)
-    else:
-        result = (EmptyQueryResult, ret)
+    # always the rows - even if there are none
+    # (or if the statement doesn't return any)
+    result = ret
 
-proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string]): QueryResult =
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string]): ValueArray =
     execSqliteDb(db, command, with.map(proc (s: string): Value = newString(s)))
 
-proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArray = @[], named: ValueDict = nil): QueryResult =
+proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArray = @[], named: ValueDict = nil): ValueArray =
     var ret: ValueArray
 
     db.exec(sql"BEGIN")
 
     try:
         for command in commands:
-            ret = concat(ret, execSqliteDb(db, command, with, named)[1])
+            ret = concat(ret, execSqliteDb(db, command, with, named))
     except CatchableError:
         # don't leave the transaction open: everything after it
         # would end up in it - & never be committed
@@ -187,7 +175,7 @@ proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArra
 
     db.exec(sql"COMMIT")
 
-    result = (EmptyQueryResult, ret)
+    result = ret
 
 func getLastIdSqliteDb*(db: sqlite.DbConn): int64 = 
     last_insert_rowid(db)

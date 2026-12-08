@@ -115,7 +115,7 @@ proc defineModule*(moduleName: string) =
             "id"    : ({Logical},"return last INSERT id"),
             "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
-        returns     = {Integer,Block,Null},
+        returns     = {Integer,Block},
         example     = """
             db: open "my.db"    ; opens an SQLite database named 'my.db'
 
@@ -146,8 +146,8 @@ proc defineModule*(moduleName: string) =
                 # with .id, just the id (never the rows too)
                 if (hadAttr("id")):
                     push(newInteger(getLastIdSqliteDb(x.sqlitedb)))
-                elif got[0]==ValidQueryResult:
-                    push(newBlock(got[1]))
+                else:
+                    push(newBlock(got))
 
             # elif x.dbKind == MysqlDatabase:
             #     execMysqlDb(x.mysqldb, y.s)
