@@ -90,24 +90,23 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): 
     var ret: ValueArray
 
     try:
-        if with.len == 0:
-            for row in db.rows(sql(command)):
+        # always let SQLite parse the statement & bind the parameters
+        # (never paste them into the text: a `?` in a string literal
+        # isn't a parameter)
+        let ps = db.prepare(command)
+        try:
+            # like before: missing parameters are an error,
+            # extra ones are ignored
+            let count = int(bind_parameter_count(ps.PStmt))
+            if with.len < count:
+                raise newException(DbError, "The number of \"?\" given exceeds the number of parameters present in the query.")
+            for i in 0..<count:
+                bindSqliteParam(ps, i+1, with[i])
+            for row in db.rows(ps):
                 ret.add(newStringBlock(row))
-        else:
-            let ps = db.prepare(command)
-            try:
-                # like before: missing parameters are an error,
-                # extra ones are ignored
-                let count = int(bind_parameter_count(ps.PStmt))
-                if with.len < count:
-                    raise newException(DbError, "The number of \"?\" given exceeds the number of parameters present in the query.")
-                for i in 0..<count:
-                    bindSqliteParam(ps, i+1, with[i])
-                for row in db.rows(ps):
-                    ret.add(newStringBlock(row))
-            finally:
-                if finalize(ps.PStmt) != SQLITE_OK:
-                    dbError(db)
+        finally:
+            if finalize(ps.PStmt) != SQLITE_OK:
+                dbError(db)
     except DbError as e:
         Error_DatabaseFailed("SQLite", e.msg)
 
