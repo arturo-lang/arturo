@@ -96,6 +96,14 @@ proc defineModule*(moduleName: string) =
         returns     = {Database},
         example     = """
             db: database "my.db"    ; opens an SQLite database named 'my.db'
+                                    ; (or creates it, if it doesn't exist)
+            ..........
+            ; open an existing database, only for reading
+            db: database.readonly "my.db"
+            ..........
+            ; wait for up to 10 seconds, if another process
+            ; is writing to it - and enforce foreign keys
+            db: database.strict .timeout: 10`s "my.db"
         """:
             #=======================================================
             # SQLite is the only one supported for now
@@ -140,15 +148,36 @@ proc defineModule*(moduleName: string) =
         example     = """
             db: database "my.db"    ; opens an SQLite database named 'my.db'
 
+            ; create our tables, all at once
+            query.script db {!sql
+                CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, age INTEGER);
+                CREATE INDEX IF NOT EXISTS users_name ON users (name);
+            }
+
             ; perform a simple query
             print query db "SELECT * FROM users"
 
             ; perform an INSERT query and get back the record's ID
-            username: "johndoe"
-            lastInsertId: query.id db ~{!sql INSERT INTO users (name) VALUES ('|username|')}
+            ; (always pass values as parameters - never paste them into the SQL!)
+            lastInsertId: query.id db .with: ["johndoe" 36] {!sql INSERT INTO users (name, age) VALUES (?, ?)}
 
-            ; perform a safe query with given parameters
-            print query db .with: ["johndoe"] {!sql SELECT * FROM users WHERE name = ?}
+            ; perform a query with named parameters
+            print query db .with: #[name: "johndoe"] {!sql SELECT * FROM users WHERE name = :name}
+
+            ; get the rows as dictionaries
+            loop query.dict db "SELECT * FROM users" 'user ->
+                print [user\name user\age]
+            ..........
+            db: database "my.db"
+
+            ; get a single row (or null)
+            user: query.first db .with: [1] "SELECT * FROM users WHERE id = ?"
+
+            ; ...or a single value
+            total: query.value db "SELECT count(*) FROM users"
+
+            ; and how many rows were affected
+            deleted: query.changes db .with: [18] "DELETE FROM users WHERE age < ?"
         """:
             #=======================================================
             if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
@@ -256,7 +285,7 @@ proc defineModule*(moduleName: string) =
                 "json"      : ({Logical},"force Json format"),
                 "db"        : ({Logical},"force database/SQlite format")
             },
-            returns     = {Range},
+            returns     = {Store},
             example     = """
             ; create a new store with the name `mystore`
             ; it will be automatically live-stored in a file in the same folder
@@ -284,13 +313,13 @@ proc defineModule*(moduleName: string) =
             data: store.json "mystore"
 
             ; store some data
-            da\people: []
+            data\people: []
 
             ; data can be as complicated as in any normal dictionary
-            da\people: da\people ++ #[name: "John" surname: "Doe"]
+            data\people: data\people ++ #[name: "John" surname: "Doe"]
 
             ; check some specific store value
-            da\people\0\name
+            data\people\0\name
             ; => "John"
             ..........
             ; create a new deferred store with the name `mystore`
