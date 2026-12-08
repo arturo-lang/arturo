@@ -10,7 +10,7 @@
 # Libraries
 #=======================================
 
-import sequtils, strutils, tables
+import sequtils, strutils, tables, times
 
 #import db_mysql as mysql
 import extras/db_connector/sqlite3
@@ -83,6 +83,9 @@ proc bindSqliteParam(ps: SqlPrepared, idx: int, v: Value) =
             ps.bindParam(idx, v.f)
         of Binary:
             ps.bindParam(idx, v.n)
+        of Date:
+            # ISO-8601: what SQLite's date & time functions understand
+            ps.bindParam(idx, v.eobj[].format("yyyy-MM-dd'T'HH:mm:sszzz"))
         else:
             ps.bindParam(idx, $(v))
 
