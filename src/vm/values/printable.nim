@@ -756,7 +756,9 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                 # it would close the safe string too early, or -
                 # since safe strings read newlines as the platform's
                 # line ending - it wouldn't be read back as it was
-                result &= escape(v.s)
+                # A literal pipe enters interpolation mode in quoted strings
+                # and can prevent a later escaped quote from being decoded.
+                result &= escape(v.s).replace("|", "\\x7C")
             else:
                 if (countLines(v.s)>1 or v.s.contains("\"")) and fitsInCurlies(v.s):
                     var splitl = join(toSeq(splitLines(v.s)),"\n" & repeat(INDENT,level+1))

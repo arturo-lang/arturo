@@ -195,6 +195,13 @@ do [
     ensure -> 15 = wait do.async.isolated [sum 1..5]
     passed
 
+    expected: "first\nleft | right" ++ to :string to :char 34
+    actual: wait do.async.isolated [
+        "first\nleft | right" ++ to :string to :char 34
+    ]
+    ensure -> actual = expected
+    passed
+
 ]
 
 
