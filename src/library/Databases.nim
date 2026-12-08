@@ -118,6 +118,7 @@ proc defineModule*(moduleName: string) =
             "value" : ({Logical},"return the first column of the first row only (or null)"),
             "dict"  : ({Logical},"return rows as dictionaries, by column name"),
             "changes": ({Logical},"return the number of rows inserted, updated or deleted"),
+            "script": ({Logical},"execute many statements at once (e.g. a schema) - without parameters; returns null"),
             "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
         returns     = {Integer,Block,Dictionary,Any,Null},
@@ -140,6 +141,15 @@ proc defineModule*(moduleName: string) =
             if checkAttr("with"):
                 if aWith.kind == Dictionary: named = aWith.d
                 else: with = aWith.a
+
+            if hadAttr("script"):
+                if with.len > 0 or not named.isNil or hadAttr("id") or hadAttr("changes") or hadAttr("first") or hadAttr("value") or hadAttr("dict"):
+                    Error_IncompatibleAttributes(currentBuiltinName, ".script & .with/.id/.changes/.first/.value/.dict")
+                requireValue(y, {String}, 2)
+                if x.dbKind == SqliteDatabase:
+                    execScriptSqliteDb(x.sqlitedb, y.s)
+                push(VNULL)
+                return
 
             let returnId = hadAttr("id")
             let returnChanges = hadAttr("changes")

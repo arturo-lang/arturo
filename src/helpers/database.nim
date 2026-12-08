@@ -109,7 +109,7 @@ proc prepareSqliteStmt(db: sqlite.DbConn, command: string): PStmt =
         discard finalize(next)
         if rc != SQLITE_OK or not next.isNil:
             discard finalize(result)
-            raise newException(DbError, "Only one statement at a time")
+            raise newException(DbError, "Only one statement at a time (for many, use .script)")
 
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil, asDict = false): ValueArray =
     var ret: ValueArray
@@ -165,6 +165,14 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], n
 
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string]): ValueArray =
     execSqliteDb(db, command, with.map(proc (s: string): Value = newString(s)))
+
+proc execScriptSqliteDb*(db: sqlite.DbConn, script: string) =
+    # many statements at once (e.g. a schema), without parameters
+    var failure: cstring
+    if exec(db, script.cstring, nil, nil, failure) != SQLITE_OK:
+        let reason = if failure.isNil: $(errmsg(db)) else: $(failure)
+        if not failure.isNil: free(failure)
+        Error_DatabaseFailed("SQLite", reason)
 
 proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArray = @[], named: ValueDict = nil): ValueArray =
     var ret: ValueArray
