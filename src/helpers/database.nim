@@ -111,7 +111,7 @@ proc prepareSqliteStmt(db: sqlite.DbConn, command: string): PStmt =
             discard finalize(result)
             raise newException(DbError, "Only one statement at a time")
 
-proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil): ValueArray =
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil, asDict = false): ValueArray =
     var ret: ValueArray
 
     try:
@@ -142,10 +142,17 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], n
             let stmt = ps.PStmt
             let cols = column_count(stmt)
             while step(stmt) == SQLITE_ROW:
-                var row: ValueArray
-                for col in 0..<cols:
-                    row.add(sqliteColumn(stmt, col))
-                ret.add(newBlock(row))
+                if asDict:
+                    # rows as dictionaries, by column name
+                    var row = newOrderedTable[string,Value]()
+                    for col in 0..<cols:
+                        row[$(column_name(stmt, col))] = sqliteColumn(stmt, col)
+                    ret.add(newDictionary(row))
+                else:
+                    var row: ValueArray
+                    for col in 0..<cols:
+                        row.add(sqliteColumn(stmt, col))
+                    ret.add(newBlock(row))
         finally:
             if finalize(ps.PStmt) != SQLITE_OK:
                 dbError(db)

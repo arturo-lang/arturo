@@ -25,6 +25,7 @@ when not defined(WEB):
     import sequtils
     
     import helpers/database
+    import vm/errors
 
     import helpers/stores
 
@@ -113,9 +114,12 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "id"    : ({Logical},"return last INSERT id"),
+            "first" : ({Logical},"return the first row only (or null)"),
+            "value" : ({Logical},"return the first column of the first row only (or null)"),
+            "dict"  : ({Logical},"return rows as dictionaries, by column name"),
             "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
-        returns     = {Integer,Block},
+        returns     = {Integer,Block,Dictionary,Any,Null},
         example     = """
             db: open "my.db"    ; opens an SQLite database named 'my.db'
 
@@ -136,16 +140,28 @@ proc defineModule*(moduleName: string) =
                 if aWith.kind == Dictionary: named = aWith.d
                 else: with = aWith.a
 
+            let returnId = hadAttr("id")
+            let firstRow = hadAttr("first")
+            let firstValue = hadAttr("value")
+            let asDict = hadAttr("dict") and not firstValue
+
+            if [returnId, firstRow, firstValue].countIt(it) > 1:
+                Error_IncompatibleAttributes(currentBuiltinName, ".id, .first & .value")
+
             if x.dbKind == SqliteDatabase:
                 let got =
                     if yKind == String:
-                        execSqliteDb(x.sqlitedb, y.s, with, named)
+                        execSqliteDb(x.sqlitedb, y.s, with, named, asDict)
                     else:
                         execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with, named)
 
                 # with .id, just the id (never the rows too)
-                if (hadAttr("id")):
+                if returnId:
                     push(newInteger(getLastIdSqliteDb(x.sqlitedb)))
+                elif firstRow:
+                    push(if got.len == 0: VNULL else: got[0])
+                elif firstValue:
+                    push(if got.len == 0: VNULL else: got[0].a[0])
                 else:
                     push(newBlock(got))
 
