@@ -122,10 +122,10 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
-        description = "execute command or block of commands in given database and get returned rows",
+        description = "execute command in given database and get returned rows",
         args        = {
             "database"  : {Database},
-            "commands"  : {String,Block}
+            "command"   : {String}
         },
         attrs       = {
             "id"    : ({Logical},"return last INSERT id"),
@@ -163,7 +163,6 @@ proc defineModule*(moduleName: string) =
             if hadAttr("script"):
                 if with.len > 0 or not named.isNil or hadAttr("id") or hadAttr("changes") or hadAttr("first") or hadAttr("value") or hadAttr("dict"):
                     Error_IncompatibleAttributes(currentBuiltinName, ".script & .with/.id/.changes/.first/.value/.dict")
-                requireValue(y, {String}, 2)
                 if x.dbKind == SqliteDatabase:
                     execScriptSqliteDb(x.sqlitedb, y.s)
                 push(VNULL)
@@ -179,11 +178,9 @@ proc defineModule*(moduleName: string) =
                 Error_IncompatibleAttributes(currentBuiltinName, ".id, .changes, .first & .value")
 
             if x.dbKind == SqliteDatabase:
-                let got =
-                    if yKind == String:
-                        execSqliteDb(x.sqlitedb, y.s, with, named, asDict)
-                    else:
-                        execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with, named)
+                # (for many commands at once: `transaction`,
+                # or `.script` - if there are no parameters)
+                let got = execSqliteDb(x.sqlitedb, y.s, with, named, asDict)
 
                 # with .id, just the id (never the rows too)
                 if returnId:
