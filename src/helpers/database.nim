@@ -49,7 +49,7 @@ import vm/values/custom/[vbinary, vlogical]
 # SQLite
 #-----------------------
 
-proc openSqliteDb*(name: string, readonly = false, create = true): sqlite.DbConn =
+proc openSqliteDb*(name: string, readonly = false, create = true, timeout = 5000): sqlite.DbConn =
     var flags = if readonly: SQLITE_OPEN_READONLY else: SQLITE_OPEN_READWRITE
     if create and not readonly:
         flags = flags or SQLITE_OPEN_CREATE
@@ -58,6 +58,10 @@ proc openSqliteDb*(name: string, readonly = false, create = true): sqlite.DbConn
         let reason = $(errmsg(result))
         discard sqlite3.close(result)
         Error_DatabaseFailed("SQLite", reason)
+
+    # wait for a locked database (e.g. another process writing to it),
+    # instead of failing right away with "database is locked"
+    discard busy_timeout(result, int32(timeout))
 
 proc bindSqliteParam(ps: SqlPrepared, idx: int, v: Value) =
     # bind each value with its actual type - not as text

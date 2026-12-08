@@ -88,7 +88,8 @@ proc defineModule*(moduleName: string) =
             "sqlite": ({Logical},"support for SQLite databases"),
             "mysql" : ({Logical},"support for MySQL databases (not available yet)"),
             "readonly": ({Logical},"open it read-only: any write is an error"),
-            "existing": ({Logical},"the database has to exist already (instead of being created)")
+            "existing": ({Logical},"the database has to exist already (instead of being created)"),
+            "timeout": ({Integer,Quantity},"how long to wait for a locked database (default: 5 seconds)")
         },
         returns     = {Database},
         example     = """
@@ -101,9 +102,17 @@ proc defineModule*(moduleName: string) =
             if hadAttr("mysql"):
                 Error_DatabaseFailed("MySQL", "not supported yet")
 
+            var timeout = 5000
+            if checkAttr("timeout"):
+                if aTimeout.kind == Quantity:
+                    timeout = toInt((aTimeout.q.convertTo(parseAtoms("ms"))).original)
+                else:
+                    timeout = aTimeout.i
+
             push(newDatabase(openSqliteDb(x.s,
                 readonly = hadAttr("readonly"),
-                create = not hadAttr("existing")
+                create = not hadAttr("existing"),
+                timeout = timeout
             )))
 
     builtinWhen not defined(WEB), "query",
