@@ -145,6 +145,8 @@ proc busy_handler*(para1: PSqlite3,
     importc: "sqlite3_busy_handler".}
 proc busy_timeout*(para1: PSqlite3, ms: int32): int32{.cdecl, mylib,
     importc: "sqlite3_busy_timeout".}
+proc get_autocommit*(para1: PSqlite3): int32{.cdecl, mylib,
+    importc: "sqlite3_get_autocommit".}
 proc get_table*(para1: PSqlite3, sql: cstring, resultp: var cstringArray,
                 nrow, ncolumn: var cint, errmsg: ptr cstring): int32{.cdecl,
     mylib, importc: "sqlite3_get_table".}

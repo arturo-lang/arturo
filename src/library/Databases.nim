@@ -22,6 +22,7 @@
 import vm/lib
 
 when not defined(WEB):
+    import vm/exec
     import sequtils
     
     import helpers/database
@@ -198,6 +199,48 @@ proc defineModule*(moduleName: string) =
 
             # elif x.dbKind == MysqlDatabase:
             #     execMysqlDb(x.mysqldb, y.s)
+
+    builtinWhen not defined(WEB), "transaction",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "perform action as a single transaction in given database: if anything fails, nothing is saved",
+        args        = {
+            "database"  : {Database},
+            "action"    : {Block,Bytecode}
+        },
+        attrs       = {
+            "immediate" : ({Logical},"lock the database for writing right away")
+        },
+        returns     = {Any,Nothing},
+        example     = """
+            db: database "my.db"
+
+            ; either both rows are updated, or none of them
+            transaction db [
+                query db .with: [100 1] "UPDATE accounts SET balance = balance - ? WHERE id = ?"
+                query db .with: [100 2] "UPDATE accounts SET balance = balance + ? WHERE id = ?"
+            ]
+        """:
+            #=======================================================
+            if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
+                Error_DatabaseFailed("SQLite", "database is closed")
+
+            if x.dbKind == SqliteDatabase:
+                let db = x.sqlitedb
+                let stop = SP
+                beginSqliteDb(db, immediate = hadAttr("immediate"))
+                try:
+                    execUnscoped(y)
+                except ReturnTriggered, BreakTriggered, ContinueTriggered:
+                    # leaving the block early is not a failure
+                    commitSqliteDb(db)
+                    raise
+                except CatchableError, Defect:
+                    rollbackSqliteDb(db)
+                    dropUntil(stop)
+                    raise
+                commitSqliteDb(db)
 
     when not defined(WEB):
 

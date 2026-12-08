@@ -209,6 +209,32 @@ proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArra
 
     result = ret
 
+proc runSqliteDb(db: sqlite.DbConn, command: string) =
+    var failure: cstring
+    if exec(db, command.cstring, nil, nil, failure) != SQLITE_OK:
+        let reason = if failure.isNil: $(errmsg(db)) else: $(failure)
+        if not failure.isNil: free(failure)
+        Error_DatabaseFailed("SQLite", reason)
+
+proc beginSqliteDb*(db: sqlite.DbConn, immediate = false) =
+    # no nested transactions: an inner COMMIT would commit the outer one too
+    if get_autocommit(db) == 0:
+        Error_DatabaseFailed("SQLite", "already in a transaction")
+    runSqliteDb(db, if immediate: "BEGIN IMMEDIATE" else: "BEGIN")
+
+proc commitSqliteDb*(db: sqlite.DbConn) =
+    if get_autocommit(db) == 0:
+        try:
+            runSqliteDb(db, "COMMIT")
+        except CatchableError:
+            # never leave it open (e.g. a deferred foreign key violation)
+            discard db.tryExec(sql"ROLLBACK")
+            raise
+
+proc rollbackSqliteDb*(db: sqlite.DbConn) =
+    if get_autocommit(db) == 0:
+        discard db.tryExec(sql"ROLLBACK")
+
 func getLastIdSqliteDb*(db: sqlite.DbConn): int64 = 
     last_insert_rowid(db)
 
