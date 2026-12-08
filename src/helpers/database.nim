@@ -17,7 +17,8 @@ import extras/db_connector/sqlite3
 import extras/db_connector/db_sqlite as sqlite
 
 import vm/errors
-import vm/values/value
+import vm/values/[printable, value]
+import vm/values/custom/vlogical
 
 #=======================================
 # Types
@@ -65,12 +66,48 @@ func openSqliteDb*(name: string): sqlite.DbConn =
     except DbError as e:
         Error_DatabaseFailed("SQLite", e.msg); nil
 
-proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string] = @[]): QueryResult =
+proc bindSqliteParam(ps: SqlPrepared, idx: int, v: Value) =
+    # bind each value with its actual type - not as text
+    # (otherwise, e.g. `5 > 9` would be true: text > numbers)
+    case v.kind:
+        of Null:
+            ps.bindNull(idx)
+        of Logical:
+            if v.b == True: ps.bindParam(idx, 1)
+            elif v.b == False: ps.bindParam(idx, 0)
+            else: ps.bindNull(idx)
+        of Integer:
+            if v.iKind == NormalInteger: ps.bindParam(idx, v.i)
+            else: ps.bindParam(idx, $(v))
+        of Floating:
+            ps.bindParam(idx, v.f)
+        of Binary:
+            ps.bindParam(idx, v.n)
+        else:
+            ps.bindParam(idx, $(v))
+
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): QueryResult =
     var ret: ValueArray
 
     try:
-        for row in db.rows(sql(command), with):
-            ret.add(newStringBlock(row))
+        if with.len == 0:
+            for row in db.rows(sql(command)):
+                ret.add(newStringBlock(row))
+        else:
+            let ps = db.prepare(command)
+            try:
+                # like before: missing parameters are an error,
+                # extra ones are ignored
+                let count = int(bind_parameter_count(ps.PStmt))
+                if with.len < count:
+                    raise newException(DbError, "The number of \"?\" given exceeds the number of parameters present in the query.")
+                for i in 0..<count:
+                    bindSqliteParam(ps, i+1, with[i])
+                for row in db.rows(ps):
+                    ret.add(newStringBlock(row))
+            finally:
+                if finalize(ps.PStmt) != SQLITE_OK:
+                    dbError(db)
     except DbError as e:
         Error_DatabaseFailed("SQLite", e.msg)
 
@@ -79,7 +116,10 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string] = @[]):
     else:
         result = (EmptyQueryResult, ret)
 
-proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: seq[string] = @[]): QueryResult =
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string]): QueryResult =
+    execSqliteDb(db, command, with.map(proc (s: string): Value = newString(s)))
+
+proc execManySqliteDb*(db: sqlite.DbConn, commands: seq[string], with: ValueArray = @[]): QueryResult =
     var ret: ValueArray
 
     db.exec(sql"BEGIN")

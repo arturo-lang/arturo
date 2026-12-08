@@ -22,7 +22,7 @@
 import vm/lib
 
 when not defined(WEB):
-    import sequtils, sugar
+    import sequtils
     
     import helpers/database
 
@@ -130,9 +130,9 @@ proc defineModule*(moduleName: string) =
             print query db .with: ["johndoe"] {!sql SELECT * FROM users WHERE name = ?}
         """:
             #=======================================================
-            var with: seq[string]
+            var with: ValueArray
             if checkAttr("with"):
-                with = aWith.a.map((x) => $(x))
+                with = aWith.a
 
             if x.dbKind == SqliteDatabase:
                 if yKind == String:
