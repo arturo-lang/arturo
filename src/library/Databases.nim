@@ -69,8 +69,10 @@ proc defineModule*(moduleName: string) =
             close db            ; and close it
         """:
             #=======================================================
-            if x.dbKind == SqliteDatabase:
+            # closing twice is fine
+            if x.dbKind == SqliteDatabase and not x.sqlitedb.isNil:
                 closeSqliteDb(x.sqlitedb)
+                x.sqlitedb = nil
             # elif x.dbKind == MysqlDatabase:
             #     closeMysqlDb(x.mysqldb)
 
@@ -136,6 +138,9 @@ proc defineModule*(moduleName: string) =
             print query db .with: ["johndoe"] {!sql SELECT * FROM users WHERE name = ?}
         """:
             #=======================================================
+            if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
+                Error_DatabaseFailed("SQLite", "database is closed")
+
             var with: ValueArray
             var named: ValueDict
             if checkAttr("with"):
