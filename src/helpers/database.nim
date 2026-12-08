@@ -112,11 +112,11 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[]): 
         # isn't a parameter)
         let ps = db.prepare(command)
         try:
-            # like before: missing parameters are an error,
-            # extra ones are ignored
+            # exactly as many parameters as the statement takes:
+            # neither missing nor extra ones (both are most likely mistakes)
             let count = int(bind_parameter_count(ps.PStmt))
-            if with.len < count:
-                raise newException(DbError, "The number of \"?\" given exceeds the number of parameters present in the query.")
+            if with.len != count:
+                raise newException(DbError, "Expected " & $(count) & " parameter(s), got " & $(with.len))
             for i in 0..<count:
                 bindSqliteParam(ps, i+1, with[i])
             let stmt = ps.PStmt
