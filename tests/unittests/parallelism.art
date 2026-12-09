@@ -6,7 +6,7 @@
 ;   cancel / finished? / failed?,
 ;   error propagation as :error,
 ;   :event + on / emit / off / on.once + task callbacks,
-;   fan-out iterators: map.async, loop.async, map.parallel,
+;   fan-out iterators: map.parallel, loop.parallel,
 ;   every?.parallel, some?.parallel, select.parallel.
 
 topic: $[topic :string] -> print ~"\n>> |topic|"
@@ -213,10 +213,10 @@ do [
 ]
 
 
-topic "map.async — fan-out parallel map"
+topic "map.parallel — fan-out parallel map"
 do [
 
-    ensure -> [1 4 9 16 25] = map.async 1..5 'x [x * x]
+    ensure -> [1 4 9 16 25] = map.parallel 1..5 'x [x * x]
     drain
     passed
 
@@ -253,11 +253,11 @@ do [
 ]
 
 
-topic "loop.async — fan-out side-effect loop"
+topic "loop.parallel — fan-out side-effect loop"
 do [
 
     acc: []
-    loop.async 1..4 'x [ 'acc ++ x * x ]
+    loop.parallel 1..4 'x [ 'acc ++ x * x ]
     drain
     ensure -> [1 4 9 16] = sort acc
     passed
