@@ -1,0 +1,7 @@
+addThem: function [x y][
+    ;; options: [
+    ;;      mult: :integer « multiply too
+    ;; ]
+    x + y
+]
+addThem.mult:3 1 2

@@ -1,0 +1,81 @@
+; helper functions
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+fixture: $[name] -> relative ~"attributes/|name|.art"
+run: $[name] -> execute ~{|sys\binary| --no-color "|fixture name|"}
+runQuiet: $[name] -> execute ~{|sys\binary| --no-color --no-warnings "|fixture name|"}
+
+; tests
+
+; (the attributes given to these are among their options, so no warnings here)
+ignores: function [x][
+    ;; options: [
+    ;;      foo: « an option it never uses
+    ;; ]
+    x
+]
+seen: function [x][ attrs ]
+
+topic "unused attributes don't end up in the next call"
+do [
+    ignores.foo 1
+    ensure -> empty? seen 0
+
+    loop 1..3 'i [ ignores.foo i ]
+    ensure -> empty? seen 0
+
+    split.words.every:2 "a b c"
+    ensure -> empty? seen 0
+    passed
+]
+
+topic "...but the functions called still get them"
+do [
+    wrapper: function [x][ seen x ]
+    ensure -> ["foo"] = keys wrapper.foo 1
+
+    wrapperWithOwn: function [x][ seen.bar x ]
+    ensure -> ["bar" "foo"] = sort keys wrapperWithOwn.foo 1
+    ensure -> empty? seen 0
+    passed
+]
+
+topic "attributes that are not among the function's options: a warning"
+do [
+    output: run "unused-user"
+    ensure -> contains? output "Attribute Warning"
+    ensure -> contains? output ".bar"
+    ensure -> contains? output "Line: 2"
+    ensure -> contains? output "done"
+
+    output: run "unused-builtin"
+    ensure -> contains? output ".lins"
+    ensure -> contains? output "Perhaps you meant... .lines"
+    passed
+]
+
+topic "...only once for the same call"
+do [
+    output: run "unused-loop"
+    ensure -> 1 = size match output "Attribute Warning"
+    passed
+]
+
+topic "...and none for those that are"
+do [
+    ensure -> not? contains? run "unused-option" "Attribute Warning"
+
+    output: run "unused-typo"
+    ensure -> contains? output ".mul"
+    ensure -> contains? output "Perhaps you meant... .mult"
+    passed
+]
+
+topic "--no-warnings"
+do [
+    output: runQuiet "unused-user"
+    ensure -> not? contains? output "Attribute Warning"
+    ensure -> contains? output "done"
+    passed
+]
