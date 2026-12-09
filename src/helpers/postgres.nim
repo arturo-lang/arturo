@@ -272,22 +272,28 @@ proc rewriteParams*(command: string, named: bool): tuple[sql: string, names: seq
 
     (sql, names, false)
 
-proc pgParam(v: Value, binary: var bool): string =
-    # everything as text (PostgreSQL figures out the actual type)
-    # except for binary data
+proc pgParam(v: Value, binary: var bool, typ: var Oid): string =
+    # everything as text, except for binary data - with its type 
+    # for numbers, logicals & binary data (for strings, dates, etc
+    # PostgreSQL figures out the type, from where they're used)
     binary = false
+    typ = Oid(0)
     case v.kind:
         of Logical:
+            typ = BOOLOID
             if v.b == True: "t" else: "f"
         of Integer:
+            typ = if v.iKind == NormalInteger: INT8OID else: NUMERICOID
             $(v)
         of Floating:
+            typ = FLOAT8OID
             if v.f.isNaN: "NaN"
             elif v.f == Inf: "Infinity"
             elif v.f == NegInf: "-Infinity"
             else: $(v.f)
         of Binary:
             binary = true
+            typ = BYTEAOID
             var s = newString(v.n.len)
             if v.n.len > 0: copyMem(addr s[0], unsafeAddr v.n[0], v.n.len)
             s
@@ -400,17 +406,19 @@ proc execPostgresDb*(db: pointer, command: string, with: ValueArray = @[], named
     var values = newSeq[cstring](args.len)
     var lengths = newSeq[cint](args.len)
     var formats = newSeq[cint](args.len)
+    var types = newSeq[Oid](args.len)
     for i, arg in args:
         if isNullParam(arg):
             values[i] = nil
         else:
             var binary: bool
-            texts[i] = pgParam(arg, binary)
+            texts[i] = pgParam(arg, binary, types[i])
             values[i] = if texts[i].len == 0: cstring("") else: cast[cstring](addr texts[i][0])
             lengths[i] = cint(texts[i].len)
             formats[i] = if binary: 1 else: 0
 
-    let res = pq.execParams(db, sql.cstring, cint(args.len), nil,
+    let res = pq.execParams(db, sql.cstring, cint(args.len), 
+                            (if args.len > 0: addr types[0] else: nil),
                             (if args.len > 0: addr values[0] else: nil),
                             (if args.len > 0: addr lengths[0] else: nil),
                             (if args.len > 0: addr formats[0] else: nil),
@@ -423,21 +431,21 @@ proc execPostgresDb*(db: pointer, command: string, with: ValueArray = @[], named
         of PGRES_TUPLES_OK:
             let rows = pq.ntuples(res)
             let cols = pq.nfields(res)
-            var types = newSeq[Oid](cols)
+            var colTypes = newSeq[Oid](cols)
             var names = newSeq[string](cols)
             for col in 0..<cols:
-                types[col] = pq.ftype(res, col)
+                colTypes[col] = pq.ftype(res, col)
                 names[col] = $(pq.fname(res, col))
             for row in 0..<rows:
                 if asDict:
                     var d = newOrderedTable[string,Value]()
                     for col in 0..<cols:
-                        d[names[col]] = pgColumn(res, row, col, types[col])
+                        d[names[col]] = pgColumn(res, row, col, colTypes[col])
                     result.rows.add(newDictionary(d))
                 else:
                     var r: ValueArray
                     for col in 0..<cols:
-                        r.add(pgColumn(res, row, col, types[col]))
+                        r.add(pgColumn(res, row, col, colTypes[col]))
                     result.rows.add(newBlock(r))
         of PGRES_COMMAND_OK, PGRES_EMPTY_QUERY:
             discard
