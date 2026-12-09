@@ -658,6 +658,13 @@ do [
 
 ]
 
+topic « random
+do [
+    ensure.that: "works with limits in reverse" -> every? map 1..100 'i -> random 6 1 'x -> and? x >= 1 x =< 6
+    passed
+
+]
+
 topic « random.secure
 do [
     xs: map 1..1000 'i -> random.secure 1 6

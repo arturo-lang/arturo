@@ -99,6 +99,9 @@
 [+] passed!
 [+] passed!
 
+>> random
+[+] passed!
+
 >> random.secure
 [+] passed!
 
