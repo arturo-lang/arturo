@@ -50,20 +50,25 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
-        description = "calculate the CRC32 polynomial of given string",
+        description = "calculate the CRC32 polynomial of given string or binary",
         args        = {
-            "value" : {String,Literal, PathLiteral}
+            "value" : {String,Binary,Literal, PathLiteral}
         },
         attrs       = NoAttrs,
         returns     = {String,Nothing},
         example     = """
             print crc "The quick brown fox jumps over the lazy dog"
             ; 414FA339
+            ..........
+            print crc to :binary [1 2 3]
+            ; 55BC801D
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 InPlaced.s = InPlaced.s.crc32()
+            elif xKind == Binary:
+                push(newString(x.n.crc32()))
             else:
                 push(newString(x.s.crc32()))
 
