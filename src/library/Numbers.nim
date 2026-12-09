@@ -1135,6 +1135,8 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var places = 0
             if checkAttr("to"):
+                # (`round` takes big integers - but not as `.to:`)
+                if aTo.iKind == BigInteger: showIntegerTooLargeError(currentBuiltinName, aTo)
                 places = aTo.i
                 
             push(newFloating(round(asFloat(x), places)))
