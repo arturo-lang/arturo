@@ -218,7 +218,8 @@ template callScopedByIndex(idx: int):untyped =
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
 
-var CheckedCalls: HashSet[int]   ## calls already checked for stray attributes (once is enough)
+when not defined(WEB):
+    var CheckedCalls: HashSet[int]   ## calls already checked for stray attributes (once is enough)
 
 proc checkStrayAttributes(given: Value) =
     ## Warn about the attributes given to a call, and left there,
@@ -255,8 +256,13 @@ proc clearStrayAttributes(given: Value) {.noinline.} =
             break
     if not left: return
 
-    if not NoWarnings and not CheckedCalls.containsOrIncl(cast[int](given)):
-        checkStrayAttributes(given)
+    # (in Web builds, there's no address to tell a call by: so, every time)
+    when not defined(WEB):
+        if not NoWarnings and not CheckedCalls.containsOrIncl(cast[int](given)):
+            checkStrayAttributes(given)
+    else:
+        if not NoWarnings:
+            checkStrayAttributes(given)
 
     var dropped: Value
     for i in 1..given.a.high:
