@@ -162,6 +162,7 @@ type
         inherits*       : Value
         fields*         : ValueDict
         super*          : ValueDict
+        packed*         : bool          # laid out without padding (as a native struct)
 
     MagicMethodInternal* = 
         proc (values: ValueArray)

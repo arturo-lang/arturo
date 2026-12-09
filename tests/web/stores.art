@@ -1,0 +1,14 @@
+s: store "webstore"
+s\name: "John"
+s\age: 36
+
+t: store "webstore"
+print t\name
+print t\age
+print key? t "age"
+
+j: store.json "webstore"
+j\items: [1 2 3]
+
+k: store.json "webstore"
+print express k\items

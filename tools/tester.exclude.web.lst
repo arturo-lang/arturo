@@ -6,6 +6,7 @@ error.positions
 events.pending
 imports
 lib.files
+lib.collections.compress
 lib.native
 lib.stores
 lib.stores.inplace

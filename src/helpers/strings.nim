@@ -118,7 +118,7 @@ func createCrcTable(): array[0..255, TCrc32] =
 # Table created at compile time
 const crc32table = createCrcTable()
  
-func crc32*(s: string): string =
+func crc32*(s: string | seq[byte]): string =
     var res = InitCrc32
     for c in s:
         res = (res shr 8) xor crc32table[(res and 0xff) xor byte(c)]
