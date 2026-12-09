@@ -31,10 +31,15 @@ import base64, uri
 when not defined(WEB):
     import extras/encodings
 
+when not defined(WEB):
+    import helpers/crypto
 import helpers/strings
 import helpers/url
 
 import vm/lib
+
+when not defined(WEB):
+    import vm/errors
 
 #=======================================
 # Definitions
@@ -174,6 +179,35 @@ proc defineModule*(moduleName: string) =
                 else:
                     push(newString(x.s.encode()))
 
+    builtinWhen not defined(WEB), "decrypt",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "decrypt given value with given key or password (AES-256-GCM)",
+        args        = {
+            "value" : {Binary},
+            "key"   : {String,Binary}
+        },
+        attrs       = NoAttrs,
+        returns     = {Binary},
+        example     = """
+            secret: encrypt "attack at dawn" "my password"
+
+            print to :string decrypt secret "my password"
+            ; attack at dawn
+        """:
+            #=======================================================
+            if yKind == Binary and y.n.len != KeySize:
+                Error_InvalidValue(currentBuiltinName, "", "a key of " & $(y.n.len) & " bytes", "a key of " & $(KeySize) & " bytes, or a password")
+
+            var res: seq[byte]
+            let ok = if yKind == Binary: decryptBytes(x.n, y.n, isPassword=false, res)
+                     else: decryptBytes(x.n, y.s.toOpenArrayByte(0, y.s.high), isPassword=true, res)
+            if not ok:
+                Error_InvalidValue(currentBuiltinName, "", Dumper(x), "data encrypted with given key or password")
+
+            push(newBinary(res))
+
     builtin "digest",
         alias       = unaliased, 
         op          = opNop,
@@ -206,6 +240,39 @@ proc defineModule*(moduleName: string) =
                     SetInPlaceAny(newString(($(toMD5(InPlaced.s))).toLowerAscii()))
                 else:
                     push(newString(($(toMD5(x.s))).toLowerAscii()))
+
+    builtinWhen not defined(WEB), "encrypt",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "encrypt given value with given key or password (AES-256-GCM)",
+        args        = {
+            "value" : {String,Binary},
+            "key"   : {String,Binary}
+        },
+        attrs       = NoAttrs,
+        returns     = {Binary},
+        example     = """
+            secret: encrypt "attack at dawn" "my password"
+            ; (different every time)
+
+            print to :string decrypt secret "my password"
+            ; attack at dawn
+            ..........
+            ; or with a key of 32 bytes
+            key: read.binary "secret.key"
+
+            secret: encrypt "attack at dawn" key
+        """:
+            #=======================================================
+            if yKind == Binary and y.n.len != KeySize:
+                Error_InvalidValue(currentBuiltinName, "", "a key of " & $(y.n.len) & " bytes", "a key of " & $(KeySize) & " bytes, or a password")
+
+            let data = if xKind == Binary: x.n else: @(x.s.toOpenArrayByte(0, x.s.high))
+            if yKind == Binary:
+                push(newBinary(encryptBytes(data, y.n, isPassword=false)))
+            else:
+                push(newBinary(encryptBytes(data, y.s.toOpenArrayByte(0, y.s.high), isPassword=true)))
 
     builtin "hash",
         alias       = unaliased, 
