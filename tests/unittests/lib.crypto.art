@@ -23,6 +23,7 @@ do [
     crc 'b\b
 
     ensure -> a = b\b
+    ensure -> "55BC801D" = crc to :binary [1 2 3]
     passed
 
 ]
