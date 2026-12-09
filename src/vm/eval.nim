@@ -358,10 +358,16 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
     template addAttributesCleanup(call: Node): untyped =
         # whatever attributes were given to a call, and it didn't use
         # (or a function it called), shouldn't end up in the next one;
-        # so, they all go - along with the function's name: in case
-        # we have to say something about them...
-        if call.children.len > 0 and call.children[0].kind == AttributeNode:
-            addConst((if call.value.isNil: newString("") else: call.value), opClearA, hasShortcut=false)
+        # so, they go: the function's name first - in case we have
+        # to say something about them - and then, these attributes
+        # (only these: others, already set, may be for another call)
+        var given: ValueArray
+        for child in call.children:
+            if child.kind == AttributeNode:
+                given.add(newString(child.value.s))
+        if given.len > 0:
+            given.insert(newString(if call.value.isNil: "" else: call.value.s), 0)
+            addConst(newBlock(given), opClearA, hasShortcut=false)
 
     var lastMarker: uint32 = 0
 

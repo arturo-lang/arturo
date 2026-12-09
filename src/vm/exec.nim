@@ -218,7 +218,7 @@ template callScopedByIndex(idx: int):untyped =
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
 
-proc clearStrayAttributes(callee: Value) {.noinline.} =
+proc clearStrayAttributes(given: Value) {.noinline.} =
     ## Attributes given to a call, that neither the function
     ## nor anything it called used: they go - so that they
     ## don't end up in whatever comes next
@@ -226,22 +226,28 @@ proc clearStrayAttributes(callee: Value) {.noinline.} =
     ## And if one isn't even among the function's options
     ## (e.g. a typo), we let the user know
     ##
-    ## **Hint:** The function's name may come as any constant that
-    ## equals it (e.g. `f:`, if that's where it was defined); and in
-    ## Web builds, built-in functions don't carry their options
-    if not NoWarnings and callee.kind in {Word, Literal, Label, String}:
-        let fun = Syms.getOrDefault(callee.s, nil)
+    ## **Hint:** `given` is the function's name, followed by the
+    ## attributes given to it; and in Web builds, built-in functions
+    ## don't carry their options
+    let name = given.a[0].s
+
+    var options: seq[string]
+    var warnable = false
+    if not NoWarnings:
+        let fun = Syms.getOrDefault(name, nil)
         if (not fun.isNil) and fun.kind == Function and
            (when defined(WEB): fun.fnKind != BuiltinFunction else: true):
-            var options: seq[string]
+            warnable = true
             if not fun.info.isNil:
                 for k in fun.info.attrs.keys:
                     options.add(k)
-            for attr in Attrs.keys:
-                if attr notin options:
-                    Warning_UnusedAttribute(callee.s, attr, attr.getSimilar(options))
 
-    Attrs = initTable[string,Value](4)
+    for i in 1..given.a.high:
+        let attr = given.a[i].s
+        if Attrs.hasKey(attr):
+            if warnable and attr notin options:
+                Warning_UnusedAttribute(name, attr, attr.getSimilar(options))
+            Attrs.del(attr)
 
 template clearAttributesByIndex(idx: int):untyped =
     if unlikely(Attrs.len > 0):
@@ -876,7 +882,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 else:               DoShl()
             of opShr                : arithmeticFastpathB(DoShr, normalIntegerShr)
 
-            of RSRV3                : discard
+            of RSRV1                : discard
 
             # [0x90-0x9F]
             # logical operators
@@ -900,7 +906,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opLoadSX             : i += 2; loadScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
             of opCallS              : i += 1; callScopedByIndex(int(it[i]))
             of opCallSX             : i += 2; callScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
-            of RSRV4                : discard
+            of RSRV2                : discard
 
             # [0xA0-0xAF]
             # branching
@@ -909,9 +915,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opSwitch             : DoSwitch()
             of opWhile              : DoWhile()
 
+            of RSRV3                : discard
+            of RSRV4                : discard
             of RSRV5                : discard
-            of RSRV6                : discard
-            of RSRV7                : discard
 
             of opReturn             : DoReturn()
             of opBreak              : DoBreak()
@@ -926,9 +932,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 stack.push(VINTEGERT)
                 DoTo()
 
+            of RSRV6                : discard
+            of RSRV7                : discard
             of RSRV8                : discard
-            of RSRV9                : discard
-            of RSRV10               : discard
 
             # [0xB0-0xBF]
             # generators          
@@ -953,8 +959,8 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             # i/o operations
             of opPrint              : DoPrint()
 
-            of RSRV11               : discard
-            of RSRV12               : discard
+            of RSRV9                : discard
+            of RSRV10               : discard
 
             #---------------------------------
             # LOW-LEVEL OPERATIONS
