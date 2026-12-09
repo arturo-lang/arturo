@@ -110,8 +110,8 @@ jobs:
                 range|range 1 10
                 random|random 1 100
                 round.to|round.to: 2 3.14159
-                add (unchecked)|i + 1
-                mod (unchecked)|i % 7
+                add-unchecked|i + 1
+                mod-unchecked|i % 7
                 EOF
                 ls
 
@@ -149,6 +149,8 @@ jobs:
                         echo "|---|---:|---:|---:|"
                     } >> "$GITHUB_STEP_SUMMARY"
                     for f in *.art; do
+                        # (if a script fails, show why)
+                        "$base" "$f" > /dev/null || { "$base" "$f"; exit 1; }
                         hyperfine --warmup 3 --runs 15 --export-json "$f.json" \
                             -n master "$base '$f'" -n branch "$head '$f'" > /dev/null
                         python3 - "$f" >> "$GITHUB_STEP_SUMMARY" <<'PY'
