@@ -299,6 +299,9 @@ proc nativeTypeOf*(tp: Value): NativeType
 proc structNativeType(tid: string, proto: Prototype): NativeType =
     result = NativeType(kind: nkStruct, name: tid, proto: proto)
 
+    # (packed: no padding at all - every field right after the previous one)
+    let packed = proto.packed
+
     var offset = 0
     var align = 1
 
@@ -311,10 +314,11 @@ proc structNativeType(tid: string, proto: Prototype): NativeType =
         if ft.kind in {nkVoid, nkArray, nkCallback}:
             Error_InvalidNativeType(tid, "Field `" & fieldName & "` cannot be of type " & describe(ft))
 
-        offset = alignedTo(offset, ft.align)
+        if not packed:
+            offset = alignedTo(offset, ft.align)
+            align = max(align, ft.align)
         result.fields.add(NativeField(name: fieldName, t: ft, offset: offset))
         offset += ft.size
-        align = max(align, ft.align)
 
     if result.fields.len == 0:
         Error_InvalidNativeType(tid, "A type used as a C struct must have typed fields, e.g.: `define :" & tid & " [x :i32 y :i32]`")
@@ -413,6 +417,19 @@ proc nativeTypeOf*(tp: Value): NativeType =
 # Signatures
 #=======================================
 
+proc packedInside(t: NativeType): bool =
+    ## is there a packed struct in it, stored inline?
+    ## (libffi only knows how C lays out structs normally,
+    ## so these cannot be passed or returned by value)
+    case t.kind:
+        of nkStruct:
+            if t.proto.packed: return true
+            for f in t.fields:
+                if packedInside(f.t): return true
+            false
+        of nkFixed: packedInside(t.elem)
+        else: false
+
 proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
     ## parse a parameter block (`[x :i32 'y :f64 ...]`)
     ## along with the return type
@@ -442,6 +459,8 @@ proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
         let t = nativeTypeOf(items[i+1])
         if t.kind == nkVoid:
             Error_InvalidNativeDeclaration(name, "Parameter `" & item.s & "` cannot be :nothing")
+        if item.kind != Literal and t.kind == nkStruct and packedInside(t):
+            Error_InvalidNativeDeclaration(name, "Parameter `" & item.s & "` is a packed struct: pass it by reference, e.g. `'" & item.s & " :" & t.name & "`")
 
         result.params.add(NativeParam(name: item.s, t: t, byRef: item.kind == Literal))
         i += 2
@@ -452,6 +471,8 @@ proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
     result.ret = nativeTypeOf(ret)
     if result.ret.kind in {nkArray, nkFixed, nkCallback, nkBinary}:
         Error_InvalidNativeDeclaration(name, "Cannot return " & describe(result.ret) & " - use :pointer instead")
+    if result.ret.kind == nkStruct and packedInside(result.ret):
+        Error_InvalidNativeDeclaration(name, "Cannot return a packed struct - use :pointer instead")
 
 proc paramFfiType(p: NativeParam): ptr FfiType {.inline.} =
     # (a fixed array is always passed as a pointer, like in C)
