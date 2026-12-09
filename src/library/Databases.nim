@@ -26,6 +26,7 @@ when not defined(WEB):
     import sequtils
     
     import helpers/database
+    import helpers/postgres
     import vm/errors
 
     import helpers/stores
@@ -74,6 +75,9 @@ proc defineModule*(moduleName: string) =
             if x.dbKind == SqliteDatabase and not x.sqlitedb.isNil:
                 closeSqliteDb(x.sqlitedb)
                 x.sqlitedb = nil
+            elif x.dbKind == PostgresDatabase and not x.pgdb.isNil:
+                closePostgresDb(x.pgdb)
+                x.pgdb = nil
             # elif x.dbKind == MysqlDatabase:
             #     closeMysqlDb(x.mysqldb)
 
@@ -88,6 +92,7 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "sqlite": ({Logical},"support for SQLite databases"),
             "mysql" : ({Logical},"support for MySQL databases (not available yet)"),
+            "postgres": ({Logical},"connect to a PostgreSQL server, given a connection string (needs libpq, looked for only when used)"),
             "readonly": ({Logical},"open it read-only: any write is an error"),
             "existing": ({Logical},"the database has to exist already (instead of being created)"),
             "timeout": ({Integer,Quantity},"how long to wait for a locked database: in milliseconds, or as a time quantity (default: 5 seconds)"),
@@ -104,6 +109,13 @@ proc defineModule*(moduleName: string) =
             ; wait for up to 10 seconds, if another process
             ; is writing to it - and enforce foreign keys
             db: database.strict .timeout: 10`s "my.db"
+            ..........
+            ; connect to a PostgreSQL server
+            ; (needs libpq: PostgreSQL's client library)
+            db: database.postgres "postgres://user:password@localhost/shop"
+
+            ; and use it exactly the same way
+            print query db .with: [18] "SELECT * FROM users WHERE age > ?"
         """:
             #=======================================================
             # SQLite is the only one supported for now
@@ -112,12 +124,23 @@ proc defineModule*(moduleName: string) =
             if hadAttr("mysql"):
                 Error_DatabaseFailed("MySQL", "not supported yet")
 
-            var timeout = 5000
+            var timeout = -1
             if checkAttr("timeout"):
                 if aTimeout.kind == Quantity:
                     timeout = toInt((aTimeout.q.convertTo(parseAtoms("ms"))).original)
                 else:
                     timeout = aTimeout.i
+
+            if hadAttr("postgres"):
+                # (.existing & .strict: always the case)
+                push(newPostgresDatabase(openPostgresDb(x.s,
+                    readonly = hadAttr("readonly"),
+                    timeout = timeout
+                )))
+                return
+
+            if timeout < 0:
+                timeout = 5000
 
             push(newDatabase(openSqliteDb(x.s,
                 readonly = hadAttr("readonly"),
@@ -182,6 +205,8 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
                 Error_DatabaseFailed("SQLite", "database is closed")
+            elif x.dbKind == PostgresDatabase and x.pgdb.isNil:
+                Error_DatabaseFailed("PostgreSQL", "database is closed")
 
             var with: ValueArray
             var named: ValueDict
@@ -194,6 +219,8 @@ proc defineModule*(moduleName: string) =
                     Error_IncompatibleAttributes(currentBuiltinName, ".script & .with/.id/.changes/.first/.value/.dict")
                 if x.dbKind == SqliteDatabase:
                     execScriptSqliteDb(x.sqlitedb, y.s)
+                elif x.dbKind == PostgresDatabase:
+                    execScriptPostgresDb(x.pgdb, y.s)
                 push(VNULL)
                 return
 
@@ -220,6 +247,20 @@ proc defineModule*(moduleName: string) =
                     push(if got.len == 0: VNULL else: got[0])
                 elif firstValue:
                     push(if got.len == 0: VNULL else: got[0].a[0])
+                else:
+                    push(newBlock(got))
+
+            elif x.dbKind == PostgresDatabase:
+                let (got, changes) = execPostgresDb(x.pgdb, y.s, with, named, asDict)
+
+                if returnId:
+                    push(getLastIdPostgresDb(x.pgdb))
+                elif returnChanges:
+                    push(newInteger(changes))
+                elif firstRow:
+                    push(if got.len == 0: VNULL else: got[0])
+                elif firstValue:
+                    push(if got.len == 0 or got[0].a.len == 0: VNULL else: got[0].a[0])
                 else:
                     push(newBlock(got))
 
@@ -251,22 +292,35 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
                 Error_DatabaseFailed("SQLite", "database is closed")
+            elif x.dbKind == PostgresDatabase and x.pgdb.isNil:
+                Error_DatabaseFailed("PostgreSQL", "database is closed")
 
-            if x.dbKind == SqliteDatabase:
-                let db = x.sqlitedb
+            template inTransaction(begin, commit, rollback: untyped) =
                 let stop = SP
-                beginSqliteDb(db, immediate = hadAttr("immediate"))
+                begin
                 try:
                     execUnscoped(y)
                 except ReturnTriggered, BreakTriggered, ContinueTriggered:
                     # leaving the block early is not a failure
-                    commitSqliteDb(db)
+                    commit
                     raise
                 except CatchableError, Defect:
-                    rollbackSqliteDb(db)
+                    rollback
                     dropUntil(stop)
                     raise
-                commitSqliteDb(db)
+                commit
+
+            if x.dbKind == SqliteDatabase:
+                let db = x.sqlitedb
+                inTransaction(beginSqliteDb(db, immediate = hadAttr("immediate")), 
+                              commitSqliteDb(db), 
+                              rollbackSqliteDb(db))
+            elif x.dbKind == PostgresDatabase:
+                # (.immediate: SQLite-only - PostgreSQL locks rows as needed)
+                let db = x.pgdb
+                inTransaction(beginPostgresDb(db), 
+                              commitPostgresDb(db), 
+                              rollbackPostgresDb(db))
 
     when not defined(WEB):
 
