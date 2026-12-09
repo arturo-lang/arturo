@@ -32,3 +32,6 @@ b7f783baed8297f0db917462184ff4f08e69c2d5e5f79a942600f9725f58ce1f29c18139bf80b06c
 
 >> digest
 [+] passed!
+
+>> encrypt & decrypt
+[+] passed!
