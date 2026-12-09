@@ -11,10 +11,12 @@
 ## What `encrypt` gives (& `decrypt` expects):
 ##
 ##  - with a key (a :binary of 32 bytes):
-##      nonce (12 bytes) + ciphertext + tag (16 bytes)
+##      version (1 byte) + nonce (12 bytes) + ciphertext + tag (16 bytes)
 ##
 ##  - with a password (a :string):
-##      salt (16 bytes) + nonce (12 bytes) + ciphertext + tag (16 bytes)
+##      version (1 byte) + salt (16 bytes) + nonce (12 bytes) + ciphertext + tag (16 bytes)
+##
+##  (the version - for now: 1 - is also authenticated, as additional data)
 ##
 ##      (the key is derived from the password & salt
 ##      with PBKDF2-HMAC-SHA256, 600,000 iterations)
@@ -41,6 +43,7 @@ type
 #=======================================
 
 const
+    Version         = byte(1)
     KeySize*        = 32
     SaltSize        = 16
     NonceSize       = 12
@@ -109,6 +112,7 @@ proc deriveKey(password: openArray[byte], salt: openArray[byte]): array[KeySize,
     mdFree(addr ctx)
 
 proc gcm(key: openArray[byte], nonce: openArray[byte], input: openArray[byte], output: var seq[byte], tag: openArray[byte], encrypting: bool): bool =
+    let version = [Version]
     ## encrypt (writing the tag) or decrypt (checking it)
     var ctx: GcmContext
     gcmInit(addr ctx)
@@ -116,9 +120,9 @@ proc gcm(key: openArray[byte], nonce: openArray[byte], input: openArray[byte], o
     result = gcmSetKey(addr ctx, CipherIdAes, key.at, cuint(KeySize * 8)) == 0
     if result:
         if encrypting:
-            result = gcmCryptAndTag(addr ctx, GcmEncrypt, csize_t(input.len), nonce.at, NonceSize, nil, 0, input.at, output.at, TagSize, tag.at) == 0
+            result = gcmCryptAndTag(addr ctx, GcmEncrypt, csize_t(input.len), nonce.at, NonceSize, version.at, 1, input.at, output.at, TagSize, tag.at) == 0
         else:
-            result = gcmAuthDecrypt(addr ctx, csize_t(input.len), nonce.at, NonceSize, nil, 0, tag.at, TagSize, input.at, output.at) == 0
+            result = gcmAuthDecrypt(addr ctx, csize_t(input.len), nonce.at, NonceSize, version.at, 1, tag.at, TagSize, input.at, output.at) == 0
     gcmFree(addr ctx)
 
 #=======================================
@@ -141,13 +145,13 @@ proc encryptBytes*(data: openArray[byte], key: openArray[byte], isPassword: bool
     zeroize(addr derived[0], KeySize)
     doAssert ok
 
-    result = salt & nonce & ciphertext & tag
+    result = @[Version] & salt & nonce & ciphertext & tag
 
 proc decryptBytes*(data: openArray[byte], key: openArray[byte], isPassword: bool, output: var seq[byte]): bool =
     ## decrypt given data, with given key (32 bytes) or password
     ## (false: wrong key or password, or corrupted data)
-    let start = if isPassword: SaltSize else: 0
-    if data.len < start + NonceSize + TagSize:
+    let start = if isPassword: 1 + SaltSize else: 1
+    if data.len < start + NonceSize + TagSize or data[0] != Version:
         return false
 
     let nonce = data[start ..< start + NonceSize]
@@ -155,7 +159,7 @@ proc decryptBytes*(data: openArray[byte], key: openArray[byte], isPassword: bool
     let tag = data[data.len - TagSize ..< data.len]
 
     if isPassword:
-        var derived = deriveKey(key, data[0 ..< SaltSize])
+        var derived = deriveKey(key, data[1 ..< start])
         result = gcm(derived, nonce, ciphertext, output, tag, encrypting=false)
         zeroize(addr derived[0], KeySize)
     else:
