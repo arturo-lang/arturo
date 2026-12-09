@@ -1075,7 +1075,7 @@ proc defineModule*(moduleName: string) =
                 else:
                     push(newFloating(secureRandom(asFloat(x), asFloat(y))))
             elif xKind==Integer and yKind==Integer:
-                push(newInteger(rand(x.i..y.i)))
+                push(newInteger(rand(min(x.i, y.i)..max(x.i, y.i))))
             else:
                 push(newFloating(rand(asFloat(x)..asFloat(y))))
 
