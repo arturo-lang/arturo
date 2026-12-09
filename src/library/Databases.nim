@@ -138,7 +138,7 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
-        description = "execute command in given database and get returned rows",
+        description = "execute command in given database and get returned rows (if it returns any)",
         args        = {
             "database"  : {Database},
             "command"   : {String}
@@ -149,10 +149,10 @@ proc defineModule*(moduleName: string) =
             "value" : ({Logical},"return the first column of the first row only (or null)"),
             "dict"  : ({Logical},"return rows as dictionaries, by column name"),
             "changes": ({Logical},"return the number of rows inserted, updated or deleted"),
-            "script": ({Logical},"execute many statements at once (e.g. a schema) - without parameters; returns null"),
+            "script": ({Logical},"execute many statements at once (e.g. a schema) - without parameters"),
             "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
-        returns     = {Integer,Block,Dictionary,Any,Null},
+        returns     = {Integer,Block,Dictionary,Any,Null,Nothing},
         example     = """
             db: connect "my.db"    ; opens an SQLite database named 'my.db'
 
@@ -206,7 +206,6 @@ proc defineModule*(moduleName: string) =
                     execScriptSqliteDb(x.sqlitedb, y.s)
                 elif x.dbKind == PostgresDatabase:
                     execScriptPostgresDb(x.pgdb, y.s)
-                push(VNULL)
                 return
 
             let returnId = hadAttr("id")
@@ -221,7 +220,8 @@ proc defineModule*(moduleName: string) =
             if x.dbKind == SqliteDatabase:
                 # (for many commands at once: `transaction`,
                 # or `.script` - if there are no parameters)
-                let got = execSqliteDb(x.sqlitedb, y.s, with, named, asDict)
+                var returnsRows: bool
+                let got = execSqliteDb(x.sqlitedb, y.s, with, named, asDict, returnsRows)
 
                 # with .id, just the id (never the rows too)
                 if returnId:
@@ -232,11 +232,13 @@ proc defineModule*(moduleName: string) =
                     push(if got.len == 0: VNULL else: got[0])
                 elif firstValue:
                     push(if got.len == 0: VNULL else: got[0].a[0])
-                else:
+                elif returnsRows:
+                    # (a statement that doesn't return any rows,
+                    # e.g. an INSERT, is just a command: nothing)
                     push(newBlock(got))
 
             elif x.dbKind == PostgresDatabase:
-                let (got, changes) = execPostgresDb(x.pgdb, y.s, with, named, asDict)
+                let (got, changes, returnsRows) = execPostgresDb(x.pgdb, y.s, with, named, asDict)
 
                 if returnId:
                     push(getLastIdPostgresDb(x.pgdb))
@@ -246,7 +248,7 @@ proc defineModule*(moduleName: string) =
                     push(if got.len == 0: VNULL else: got[0])
                 elif firstValue:
                     push(if got.len == 0 or got[0].a.len == 0: VNULL else: got[0].a[0])
-                else:
+                elif returnsRows:
                     push(newBlock(got))
 
     builtinWhen not defined(WEB), "transaction",
