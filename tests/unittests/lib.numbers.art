@@ -658,6 +658,26 @@ do [
 
 ]
 
+topic « random
+do [
+    ensure.that: "works with limits in reverse" -> every? map 1..100 'i -> random 6 1 'x -> and? x >= 1 x =< 6
+    passed
+
+]
+
+topic « random.secure
+do [
+    xs: map 1..1000 'i -> random.secure 1 6
+
+    ensure.that: "stays within limits" -> every? xs 'x -> and? x >= 1 x =< 6
+    ensure.that: "gives every value" -> 6 = size unique xs
+    ensure.that: "works with limits in reverse" -> every? map 1..100 'i -> random.secure 6 1 'x -> and? x >= 1 x =< 6
+    ensure.that: "works with equal limits" -> 5 = random.secure 5 5
+    ensure.that: "works with :floating" -> every? map 1..100 'i -> random.secure 0.0 1.0 'x -> and? x >= 0.0 x =< 1.0
+    passed
+
+]
+
 
 topic « round
 do [
