@@ -98,3 +98,19 @@ y: 9223372036854775806:1
 print [x < y x > y x = y]
 print compare x y
 print compare y x
+
+; a big :integer, where a builtin needs a normal one: an error
+big: 99999999999999999999
+print throws? [rotate [1 2 3] big]
+print throws? [repeat "x" big]
+print throws? [first.n: big [1 2 3]]
+print throws? [drop.times: big [1 2 3]]
+print throws? [after.days: big now]
+print throws? [round.to: big 2.5]
+print throws? [random 1 big]
+
+; ...but not where it can take care of it
+print round big
+print prime? big
+print big % 7
+print first.n: 2 [1 2 3]

@@ -69,3 +69,14 @@ false
 true false false 
 -1
 1
+true
+true
+true
+true
+true
+true
+true
+1e+20
+false
+1
+1 2 
