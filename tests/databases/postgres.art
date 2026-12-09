@@ -10,9 +10,9 @@ conn: env\ARTURO_TEST_POSTGRES
 topic: $[topic :string] -> print ~"\n>> |topic|"
 passed: $[] -> print "[+] passed!"
 
-topic « open
+topic « connect
 do [
-    db: open.postgres conn
+    db: connect.postgres conn
     ensure -> database? db
     close db
     close db
@@ -22,13 +22,13 @@ do [
     ensure -> throws? [transaction db [query db "SELECT 1"]]
     passed
 
-    ensure -> throws? [open.postgres "postgres://nobody:wrong@localhost:1/none"]
+    ensure -> throws? [connect.postgres "postgres://nobody:wrong@localhost:1/none"]
     passed
 ]
 
 topic « query
 do [
-    db: open.postgres conn
+    db: connect.postgres conn
     query.script db {
         DROP TABLE IF EXISTS users;
         CREATE TABLE users (
@@ -116,7 +116,7 @@ do [
     passed
 
     ; no id generated (yet) in this session
-    other: open.postgres conn
+    other: connect.postgres conn
     ensure -> throws? [query.id other "SELECT 1"]
     close other
     passed
@@ -125,16 +125,16 @@ do [
     close db
 ]
 
-topic « open.readonly/timeout
+topic « connect.readonly/timeout
 do [
-    db: open.postgres conn
+    db: connect.postgres conn
     query.script db {
         DROP TABLE IF EXISTS t;
         CREATE TABLE t(x int);
         INSERT INTO t VALUES (1);
     }
 
-    ro: open.postgres.readonly conn
+    ro: connect.postgres.readonly conn
     ensure -> 1 = query.value ro "SELECT count(*) FROM t"
     ensure -> throws? [query ro "INSERT INTO t VALUES (2)"]
     close ro
@@ -142,7 +142,7 @@ do [
 
     query db "BEGIN"
     query db "LOCK TABLE t IN ACCESS EXCLUSIVE MODE"
-    waiting: open.postgres.timeout: 200 conn
+    waiting: connect.postgres.timeout: 200 conn
     ensure -> throws? [query waiting "SELECT count(*) FROM t"]
     query db "COMMIT"
     ensure -> 1 = query.value waiting "SELECT count(*) FROM t"
@@ -155,7 +155,7 @@ do [
 
 topic « transaction
 do [
-    db: open.postgres conn
+    db: connect.postgres conn
     query.script db {
         DROP TABLE IF EXISTS t;
         CREATE TABLE t(x int);

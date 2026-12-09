@@ -1,9 +1,9 @@
 topic: $[topic :string] -> print ~"\n>> |topic|"
 passed: $[] -> print "[+] passed!"
 
-topic « open
+topic « connect
 do [
-    db: open ":memory:"
+    db: connect ":memory:"
     ensure -> database? db
     close db
     close db
@@ -15,36 +15,36 @@ do [
     dbFile: "lib.databases.test.db"
     if exists? dbFile -> delete dbFile
 
-    ensure -> throws? [open.existing dbFile]
-    ensure -> throws? [open.readonly dbFile]
+    ensure -> throws? [connect.existing dbFile]
+    ensure -> throws? [connect.readonly dbFile]
     ensure -> not? exists? dbFile
     passed
 
-    db: open dbFile
+    db: connect dbFile
     query db "CREATE TABLE t(x)"
     close db
 
-    db: open.existing dbFile
+    db: connect.existing dbFile
     query db "INSERT INTO t VALUES (1)"
     close db
     passed
 
-    db: open.readonly dbFile
+    db: connect.readonly dbFile
     ensure -> 1 = query.value db "SELECT x FROM t"
     ensure -> throws? [query db "INSERT INTO t VALUES (2)"]
     close db
     passed
 
-    writer: open dbFile
+    writer: connect dbFile
     query writer "BEGIN IMMEDIATE"
-    db: open.timeout: 100 dbFile
+    db: connect.timeout: 100 dbFile
     ensure -> throws? [query db "INSERT INTO t VALUES (3)"]
     query writer "COMMIT"
     close writer
     close db
     passed
 
-    db: open.strict ":memory:"
+    db: connect.strict ":memory:"
     query.script db {
         CREATE TABLE p(id INTEGER PRIMARY KEY);
         CREATE TABLE c(pid INTEGER REFERENCES p(id));
@@ -53,7 +53,7 @@ do [
     close db
     passed
 
-    db: open.timeout: 0.1`s ":memory:"
+    db: connect.timeout: 0.1`s ":memory:"
     ensure -> 1 = query.value db "SELECT 1"
     close db
     passed
@@ -63,7 +63,7 @@ do [
 
 topic « query
 do [
-    db: open ":memory:"
+    db: connect ":memory:"
     query db "CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, data BLOB)"
 
     ensure -> [] = query db "SELECT * FROM users"
@@ -146,7 +146,7 @@ do [
 
 topic « transaction
 do [
-    db: open ":memory:"
+    db: connect ":memory:"
     query db "CREATE TABLE t(x)"
 
     transaction db [

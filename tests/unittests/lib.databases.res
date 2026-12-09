@@ -1,5 +1,5 @@
 
->> open
+>> connect
 [+] passed!
 [+] passed!
 [+] passed!
