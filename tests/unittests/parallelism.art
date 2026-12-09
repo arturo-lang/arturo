@@ -517,7 +517,7 @@ do [
         unplug client
     ]
     pause 50
-    c: connect.to: "127.0.0.1" 19500
+    c: plug.to: "127.0.0.1" 19500
     send c "hello "
     ensure -> "hello back" = receive c
     unplug c
@@ -538,7 +538,7 @@ do [
         unplug client
     ]
     pause 50
-    c: connect.to: "127.0.0.1" 19501
+    c: plug.to: "127.0.0.1" 19501
     t: receive.async c
     r: wait.timeout: 100 t
     ensure -> :error = type r
@@ -667,7 +667,7 @@ do [
 ]
 
 
-topic "socket — connect.async parallel fan-out"
+topic "socket — plug.async parallel fan-out"
 do [
 
     servers: map [19502 19503 19504] 'p [
@@ -680,7 +680,7 @@ do [
         ]
     ]
     pause 50
-    tasks: map [19502 19503 19504] 'p -> connect.async.to: "127.0.0.1" p
+    tasks: map [19502 19503 19504] 'p -> plug.async.to: "127.0.0.1" p
     socks: wait.all tasks
     ensure -> 3 = size socks
     loop socks 's [
