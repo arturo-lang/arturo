@@ -156,8 +156,8 @@ jobs:
                         python3 - "$f" >> "$GITHUB_STEP_SUMMARY" <<'PY'
                 import json, sys
                 f = sys.argv[1]
-                r = {x["command"]: x for x in json.load(open(f + ".json"))["results"]}
-                m, b = r["master"], r["branch"]
+                # (results come in the order given: master, then branch)
+                m, b = json.load(open(f + ".json"))["results"]
                 fmt = lambda x: f'{x["mean"] * 1000:.1f} ms ± {x["stddev"] * 1000:.1f}'
                 print(f'| {f[:-4]} | {fmt(m)} | {fmt(b)} | {b["mean"] / m["mean"]:.3f} |')
                 PY
