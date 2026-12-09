@@ -25,16 +25,11 @@
 # Libraries
 #=======================================
 
-import extras/checksums/md5, extras/checksums/sha1
-
-import base64, uri
-when not defined(WEB):
-    import extras/encodings
+import extras/checksums/md5, extras/checksums/sha1, extras/checksums/sha2
 
 when not defined(WEB):
     import helpers/crypto
 import helpers/strings
-import helpers/url
 
 import vm/lib
 
@@ -55,129 +50,27 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
-        description = "calculate the CRC32 polynomial of given string",
+        description = "calculate the CRC32 polynomial of given string or binary",
         args        = {
-            "value" : {String,Literal, PathLiteral}
+            "value" : {String,Binary,Literal, PathLiteral}
         },
         attrs       = NoAttrs,
         returns     = {String,Nothing},
         example     = """
             print crc "The quick brown fox jumps over the lazy dog"
             ; 414FA339
+            ..........
+            print crc to :binary [1 2 3]
+            ; 55BC801D
         """:
             #=======================================================
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
                 InPlaced.s = InPlaced.s.crc32()
+            elif xKind == Binary:
+                push(newString(x.n.crc32()))
             else:
                 push(newString(x.s.crc32()))
-
-    builtin "decode",
-        alias       = unaliased, 
-        op          = opNop,
-        rule        = PrefixPrecedence,
-        description = "decode given value (default: base-64)",
-        args        = {
-            "value" : {String,Literal, PathLiteral}
-        },
-        attrs       = {
-            "url"   : ({Logical},"decode URL based on RFC3986")
-        },
-        returns     = {String,Nothing},
-        example     = """
-            print decode "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
-            ; Numquam fugiens respexeris
-            ..........
-            print decode.url "http%3A%2F%2Ffoo+bar%2F"
-            ; http://foo bar/
-        """:
-            #=======================================================
-            if (hadAttr("url")):
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.decodeUrl()
-                else:
-                    push(newString(x.s.decodeUrl()))
-            else:
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.decode()
-                else:
-                    push(newString(x.s.decode()))
-
-    # TODO(Crypto\encode) Move function to different module?
-    #  Function doesn't really correspond to cryptography anymore. Or at least most of it. What should be done?
-    #  labels: library, open discussion
-
-    builtin "encode",
-        alias       = unaliased, 
-        op          = opNop,
-        rule        = PrefixPrecedence,
-        description = "encode given value (default: base-64)",
-        args        = {
-            "value" : {String,Literal, PathLiteral}
-        },
-        attrs       = {
-            "url"       : ({Logical},"encode URL based on RFC3986"),
-            "spaces"    : ({Logical},"also encode spaces"),
-            "slashes"   : ({Logical},"also encode slashes"),
-            "from"      : ({String},"source character encoding (default: CP1252)"),
-            "to"        : ({String},"target character encoding (default: UTF-8)")
-        },
-        returns     = {String,Nothing},
-        example     = """
-            print encode "Numquam fugiens respexeris"
-            ; TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=
-            ..........
-            print encode.url "http://foo bar/"
-            ; http%3A%2F%2Ffoo+bar%2F
-        """:
-            #=======================================================
-            if (hadAttr("url")):
-                let spaces = (hadAttr("spaces"))
-                let slashes = (hadAttr("slashes"))
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)
-                else:
-                    push(newString(x.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)))
-
-            elif checkAttr("from"):
-                when not defined(WEB):
-                    var src = aFrom.s
-                    var dest = "UTF-8"
-                    if checkAttr("to"):
-                        dest = aTo.s
-
-                    if xKind in {Literal, PathLiteral}:
-                        ensureInPlaceAny()
-                        InPlaced.s = convert(InPlaced.s, srcEncoding=src, destEncoding=dest)
-                    else:
-                        push(newString(convert(x.s, srcEncoding=src, destEncoding=dest)))
-                else:
-                    if xKind==String:
-                        push(newString(x.s))
-
-            elif checkAttr("to"):
-                when not defined(WEB):
-                    var src = "CP1252"
-                    var dest = aTo.s
-
-                    if xKind in {Literal, PathLiteral}:
-                        ensureInPlaceAny()
-                        InPlaced.s = convert(InPlaced.s, srcEncoding=src, destEncoding=dest)
-                    else:
-                        push(newString(convert(x.s, srcEncoding=src, destEncoding=dest)))
-                else:
-                    if xKind==String:
-                        push(newString(x.s))
-
-            else:
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.encode()
-                else:
-                    push(newString(x.s.encode()))
 
     builtinWhen not defined(WEB), "decrypt",
         alias       = unaliased,
@@ -217,7 +110,9 @@ proc defineModule*(moduleName: string) =
             "value" : {String, Literal, PathLiteral}
         },
         attrs       = {
-            "sha"   : ({Logical},"use SHA1")
+            "sha"   : ({Logical},"use SHA1"),
+            "sha256": ({Logical},"use SHA-256"),
+            "sha512": ({Logical},"use SHA-512")
         },
         returns     = {String,Nothing},
         example     = """                
@@ -226,6 +121,9 @@ proc defineModule*(moduleName: string) =
         ..........
         print digest.sha "Hello world"
         ; 7b502c3a1f48c8609ae212cdfb639dee39673f5e
+        ..........
+        print digest.sha256 "Hello world"
+        ; 64ec88ca00b268e5ba1a35678a1b5316d212f4f366b2477232534a8aeca37f3c
         """:
             #=======================================================
             if (hadAttr("sha")):
@@ -234,6 +132,18 @@ proc defineModule*(moduleName: string) =
                     SetInPlaceAny(newString(($(secureHash(InPlaced.s))).toLowerAscii()))
                 else:
                     push(newString(($(secureHash(x.s))).toLowerAscii()))
+            elif (hadAttr("sha256")):
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    SetInPlaceAny(newString($(secureHash(Sha_256, InPlaced.s))))
+                else:
+                    push(newString($(secureHash(Sha_256, x.s))))
+            elif (hadAttr("sha512")):
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    SetInPlaceAny(newString($(secureHash(Sha_512, InPlaced.s))))
+                else:
+                    push(newString($(secureHash(Sha_512, x.s))))
             else:
                 if xKind in {Literal, PathLiteral}:
                     ensureInPlaceAny()

@@ -18,6 +18,8 @@ import algorithm, bitops, std/math, sequtils, sugar
 when defined(WEB):
     import helpers/jsbignums
 else:
+    import std/sysrand
+
     import helpers/bignums as BignumsHelper
 
 import vm/values/value
@@ -194,6 +196,37 @@ func primeFactorization*(n: int): seq[int] =
 
 func primeFactors*(n: int): seq[int] =   
     factors(n).filter((x)=>isPrime(x.uint64)) 
+
+proc secureUint64(): uint64 =
+    # 8 bytes from the system's secure random source
+    when defined(WEB):
+        # (browsers, Node & Deno all have it)
+        var hi, lo: uint32
+        {.emit: "const r = globalThis.crypto.getRandomValues(new Uint32Array(2)); `hi` = r[0]; `lo` = r[1];".}
+        result = (uint64(hi) shl 32) or uint64(lo)
+    else:
+        for b in urandom(8):
+            result = (result shl 8) or uint64(b)
+
+proc secureRandom*(a, b: int): int =
+    ## a random integer between `a` & `b` (both included),
+    ## from the system's secure random source
+    if b < a: return secureRandom(b, a)
+
+    let n = cast[uint64](b) - cast[uint64](a) + 1
+    if n == 0: return cast[int](secureUint64())    # (the full range)
+
+    # (rejecting what's left over, so that all are equally likely)
+    let bound = (high(uint64) div n) * n
+    var r = secureUint64()
+    while r >= bound:
+        r = secureUint64()
+    cast[int](cast[uint64](a) + r mod n)
+
+proc secureRandom*(a, b: float): float =
+    ## a random floating-point number between `a` & `b`,
+    ## from the system's secure random source
+    a + (b - a) * (float(secureUint64() shr 11) / 9007199254740992.0)
 
 func getDigits*(n: int, base: int = 10): seq[int] =
     if n == 0: return @[0]
