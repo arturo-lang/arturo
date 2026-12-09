@@ -37,8 +37,8 @@ import helpers/dictionaries
 import helpers/combinatorics
 import helpers/objects
 import helpers/ranges
+import helpers/stores
 when not defined(WEB):
-    import helpers/stores
     from extras/miniz import compressBytes, uncompressBytes
 import helpers/strings
 import helpers/unisort
@@ -903,12 +903,11 @@ proc defineModule*(moduleName: string) =
                             else:
                                 discard GetObjectKey(x, $(y)) # Merely to trigger the error
                 of Store:
-                    when not defined(WEB):
-                        case yKind:
-                            of String, Word, Literal:
-                                push(getStoreKey(x.sto, y.s))
-                            else:
-                                push(getStoreKey(x.sto, $(y)))
+                    case yKind:
+                        of String, Word, Literal:
+                            push(getStoreKey(x.sto, y.s))
+                        else:
+                            push(getStoreKey(x.sto, $(y)))
                 of String:
                     if likely(yKind==Integer):
                         # (going through the string just once)
@@ -1996,12 +1995,11 @@ proc defineModule*(moduleName: string) =
                     if x.magic.fetch(ChangedM):
                         mgk(@[x, y])
                 of Store:
-                    when not defined(WEB):
-                        case yKind:
-                            of String, Word, Literal:
-                                setStoreKey(x.sto, y.s, val)
-                            else:
-                                setStoreKey(x.sto, $(y), val)
+                    case yKind:
+                        of String, Word, Literal:
+                            setStoreKey(x.sto, y.s, val)
+                        else:
+                            setStoreKey(x.sto, $(y), val)
                 
                 of String:
                     if likely(yKind == Integer):
@@ -3078,10 +3076,7 @@ proc defineModule*(moduleName: string) =
             if xKind == Dictionary:
                 push(newLogical(x.d.hasKey(needle)))
             elif xKind == Store:
-                when not defined(WEB):
-                    push(newLogical(not getStoreKey(x.sto, needle, unsafe=true).isNil))
-                else:
-                    push(VFALSE)
+                push(newLogical(not getStoreKey(x.sto, needle, unsafe=true).isNil))
             else:
                 if x.magic.fetch(KeyQM):
                     mgk(@[x, y]) # already pushes value
