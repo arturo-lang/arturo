@@ -93,7 +93,7 @@ jobs:
                 mkdir -p "$RUNNER_TEMP/bench"
                 cd "$RUNNER_TEMP/bench"
                 while IFS='|' read -r name code; do
-                    printf 'xs: [1 2 3 4 5 6 7 8]\nloop 1..200000 %si [\n    %s\n]\n' "'" "$code" > "$name.art"
+                    printf 'xs: [1 2 3 4 5 6 7 8]\nloop 1..200000 %si [\n    r: %s\n]\n' "'" "$code" > "$name.art"
                 done <<'EOF'
                 rotate|rotate xs 2
                 take|take xs 3
