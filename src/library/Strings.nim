@@ -44,7 +44,7 @@ import vm/[eval, exec]
 
 import vm/parse
 
-import vm/values/custom/[vrange]
+import vm/values/custom/[verror, vrange]
 
 #=======================================
 # Variables
@@ -1337,13 +1337,19 @@ proc defineModule*(moduleName: string) =
             numeric? "123xxy"           ; => false
         """:
             #=======================================================
-            var res: Value
-            if likely(xKind==String):
-                res = doParse(x.s.strip(leading=true,trailing=false,{'-'}), isFile=false)
-            else:
-                res = doParse($(x.c), isFile=false)
+            let str =
+                if likely(xKind==String): x.s.strip(leading=true,trailing=false,{'-'})
+                else: $(x.c)
 
-            push(newLogical(res.a.len==1 and res.a[0].kind in {Integer,Floating,Rational}))
+            let isNumeric =
+                try:
+                    let res = doParse(str, isFile=false)
+                    res.a.len==1 and res.a[0].kind in {Integer,Floating,Rational}
+                except VError:
+                    # not even valid code (e.g. an unmatched parenthesis)
+                    false
+
+            push(newLogical(isNumeric))
 
     builtin "prefix?",
         alias       = unaliased, 
