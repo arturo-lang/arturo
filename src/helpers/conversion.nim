@@ -10,7 +10,7 @@
 # Libraries
 #=======================================
 
-import algorithm, parseutils, sequtils, strformat, strutils, sugar, tables, times, unicode
+import algorithm, math, parseutils, sequtils, strformat, strutils, sugar, tables, times, unicode
 
 when defined(WEB):
     import helpers/jsbignums
@@ -140,7 +140,14 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
             of Floating:
                 case tp:
                     of Logical: return newLogical(y.f!=0.0)
-                    of Integer: return newInteger(int(y.f))
+                    of Integer:
+                        if classify(y.f) in {fcNan, fcInf, fcNegInf}:
+                            throwConversionFailed("Make sure the value is a finite number (not NaN or infinity).")
+                        let truncated = trunc(y.f)
+                        if truncated >= -9.223372036854775808e18 and truncated < 9.223372036854775808e18:
+                            return newInteger(int(truncated))
+                        # (beyond 64 bits: a big integer)
+                        return newInteger(formatFloat(truncated, ffDecimal, 0).strip(leading=false, chars={'.'}))
                     of Rational: return newRational(y.f)
                     of Char:
                         let code = trunc(y.f)
