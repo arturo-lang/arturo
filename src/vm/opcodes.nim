@@ -220,7 +220,7 @@ type
         opShl           = 0x8D      # ()                       # x,y               # result
         opShr           = 0x8E      # ()                       # x,y               # result
 
-        RSRV3           = 0x8F      #
+        RSRV1           = 0x8F      #
 
         # [0x90-0x9F]
         # logical operators
@@ -245,7 +245,7 @@ type
         opLoadSX        = 0x9C      # (idx,idxB)               #                   # value
         opCallS         = 0x9D      # (idx)                    # X,...             # A,...
         opCallSX        = 0x9E      # (idx,idxB)               # X,...             # A,...
-        RSRV4           = 0x9F      #
+        RSRV2           = 0x9F      #
 
         # [0xA0-0xAF]
         # branching
@@ -258,18 +258,18 @@ type
         opBreak         = 0xA5      # ()                       #                   #
         opContinue      = 0xA6      # ()                       #      
         
-        RSRV5           = 0xA7      #
-        RSRV6           = 0xA8      #
-        RSRV7           = 0xA9      #
+        RSRV3           = 0xA7      #
+        RSRV4           = 0xA8      #
+        RSRV5           = 0xA9      #
 
         # converters
         opTo            = 0xAA      # ()                       # tp,value          # result
         opToS           = 0xAB      # ()                       # value             # result
         opToI           = 0xAC      # ()                       # value             # result
 
-        RSRV8           = 0xAD      #
-        RSRV9           = 0xAE      #
-        RSRV10          = 0xAF      #
+        RSRV6           = 0xAD      #
+        RSRV7           = 0xAE      #
+        RSRV8           = 0xAF      #
 
         # [0xB0-0xBF]
         # generators
@@ -295,8 +295,8 @@ type
         # i/o operations
         opPrint         = 0xBD      # ()                       # value             #
 
-        RSRV11          = 0xBE      #
-        RSRV12          = 0xBF      #
+        RSRV9           = 0xBE      #
+        RSRV10          = 0xBF      #
 
         #---------------------------------
         # LOW-LEVEL OPERATIONS
