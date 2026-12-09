@@ -90,7 +90,11 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
 
             of Integer:
                 case tp:
-                    of Logical: return newLogical(y.i!=0)
+                    of Logical:
+                        if y.iKind==BigInteger:
+                            when defined(WEB): return newLogical(not (y.bi == 0))
+                            else: return newLogical(not isZero(y.bi))
+                        return newLogical(y.i!=0)
                     of Floating: return newFloating(asFloat(y))
                     of Rational: 
                         if y.iKind == NormalInteger:
@@ -121,6 +125,8 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                     of Quantity:
                         return newQuantity(y, @[])
                     of Date:
+                        if y.iKind==BigInteger:
+                            throwConversionFailed("Make sure the timestamp fits in 64 bits.")
                         return newDate(local(fromUnix(y.i)))
                     of Binary:
                         if y.iKind==NormalInteger:
