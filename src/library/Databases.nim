@@ -26,7 +26,7 @@ when not defined(WEB):
     
     import helpers/database
 
-    import helpers/stores
+import helpers/stores
 
 #=======================================
 # Definitions
@@ -148,25 +148,23 @@ proc defineModule*(moduleName: string) =
             # elif x.dbKind == MysqlDatabase:
             #     execMysqlDb(x.mysqldb, y.s)
 
-    when not defined(WEB):
-
-        builtin "store",
-            alias       = unaliased,
-            op          = opNop,
-            rule        = PrefixPrecedence,
-            description = "create or load a persistent store on disk",
-            args        = {
-                "path"  : {Literal,String}
-            },
-            attrs       = {
-                "deferred"  : ({Logical},"save to disk only on program termination"),
-                "global"    : ({Logical},"save as global store"),
-                "native"    : ({Logical},"force native/Arturo format"),
-                "json"      : ({Logical},"force Json format"),
-                "db"        : ({Logical},"force database/SQlite format")
-            },
-            returns     = {Range},
-            example     = """
+    builtin "store",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "create or load a persistent store on disk",
+        args        = {
+            "path"  : {Literal,String}
+        },
+        attrs       = {
+            "deferred"  : ({Logical},"save to disk only on program termination"),
+            "global"    : ({Logical},"save as global store"),
+            "native"    : ({Logical},"force native/Arturo format"),
+            "json"      : ({Logical},"force Json format"),
+            "db"        : ({Logical},"force database/SQlite format")
+        },
+        returns     = {Range},
+        example     = """
             ; create a new store with the name `mystore`
             ; it will be automatically live-stored in a file in the same folder
             ; using the native Arturo format
@@ -220,30 +218,30 @@ proc defineModule*(moduleName: string) =
             ; instead, it will be saved in its totality just before
             ; the program terminates!
             """:
-                #=======================================================
-                let isGlobal = hadAttr("global")
-                let isAutosave = not hadAttr("deferred")
+            #=======================================================
+            let isGlobal = hadAttr("global")
+            let isAutosave = not hadAttr("deferred")
 
-                var storeKind = UndefinedStore
+            var storeKind = UndefinedStore
 
-                let isNative = hadAttr("native")
-                let isJson = hadAttr("json")
-                let isSqlite = hadAttr("db")
+            let isNative = hadAttr("native")
+            let isJson = hadAttr("json")
+            let isSqlite = hadAttr("db")
 
-                if isNative:
-                    storeKind = NativeStore
-                elif isJson:
-                    storeKind = JsonStore
-                elif isSqlite:
-                    storeKind = SqliteStore
+            if isNative:
+                storeKind = NativeStore
+            elif isJson:
+                storeKind = JsonStore
+            elif isSqlite:
+                storeKind = SqliteStore
 
-                let store = initStore(
-                    x.s,
-                    doLoad = true,
-                    forceExtension = true,
-                    global = isGlobal,
-                    autosave = isAutosave,
-                    kind = storeKind
-                )
+            let store = initStore(
+                x.s,
+                doLoad = true,
+                forceExtension = true,
+                global = isGlobal,
+                autosave = isAutosave,
+                kind = storeKind
+            )
 
-                push newStore(store)
+            push newStore(store)
