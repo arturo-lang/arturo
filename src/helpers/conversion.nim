@@ -142,7 +142,11 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                     of Logical: return newLogical(y.f!=0.0)
                     of Integer: return newInteger(int(y.f))
                     of Rational: return newRational(y.f)
-                    of Char: return newChar(chr(int(y.f)))
+                    of Char:
+                        let code = trunc(y.f)
+                        if not (code >= 0.0 and code <= 1114111.0) or (code >= 55296.0 and code <= 57343.0):
+                            throwConversionFailed(InvalidCodePoint)
+                        return newChar(toUTF8(Rune(int(code))))
                     of String:
                         if (not aFormat.isNil):
                             try:
