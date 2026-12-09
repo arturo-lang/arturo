@@ -101,7 +101,17 @@ proc defineModule*(moduleName: string) =
                     else:
                         # the parameters, as for a normal function:
                         # `'a` (by reference) only matters for C
-                        let params = x.a.mapIt(if it.kind == Literal: newWord(it.s) else: it)
+                        var params: ValueArray
+                        var byRef = false
+                        for item in x.a:
+                            if item.kind == Type:
+                                params.add(item)
+                                # whatever is an address in C, may also be NULL
+                                if byRef or item.t in {Pointer, String}:
+                                    params.add(newType(Null))
+                            else:
+                                byRef = item.kind == Literal
+                                params.add(if byRef: newWord(item.s) else: item)
                         newFunctionFromDefinition(params, z)
 
                 push(newCallbackPointer(sig, fun))
