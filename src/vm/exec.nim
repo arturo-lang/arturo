@@ -23,7 +23,7 @@
 #=======================================
 
 import algorithm, hashes, macros
-import strutils, sugar, tables
+import sets, strutils, sugar, tables
 
 import vm/[
     bytecode, 
@@ -218,36 +218,49 @@ template callScopedByIndex(idx: int):untyped =
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
 
+var CheckedCalls: HashSet[int]   ## calls already checked for stray attributes (once is enough)
+
+proc checkStrayAttributes(given: Value) =
+    ## Warn about the attributes given to a call, and left there,
+    ## that aren't even among the function's options (e.g. a typo)
+    ##
+    ## **Hint:** In Web builds, built-in functions don't carry their options
+    let name = given.a[0].s
+    let fun = Syms.getOrDefault(name, nil)
+    if fun.isNil or fun.kind != Function: return
+    when defined(WEB):
+        if fun.fnKind == BuiltinFunction: return
+
+    var options: seq[string]
+    if not fun.info.isNil:
+        for k in fun.info.attrs.keys:
+            options.add(k)
+
+    for i in 1..given.a.high:
+        let attr = given.a[i].s
+        if Attrs.hasKey(attr) and attr notin options:
+            Warning_UnusedAttribute(name, attr, attr.getSimilar(options))
+
 proc clearStrayAttributes(given: Value) {.noinline.} =
     ## Attributes given to a call, that neither the function
     ## nor anything it called used: they go - so that they
     ## don't end up in whatever comes next
     ##
-    ## And if one isn't even among the function's options
-    ## (e.g. a typo), we let the user know
-    ##
     ## **Hint:** `given` is the function's name, followed by the
-    ## attributes given to it; and in Web builds, built-in functions
-    ## don't carry their options
-    let name = given.a[0].s
-
-    var options: seq[string]
-    var warnable = false
-    if not NoWarnings:
-        let fun = Syms.getOrDefault(name, nil)
-        if (not fun.isNil) and fun.kind == Function and
-           (when defined(WEB): fun.fnKind != BuiltinFunction else: true):
-            warnable = true
-            if not fun.info.isNil:
-                for k in fun.info.attrs.keys:
-                    options.add(k)
-
+    ## attributes given to it
+    var left = false
     for i in 1..given.a.high:
-        let attr = given.a[i].s
-        if Attrs.hasKey(attr):
-            if warnable and attr notin options:
-                Warning_UnusedAttribute(name, attr, attr.getSimilar(options))
-            Attrs.del(attr)
+        if Attrs.hasKey(given.a[i].s):
+            left = true
+            break
+    if not left: return
+
+    if not NoWarnings and not CheckedCalls.containsOrIncl(cast[int](given)):
+        checkStrayAttributes(given)
+
+    var dropped: Value
+    for i in 1..given.a.high:
+        discard Attrs.pop(given.a[i].s, dropped)
 
 template clearAttributesByIndex(idx: int):untyped =
     if unlikely(Attrs.len > 0):
