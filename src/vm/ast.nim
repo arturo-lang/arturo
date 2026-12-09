@@ -549,11 +549,10 @@ proc processBlock*(
                     else:
                         BuiltinCall
 
-        var v: Value =
-            if callType == OtherCall: 
-                newWord(name)
-            else:
-                nil
+        # (builtin calls don't need it to be called, but
+        # it's how we know which function was given any
+        # attributes that it didn't use - see: `opClearA`)
+        let v: Value = newWord(name)
 
         result = newCallNode(callType, ar, v, op)
 
