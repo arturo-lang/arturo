@@ -29,7 +29,8 @@ when not defined(WEB):
 
 when not defined(WEB):
     import helpers/parallelism
-    import helpers/stores
+
+import helpers/stores
 
 import vm/lib
 import vm/[env, errors]
@@ -330,8 +331,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var errCode = QuitSuccess
 
-            when not defined(WEB):
-                savePendingStores()
+            savePendingStores()
 
             quit(errCode)
 
@@ -362,8 +362,7 @@ proc defineModule*(moduleName: string) =
             if checkAttr("code"):
                 code = aCode.i
 
-            when not defined(WEB):
-                savePendingStores()
+            savePendingStores()
 
             if (hadAttr("unstyled")):
                 echo $(x)

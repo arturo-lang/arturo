@@ -292,3 +292,29 @@ define :header [magic :u32 version :u16 sizes [2 :u16]]
 h: to.big.as: :header :binary to :header [305419896 258 [1 2]]
 print h
 print to.big :header h
+
+topic « packed structs
+define.packed :bmpHeader [magic :u16 size :u32 reserved :u32 offset :u32]
+bmp: to :binary [66 77 70 0 0 0 0 0 0 0 54 0 0 0]
+h: to.little :bmpHeader bmp
+print h
+print (to.little.as: :bmpHeader :binary h) = bmp
+print size to.as: :bmpHeader :binary h
+define :paddedHeader [magic :u16 size :u32 reserved :u32 offset :u32]
+print size to.as: :paddedHeader :binary [0 0 0 0]
+
+define.packed :odd [a :u8 b :u32 c :f64 d :i16 e [2 :u16] f :logical]
+o: to :odd @[7 4000000000 3.25 neg 5 [1 2] true]
+print size to.as: :odd :binary o
+print to :odd to.as: :odd :binary o
+print to.big :odd to.big.as: :odd :binary o
+
+define :derived is :bmpHeader [x :u8 y :u32]
+print size to.as: :derived :binary [1 2]
+
+copyHeader: foreign 'memcpy ['dst :bmpHeader 'src :bmpHeader n :csize] :pointer
+dst: to :bmpHeader [0 0 0 0]
+copyHeader 'dst h 14
+print dst
+print error? try [foreign 'memcpy ['dst :bmpHeader src :bmpHeader n :csize] :pointer]
+print error? try [foreign 'memcpy [n :csize] :bmpHeader]
