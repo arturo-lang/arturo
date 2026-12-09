@@ -109,13 +109,19 @@ do [
     ensure -> throws? [query.id.changes db "SELECT 1"]
     passed
 
-    ensure -> null? query.script db "CREATE TABLE a(x); CREATE TABLE b(x);"
+    ensure -> [] = @[query.script db "CREATE TABLE a(x); CREATE TABLE b(x);"]
     ensure -> throws? [query.script.with: [1] db "SELECT ?"]
     ensure -> throws? [query.script.first db "SELECT 1"]
     ensure -> throws? [query.script db "CREATE TABLE c(x); NOT SQL;"]
     passed
 
     ensure -> throws? [query db ["SELECT 1" "SELECT 2"]]
+    passed
+
+    ensure -> [] = @[query db "INSERT INTO a VALUES (1)"]
+    ensure -> [] = @[query db "UPDATE a SET x = x"]
+    ensure -> [[]] = @[query db "SELECT x FROM a WHERE x > 1"]
+    ensure -> [[[2]]] = @[query db "INSERT INTO a VALUES (2) RETURNING x"]
     passed
 
     ensure -> 3 = query.value db .with: #[a: 1 b: 2] "SELECT @a + $b"
