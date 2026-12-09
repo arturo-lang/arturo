@@ -3,10 +3,10 @@
 # Programming Language + Bytecode VM compiler
 # (c) 2019-2026 Yanis Zafirópulos
 #
-# @file: library/Streams.nim
+# @file: library/Messaging.nim
 #=======================================================
 
-## The main Streams module
+## The main Messaging module
 ## (part of the standard library)
 
 #=======================================
