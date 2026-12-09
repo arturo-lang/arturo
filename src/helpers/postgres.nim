@@ -376,9 +376,11 @@ proc openPostgresDb*(conninfo: string, readonly = false, timeout = -1): pointer 
 
     db
 
-proc execPostgresDb*(db: pointer, command: string, with: ValueArray = @[], named: ValueDict = nil, asDict = false): tuple[rows: ValueArray, changes: int] =
+proc execPostgresDb*(db: pointer, command: string, with: ValueArray = @[], named: ValueDict = nil, asDict = false): tuple[rows: ValueArray, changes: int, returnsRows: bool] =
     ## execute one statement - with the given parameters (if any) -
     ## and return the rows, along with the number of rows changed
+    ## (& whether the statement returns any rows at all, e.g. a SELECT,
+    ## or not, e.g. an INSERT)
     var sql = command
     var args: ValueArray
 
@@ -429,6 +431,7 @@ proc execPostgresDb*(db: pointer, command: string, with: ValueArray = @[], named
 
     case pq.resultStatus(res):
         of PGRES_TUPLES_OK:
+            result.returnsRows = true
             let rows = pq.ntuples(res)
             let cols = pq.nfields(res)
             var colTypes = newSeq[Oid](cols)

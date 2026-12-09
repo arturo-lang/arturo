@@ -106,7 +106,10 @@ proc prepareSqliteStmt(db: sqlite.DbConn, command: string): PStmt =
             discard finalize(result)
             raise newException(DbError, "Only one statement at a time (for many, use .script)")
 
-proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil, asDict = false): ValueArray =
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray, named: ValueDict, asDict: bool, returnsRows: var bool): ValueArray =
+    ## execute one statement - with the given parameters (if any) -
+    ## and return the rows; `returnsRows` tells whether the statement
+    ## returns any at all (e.g. a SELECT) or not (e.g. an INSERT)
     var ret: ValueArray
 
     try:
@@ -136,6 +139,7 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], n
                     bindSqliteParam(ps, i, named[key])
             let stmt = ps.PStmt
             let cols = column_count(stmt)
+            returnsRows = cols > 0
             while step(stmt) == SQLITE_ROW:
                 if asDict:
                     # rows as dictionaries, by column name
@@ -157,6 +161,10 @@ proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], n
     # always the rows - even if there are none
     # (or if the statement doesn't return any)
     result = ret
+
+proc execSqliteDb*(db: sqlite.DbConn, command: string, with: ValueArray = @[], named: ValueDict = nil, asDict = false): ValueArray =
+    var returnsRows: bool
+    execSqliteDb(db, command, with, named, asDict, returnsRows)
 
 proc execSqliteDb*(db: sqlite.DbConn, command: string, with: seq[string]): ValueArray =
     execSqliteDb(db, command, with.map(proc (s: string): Value = newString(s)))
