@@ -381,7 +381,9 @@ proc defineModule*(moduleName: string) =
             "hsl"       : ({Logical},"convert HSL block to color"),
             "hsv"       : ({Logical},"convert HSV block to color"),
             "size"      : ({Integer},"number of bytes (or items) to read (for pointers & binaries)"),
-            "as"        : ({Type,Block},"store value as given native type (for binaries)")
+            "as"        : ({Type,Block},"store value as given native type (for binaries)"),
+            "big"       : ({Logical},"use big-endian byte order (for binaries)"),
+            "little"    : ({Logical},"use little-endian byte order (for binaries)")
         },
         returns     = {Any},
         example     = """
@@ -460,9 +462,21 @@ proc defineModule*(moduleName: string) =
             ; storing values as native types
             to.as: :u32 :binary 1000        ; E8 03 00 00
             to.as: [:i16] :binary [1 2]     ; 01 00 02 00
+            ..........
+            ; or in a specific byte order
+            to.big :u16 to :binary [1 2]    ; 258
+            to.little :u16 to :binary [1 2] ; 513
+
+            to.big.as: :u32 :binary 1000    ; 00 00 03 E8
         """:
             #=======================================================
             when not defined(WEB):
+                template swappedBytes(): bool =
+                    # `.big` or `.little`: is it the opposite of ours?
+                    let big = hadAttr("big")
+                    let little = hadAttr("little")
+                    (big and cpuEndian == littleEndian) or (little and cpuEndian == bigEndian)
+
                 if yKind==Pointer and not (xKind==Type and x.tpKind==BuiltinType and x.t in {Pointer, Any}):
                     let size = if checkAttr("size"): aSize.i else: -1
                     push readPointer(x, y, size)
@@ -470,13 +484,13 @@ proc defineModule*(moduleName: string) =
 
                 if yKind==Binary and ((xKind==Type and x.tpKind==UserType) or xKind==Block):
                     let size = if checkAttr("size"): aSize.i else: -1
-                    push readBinary(x, y, size)
+                    push readBinary(x, y, size, swappedBytes())
                     return
 
                 if checkAttr("as"):
                     if not (xKind==Type and x.tpKind==BuiltinType and x.t==Binary):
                         Error_InvalidNativeType($(aAs), "`.as:` is only for converting to :binary, e.g. `to.as: :u32 :binary 1000`")
-                    push writeBinary(aAs, y)
+                    push writeBinary(aAs, y, swappedBytes())
                     return
 
             if xKind==Type:

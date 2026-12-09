@@ -1106,10 +1106,36 @@ proc bytesTypeOf(tp: Value, isArray: var bool): NativeType =
     if not plainBytes(result):
         Error_InvalidNativeType(result.name, "Only numbers, logicals & structs of them can be stored in a :binary")
 
-proc readBinary*(tp: Value, b: Value, count: int): Value =
+proc swapBytes(p: pointer, t: NativeType) =
+    ## reverse the byte order of every number
+    ## in the value of type `t` at `p` (in place)
+    case t.kind:
+        of nkNumber:
+            let bytes = cast[ptr UncheckedArray[byte]](p)
+            for i in 0..<(t.size div 2):
+                swap(bytes[i], bytes[t.size - 1 - i])
+        of nkStruct:
+            for f in t.fields:
+                swapBytes(at(p, f.offset), f.t)
+        of nkFixed:
+            let elemSize = alignedTo(t.elem.size, t.elem.align)
+            for i in 0..<t.count:
+                swapBytes(at(p, i * elemSize), t.elem)
+        else:
+            discard
+
+proc readSwapped(src: pointer, t: NativeType): Value =
+    ## read a value of type `t` from `src`,
+    ## in the opposite byte order
+    var bytes = newSeq[byte](t.size)
+    copyMem(addr bytes[0], src, t.size)
+    swapBytes(addr bytes[0], t)
+    readNative(addr bytes[0], t)
+
+proc readBinary*(tp: Value, b: Value, count: int, swapped = false): Value =
     ## read a value of given type, from the bytes of :binary `b`
-    ## (native byte order) - used by `to` (e.g. `to :u32 b`,
-    ## `to :header b`, `to [:i16] b`, `to.size: 3 [:i16] b`)
+    ## (native byte order, unless `swapped`) - used by `to` (e.g.
+    ## `to :u32 b`, `to :header b`, `to [:i16] b`, `to.size: 3 [:i16] b`)
     var isArray: bool
     let t = bytesTypeOf(tp, isArray)
     let available = b.n.len
@@ -1125,16 +1151,18 @@ proc readBinary*(tp: Value, b: Value, count: int): Value =
 
         var items = newSeqOfCap[Value](n)
         for i in 0..<n:
-            items.add(readNative(addr b.n[i * t.size], t))
+            if swapped: items.add(readSwapped(addr b.n[i * t.size], t))
+            else: items.add(readNative(addr b.n[i * t.size], t))
         return newBlock(items)
     else:
         if t.size > available:
             Error_NotEnoughBytes(":" & t.name, t.size, available)
+        if swapped: return readSwapped(addr b.n[0], t)
         return readNative(addr b.n[0], t)
 
-proc writeBinary*(tp: Value, v: Value): Value =
+proc writeBinary*(tp: Value, v: Value, swapped = false): Value =
     ## get the bytes of value `v`, stored as given type
-    ## (native byte order) - used by `to` (e.g.
+    ## (native byte order, unless `swapped`) - used by `to` (e.g.
     ## `to.as: :u32 :binary 1000`, `to.as: [:i16] :binary [1 2]`)
     var isArray: bool
     let t = bytesTypeOf(tp, isArray)
@@ -1147,9 +1175,11 @@ proc writeBinary*(tp: Value, v: Value): Value =
         res = newSeq[byte](v.a.len * t.size)
         for i, item in v.a:
             writeNative(item, t, addr res[i * t.size], ctx, "item " & $i)
+            if swapped: swapBytes(addr res[i * t.size], t)
     else:
         res = newSeq[byte](t.size)
         writeNative(v, t, addr res[0], ctx, "")
+        if swapped: swapBytes(addr res[0], t)
 
     newBinary(res)
 

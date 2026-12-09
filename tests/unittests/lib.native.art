@@ -267,3 +267,20 @@ print to.as: [2 :u16] :binary [1 2]
 print error? try [to.as: [2 :u16] :binary [1 2 3]]
 print error? try [foreign 'cos [x [0 :f64]] :f64]
 print error? try [foreign 'cos [x :f64] [4 :f64]]
+
+topic « binaries (byte order)
+b: to :binary [1 2]
+print to.big :u16 b
+print to.little :u16 b
+print to.big [:u8] b
+print to.big :bytePair b
+print to.size: 1 .big [:u32] to :binary [0 0 0 9 0 0 0 1]
+print to.big.as: :u32 :binary 1000
+print to.little.as: :u32 :binary 1000
+print to.big.as: [:i16] :binary @[1 neg 2]
+print to.big [:i16] to.big.as: [:i16] :binary @[1 neg 2 300]
+print to.big :f64 to.big.as: :f64 :binary 2.5
+define :header [magic :u32 version :u16 sizes [2 :u16]]
+h: to.big.as: :header :binary to :header [305419896 258 [1 2]]
+print h
+print to.big :header h

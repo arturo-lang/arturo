@@ -150,3 +150,17 @@ true
 true
 true
 true
+
+>> binaries (byte order)
+258
+513
+1 2 
+[a:1 b:2]
+9 
+00 00 03 E8
+E8 03 00 00
+00 01 FF FE
+1 -2 300 
+2.5
+12 34 56 78 01 02 00 01 00 02 00 00
+[magic:305419896 version:258 sizes:[1 2]]
