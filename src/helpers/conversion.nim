@@ -52,6 +52,9 @@ template throwCannotConvert(): untyped =
 template throwConversionFailed(hnt: string = ""): untyped =
     Error_CannotConvert(dumped(y), (if x.tpKind==UserType: x.tid else: $(x.t)), hnt)
 
+const
+    InvalidCodePoint = "Make sure the value is a valid Unicode code point: from 0 to 0x10FFFF (but not from 0xD800 to 0xDFFF)."
+
 #=======================================
 # Methods
 #=======================================
@@ -95,7 +98,10 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         else:
                             when not defined(WEB):
                                 return newRational(y.bi)
-                    of Char: return newChar(toUTF8(Rune(y.i)))
+                    of Char:
+                        if y.iKind==BigInteger or y.i < 0 or y.i > 0x10FFFF or y.i in 0xD800..0xDFFF:
+                            throwConversionFailed(InvalidCodePoint)
+                        return newChar(toUTF8(Rune(y.i)))
                     of String:
                         if y.iKind==NormalInteger:
                             if (not aFormat.isNil):
