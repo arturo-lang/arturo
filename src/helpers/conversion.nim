@@ -10,7 +10,7 @@
 # Libraries
 #=======================================
 
-import algorithm, parseutils, sequtils, strformat, strutils, sugar, tables, times, unicode
+import algorithm, math, parseutils, sequtils, strformat, strutils, sugar, tables, times, unicode
 
 when defined(WEB):
     import helpers/jsbignums
@@ -52,6 +52,9 @@ template throwCannotConvert(): untyped =
 template throwConversionFailed(hnt: string = ""): untyped =
     Error_CannotConvert(dumped(y), (if x.tpKind==UserType: x.tid else: $(x.t)), hnt)
 
+const
+    InvalidCodePoint = "Make sure the value is a valid Unicode code point: from 0 to 0x10FFFF (but not from 0xD800 to 0xDFFF)."
+
 #=======================================
 # Methods
 #=======================================
@@ -87,7 +90,11 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
 
             of Integer:
                 case tp:
-                    of Logical: return newLogical(y.i!=0)
+                    of Logical:
+                        if y.iKind==BigInteger:
+                            when defined(WEB): return newLogical(not (y.bi == 0))
+                            else: return newLogical(not isZero(y.bi))
+                        return newLogical(y.i!=0)
                     of Floating: return newFloating(asFloat(y))
                     of Rational: 
                         if y.iKind == NormalInteger:
@@ -95,7 +102,10 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         else:
                             when not defined(WEB):
                                 return newRational(y.bi)
-                    of Char: return newChar(toUTF8(Rune(y.i)))
+                    of Char:
+                        if y.iKind==BigInteger or y.i < 0 or y.i > 0x10FFFF or y.i in 0xD800..0xDFFF:
+                            throwConversionFailed(InvalidCodePoint)
+                        return newChar(toUTF8(Rune(y.i)))
                     of String:
                         if y.iKind==NormalInteger:
                             if (not aFormat.isNil):
@@ -115,6 +125,8 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                     of Quantity:
                         return newQuantity(y, @[])
                     of Date:
+                        if y.iKind==BigInteger:
+                            throwConversionFailed("Make sure the timestamp fits in 64 bits.")
                         return newDate(local(fromUnix(y.i)))
                     of Binary:
                         if y.iKind==NormalInteger:
@@ -134,9 +146,20 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
             of Floating:
                 case tp:
                     of Logical: return newLogical(y.f!=0.0)
-                    of Integer: return newInteger(int(y.f))
+                    of Integer:
+                        if classify(y.f) in {fcNan, fcInf, fcNegInf}:
+                            throwConversionFailed("Make sure the value is a finite number (not NaN or infinity).")
+                        let truncated = trunc(y.f)
+                        if truncated >= -9.223372036854775808e18 and truncated < 9.223372036854775808e18:
+                            return newInteger(int(truncated))
+                        # (beyond 64 bits: a big integer)
+                        return newInteger(formatFloat(truncated, ffDecimal, 0).strip(leading=false, chars={'.'}))
                     of Rational: return newRational(y.f)
-                    of Char: return newChar(chr(int(y.f)))
+                    of Char:
+                        let code = trunc(y.f)
+                        if not (code >= 0.0 and code <= 1114111.0) or (code >= 55296.0 and code <= 57343.0):
+                            throwConversionFailed(InvalidCodePoint)
+                        return newChar(toUTF8(Rune(int(code))))
                     of String:
                         if (not aFormat.isNil):
                             try:
@@ -203,7 +226,9 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                 else: throwCannotConvert()
 
             of Type:
-                if tp==String: return newString(($(y.t)).toLowerAscii())
+                if tp==String:
+                    if y.tpKind==BuiltinType: return newString(($(y.t)).toLowerAscii())
+                    else: return newString(y.tid)
                 else: throwCannotConvert()
 
             of Char:
@@ -413,6 +438,9 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                                 return newColor(HSVtoRGB((y.a[0].i, y.a[1].f, y.a[2].f, y.a[3].f)))
                         else:
                             requireValueBlock(y, {Integer})
+                            for item in y.a:
+                                if item.iKind != NormalInteger or item.i notin 0..255:
+                                    throwConversionFailed("Make sure the color's components are from 0 to 255.")
                             if y.a.len==3:
                                 return newColor((y.a[0].i, y.a[1].i, y.a[2].i, 255))
                             elif y.a.len==4:

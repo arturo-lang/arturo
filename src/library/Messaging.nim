@@ -3,10 +3,10 @@
 # Programming Language + Bytecode VM compiler
 # (c) 2019-2026 Yanis Zafirópulos
 #
-# @file: library/Streams.nim
+# @file: library/Messaging.nim
 #=======================================================
 
-## The main Streams module
+## The main Messaging module
 ## (part of the standard library)
 
 #=======================================
@@ -113,7 +113,7 @@ proc defineModule*(moduleName: string) =
                 let socket = initSocket(client, proto=x.sock.protocol, address=address, port=port)
                 push newSocket(socket)
 
-        builtin "connect",
+        builtin "plug",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
@@ -129,16 +129,16 @@ proc defineModule*(moduleName: string) =
             returns     = {Socket,Task},
             example     = """
             ; connect to local server on port 18966
-            server: connect 18966
+            server: plug 18966
             ..........
             ; "connect" to a udp server on port 12345
-            server: connect.udp 12345
+            server: plug.udp 12345
             ..........
             ; connect to a remote server on port 18966
-            server: connect.to:"123.456.789.123" 18966
+            server: plug.to:"123.456.789.123" 18966
             ..........
             ; parallel connect to many hosts
-            tasks: map hosts 'h -> connect.async.to: h 80
+            tasks: map hosts 'h -> plug.async.to: h 80
             sockets: wait.all tasks
             """:
                 #=======================================================
@@ -273,7 +273,7 @@ proc defineModule*(moduleName: string) =
             returns     = {Nothing},
             example     = """
             ; connect to a local server on port 256
-            socket: connect.to:"localhost" 256
+            socket: plug.to:"localhost" 256
 
             ; send a message to the server
             send socket "Hello Socket World"
@@ -305,7 +305,7 @@ proc defineModule*(moduleName: string) =
             returns     = {Nothing},
             example     = """
             ; connect to a local server on port 256
-            socket: connect.to:"localhost" 256
+            socket: plug.to:"localhost" 256
 
             ; send a message to the server
             send socket "Hello Socket World"
@@ -342,7 +342,7 @@ proc defineModule*(moduleName: string) =
             returns     = {Logical},
             example     = """
             ; connect to a local server on port 256
-            socket: connect.to:"localhost" 256
+            socket: plug.to:"localhost" 256
 
             ; send a message to the server
             ; and check if it was successful

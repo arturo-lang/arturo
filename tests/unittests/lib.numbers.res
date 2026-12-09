@@ -8,6 +8,7 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> clamp
 
@@ -85,6 +86,7 @@
 [+] passed!
 
 >> floor
+[+] passed!
 [+] passed!
 [+] passed!
 [+] passed!

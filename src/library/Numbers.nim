@@ -398,7 +398,13 @@ proc defineModule*(moduleName: string) =
             print ceil to :rational @[neg 7 2]  ; -3
         """:
             #=======================================================
-            push(newInteger(int(ceil(asFloat(x)))))
+            if xKind == Integer:
+                push(x)
+            else:
+                let f = ceil(asFloat(x))
+                if classify(f) in {fcNan, fcInf, fcNegInf}:
+                    Error_IntegerOperationOverflow(currentBuiltinName, @[Dumper(x)])
+                push(integerFromFloat(f))
 
     builtin "clamp",
         alias       = unaliased, 
@@ -775,7 +781,13 @@ proc defineModule*(moduleName: string) =
             print floor to :rational @[neg 7 2] ; -4
         """:
             #=======================================================
-            push(newInteger(int(floor(asFloat(x)))))
+            if xKind == Integer:
+                push(x)
+            else:
+                let f = floor(asFloat(x))
+                if classify(f) in {fcNan, fcInf, fcNegInf}:
+                    Error_IntegerOperationOverflow(currentBuiltinName, @[Dumper(x)])
+                push(integerFromFloat(f))
 
     when not defined(WEB):
         builtin "gamma",

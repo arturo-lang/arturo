@@ -1,2 +1,2 @@
-db: open ":memory:"
+db: connect ":memory:"
 print query db "SELEC 1"

@@ -14,6 +14,7 @@
 #=======================================
 
 import algorithm, bitops, std/math, sequtils, sugar
+from std/strutils import formatFloat, FloatFormatMode, strip
 
 when defined(WEB):
     import helpers/jsbignums
@@ -227,6 +228,13 @@ proc secureRandom*(a, b: float): float =
     ## a random floating-point number between `a` & `b`,
     ## from the system's secure random source
     a + (b - a) * (float(secureUint64() shr 11) / 9007199254740992.0)
+
+proc integerFromFloat*(f: float): Value =
+    ## an :integer, from a whole (& finite) :floating
+    ## (beyond 64 bits: a big integer)
+    if f >= -9.223372036854775808e18 and f < 9.223372036854775808e18:
+        return newInteger(int(f))
+    newInteger(formatFloat(f, ffDecimal, 0).strip(leading=false, chars={'.'}))
 
 func getDigits*(n: int, base: int = 10): seq[int] =
     if n == 0: return @[0]

@@ -44,6 +44,14 @@ do [
     ] => integer?
     passed
 
+    ensure.that: "works with :floating beyond 64 bits"
+        -> 100000000000000000000 = ceil 1e20
+    ensure.that: "works with negative :floating beyond 64 bits"
+        -> (neg 100000000000000000000) = ceil neg 1e20
+    ensure.that: "works with big :integer" -> 99999999999999999999 = ceil 99999999999999999999
+    ensure.that: "doesn't work with infinity" -> throws? [ceil infinite]
+    passed
+
 ]
 
 
@@ -622,6 +630,14 @@ do [
         floor to :rational @[7 2]
         floor to :rational @[neg 7 2]
     ] => integer?
+    passed
+
+    ensure.that: "works with :floating beyond 64 bits"
+        -> 100000000000000000000 = floor 1e20
+    ensure.that: "works with negative :floating beyond 64 bits"
+        -> (neg 100000000000000000000) = floor neg 1e20
+    ensure.that: "works with big :integer" -> 99999999999999999999 = floor 99999999999999999999
+    ensure.that: "doesn't work with infinity" -> throws? [floor infinite]
     passed
 
 ]
