@@ -102,7 +102,9 @@ proc defineModule*(moduleName: string) =
             "type"          : {Type},
             "prototype"     : {Block, Dictionary, Type}
         },
-        attrs       = NoAttrs,
+        attrs       = {
+            "packed"    : ({Logical},"lay out fields without any padding, as a packed C struct (for binaries & native code)")
+        },
         returns     = {Nothing},
         example     = """
             ; define a simple type
@@ -173,11 +175,19 @@ proc defineModule*(moduleName: string) =
             ]
 
             print show "kg"         ; 3 cm
+            ..........
+            ; a packed C struct (e.g. a file header):
+            ; every field right after the previous one
+            define.packed :header [magic :u16 size :u32]
+
+            print size to.as: :header :binary [1 2]
+            ; 6 (it would be 8 - with padding - without .packed)
         """:
             #=======================================================
             var definitions: ValueDict = newOrderedTable[string,Value]()
             var inherits: Value = VNULL
             var super: ValueDict = newOrderedTable[string,Value]()
+            var packed = hadAttr("packed")
 
             if yKind == Block:
                 if (let constructorMethod = generatedConstructor(y.a); not constructorMethod.isNil):
@@ -193,6 +203,7 @@ proc defineModule*(moduleName: string) =
                     if (let yproto = getType(y.tid); not yproto.isNil):
                         inherits = yproto.inherits
                         super = yproto.super
+                        packed = packed or yproto.packed
                         for k,v in yproto.content:
                             definitions[k] = copyValue(v)
                     else:
@@ -208,7 +219,9 @@ proc defineModule*(moduleName: string) =
 
             # Get fields
             let fieldTable = getFieldTable(definitions)
-            setType(x.tid, newPrototype(x.tid, definitions, inherits, fieldTable, super))
+            let proto = newPrototype(x.tid, definitions, inherits, fieldTable, super)
+            proto.packed = packed
+            setType(x.tid, proto)
 
             # Debugging!!
             # push newDictionary({
@@ -318,7 +331,9 @@ proc defineModule*(moduleName: string) =
             else:
                 let tmpTid = x.tid & "_" & "temp"
                 
-            setType(tmpTid, newPrototype("_" & x.tid, definitions, inherits, super))
+            let proto = newPrototype("_" & x.tid, definitions, inherits, super)
+            proto.packed = getType(x.tid).packed
+            setType(tmpTid, proto)
 
             push newUserType(tmpTid)
 

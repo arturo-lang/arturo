@@ -164,3 +164,16 @@ E8 03 00 00
 2.5
 12 34 56 78 01 02 00 01 00 02 00 00
 [magic:305419896 version:258 sizes:[1 2]]
+
+>> packed structs
+[magic:19778 size:70 reserved:0 offset:54]
+true
+14
+16
+20
+[a:7 b:4000000000 c:3.25 d:-5 e:[1 2] f:true]
+[a:7 b:4000000000 c:3.25 d:-5 e:[1 2] f:true]
+5
+[magic:19778 size:70 reserved:0 offset:54]
+true
+true
