@@ -41,7 +41,7 @@ proc defineModule*(moduleName: string) =
     # Functions
     #----------------------------
 
-    builtinWhen not defined(WEB), "close",
+    builtinWhen not defined(WEB), "disconnect",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -56,7 +56,7 @@ proc defineModule*(moduleName: string) =
 
             print query db "SELECT * FROM users"
 
-            close db            ; and close it
+            disconnect db           ; and close it
         """:
             #=======================================================
             # closing twice is fine

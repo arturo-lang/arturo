@@ -5,8 +5,8 @@ topic « connect
 do [
     db: connect ":memory:"
     ensure -> database? db
-    close db
-    close db
+    disconnect db
+    disconnect db
     passed
 
     ensure -> throws? [query db "SELECT 1"]
@@ -22,17 +22,17 @@ do [
 
     db: connect dbFile
     query db "CREATE TABLE t(x)"
-    close db
+    disconnect db
 
     db: connect.existing dbFile
     query db "INSERT INTO t VALUES (1)"
-    close db
+    disconnect db
     passed
 
     db: connect.readonly dbFile
     ensure -> 1 = query.value db "SELECT x FROM t"
     ensure -> throws? [query db "INSERT INTO t VALUES (2)"]
-    close db
+    disconnect db
     passed
 
     writer: connect dbFile
@@ -40,8 +40,8 @@ do [
     db: connect.timeout: 100 dbFile
     ensure -> throws? [query db "INSERT INTO t VALUES (3)"]
     query writer "COMMIT"
-    close writer
-    close db
+    disconnect writer
+    disconnect db
     passed
 
     db: connect.strict ":memory:"
@@ -50,12 +50,12 @@ do [
         CREATE TABLE c(pid INTEGER REFERENCES p(id));
     }
     ensure -> throws? [query db "INSERT INTO c VALUES (1)"]
-    close db
+    disconnect db
     passed
 
     db: connect.timeout: 0.1`s ":memory:"
     ensure -> 1 = query.value db "SELECT 1"
-    close db
+    disconnect db
     passed
 
     delete dbFile
@@ -141,7 +141,7 @@ do [
     ensure -> 1 = query.value.dict db "SELECT 1 AS one"
     passed
 
-    close db
+    disconnect db
 ]
 
 topic « transaction
@@ -214,7 +214,7 @@ do [
     query db "COMMIT"
     passed
 
-    close db
+    disconnect db
     ensure -> throws? [transaction db [query db "SELECT 1"]]
     passed
 ]

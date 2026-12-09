@@ -150,7 +150,7 @@ do [
 
     db: connect ":memory:"
     ensure -> databaseError = kindOf [query db "SELEC 1"]
-    close db
+    disconnect db
 
     c: to :complex [1 2]
     ensure -> indexError = kindOf [c\5]

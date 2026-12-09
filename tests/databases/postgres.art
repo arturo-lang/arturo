@@ -14,8 +14,8 @@ topic « connect
 do [
     db: connect.postgres conn
     ensure -> database? db
-    close db
-    close db
+    disconnect db
+    disconnect db
     passed
 
     ensure -> throws? [query db "SELECT 1"]
@@ -118,11 +118,11 @@ do [
     ; no id generated (yet) in this session
     other: connect.postgres conn
     ensure -> throws? [query.id other "SELECT 1"]
-    close other
+    disconnect other
     passed
 
     query db "DROP TABLE users"
-    close db
+    disconnect db
 ]
 
 topic « connect.readonly/timeout
@@ -137,7 +137,7 @@ do [
     ro: connect.postgres.readonly conn
     ensure -> 1 = query.value ro "SELECT count(*) FROM t"
     ensure -> throws? [query ro "INSERT INTO t VALUES (2)"]
-    close ro
+    disconnect ro
     passed
 
     query db "BEGIN"
@@ -146,11 +146,11 @@ do [
     ensure -> throws? [query waiting "SELECT count(*) FROM t"]
     query db "COMMIT"
     ensure -> 1 = query.value waiting "SELECT count(*) FROM t"
-    close waiting
+    disconnect waiting
     passed
 
     query db "DROP TABLE t"
-    close db
+    disconnect db
 ]
 
 topic « transaction
@@ -227,5 +227,5 @@ do [
     passed
 
     query db "DROP TABLE t"
-    close db
+    disconnect db
 ]
