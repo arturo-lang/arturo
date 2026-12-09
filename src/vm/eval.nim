@@ -355,6 +355,14 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
         lastOpStore = -1
         it.addByte(op)
 
+    template addAttributesCleanup(call: Node): untyped =
+        # whatever attributes were given to a call, and it didn't use
+        # (or a function it called), shouldn't end up in the next one;
+        # so, they all go - along with the function's name: in case
+        # we have to say something about them...
+        if call.children.len > 0 and call.children[0].kind == AttributeNode:
+            addConst((if call.value.isNil: newString("") else: call.value), opClearA, hasShortcut=false)
+
     var lastMarker: uint32 = 0
 
     # Right before an instruction that may fail. Arguments are generated
@@ -467,14 +475,17 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                             addConst(instruction.value, opCallS, hasShortcut=false)
                         else:
                             addConst(instruction.value, opCall)
+                        addAttributesCleanup(instruction)
                     of BuiltinCall:
                         addEol(instruction)
                         addSingleCommand(instruction.op)
+                        addAttributesCleanup(instruction)
                     of SpecialCall:
                         addEol(instruction)
                         # TODO(VM/eval) nested `switch` calls are not being optimized
                         #  labels: vm, evaluator, performance, enhancement
                         addSingleCommand(instruction.op)
+                        addAttributesCleanup(instruction)
                     # of MethodCall:
                     #     addSingleCommand(opInvoke)
                         #addConst(instruction.value, opMeth)
