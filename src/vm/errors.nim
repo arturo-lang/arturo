@@ -19,14 +19,6 @@
 #  message, etc ;-)
 #  labels: error handling, enhancement
 
-# TODO(VM/errors) add support for VM "warnings"?
-#  provided that they could be turned off by default (or not?),
-#  we could have warnings alongside errors: like errors, just not
-#  killing the execution, etc. One such warning could be a "deprecated"
-#  warning, for features that are to be eliminated + suggestions on
-#  how to deal with it
-#  labels: error handling, enhancement, open discussion
-
 # TODO(VM/errors) add proper color "coding" in error templates
 #  for example, types could be annotated in a specific way.
 #  pretty much like function names (in calls) are shown in white-bold,
@@ -44,7 +36,7 @@
 when not defined(WEB):
     import os, terminal
     import std/with
-import sequtils, strformat, strutils, sugar
+import sequtils, sets, strformat, strutils, sugar
 
 import helpers/strings
 import helpers/terminal
@@ -60,6 +52,9 @@ type
     ReturnTriggered*    = ref object of Defect
     BreakTriggered*     = ref object of Defect
     ContinueTriggered*  = ref object of Defect
+
+    WarningKind* = enum
+        AttributeWarning    = "Attribute Warning"
 
 #=======================================
 # Constants
@@ -86,6 +81,9 @@ var
 
     IsRepl*         : bool = false
     Interrupted*    : bool = false      ## set on Ctrl+C in the REPL, checked by the VM
+
+    NoWarnings*     : bool = false      ## set with `--no-warnings`
+    Warned          : HashSet[string]   ## the warnings already shown (each one, only once)
 
 #=======================================
 # Web-runtime environment
@@ -122,6 +120,7 @@ when defined(WEB):
     let WebEnv* = detectWebEnv()
 
     proc consoleError*(s: cstring) {.importjs: "console.error(#)".}
+    proc consoleWarn*(s: cstring) {.importjs: "console.warn(#)".}
 
 #=======================================
 # Helpers
@@ -453,6 +452,41 @@ proc panic(throw: bool, error: VError) =
     else:
         showError(error)
         quit(1)
+
+# Warnings
+
+proc showWarning*(kind: WarningKind, msg: string, hint: string = "") =
+    ## Like an error, only it doesn't stop anything:
+    ## and it goes to stderr, just the same
+    when defined(WEB):
+        var s = $kind
+        s.add "\n\n" & strip(dedent(stripFormatting(formatMessage(msg))))
+        if hint != "":
+            s.add "\n\nHint: " & strip(dedent(stripFormatting(hint)))
+        consoleWarn(cstring(s))
+    else:
+        let noColors = NoColors
+        NoColors = NoErrorColors
+        defer: NoColors = noColors
+
+        printHeader(yellowColor, $kind, if IsRepl: " <repl> " else: " <script> ")
+        printMessage(msg)
+        if (not IsRepl) and FSP > 0:
+            printCodeAt(markerFile(CurrentLine), markerLine(CurrentLine), yellowColor)
+        printHint(hint)
+
+        if (not IsRepl) or hint=="":
+            printError ""
+
+proc warn(kind: WarningKind, msg: string, hint: string = "") =
+    ## Show given warning - unless warnings are off,
+    ## or it has already been shown (e.g. in a loop)
+    if NoWarnings: return
+
+    let key = $CurrentLine & ":" & $kind & ":" & msg
+    if Warned.containsOrIncl(key): return
+
+    showWarning(kind, msg, hint)
 
 #=======================================
 # Constructors
@@ -1455,6 +1489,23 @@ func Error_InvalidPointerOperation*(hint: string) =
 func ProgramError_panic*(message: string, code: int) =
     panic:
         toError ProgramErr, message, errCode=code
+
+#------------------------
+# Warnings
+#------------------------
+
+proc Warning_UnusedAttribute*(functionName: string, attributeName: string, alternatives: seq[string]) =
+    let hint =
+        if alternatives.len > 0: suggestions(alternatives.map((x) => "." & x))
+        else: "it's not one of the function's options: so, either it's a typo, or it can just go"
+
+    warn AttributeWarning, """
+        Attribute not used by:
+            _$#_
+
+        Ignored:
+            _.$#_
+    """ ~~ @[functionName, attributeName], hint
 
 # TODO Re-establish stack trace debug reports
 #  labels: vm, error handling
