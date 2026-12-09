@@ -161,6 +161,19 @@ nums: [9 8 7]
 qsort 'nums 3 4 cmp
 print nums
 
+topic « callbacks (with NULL arguments)
+cb: callback [p :pointer s :string 'n :i32] :cint [
+    print [p s n]
+    1
+]
+callIt: foreign cb [p :pointer s :string n :pointer] :cint
+
+print callIt null null null
+print callIt null "hello" null
+
+n: to.as: :i32 :binary 5
+print callIt null "hello" n
+
 topic « function pointers
 compare: foreign cmp [a :pointer b :pointer] :cint
 x: allocate 4

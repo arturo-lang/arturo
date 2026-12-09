@@ -88,6 +88,14 @@ true
 true
 7 8 9 
 
+>> callbacks (with NULL arguments)
+null null null 
+1
+null hello null 
+1
+null hello 5 
+1
+
 >> function pointers
 7
 true
