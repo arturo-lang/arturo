@@ -27,12 +27,7 @@
 
 import extras/checksums/md5, extras/checksums/sha1
 
-import base64, uri
-when not defined(WEB):
-    import extras/encodings
-
 import helpers/strings
-import helpers/url
 
 import vm/lib
 
@@ -66,113 +61,6 @@ proc defineModule*(moduleName: string) =
                 InPlaced.s = InPlaced.s.crc32()
             else:
                 push(newString(x.s.crc32()))
-
-    builtin "decode",
-        alias       = unaliased, 
-        op          = opNop,
-        rule        = PrefixPrecedence,
-        description = "decode given value (default: base-64)",
-        args        = {
-            "value" : {String,Literal, PathLiteral}
-        },
-        attrs       = {
-            "url"   : ({Logical},"decode URL based on RFC3986")
-        },
-        returns     = {String,Nothing},
-        example     = """
-            print decode "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
-            ; Numquam fugiens respexeris
-            ..........
-            print decode.url "http%3A%2F%2Ffoo+bar%2F"
-            ; http://foo bar/
-        """:
-            #=======================================================
-            if (hadAttr("url")):
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.decodeUrl()
-                else:
-                    push(newString(x.s.decodeUrl()))
-            else:
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.decode()
-                else:
-                    push(newString(x.s.decode()))
-
-    # TODO(Crypto\encode) Move function to different module?
-    #  Function doesn't really correspond to cryptography anymore. Or at least most of it. What should be done?
-    #  labels: library, open discussion
-
-    builtin "encode",
-        alias       = unaliased, 
-        op          = opNop,
-        rule        = PrefixPrecedence,
-        description = "encode given value (default: base-64)",
-        args        = {
-            "value" : {String,Literal, PathLiteral}
-        },
-        attrs       = {
-            "url"       : ({Logical},"encode URL based on RFC3986"),
-            "spaces"    : ({Logical},"also encode spaces"),
-            "slashes"   : ({Logical},"also encode slashes"),
-            "from"      : ({String},"source character encoding (default: CP1252)"),
-            "to"        : ({String},"target character encoding (default: UTF-8)")
-        },
-        returns     = {String,Nothing},
-        example     = """
-            print encode "Numquam fugiens respexeris"
-            ; TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=
-            ..........
-            print encode.url "http://foo bar/"
-            ; http%3A%2F%2Ffoo+bar%2F
-        """:
-            #=======================================================
-            if (hadAttr("url")):
-                let spaces = (hadAttr("spaces"))
-                let slashes = (hadAttr("slashes"))
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)
-                else:
-                    push(newString(x.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)))
-
-            elif checkAttr("from"):
-                when not defined(WEB):
-                    var src = aFrom.s
-                    var dest = "UTF-8"
-                    if checkAttr("to"):
-                        dest = aTo.s
-
-                    if xKind in {Literal, PathLiteral}:
-                        ensureInPlaceAny()
-                        InPlaced.s = convert(InPlaced.s, srcEncoding=src, destEncoding=dest)
-                    else:
-                        push(newString(convert(x.s, srcEncoding=src, destEncoding=dest)))
-                else:
-                    if xKind==String:
-                        push(newString(x.s))
-
-            elif checkAttr("to"):
-                when not defined(WEB):
-                    var src = "CP1252"
-                    var dest = aTo.s
-
-                    if xKind in {Literal, PathLiteral}:
-                        ensureInPlaceAny()
-                        InPlaced.s = convert(InPlaced.s, srcEncoding=src, destEncoding=dest)
-                    else:
-                        push(newString(convert(x.s, srcEncoding=src, destEncoding=dest)))
-                else:
-                    if xKind==String:
-                        push(newString(x.s))
-
-            else:
-                if xKind in {Literal, PathLiteral}:
-                    ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.encode()
-                else:
-                    push(newString(x.s.encode()))
 
     builtin "digest",
         alias       = unaliased, 
