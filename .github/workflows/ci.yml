@@ -96,6 +96,7 @@ jobs:
                 metadata: ${{ steps.version.outputs.VERSION }}
                 create_artifact: 'true'
                 artifact_version: ${{ steps.version.outputs.VERSION }}
+                freebsd_cache: ${{ matrix.os == 'freebsd' && matrix.ui && 'weekly' || 'false' }}
 
             - name: Check if tests should be skipped
               id: check_skip
