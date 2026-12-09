@@ -203,7 +203,9 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                 else: throwCannotConvert()
 
             of Type:
-                if tp==String: return newString(($(y.t)).toLowerAscii())
+                if tp==String:
+                    if y.tpKind==BuiltinType: return newString(($(y.t)).toLowerAscii())
+                    else: return newString(y.tid)
                 else: throwCannotConvert()
 
             of Char:
