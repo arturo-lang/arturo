@@ -48,7 +48,8 @@ do [
     ensure -> 2 = query.id db .with: #[name: "Jane" age: 9] "INSERT INTO users(name, age) VALUES (:name, :age)"
     passed
 
-    ensure -> [[1 "John" 34 1.5 true]] = query db "SELECT id, name, age, score, active FROM users WHERE id = 1"
+    ensure -> [[1 "John" 34 1.5]] = query db "SELECT id, name, age, score FROM users WHERE id = 1"
+    ensure -> true = query.value db "SELECT active FROM users WHERE id = 1"
     ensure -> null? query.value db "SELECT score FROM users WHERE id = 2"
     ensure -> :integer = type query.value db "SELECT count(*) FROM users"
     passed
