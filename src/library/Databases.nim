@@ -132,6 +132,9 @@ proc defineModule*(moduleName: string) =
                     timeout = aTimeout.i
 
             if hadAttr("postgres"):
+                # libpq is loaded at runtime: impossible in a fully static build
+                when not defined(FFI):
+                    showUnsupportedFeatureError("database.postgres", "ffi")
                 # (.existing & .strict: always the case)
                 push(newPostgresDatabase(openPostgresDb(x.s,
                     readonly = hadAttr("readonly"),
