@@ -337,6 +337,7 @@ proc defineModule*(moduleName: string) =
                     subscribers.del(x.evt.name)
                 else:
                     # per-handler removal by id (linear scan)
+                    requireNormalInteger(x)
                     let targetId = x.i
                     block found:
                         for evtName, subs in subscribers.mpairs:

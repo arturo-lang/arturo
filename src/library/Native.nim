@@ -60,6 +60,7 @@ proc defineModule*(moduleName: string) =
             release buf
             """:
                 #=======================================================
+                requireNormalInteger(x)
                 push(allocateNative(x.i))
 
         builtinFor defined(FFI), "ffi", "callback",

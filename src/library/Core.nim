@@ -500,6 +500,7 @@ proc defineModule*(moduleName: string) =
             var currentTime = 0
 
             if checkAttr("times"):
+                requireNormalInteger(aTimes)
                 times = aTimes.i
 
             when not defined(WEB):
@@ -1585,6 +1586,7 @@ proc defineModule*(moduleName: string) =
             discard unstack 1   ; popped 3 from the stack
         """:
             #=======================================================
+            requireNormalInteger(x)
             if Stack[0..SP-1].len < x.i: 
                 Error_StackUnderflow()
             

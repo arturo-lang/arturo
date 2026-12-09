@@ -143,6 +143,7 @@ proc defineModule*(moduleName: string) =
                     push res
                 elif (checkAttr("any")):
                     # block until first N settle, return values in completion order
+                    requireNormalInteger(aAny)
                     let target = aAny.i
                     if target < 1:
                         Error_InvalidValue(currentBuiltinName, ".any:", Dumper(aAny), "a positive :integer")

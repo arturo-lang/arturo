@@ -189,13 +189,16 @@ proc defineModule*(moduleName: string) =
                         discard
                     else:
                         when defined(windows):
+                            requireNormalInteger(y)
                             stdout.setCursorYPos(y.i)
                         else:
                             discard
                 else:
                     if yKind==Null:
+                        requireNormalInteger(x)
                         stdout.setCursorXPos(x.i)
                     else:
+                        requireNormalInteger(x); requireNormalInteger(y)
                         stdout.setCursorPos(x.i, y.i)
 
         builtin "input",
