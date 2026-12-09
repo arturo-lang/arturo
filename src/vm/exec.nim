@@ -38,6 +38,8 @@ import vm/[
 when not defined(WEB):
     import vm/[faults, runtime]
 
+import helpers/strings
+
 import vm/values/custom/[vbinary]
 
 import vm/values/comparison
@@ -220,6 +222,25 @@ proc clearStrayAttributes(callee: Value) {.noinline.} =
     ## Attributes given to a call, that neither the function
     ## nor anything it called used: they go - so that they
     ## don't end up in whatever comes next
+    ##
+    ## And if one isn't even among the function's options
+    ## (e.g. a typo), we let the user know
+    ##
+    ## **Hint:** The function's name may come as any constant that
+    ## equals it (e.g. `f:`, if that's where it was defined); and in
+    ## Web builds, built-in functions don't carry their options
+    if not NoWarnings and callee.kind in {Word, Literal, Label, String}:
+        let fun = Syms.getOrDefault(callee.s, nil)
+        if (not fun.isNil) and fun.kind == Function and
+           (when defined(WEB): fun.fnKind != BuiltinFunction else: true):
+            var options: seq[string]
+            if not fun.info.isNil:
+                for k in fun.info.attrs.keys:
+                    options.add(k)
+            for attr in Attrs.keys:
+                if attr notin options:
+                    Warning_UnusedAttribute(callee.s, attr, attr.getSimilar(options))
+
     Attrs = initTable[string,Value](4)
 
 template clearAttributesByIndex(idx: int):untyped =
