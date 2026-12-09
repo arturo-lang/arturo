@@ -67,8 +67,10 @@ type
         opDStore        = 0x1C      # (idx)                    # rvalue            #
         opDStoreX       = 0x1D      # (idx,idxB)               # rvalue            #
 
-        RSRV1           = 0x1E      #
-        RSRV2           = 0x1F      #
+        # attributes cleanup
+
+        opClearA        = 0x1E      # (idx)                    #                   #
+        opClearAX       = 0x1F      # (idx,idxB)               #                   #
  
         # [0x20-0x2F]
         # push values
