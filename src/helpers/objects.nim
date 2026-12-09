@@ -202,6 +202,64 @@ func generatedConstructor*(params: ValueArray): Value {.inline.} =
     
     return nil
 
+func mentionsSuper*(blk: Value): bool =
+    for item in blk.a:
+        if item.kind in {Word, Label} and item.s == SuperRef: return true
+        if item.kind in {Block, Inline} and mentionsSuper(item): return true
+    false
+
+proc generatedDerivedConstructor*(parentConstructor: Value, params: ValueArray): Value =
+    ## constructor for a derived type defined with just its fields
+    ## (e.g. `define :dog is :animal [breed]`): it takes the parent's
+    ## parameters first - with their types - doing what the parent's
+    ## constructor does, and then its own fields
+    ## (just like a C struct extending another one)
+    if (let own = generatedConstructor(params); own.isNil or parentConstructor.isNil):
+        return own
+
+    # the parent's parameters - & types - as they were defined
+    # (we find the types in the checks generated for them)
+    var types = initTable[string,ValueArray]()
+    let body {.cursor.} = parentConstructor.mmain.a
+    let ensureW = newWord("ensure")
+    var i = 0
+    while i + 1 < body.len and body[i] == ensureW and body[i+1].kind == Block and not body[i+1].data.isNil:
+        let info {.cursor.} = body[i+1].data.a
+        types[info[1].a[info[2].i].s] = info[3..^1]
+        i += 2
+
+    # the parent's constructor code goes right in
+    # (or, if it calls its own parent, it's called as `super`)
+    let callsSuper = mentionsSuper(parentConstructor.mmain)
+    let constructorBody =
+        if callsSuper: newBlock(@[newWord(SuperRef)])
+        else: newBlock(body[i..^1])
+
+    var allParams: ValueArray
+    for p in parentConstructor.mparams:
+        if p != ThisRef:
+            allParams.add(newWord(p))
+            allParams.add(types.getOrDefault(p, @[]))
+            if callsSuper: constructorBody.a.add(newWord(p))
+
+    # & then its own fields
+    # (except for the ones the parent already has)
+    var j = 0
+    while j < params.len:
+        let isNew = params[j].s notin parentConstructor.mparams
+        if isNew:
+            allParams.add(params[j])
+            constructorBody.a.add(@[
+                newPathLabel(@[newWord(ThisRef), newWord(params[j].s)]),
+                newWord(params[j].s)
+            ])
+        j += 1
+        while j < params.len and (params[j].kind == Type or isTypeSpec(params[j])):
+            if isNew: allParams.add(params[j])
+            j += 1
+
+    newMethodFromDefinition(allParams, constructorBody)
+
 func generatedCompare*(key: Value): Value {.inline.} =
     let compareBody = newBlock(@[
         newWord("if"), newPath(@[newWord(ThisRef), key]), newSymbol(greaterthan), newPath(@[newWord("that"), key]), newBlock(@[newWord("return"),newInteger(1)]),

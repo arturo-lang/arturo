@@ -306,7 +306,7 @@ proc defineModule*(moduleName: string) =
                 Error_UnsupportedParentType(($(x.t)).toLowerAscii())
 
             if yKind == Block:
-                if (let constructorMethod = generatedConstructor(y.a); not constructorMethod.isNil):
+                if (let constructorMethod = generatedDerivedConstructor(definitions.getOrDefault($ConstructorM, nil), y.a); not constructorMethod.isNil):
                     extra[$ConstructorM] = constructorMethod
                 else:
                     for k,v in newDictionary(execDictionary(y)).d:
@@ -317,7 +317,7 @@ proc defineModule*(moduleName: string) =
 
             for k,v in extra:
                 if v.kind == Method:
-                    if (let superF = super.getOrDefault(k, nil); not superF.isNil):
+                    if (let superF = super.getOrDefault(k, nil); not superF.isNil and mentionsSuper(v.mmain)):
                         definitions[k] = v.injectingSuper(superF)
                     else:
                         definitions[k] = copyValue(v)

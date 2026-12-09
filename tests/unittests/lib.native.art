@@ -233,6 +233,14 @@ print error? try [to.as: [:u8] :binary [1 300]]
 print error? try [to.as: :string :binary "x"]
 print error? try [to.as: :u8 :string 1]
 
+topic « derived structs
+define :point2 [x :i32 y :i32]
+define :point3 is :point2 [z :i32]
+p3: to :point3 [1 2 3]
+print p3
+print size to.as: :point3 :binary p3
+print to :point3 to.as: :point3 :binary p3
+
 topic « arrays of a fixed size
 print is? [4 :f32] [1 2 3 4]
 print is? [4 :f32] [1 2 3]
@@ -302,7 +310,7 @@ print to :odd to.as: :odd :binary o
 print to.big :odd to.big.as: :odd :binary o
 
 define :derived is :bmpHeader [x :u8 y :u32]
-print size to.as: :derived :binary [1 2]
+print size to.as: :derived :binary [0 0 0 0 1 2]
 
 copyHeader: foreign 'memcpy ['dst :bmpHeader 'src :bmpHeader n :csize] :pointer
 dst: to :bmpHeader [0 0 0 0]
