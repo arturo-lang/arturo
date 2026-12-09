@@ -102,7 +102,7 @@ Commands:
 
 Options:
     --no-color                              Mute all colors from output
-    --no-warnings                           Don't show any warnings
+    --rogue                                 Don't show any warnings
 
 Experimental:
     -c, --compile                           Compile script and write bytecode
@@ -230,7 +230,7 @@ when isMainModule and not defined(WEB):
                         of "no-color":
                             muted = true
                             mutedErrors = true
-                        of "no-warnings":
+                        of "rogue":
                             NoWarnings = true
 
                         # experimental

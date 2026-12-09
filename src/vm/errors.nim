@@ -82,7 +82,7 @@ var
     IsRepl*         : bool = false
     Interrupted*    : bool = false      ## set on Ctrl+C in the REPL, checked by the VM
 
-    NoWarnings*     : bool = false      ## set with `--no-warnings`
+    NoWarnings*     : bool = false      ## set with `--rogue`
     Warned          : HashSet[string]   ## the warnings already shown (each one, only once)
 
 #=======================================

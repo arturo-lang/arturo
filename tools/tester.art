@@ -86,7 +86,7 @@ runSet: function [title,location].export:[supersuccess,supertotal,superskipped][
 
     ; the examples are only about their output:
     ; whatever warnings they may have are for another place
-    warningsFlag: (and? title = "Examples" not? web?)? -> " --no-warnings" -> ""
+    warningsFlag: (and? title = "Examples" not? web?)? -> " --rogue" -> ""
     success: 0
 
     ;indiTimes: []

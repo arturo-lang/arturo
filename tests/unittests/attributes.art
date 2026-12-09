@@ -4,7 +4,7 @@ passed: $[] -> print "[+] passed!"
 
 fixture: $[name] -> relative ~"attributes/|name|.art"
 run: $[name] -> execute ~{|sys\binary| --no-color "|fixture name|"}
-runQuiet: $[name] -> execute ~{|sys\binary| --no-color --no-warnings "|fixture name|"}
+runQuiet: $[name] -> execute ~{|sys\binary| --no-color --rogue "|fixture name|"}
 
 ; tests
 
@@ -72,7 +72,7 @@ do [
     passed
 ]
 
-topic "--no-warnings"
+topic "--rogue"
 do [
     output: runQuiet "unused-user"
     ensure -> not? contains? output "Attribute Warning"

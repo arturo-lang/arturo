@@ -14,5 +14,5 @@
 >> ...and none for those that are
 [+] passed!
 
->> --no-warnings
+>> --rogue
 [+] passed!
