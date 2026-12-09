@@ -69,6 +69,11 @@ do [
     output: run "unused-typo"
     ensure -> contains? output ".mul"
     ensure -> contains? output "Perhaps you meant... .mult"
+
+    output: run "unused-module"
+    ensure -> contains? output "Line: 12"
+    ensure -> not? contains? output "Line: 11"
+    ensure -> contains? output "Perhaps you meant... .loud"
     passed
 ]
 
