@@ -366,7 +366,10 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
             if child.kind == AttributeNode:
                 given.add(newString(child.value.s))
         if given.len > 0:
-            given.insert(newString(if call.value.isNil: "" else: call.value.s), 0)
+            # (a path call, e.g. `this\p.title: ...`, has no name to give)
+            let name = if (not call.value.isNil) and call.value.kind in {Word, Literal, Label, String}: call.value.s
+                       else: ""
+            given.insert(newString(name), 0)
             addConst(newBlock(given), opClearA, hasShortcut=false)
 
     var lastMarker: uint32 = 0
