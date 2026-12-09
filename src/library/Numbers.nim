@@ -625,6 +625,7 @@ proc defineModule*(moduleName: string) =
             if xKind==Rational:
                 rat = x.rat
             elif xKind==Integer:
+                requireNormalInteger(x)
                 rat = toRational(x.i)
             else:
                 rat = toRational(x.f)
@@ -665,6 +666,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var base = 10
             if checkAttr("base"):
+                requireNormalInteger(aBase)
                 base = aBase.i
 
             if x.kind == Block:
@@ -987,6 +989,7 @@ proc defineModule*(moduleName: string) =
             if xKind==Rational:
                 rat = x.rat
             elif xKind==Integer:
+                requireNormalInteger(x)
                 rat = toRational(x.i)
             else:
                 rat = toRational(x.f)
@@ -1083,10 +1086,12 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if hadAttr("secure"):
                 if xKind==Integer and yKind==Integer:
+                    requireNormalInteger(x); requireNormalInteger(y)
                     push(newInteger(secureRandom(x.i, y.i)))
                 else:
                     push(newFloating(secureRandom(asFloat(x), asFloat(y))))
             elif xKind==Integer and yKind==Integer:
+                requireNormalInteger(x); requireNormalInteger(y)
                 push(newInteger(rand(min(x.i, y.i)..max(x.i, y.i))))
             else:
                 push(newFloating(rand(asFloat(x)..asFloat(y))))
@@ -1112,6 +1117,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if xKind==Integer:
+                requireNormalInteger(x)
                 push(newRational(reciprocal(toRational(x.i))))
             elif xKind==Floating:
                 push(newRational(reciprocal(toRational(x.f))))
@@ -1147,6 +1153,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var places = 0
             if checkAttr("to"):
+                requireNormalInteger(aTo)
                 places = aTo.i
                 
             push(newFloating(round(asFloat(x), places)))

@@ -558,6 +558,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
     let pBody = z.a
     let pCap =
         if aParallel.kind == Integer:
+            requireNormalInteger(aParallel)
             if aParallel.i < 1:
                 Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
@@ -616,6 +617,7 @@ template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen:
     let pBody = z.a
     let pCap =
         if aParallel.kind == Integer:
+            requireNormalInteger(aParallel)
             if aParallel.i < 1:
                 Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
@@ -1094,14 +1096,18 @@ proc defineModule*(moduleName: string) =
             let onlyFirst =
                 if checkAttr("first"):
                     if isTrue(aFirst): elemLimit = 1
-                    else: elemLimit = aFirst.i
+                    else:
+                        requireNormalInteger(aFirst)
+                        elemLimit = aFirst.i
                     true
                 else: false
 
             let onlyLast =
                 if checkAttr("last"):
                     if isTrue(aLast): elemLimit = 1
-                    else: elemLimit = aLast.i
+                    else:
+                        requireNormalInteger(aLast)
+                        elemLimit = aLast.i
                     true
                 else: false
 
@@ -1578,20 +1584,25 @@ proc defineModule*(moduleName: string) =
             let onlyFirst =
                 if checkAttr("first"):
                     if isTrue(aFirst): elemLimit = 1
-                    else: elemLimit = aFirst.i
+                    else:
+                        requireNormalInteger(aFirst)
+                        elemLimit = aFirst.i
                     true
                 else: false
 
             let onlyLast =
                 if checkAttr("last"):
                     if isTrue(aLast): elemLimit = 1
-                    else: elemLimit = aLast.i
+                    else:
+                        requireNormalInteger(aLast)
+                        elemLimit = aLast.i
                     true
                 else: false
 
             var nth = -1
             let onlyN =
                 if checkAttr("n"):
+                    requireNormalInteger(aN)
                     nth = aN.i
                     true
                 else: false

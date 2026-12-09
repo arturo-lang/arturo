@@ -69,15 +69,33 @@ proc defineModule*(moduleName: string) =
                 minutes, hours, days, weeks,
                 months, years = 0
 
-            if checkAttr("nanoseconds"):      nanoseconds = aNanoseconds.i
-            if checkAttr("milliseconds"):   milliseconds = aMilliseconds.i
-            if checkAttr("seconds"):                  seconds = aSeconds.i
-            if checkAttr("minutes"):                  minutes = aMinutes.i
-            if checkAttr("hours"):                        hours = aHours.i
-            if checkAttr("days"):                           days = aDays.i
-            if checkAttr("weeks"):                        weeks = aWeeks.i
-            if checkAttr("months"):                     months = aMonths.i
-            if checkAttr("years"):                        years = aYears.i
+            if checkAttr("nanoseconds"):
+                requireNormalInteger(aNanoseconds)
+                nanoseconds = aNanoseconds.i
+            if checkAttr("milliseconds"):
+                requireNormalInteger(aMilliseconds)
+                milliseconds = aMilliseconds.i
+            if checkAttr("seconds"):
+                requireNormalInteger(aSeconds)
+                seconds = aSeconds.i
+            if checkAttr("minutes"):
+                requireNormalInteger(aMinutes)
+                minutes = aMinutes.i
+            if checkAttr("hours"):
+                requireNormalInteger(aHours)
+                hours = aHours.i
+            if checkAttr("days"):
+                requireNormalInteger(aDays)
+                days = aDays.i
+            if checkAttr("weeks"):
+                requireNormalInteger(aWeeks)
+                weeks = aWeeks.i
+            if checkAttr("months"):
+                requireNormalInteger(aMonths)
+                months = aMonths.i
+            if checkAttr("years"):
+                requireNormalInteger(aYears)
+                years = aYears.i
 
             let ti = initTimeInterval(
                 nanoseconds=nanoseconds, 
@@ -132,15 +150,33 @@ proc defineModule*(moduleName: string) =
                 minutes, hours, days, weeks,
                 months, years = 0
 
-            if checkAttr("nanoseconds"):      nanoseconds = aNanoseconds.i
-            if checkAttr("milliseconds"):   milliseconds = aMilliseconds.i
-            if checkAttr("seconds"):                  seconds = aSeconds.i
-            if checkAttr("minutes"):                  minutes = aMinutes.i
-            if checkAttr("hours"):                        hours = aHours.i
-            if checkAttr("days"):                           days = aDays.i
-            if checkAttr("weeks"):                        weeks = aWeeks.i
-            if checkAttr("months"):                     months = aMonths.i
-            if checkAttr("years"):                        years = aYears.i
+            if checkAttr("nanoseconds"):
+                requireNormalInteger(aNanoseconds)
+                nanoseconds = aNanoseconds.i
+            if checkAttr("milliseconds"):
+                requireNormalInteger(aMilliseconds)
+                milliseconds = aMilliseconds.i
+            if checkAttr("seconds"):
+                requireNormalInteger(aSeconds)
+                seconds = aSeconds.i
+            if checkAttr("minutes"):
+                requireNormalInteger(aMinutes)
+                minutes = aMinutes.i
+            if checkAttr("hours"):
+                requireNormalInteger(aHours)
+                hours = aHours.i
+            if checkAttr("days"):
+                requireNormalInteger(aDays)
+                days = aDays.i
+            if checkAttr("weeks"):
+                requireNormalInteger(aWeeks)
+                weeks = aWeeks.i
+            if checkAttr("months"):
+                requireNormalInteger(aMonths)
+                months = aMonths.i
+            if checkAttr("years"):
+                requireNormalInteger(aYears)
+                years = aYears.i
 
             let ti = initTimeInterval(
                 nanoseconds=nanoseconds, 
@@ -249,6 +285,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if xKind==Integer:
+                requireNormalInteger(x)
                 push(newLogical(isLeapYear(x.i)))
             else:
                 push(newLogical(isLeapYear(x.e["year"].i)))

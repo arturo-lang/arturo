@@ -360,6 +360,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var code = 1
             if checkAttr("code"):
+                requireNormalInteger(aCode)
                 code = aCode.i
 
             savePendingStores()
@@ -414,6 +415,7 @@ proc defineModule*(moduleName: string) =
             """:
                 #=======================================================
                 if xKind == Integer:
+                    requireNormalInteger(x)
                     cooperativePause(x.i)
                 else:
                     cooperativePause(toInt((x.q.convertTo(parseAtoms("ms"))).original))
@@ -586,6 +588,7 @@ proc defineModule*(moduleName: string) =
                 cancel t
             """:
                 #=======================================================
+                requireNormalInteger(x)
                 let pid = x.i
 
                 # send SIGTERM (POSIX) / TerminateProcess (Windows) to the

@@ -368,6 +368,7 @@ proc defineModule*(moduleName: string) =
             var padding = " "
 
             if checkAttr("n"):
+                requireNormalInteger(aN)
                 count = aN.i
 
             if checkAttr("with"):
@@ -743,6 +744,7 @@ proc defineModule*(moduleName: string) =
             var padding = " "
 
             if checkAttr("n"):
+                requireNormalInteger(aN)
                 count = aN.i
 
             if checkAttr("with"):
@@ -781,6 +783,7 @@ proc defineModule*(moduleName: string) =
             ; => 00123
         """:
             #=======================================================
+            requireNormalInteger(y)
             var padding = ' '.Rune
             if checkAttr("with"):
                 padding = aWith.c
@@ -1062,6 +1065,7 @@ proc defineModule*(moduleName: string) =
             ; => "Lorem ipsum dolor sit amet,---"
         """: 
             #=======================================================
+            requireNormalInteger(y)
             var with = "..."
             if checkAttr("with"):
                 with = aWith.s
@@ -1189,6 +1193,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var cutoff = 80
             if checkAttr("at"):
+                requireNormalInteger(aAt)
                 cutoff = aAt.i
             
             if xKind in {Literal, PathLiteral}:

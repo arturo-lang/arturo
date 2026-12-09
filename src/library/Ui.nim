@@ -398,8 +398,12 @@ proc defineModule*(moduleName: string) =
             var on: ValueDict
 
             if checkAttr("title"): title = aTitle.s
-            if checkAttr("width"): width = aWidth.i
-            if checkAttr("height"): height = aHeight.i
+            if checkAttr("width"):
+                requireNormalInteger(aWidth)
+                width = aWidth.i
+            if checkAttr("height"):
+                requireNormalInteger(aHeight)
+                height = aHeight.i
             if checkAttr("inject"): inject = aInject.s
             
             if checkAttr("on"): on = aOn.d

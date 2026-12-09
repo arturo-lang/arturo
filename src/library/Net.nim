@@ -267,6 +267,7 @@ proc defineModule*(moduleName: string) =
 
                 var timeout: int = -1
                 if checkAttr("timeout"):
+                    requireNormalInteger(aTimeout)
                     timeout = aTimeout.i
 
                 var proxy: Proxy = nil
@@ -449,6 +450,7 @@ proc defineModule*(moduleName: string) =
                 var port = 18966
                 var verbose = not (hadAttr("silent"))
                 if checkAttr("port"):
+                    requireNormalInteger(aPort)
                     port = aPort.i
 
                 if hadAttr("async"):

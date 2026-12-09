@@ -74,6 +74,7 @@ proc defineModule*(moduleName: string) =
                 #=======================================================
                 var cap = 0
                 if checkAttr("bounded"):
+                    requireNormalInteger(aBounded)
                     cap = aBounded.i
                 elif hadAttr("unbounded"):
                     cap = -1
@@ -152,6 +153,7 @@ proc defineModule*(moduleName: string) =
                     if checkAttr("to"): aTo.s
                     else:               "0.0.0.0"
 
+                requireNormalInteger(x)
                 let port = Port(x.i)
 
                 let sock: AsyncSocket =
@@ -194,6 +196,7 @@ proc defineModule*(moduleName: string) =
                     else:     newAsyncSocket(protocol=IPPROTO_TCP)
                 sock.setSockOpt(OptReuseAddr, true)
 
+                requireNormalInteger(x)
                 sock.bindAddr(Port(x.i))
                 sock.listen()
 
@@ -240,10 +243,12 @@ proc defineModule*(moduleName: string) =
 
                 var size = MaxLineLength
                 if checkAttr("size"):
+                    requireNormalInteger(aSize)
                     size = aSize.i
 
                 var timeout = -1
                 if checkAttr("timeout"):
+                    requireNormalInteger(aTimeout)
                     timeout = aTimeout.i
 
                 let explicitAsync = hadAttr("async")

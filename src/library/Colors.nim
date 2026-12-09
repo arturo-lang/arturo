@@ -237,16 +237,19 @@ proc defineModule*(moduleName: string) =
             elif (hadAttr("analogous")):
                 var size = 6
                 if checkAttr("size"):
+                    requireNormalInteger(aSize)
                     size = aSize.i
                 push newBlock(analogousPalette(x.l, size).map((c) => newColor(c)))
             elif (hadAttr("monochrome")):
                 var size = 6
                 if checkAttr("size"):
+                    requireNormalInteger(aSize)
                     size = aSize.i
                 push newBlock(monochromePalette(x.l, size).map((c) => newColor(c)))
             elif (hadAttr("random")):
                 var size = 6
                 if checkAttr("size"):
+                    requireNormalInteger(aSize)
                     size = aSize.i
                 push newBlock(randomPalette(x.l, size).map((c) => newColor(c)))
             else:
@@ -297,6 +300,7 @@ proc defineModule*(moduleName: string) =
             spin #123456 360        ; => #123456
         """:
             #=======================================================
+            requireNormalInteger(y)
             if xKind == Color:
                 push newColor(spinColor(x.l, y.i))
             else:
