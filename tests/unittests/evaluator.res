@@ -287,16 +287,16 @@
         >--------------------------------------------------
 
         input: [split .words "hello world"] 
-        data: [hello world words] 
-        code: [32 21 113 185 224] (5 bytes) 
+        data: [hello world words split] 
+        code: [32 21 113 185 30 2 224] (7 bytes) 
 
         input: [split .by: "X" "helloXworld"] 
-        data: [helloXworld X by] 
-        code: [32 33 114 185 224] (5 bytes) 
+        data: [helloXworld X by split] 
+        code: [32 33 114 185 30 3 224] (7 bytes) 
 
         input: [join .with: "-" ["hello" "world"]] 
-        data: [[hello world] - with] 
-        code: [32 33 114 186 224] (5 bytes) 
+        data: [[hello world] - with join] 
+        code: [32 33 114 186 30 3 224] (7 bytes) 
 
 
         >--------------------------------------------------
