@@ -129,3 +129,33 @@ do [
     passed
 
 ]
+
+topic « encrypt & decrypt
+do [
+    key: to :binary @0..31
+    str: "attack at dawn"
+    bin: to :binary [0 1 2 255]
+
+    ensure -> str = to :string decrypt encrypt str key key
+    ensure -> bin = decrypt encrypt bin key key
+    ensure -> str = to :string decrypt encrypt str "my password" "my password"
+    ensure -> (encrypt str key) <> encrypt str key
+    ensure -> 28 = size encrypt "" key
+    ensure -> 44 = size encrypt "" "my password"
+
+    ; made elsewhere (Python's cryptography)
+    fromKey: to :binary [7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 172 24 35 22 109 181 80 243 241 155 120 70 246 148 140 242]
+    fromPassword: to :binary [9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 174 155 15 30 199 38 96 229 221 212 160 234 219 72 151 174]
+    ensure -> str = to :string decrypt fromKey key
+    ensure -> str = to :string decrypt fromPassword "my password"
+
+    tampered: new fromKey
+    tampered\20: (tampered\20 + 1) % 256
+    ensure -> error? try [decrypt tampered key]
+    ensure -> error? try [decrypt fromKey repeat to :binary [0] 32]
+    ensure -> error? try [decrypt fromPassword "wrong password"]
+    ensure -> error? try [decrypt to :binary [1 2 3] key]
+    ensure -> error? try [encrypt str to :binary [1 2 3]]
+    passed
+
+]

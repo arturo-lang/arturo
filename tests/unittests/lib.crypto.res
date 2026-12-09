@@ -30,3 +30,6 @@ TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=
 
 >> digest
 [+] passed!
+
+>> encrypt & decrypt
+[+] passed!
