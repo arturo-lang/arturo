@@ -8,7 +8,6 @@
 [+] passed!
 [+] passed!
 [+] passed!
-[+] passed!
 
 >> query
 [+] passed!

@@ -209,7 +209,6 @@ proc `==`*(x: Value, y: Value): bool =
                     return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
                 elif x.dbKind==PostgresDatabase:
                     return x.pgdb == y.pgdb
-                #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
         of Date:
             return x.eobj[] == y.eobj[]
         of Event:

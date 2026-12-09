@@ -12,7 +12,6 @@
 
 import sequtils, tables, times
 
-#import db_mysql as mysql
 import extras/db_connector/sqlite3
 import extras/db_connector/db_sqlite as sqlite
 
@@ -23,27 +22,6 @@ import vm/values/custom/[vbinary, vlogical]
 #=======================================
 # Methods
 #=======================================
-
-# TODO(Helpers/database) Re-add MySQL-related helper functions
-#  Apparently, we already have MySQL support for the core helper function - as with Sqlite. Why are they not in? Was it because of the extra dependencies?
-#  This has to be resolved at some point.
-#  labels: helpers, 3rd-party, enhancement, cleanup
-
-#-----------------------
-# MySQL
-#-----------------------
-
-# func openMysqlDb*(name: string, 
-#                   server: string = "localhost", 
-#                   username: string = "", 
-#                   password: string = ""): mysql.DbConn =
-#     mysql.open(server, username, password, name)
-
-# func execMysqlDb*(db: mysql.DbConn, command: string) =
-#     db.exec(sql(command))
-
-# func closeMysqlDb*(dbObj: mysql.DbConn) =
-#     mysql.close(dbObj)
 
 #-----------------------
 # SQLite

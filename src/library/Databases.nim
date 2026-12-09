@@ -39,10 +39,6 @@ when not defined(WEB):
 #  Currently, the only supported database is Sqlite. Obviously, this would be only for Web/JS builds.
 #  labels: library,enhancement,web
 
-# TODO(Databases) Add support for MySQL
-#  Currently, the only supported database is Sqlite
-#  labels: library,enhancement
-
 # TODO(Databases) Add support for MongoDB
 #  Currently, the only supported database is Sqlite
 #  labels: library,enhancement
@@ -78,8 +74,6 @@ proc defineModule*(moduleName: string) =
             elif x.dbKind == PostgresDatabase and not x.pgdb.isNil:
                 closePostgresDb(x.pgdb)
                 x.pgdb = nil
-            # elif x.dbKind == MysqlDatabase:
-            #     closeMysqlDb(x.mysqldb)
 
     builtinWhen not defined(WEB), "database",
         alias       = unaliased,
@@ -91,7 +85,6 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "sqlite": ({Logical},"support for SQLite databases"),
-            "mysql" : ({Logical},"support for MySQL databases (not available yet)"),
             "postgres": ({Logical},"connect to a PostgreSQL server, given a connection string (needs libpq, looked for only when used)"),
             "readonly": ({Logical},"open it read-only: any write is an error"),
             "existing": ({Logical},"the database has to exist already (instead of being created)"),
@@ -118,11 +111,8 @@ proc defineModule*(moduleName: string) =
             print query db .with: [18] "SELECT * FROM users WHERE age > ?"
         """:
             #=======================================================
-            # SQLite is the only one supported for now
-            # (`.mysql` used to be accepted, but did nothing at all)
+            # SQLite, unless it's PostgreSQL
             discard hadAttr("sqlite")
-            if hadAttr("mysql"):
-                Error_DatabaseFailed("MySQL", "not supported yet")
 
             var timeout = -1
             if checkAttr("timeout"):
@@ -266,9 +256,6 @@ proc defineModule*(moduleName: string) =
                     push(if got.len == 0 or got[0].a.len == 0: VNULL else: got[0].a[0])
                 else:
                     push(newBlock(got))
-
-            # elif x.dbKind == MysqlDatabase:
-            #     execMysqlDb(x.mysqldb, y.s)
 
     builtinWhen not defined(WEB), "transaction",
         alias       = unaliased,

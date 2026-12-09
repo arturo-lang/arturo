@@ -145,7 +145,6 @@ type
 
     DatabaseKind* = enum
         SqliteDatabase
-        MysqlDatabase
         PostgresDatabase
 
     PrecedenceKind* = enum
@@ -389,8 +388,6 @@ type
                     of SqliteDatabase:
                         when not defined(WEB):
                             sqlitedb*: sqlite.DbConn
-                    of MysqlDatabase: discard
-                    #mysqldb*: mysql.DbConn
                     of PostgresDatabase:
                         when not defined(WEB):
                             pgdb*: pointer      # PGconn* (libpq, loaded on first use)

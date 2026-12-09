@@ -12,9 +12,6 @@ do [
     ensure -> throws? [query db "SELECT 1"]
     passed
 
-    ensure -> throws? [database.mysql "test"]
-    passed
-
     dbFile: "lib.databases.test.db"
     if exists? dbFile -> delete dbFile
 
