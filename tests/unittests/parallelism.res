@@ -128,7 +128,7 @@
 >> channel — cross-process dict payload fidelity
 [+] passed!
 
->> socket — connect.async parallel fan-out
+>> socket — plug.async parallel fan-out
 [+] passed!
 
 >> fibers — interleaved writes to the same symbols

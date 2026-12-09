@@ -22,9 +22,12 @@
 import vm/lib
 
 when not defined(WEB):
-    import sequtils, sugar
+    import vm/exec
+    import sequtils
     
     import helpers/database
+    import helpers/postgres
+    import vm/errors
 
 import helpers/stores
 
@@ -32,25 +35,13 @@ import helpers/stores
 # Definitions
 #=======================================
 
-# TODO(Databases) Add support for IndexedDB
-#  Currently, the only supported database is Sqlite. Obviously, this would be only for Web/JS builds.
-#  labels: library,enhancement,web
-
-# TODO(Databases) Add support for MySQL
-#  Currently, the only supported database is Sqlite
-#  labels: library,enhancement
-
-# TODO(Databases) Add support for MongoDB
-#  Currently, the only supported database is Sqlite
-#  labels: library,enhancement
-
 proc defineModule*(moduleName: string) =
 
     #----------------------------
     # Functions
     #----------------------------
 
-    builtinWhen not defined(WEB), "close",
+    builtinWhen not defined(WEB), "disconnect",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -61,19 +52,22 @@ proc defineModule*(moduleName: string) =
         attrs       = NoAttrs,
         returns     = {Nothing},
         example     = """
-            db: open "my.db"    ; opens an SQLite database named 'my.db'
+            db: connect "my.db"    ; opens an SQLite database named 'my.db'
 
             print query db "SELECT * FROM users"
 
-            close db            ; and close it
+            disconnect db           ; and close it
         """:
             #=======================================================
-            if x.dbKind == SqliteDatabase:
+            # closing twice is fine
+            if x.dbKind == SqliteDatabase and not x.sqlitedb.isNil:
                 closeSqliteDb(x.sqlitedb)
-            # elif x.dbKind == MysqlDatabase:
-            #     closeMysqlDb(x.mysqldb)
+                x.sqlitedb = nil
+            elif x.dbKind == PostgresDatabase and not x.pgdb.isNil:
+                closePostgresDb(x.pgdb)
+                x.pgdb = nil
 
-    builtinWhen not defined(WEB), "open",
+    builtinWhen not defined(WEB), "connect",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -83,70 +77,234 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "sqlite": ({Logical},"support for SQLite databases"),
-            "mysql" : ({Logical},"support for MySQL databases")
+            "postgres": ({Logical},"connect to a PostgreSQL server, given a connection string (needs libpq, looked for only when used)"),
+            "readonly": ({Logical},"open it read-only: any write is an error"),
+            "existing": ({Logical},"the database has to exist already (instead of being created)"),
+            "timeout": ({Integer,Quantity},"how long to wait for a locked database: in milliseconds, or as a time quantity (default: 5 seconds)"),
+            "strict": ({Logical},"enforce foreign key constraints")
         },
         returns     = {Database},
         example     = """
-            db: open "my.db"    ; opens an SQLite database named 'my.db'
+            db: connect "my.db"    ; opens an SQLite database named 'my.db'
+                                    ; (or creates it, if it doesn't exist)
+            ..........
+            ; open an existing database, only for reading
+            db: connect.readonly "my.db"
+            ..........
+            ; wait for up to 10 seconds, if another process
+            ; is writing to it - and enforce foreign keys
+            db: connect.strict .timeout: 10`s "my.db"
+            ..........
+            ; connect to a PostgreSQL server
+            ; (needs libpq: PostgreSQL's client library)
+            db: connect.postgres "postgres://user:password@localhost/shop"
+
+            ; and use it exactly the same way
+            print query db .with: [18] "SELECT * FROM users WHERE age > ?"
         """:
             #=======================================================
-            var dbKind = SqliteDatabase
+            # SQLite, unless it's PostgreSQL
+            discard hadAttr("sqlite")
 
-            if (hadAttr("mysql")):
-                dbKind = MysqlDatabase
+            var timeout = -1
+            if checkAttr("timeout"):
+                if aTimeout.kind == Quantity:
+                    timeout = toInt((aTimeout.q.convertTo(parseAtoms("ms"))).original)
+                else:
+                    timeout = aTimeout.i
 
-            let dbName = x.s
+            if hadAttr("postgres"):
+                # libpq is loaded at runtime: impossible in a fully static build
+                when not defined(FFI):
+                    showUnsupportedFeatureError("connect.postgres", "ffi")
+                # (.existing & .strict: always the case)
+                push(newPostgresDatabase(openPostgresDb(x.s,
+                    readonly = hadAttr("readonly"),
+                    timeout = timeout
+                )))
+                return
 
-            if dbKind == SqliteDatabase:
-                push(newDatabase(openSqliteDb(dbName)))
-            # elif dbKind == MysqlDatabase:
-            #     push(newDatabase(openMysqlDb(dbName)))
+            if timeout < 0:
+                timeout = 5000
+
+            push(newDatabase(openSqliteDb(x.s,
+                readonly = hadAttr("readonly"),
+                create = not hadAttr("existing"),
+                timeout = timeout,
+                strict = hadAttr("strict")
+            )))
 
     builtinWhen not defined(WEB), "query",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
-        description = "execute command or block of commands in given database and get returned rows",
+        description = "execute command in given database and get returned rows (if it returns any)",
         args        = {
             "database"  : {Database},
-            "commands"  : {String,Block}
+            "command"   : {String}
         },
         attrs       = {
             "id"    : ({Logical},"return last INSERT id"),
-            "with"  : ({Block},"use arguments for parametrized statement")
+            "first" : ({Logical},"return the first row only (or null)"),
+            "value" : ({Logical},"return the first column of the first row only (or null)"),
+            "dict"  : ({Logical},"return rows as dictionaries, by column name"),
+            "changes": ({Logical},"return the number of rows inserted, updated or deleted"),
+            "script": ({Logical},"execute many statements at once (e.g. a schema) - without parameters"),
+            "with"  : ({Block,Dictionary},"use arguments for parametrized statement (a dictionary, for named ones)")
         },
-        returns     = {Integer,Block,Null},
+        returns     = {Integer,Block,Dictionary,Any,Null,Nothing},
         example     = """
-            db: open "my.db"    ; opens an SQLite database named 'my.db'
+            db: connect "my.db"    ; opens an SQLite database named 'my.db'
+
+            ; create our tables, all at once
+            query.script db {!sql
+                CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, age INTEGER);
+                CREATE INDEX IF NOT EXISTS users_name ON users (name);
+            }
 
             ; perform a simple query
             print query db "SELECT * FROM users"
 
             ; perform an INSERT query and get back the record's ID
-            username: "johndoe"
-            lastInsertId: query.id db ~{!sql INSERT INTO users (name) VALUES ('|username|')}
+            ; (always pass values as parameters - never paste them into the SQL!)
+            lastInsertId: query.id db .with: ["johndoe" 36] {!sql INSERT INTO users (name, age) VALUES (?, ?)}
 
-            ; perform a safe query with given parameters
-            print query db .with: ["johndoe"] {!sql SELECT * FROM users WHERE name = ?}
+            ; perform a query with named parameters
+            print query db .with: #[name: "johndoe"] {!sql SELECT * FROM users WHERE name = :name}
+
+            ; get the rows as dictionaries
+            loop query.dict db "SELECT * FROM users" 'user ->
+                print [user\name user\age]
+            ..........
+            db: connect "my.db"
+
+            ; get a single row (or null)
+            user: query.first db .with: [1] "SELECT * FROM users WHERE id = ?"
+
+            ; ...or a single value
+            total: query.value db "SELECT count(*) FROM users"
+
+            ; and how many rows were affected
+            deleted: query.changes db .with: [18] "DELETE FROM users WHERE age < ?"
         """:
             #=======================================================
-            var with: seq[string]
+            if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
+                Error_DatabaseFailed("SQLite", "database is closed")
+            elif x.dbKind == PostgresDatabase and x.pgdb.isNil:
+                Error_DatabaseFailed("PostgreSQL", "database is closed")
+
+            var with: ValueArray
+            var named: ValueDict
             if checkAttr("with"):
-                with = aWith.a.map((x) => $(x))
+                if aWith.kind == Dictionary: named = aWith.d
+                else: with = aWith.a
+
+            if hadAttr("script"):
+                if with.len > 0 or not named.isNil or hadAttr("id") or hadAttr("changes") or hadAttr("first") or hadAttr("value") or hadAttr("dict"):
+                    Error_IncompatibleAttributes(currentBuiltinName, ".script & .with/.id/.changes/.first/.value/.dict")
+                if x.dbKind == SqliteDatabase:
+                    execScriptSqliteDb(x.sqlitedb, y.s)
+                elif x.dbKind == PostgresDatabase:
+                    execScriptPostgresDb(x.pgdb, y.s)
+                return
+
+            let returnId = hadAttr("id")
+            let returnChanges = hadAttr("changes")
+            let firstRow = hadAttr("first")
+            let firstValue = hadAttr("value")
+            let asDict = hadAttr("dict") and not firstValue
+
+            if [returnId, returnChanges, firstRow, firstValue].countIt(it) > 1:
+                Error_IncompatibleAttributes(currentBuiltinName, ".id, .changes, .first & .value")
 
             if x.dbKind == SqliteDatabase:
-                if yKind == String:
-                    if (let got = execSqliteDb(x.sqlitedb, y.s, with); got[0]==ValidQueryResult):
-                        push(newBlock(got[1]))
-                else:
-                    if (let got = execManySqliteDb(x.sqlitedb, y.a.map(proc (v:Value):string = (requireValue(v,{String},2); v.s)), with); got[0]==ValidQueryResult):
-                        push(newBlock(got[1]))
+                # (for many commands at once: `transaction`,
+                # or `.script` - if there are no parameters)
+                var returnsRows: bool
+                let got = execSqliteDb(x.sqlitedb, y.s, with, named, asDict, returnsRows)
 
-                if (hadAttr("id")):
+                # with .id, just the id (never the rows too)
+                if returnId:
                     push(newInteger(getLastIdSqliteDb(x.sqlitedb)))
+                elif returnChanges:
+                    push(newInteger(getChangesSqliteDb(x.sqlitedb)))
+                elif firstRow:
+                    push(if got.len == 0: VNULL else: got[0])
+                elif firstValue:
+                    push(if got.len == 0: VNULL else: got[0].a[0])
+                elif returnsRows:
+                    # (a statement that doesn't return any rows,
+                    # e.g. an INSERT, is just a command: nothing)
+                    push(newBlock(got))
 
-            # elif x.dbKind == MysqlDatabase:
-            #     execMysqlDb(x.mysqldb, y.s)
+            elif x.dbKind == PostgresDatabase:
+                let (got, changes, returnsRows) = execPostgresDb(x.pgdb, y.s, with, named, asDict)
+
+                if returnId:
+                    push(getLastIdPostgresDb(x.pgdb))
+                elif returnChanges:
+                    push(newInteger(changes))
+                elif firstRow:
+                    push(if got.len == 0: VNULL else: got[0])
+                elif firstValue:
+                    push(if got.len == 0 or got[0].a.len == 0: VNULL else: got[0].a[0])
+                elif returnsRows:
+                    push(newBlock(got))
+
+    builtinWhen not defined(WEB), "transaction",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "perform action as a single transaction in given database: if anything fails, nothing is saved",
+        args        = {
+            "database"  : {Database},
+            "action"    : {Block,Bytecode}
+        },
+        attrs       = {
+            "immediate" : ({Logical},"lock the database for writing right away")
+        },
+        returns     = {Any,Nothing},
+        example     = """
+            db: connect "my.db"
+
+            ; either both rows are updated, or none of them
+            transaction db [
+                query db .with: [100 1] "UPDATE accounts SET balance = balance - ? WHERE id = ?"
+                query db .with: [100 2] "UPDATE accounts SET balance = balance + ? WHERE id = ?"
+            ]
+        """:
+            #=======================================================
+            if x.dbKind == SqliteDatabase and x.sqlitedb.isNil:
+                Error_DatabaseFailed("SQLite", "database is closed")
+            elif x.dbKind == PostgresDatabase and x.pgdb.isNil:
+                Error_DatabaseFailed("PostgreSQL", "database is closed")
+
+            template inTransaction(begin, commit, rollback: untyped) =
+                let stop = SP
+                begin
+                try:
+                    execUnscoped(y)
+                except ReturnTriggered, BreakTriggered, ContinueTriggered:
+                    # leaving the block early is not a failure
+                    commit
+                    raise
+                except CatchableError, Defect:
+                    rollback
+                    dropUntil(stop)
+                    raise
+                commit
+
+            if x.dbKind == SqliteDatabase:
+                let db = x.sqlitedb
+                inTransaction(beginSqliteDb(db, immediate = hadAttr("immediate")), 
+                              commitSqliteDb(db), 
+                              rollbackSqliteDb(db))
+            elif x.dbKind == PostgresDatabase:
+                # (.immediate: SQLite-only - PostgreSQL locks rows as needed)
+                let db = x.pgdb
+                inTransaction(beginPostgresDb(db), 
+                              commitPostgresDb(db), 
+                              rollbackPostgresDb(db))
 
     builtin "store",
         alias       = unaliased,
@@ -163,7 +321,7 @@ proc defineModule*(moduleName: string) =
             "json"      : ({Logical},"force Json format"),
             "db"        : ({Logical},"force database/SQlite format")
         },
-        returns     = {Range},
+        returns     = {Store},
         example     = """
             ; create a new store with the name `mystore`
             ; it will be automatically live-stored in a file in the same folder
@@ -191,13 +349,13 @@ proc defineModule*(moduleName: string) =
             data: store.json "mystore"
 
             ; store some data
-            da\people: []
+            data\people: []
 
             ; data can be as complicated as in any normal dictionary
-            da\people: da\people ++ #[name: "John" surname: "Doe"]
+            data\people: data\people ++ #[name: "John" surname: "Doe"]
 
             ; check some specific store value
-            da\people\0\name
+            data\people\0\name
             ; => "John"
             ..........
             ; create a new deferred store with the name `mystore`

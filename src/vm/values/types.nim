@@ -145,7 +145,7 @@ type
 
     DatabaseKind* = enum
         SqliteDatabase
-        MysqlDatabase
+        PostgresDatabase
 
     PrecedenceKind* = enum
         InfixPrecedence
@@ -389,8 +389,9 @@ type
                     of SqliteDatabase:
                         when not defined(WEB):
                             sqlitedb*: sqlite.DbConn
-                    of MysqlDatabase: discard
-                    #mysqldb*: mysql.DbConn
+                    of PostgresDatabase:
+                        when not defined(WEB):
+                            pgdb*: pointer      # PGconn* (libpq, loaded on first use)
             of Socket:
                 when not defined(WEB):
                     sock*: VSocket
@@ -668,7 +669,7 @@ when defined(NANBOX):
     refFields(bi, z, rat, version, s, sid, p, m, rx, u, q, err, errKind,
               l, e, eobj, n, a, data, cachedTrans, singleton, rng, d, proto, o, magic,
               sto, funcType, methType, dbKind, trans, tsk, evt)
-    when not defined(WEB): refFields(sqlitedb, sock, chn, pt)
+    when not defined(WEB): refFields(sqlitedb, pgdb, sock, chn, pt)
 
 #=======================================
 # Constants

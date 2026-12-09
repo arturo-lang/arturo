@@ -207,7 +207,8 @@ proc `==`*(x: Value, y: Value): bool =
             when not defined(WEB):
                 if x.dbKind==SqliteDatabase: 
                     return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
-                #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
+                elif x.dbKind==PostgresDatabase:
+                    return x.pgdb == y.pgdb
         of Date:
             return x.eobj[] == y.eobj[]
         of Event:
