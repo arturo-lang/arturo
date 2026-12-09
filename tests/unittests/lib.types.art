@@ -8,3 +8,15 @@ do [
     passed
 
 ]
+
+topic "to :string - with a type"
+do [
+
+    define :someType [x]
+
+    ensure -> "integer" = to :string :integer
+    ensure -> "someType" = to :string :someType
+    ensure -> "i32" = to :string :i32
+    passed
+
+]
