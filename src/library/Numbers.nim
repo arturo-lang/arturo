@@ -1059,13 +1059,22 @@ proc defineModule*(moduleName: string) =
             "lowerLimit"    : {Integer, Floating, Rational},
             "upperLimit"    : {Integer, Floating, Rational}
         },
-        attrs       = NoAttrs,
+        attrs       = {
+            "secure"    : ({Logical},"use the system's secure random source (e.g. for keys, tokens or passwords)")
+        },
         returns     = {Integer, Floating},
         example     = """
             rnd: random 0 60          ; rnd: (a random number between 0 and 60)
+            ..........
+            pin: random.secure 0 9999 ; pin: (an unpredictable number between 0 and 9999)
         """:
             #=======================================================
-            if xKind==Integer and yKind==Integer:
+            if hadAttr("secure"):
+                if xKind==Integer and yKind==Integer:
+                    push(newInteger(secureRandom(x.i, y.i)))
+                else:
+                    push(newFloating(secureRandom(asFloat(x), asFloat(y))))
+            elif xKind==Integer and yKind==Integer:
                 push(newInteger(rand(x.i..y.i)))
             else:
                 push(newFloating(rand(asFloat(x)..asFloat(y))))
