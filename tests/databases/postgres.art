@@ -108,7 +108,7 @@ do [
     query db .with: @[12.5] "UPDATE users SET amount = ? WHERE id = 1"
     ensure -> 12.5 = query.value db "SELECT amount FROM users WHERE id = 1"
     ensure -> (2^70) = query.value db .with: @[2^70] "SELECT ?::numeric"
-    ensure -> -7 = query.value db .with: @[neg 7] "SELECT ?::bigint"
+    ensure -> 7 = neg query.value db .with: @[neg 7] "SELECT ?::bigint"
     passed
 
     day: to :date .format: "yyyy-MM-dd" "2024-02-29"
