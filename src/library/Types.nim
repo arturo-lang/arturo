@@ -293,7 +293,7 @@ proc defineModule*(moduleName: string) =
                 Error_UnsupportedParentType(($(x.t)).toLowerAscii())
 
             if yKind == Block:
-                if (let constructorMethod = generatedConstructor(y.a); not constructorMethod.isNil):
+                if (let constructorMethod = generatedDerivedConstructor(definitions.getOrDefault($ConstructorM, nil), y.a); not constructorMethod.isNil):
                     extra[$ConstructorM] = constructorMethod
                 else:
                     for k,v in newDictionary(execDictionary(y)).d:
