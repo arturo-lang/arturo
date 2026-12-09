@@ -143,7 +143,8 @@ proc defineModule*(moduleName: string) =
                 "returns"   : {Type}
             },
             attrs       = {
-                "from"  : ({String, Literal, Block},"look for the function only in given library")
+                "from"  : ({String, Literal, Block},"look for the function only in given library"),
+                "free"  : ({String, Literal},"free the :pointer we get with given native function, when it's no longer used (or when we `release` it)")
             },
             returns     = {Function},
             example     = """
@@ -193,6 +194,14 @@ proc defineModule*(moduleName: string) =
             copyFour 'dst [1 2 3 4] 16
             print dst                       ; [1 2 3 4]
             ..........
+            ; what a library gives us, usually has to be freed as well:
+            ; that will happen on its own, when nobody uses it anymore
+            surface: foreign.free: 'cairo_surface_destroy
+                             'cairo_image_surface_create [format :cint w :cint h :cint] :pointer
+
+            ; (also works for whatever is written to a parameter)
+            open: foreign.free: 'sqlite3_close 'sqlite3_open [file :string 'db :pointer] :i32
+            ..........
             ; variadic functions
             printf: foreign 'printf [format :string ...] :cint
             printf "%s is %d\n" ["Arturo" 7]
@@ -209,6 +218,8 @@ proc defineModule*(moduleName: string) =
                 if xKind == Pointer:
                     if hadAttr("from"):
                         Error_InvalidNativeDeclaration("foreign", "A function pointer doesn't need `.from:`")
+                    if hadAttr("free"):
+                        Error_InvalidNativeDeclaration("foreign", "`.free:` only works for functions given by name")
                     push(foreignPointer(x, y, z))
                     return
 
@@ -222,13 +233,15 @@ proc defineModule*(moduleName: string) =
                     else:
                         fromLibrary.add(aFrom.s)
 
-                push(foreignFunction(x.s, y, z, fromLibrary))
+                let freeSymbol = (if checkAttr("free"): aFree.s else: "")
+
+                push(foreignFunction(x.s, y, z, fromLibrary, freeSymbol))
 
         builtinFor defined(FFI), "ffi", "release",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "free given native memory or callback right away",
+            description = "free given native memory, callback or handle right away",
             args        = {
                 "pointer"   : {Pointer}
             },
