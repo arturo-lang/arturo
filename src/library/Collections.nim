@@ -39,6 +39,7 @@ import helpers/objects
 import helpers/ranges
 when not defined(WEB):
     import helpers/stores
+    from extras/miniz import compressBytes, uncompressBytes
 import helpers/strings
 import helpers/unisort
 
@@ -362,6 +363,29 @@ proc defineModule*(moduleName: string) =
 
     # TODO(Collections\couple) should work with in-place Literals
     #  labels: library, enhancement
+    builtinWhen not defined(WEB), "compress",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "compress given string or binary (zlib)",
+        args        = {
+            "value" : {String,Binary}
+        },
+        attrs       = NoAttrs,
+        returns     = {Binary},
+        example     = """
+            data: compress "Hello Hello Hello Hello"
+            ; => 78 9C F3 48 CD C9 C9 57 F0 40 27 01 61 03 08 31
+
+            print to :string decompress data
+            ; Hello Hello Hello Hello
+        """:
+            #=======================================================
+            if xKind == Binary:
+                push(newBinary(compressBytes(x.n)))
+            else:
+                push(newBinary(compressBytes(cast[seq[byte]](x.s))))
+
     builtin "couple",
         alias       = unaliased,
         op          = opNop,
@@ -379,6 +403,28 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             push(newBlock(zip(x.a, y.a).map((z)=>newBlock(@[z[0], z[1]]))))
+
+    builtinWhen not defined(WEB), "decompress",
+        alias       = unaliased,
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "decompress given binary (zlib)",
+        args        = {
+            "value" : {Binary}
+        },
+        attrs       = NoAttrs,
+        returns     = {Binary},
+        example     = """
+            data: compress "Hello Hello Hello Hello"
+
+            print to :string decompress data
+            ; Hello Hello Hello Hello
+        """:
+            #=======================================================
+            try:
+                push(newBinary(uncompressBytes(x.n)))
+            except ValueError:
+                Error_InvalidValue(currentBuiltinName, "", Dumper(x), "zlib-compressed data")
 
     builtin "decouple",
         alias       = unaliased,
