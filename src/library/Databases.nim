@@ -52,7 +52,7 @@ proc defineModule*(moduleName: string) =
         attrs       = NoAttrs,
         returns     = {Nothing},
         example     = """
-            db: database "my.db"    ; opens an SQLite database named 'my.db'
+            db: open "my.db"    ; opens an SQLite database named 'my.db'
 
             print query db "SELECT * FROM users"
 
@@ -67,7 +67,7 @@ proc defineModule*(moduleName: string) =
                 closePostgresDb(x.pgdb)
                 x.pgdb = nil
 
-    builtinWhen not defined(WEB), "database",
+    builtinWhen not defined(WEB), "open",
         alias       = unaliased,
         op          = opNop,
         rule        = PrefixPrecedence,
@@ -85,19 +85,19 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Database},
         example     = """
-            db: database "my.db"    ; opens an SQLite database named 'my.db'
+            db: open "my.db"    ; opens an SQLite database named 'my.db'
                                     ; (or creates it, if it doesn't exist)
             ..........
             ; open an existing database, only for reading
-            db: database.readonly "my.db"
+            db: open.readonly "my.db"
             ..........
             ; wait for up to 10 seconds, if another process
             ; is writing to it - and enforce foreign keys
-            db: database.strict .timeout: 10`s "my.db"
+            db: open.strict .timeout: 10`s "my.db"
             ..........
             ; connect to a PostgreSQL server
             ; (needs libpq: PostgreSQL's client library)
-            db: database.postgres "postgres://user:password@localhost/shop"
+            db: open.postgres "postgres://user:password@localhost/shop"
 
             ; and use it exactly the same way
             print query db .with: [18] "SELECT * FROM users WHERE age > ?"
@@ -116,7 +116,7 @@ proc defineModule*(moduleName: string) =
             if hadAttr("postgres"):
                 # libpq is loaded at runtime: impossible in a fully static build
                 when not defined(FFI):
-                    showUnsupportedFeatureError("database.postgres", "ffi")
+                    showUnsupportedFeatureError("open.postgres", "ffi")
                 # (.existing & .strict: always the case)
                 push(newPostgresDatabase(openPostgresDb(x.s,
                     readonly = hadAttr("readonly"),
@@ -154,7 +154,7 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Integer,Block,Dictionary,Any,Null},
         example     = """
-            db: database "my.db"    ; opens an SQLite database named 'my.db'
+            db: open "my.db"    ; opens an SQLite database named 'my.db'
 
             ; create our tables, all at once
             query.script db {!sql
@@ -176,7 +176,7 @@ proc defineModule*(moduleName: string) =
             loop query.dict db "SELECT * FROM users" 'user ->
                 print [user\name user\age]
             ..........
-            db: database "my.db"
+            db: open "my.db"
 
             ; get a single row (or null)
             user: query.first db .with: [1] "SELECT * FROM users WHERE id = ?"
@@ -263,7 +263,7 @@ proc defineModule*(moduleName: string) =
         },
         returns     = {Any,Nothing},
         example     = """
-            db: database "my.db"
+            db: open "my.db"
 
             ; either both rows are updated, or none of them
             transaction db [

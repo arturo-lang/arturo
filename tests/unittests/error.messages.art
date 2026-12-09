@@ -148,7 +148,7 @@ do [
     ensure -> parseError = kindOf [read.xml "<a><b></a>"]
     ensure -> parseError = kindOf [to :regex "("]
 
-    db: database ":memory:"
+    db: open ":memory:"
     ensure -> databaseError = kindOf [query db "SELEC 1"]
     close db
 
