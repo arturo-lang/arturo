@@ -216,6 +216,16 @@ template callScopedByIndex(idx: int):untyped =
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
 
+proc clearStrayAttributes(callee: Value) {.noinline.} =
+    ## Attributes given to a call, that neither the function
+    ## nor anything it called used: they go - so that they
+    ## don't end up in whatever comes next
+    Attrs = initTable[string,Value](4)
+
+template clearAttributesByIndex(idx: int):untyped =
+    if unlikely(Attrs.len > 0):
+        clearStrayAttributes(cnst[idx])
+
 template performConditionalJump(symb: untyped, short: static bool=false): untyped {.dirty.} =
     # (dirty: `i` is the caller's instruction index)
     when short:
@@ -695,8 +705,8 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opDStore             : i += 1; dStoreByIndex(cnst, int(it[i]))
             of opDStoreX            : i += 2; dStoreByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-            of RSRV1                : discard
-            of RSRV2                : discard
+            of opClearA             : i += 1; clearAttributesByIndex(int(it[i]))
+            of opClearAX            : i += 2; clearAttributesByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
 
             # [0x20-0x2F]
             # push values
