@@ -202,6 +202,12 @@ func generatedConstructor*(params: ValueArray): Value {.inline.} =
     
     return nil
 
+func mentionsSuper*(blk: Value): bool =
+    for item in blk.a:
+        if item.kind in {Word, Label} and item.s == SuperRef: return true
+        if item.kind in {Block, Inline} and mentionsSuper(item): return true
+    false
+
 func generatedCompare*(key: Value): Value {.inline.} =
     let compareBody = newBlock(@[
         newWord("if"), newPath(@[newWord(ThisRef), key]), newSymbol(greaterthan), newPath(@[newWord("that"), key]), newBlock(@[newWord("return"),newInteger(1)]),
