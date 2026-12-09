@@ -310,7 +310,7 @@ print to :odd to.as: :odd :binary o
 print to.big :odd to.big.as: :odd :binary o
 
 define :derived is :bmpHeader [x :u8 y :u32]
-print size to.as: :derived :binary [1 2]
+print size to.as: :derived :binary [0 0 0 0 1 2]
 
 copyHeader: foreign 'memcpy ['dst :bmpHeader 'src :bmpHeader n :csize] :pointer
 dst: to :bmpHeader [0 0 0 0]
