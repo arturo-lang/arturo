@@ -438,6 +438,9 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                                 return newColor(HSVtoRGB((y.a[0].i, y.a[1].f, y.a[2].f, y.a[3].f)))
                         else:
                             requireValueBlock(y, {Integer})
+                            for item in y.a:
+                                if item.iKind != NormalInteger or item.i notin 0..255:
+                                    throwConversionFailed("Make sure the color's components are from 0 to 255.")
                             if y.a.len==3:
                                 return newColor((y.a[0].i, y.a[1].i, y.a[2].i, 255))
                             elif y.a.len==4:
