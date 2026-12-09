@@ -25,7 +25,7 @@
 # Libraries
 #=======================================
 
-import extras/checksums/md5, extras/checksums/sha1
+import extras/checksums/md5, extras/checksums/sha1, extras/checksums/sha2
 
 import helpers/strings
 
@@ -71,7 +71,9 @@ proc defineModule*(moduleName: string) =
             "value" : {String, Literal, PathLiteral}
         },
         attrs       = {
-            "sha"   : ({Logical},"use SHA1")
+            "sha"   : ({Logical},"use SHA1"),
+            "sha256": ({Logical},"use SHA-256"),
+            "sha512": ({Logical},"use SHA-512")
         },
         returns     = {String,Nothing},
         example     = """                
@@ -80,6 +82,9 @@ proc defineModule*(moduleName: string) =
         ..........
         print digest.sha "Hello world"
         ; 7b502c3a1f48c8609ae212cdfb639dee39673f5e
+        ..........
+        print digest.sha256 "Hello world"
+        ; 64ec88ca00b268e5ba1a35678a1b5316d212f4f366b2477232534a8aeca37f3c
         """:
             #=======================================================
             if (hadAttr("sha")):
@@ -88,6 +93,18 @@ proc defineModule*(moduleName: string) =
                     SetInPlaceAny(newString(($(secureHash(InPlaced.s))).toLowerAscii()))
                 else:
                     push(newString(($(secureHash(x.s))).toLowerAscii()))
+            elif (hadAttr("sha256")):
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    SetInPlaceAny(newString($(secureHash(Sha_256, InPlaced.s))))
+                else:
+                    push(newString($(secureHash(Sha_256, x.s))))
+            elif (hadAttr("sha512")):
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    SetInPlaceAny(newString($(secureHash(Sha_512, InPlaced.s))))
+                else:
+                    push(newString($(secureHash(Sha_512, x.s))))
             else:
                 if xKind in {Literal, PathLiteral}:
                     ensureInPlaceAny()
