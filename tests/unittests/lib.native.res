@@ -132,6 +132,11 @@ true
 true
 true
 
+>> derived structs
+[x:1 y:2 z:3]
+12
+[x:1 y:2 z:3]
+
 >> arrays of a fixed size
 true
 false

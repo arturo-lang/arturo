@@ -189,3 +189,26 @@ define :pnt [
     init: constructor [x y]
 ]
 loop to :pnt [1 2] [k v] -> print [k v]
+
+; deriving with just fields: the parent's fields come first
+define :animal [name age]
+define :dog is :animal [breed]
+define :puppy is :dog [toy]
+print to :dog ["Rex" 3 "lab"]
+print to :puppy ["Rex" 1 "lab" "ball"]
+
+define :typedAnimal [name :string age :integer]
+define :typedDog is :typedAnimal [breed :string]
+print to :typedDog ["Rex" 3 "lab"]
+print error? try [to :typedDog [1 3 "lab"]]
+print error? try [to :typedDog ["Rex" 3 4]]
+
+; (the parent's constructor still does its thing)
+define :human [
+    init: method [name, age][
+        this\name: name
+        this\born: 2000 - age
+    ]
+]
+define :employee is :human [company]
+print to :employee ["John" 20 "Acme"]
