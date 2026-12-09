@@ -38,3 +38,32 @@ print hInf\args
 print hInf\description
 print hInf\attrs
 print hInf\returns
+
+;;;
+
+m: module [
+    k: method.public [x :integer][
+        ;; description: « multiply by ten
+        ;; options: [
+        ;;      twice: :logical « ...two times
+        ;; ]
+        ;; returns: :integer
+        ;; example: {
+        ;;      k 2     ; => 20
+        ;; }
+        x * 10
+    ]
+    undocumented: method.public [x][ x ]
+]
+export m!
+
+kInf: info.get'k
+print kInf\description
+print kInf\attrs
+print kInf\returns
+print kInf\example
+print k 2
+
+uInf: info.get'undocumented
+print key? uInf 'description
+print uInf\returns
