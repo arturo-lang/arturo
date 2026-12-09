@@ -182,3 +182,13 @@ true
 [magic:19778 size:70 reserved:0 offset:54]
 true
 true
+
+>> handles (freed on their own)
+0
+closed
+true
+0
+on its own
+true
+true
+true
