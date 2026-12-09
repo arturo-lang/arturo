@@ -131,7 +131,7 @@ runSet: function [title,location].export:[supersuccess,supertotal,superskipped][
     ]
 
     print "\n"
-    print pad.left render.template "<||= success ||> of <||= size tests ||> tasks succeeded ◀" 69
+    print pad render.template "<||= success ||> of <||= size tests ||> tasks succeeded ◀" 69
     print ""
 
     ;inspect sort.by:'tim indiTimes
