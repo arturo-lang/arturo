@@ -309,14 +309,14 @@ proc printError(s: string) =
     else:
         echo s
 
-proc printErrorHeader(e: VError) {.used.} =
+proc printHeader(color: string, label: string, context: string) {.used.} =
     let preHeader =
-        fg(redColor) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt &
-        bold(redColor) & (e.kind.label) &
-        fg(redColor) & " {RightBracket}".fmt
+        fg(color) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt &
+        bold(color) & label &
+        fg(color) & " {RightBracket}".fmt
 
     let postHeader =
-        getCurrentContext(e) &
+        context &
         "{HorizLine}{HorizLine}".fmt &
         resetColor()
 
@@ -325,60 +325,72 @@ proc printErrorHeader(e: VError) {.used.} =
     printError ""
     printError preHeader & repeat(HorizLine, middleStretch) & postHeader
 
+proc printErrorHeader(e: VError) {.used.} =
+    printHeader(redColor, e.kind.label, getCurrentContext(e))
+
 proc printErrorKindDescription(e: VError) {.used.} =
     if e.kind.description != "":
         printError ""
         printError indent(e.kind.description, 2) & resetColor
 
-proc printErrorMessage(e: VError) {.used.} =
+proc printMessage(msg: string) {.used.} =
     printError ""
-    printError strip(indent(dedent(formatMessage(e.msg)), 2), chars={'\n'})
+    printError strip(indent(dedent(formatMessage(msg)), 2), chars={'\n'})
+
+proc printErrorMessage(e: VError) {.used.} =
+    printMessage(e.msg)
+
+proc printCodeAt(file: string, lineAt: int, color: string) {.used.} =
+    when (not defined(NOERRORLINES)) and (not defined(BUNDLE)) and (not defined(WEB)):
+        if file == "":
+            return
+
+        printError ""
+        printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "File: " & fg(grayColor) & file
+        printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "Line: " & fg(grayColor) & $(lineAt)
+
+        # nothing to show, if the source isn't around
+        # (e.g. bytecode on its own)
+        if not fileExists(file):
+            return
+
+        let fileContent = readFile(file)
+        let codeLines = fileContent.splitLines()
+        const linesBeforeAfter = 2
+        let lineFrom = max(0, lineAt - (linesBeforeAfter+1))
+        let lineTo = min(len(codeLines)-1, lineAt + (linesBeforeAfter-1))
+        printError "  " & fg(grayColor) & "{VertLine} ".fmt & resetColor
+        for lineNo in lineFrom..lineTo:
+            var line = codeLines[lineNo]
+            var pointerArrow = "{VertLineD} ".fmt
+            var lineNum = $(lineNo+1)
+            var lineNumPre = ""
+            var lineNumPost = ""
+            if lineNo == lineAt-1:
+                pointerArrow = "{VertLineD}".fmt & fg(color) & "{ArrowRight}".fmt & fg(grayColor)
+                line = bold(grayColor) & line & fg(grayColor)
+                lineNumPre = bold(grayColor)
+                lineNumPost = fg(grayColor)
+            printError "  " & fg(grayColor) & "{VertLine} ".fmt & lineNumPre & align(lineNum,4) & lineNumPost & " {pointerArrow} ".fmt & line & resetColor
 
 proc printCodePreview(e: VError) {.used.} =
     when (not defined(NOERRORLINES)) and (not defined(BUNDLE)) and (not defined(WEB)):
         if (not IsRepl) and (e.kind != CmdlineErr) and (e.kind != ProgramErr) :
             captureContext(e)
+            printCodeAt(e.context.file, e.context.line, redColor)
 
-            if e.context.file == "":
-                return
-
-            printError ""
-            printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "File: " & fg(grayColor) & e.context.file
-            printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "Line: " & fg(grayColor) & $(e.context.line)
-
-            # nothing to show, if the source isn't around
-            # (e.g. bytecode on its own)
-            if not fileExists(e.context.file):
-                return
-
-            let fileContent = readFile(e.context.file)
-            let codeLines = fileContent.splitLines()
-            const linesBeforeAfter = 2
-            let lineFrom = max(0, e.context.line - (linesBeforeAfter+1))
-            let lineTo = min(len(codeLines)-1, e.context.line + (linesBeforeAfter-1))
-            printError "  " & fg(grayColor) & "{VertLine} ".fmt & resetColor
-            for lineNo in lineFrom..lineTo:
-                var line = codeLines[lineNo]
-                var pointerArrow = "{VertLineD} ".fmt
-                var lineNum = $(lineNo+1)
-                var lineNumPre = ""
-                var lineNumPost = ""
-                if lineNo == e.context.line-1:
-                    pointerArrow = "{VertLineD}".fmt & fg(redColor) & "{ArrowRight}".fmt & fg(grayColor)
-                    line = bold(grayColor) & line & fg(grayColor)
-                    lineNumPre = bold(grayColor)
-                    lineNumPost = fg(grayColor)
-                printError "  " & fg(grayColor) & "{VertLine} ".fmt & lineNumPre & align(lineNum,4) & lineNumPost & " {pointerArrow} ".fmt & line & resetColor
-
-proc printHint(e: VError) {.used.} =
-    if e.hint != "":
+proc printHint(hint: string) {.used.} =
+    if hint != "":
         let wrappingWidth = min(100, int(0.8 * float(getMaxWidth() - 2 - 6)))
         let hinter = "  " & underline() & "Hint" & resetColor() & ": "
         printError ""
-        if e.hint.contains("\n"):
-            printError (hinter & "$$") ~~ @[e.hint.processPseudomarkdown()]
+        if hint.contains("\n"):
+            printError (hinter & "$$") ~~ @[hint.processPseudomarkdown()]
         else:
-            printError hinter & wrapped(strip(dedent(e.hint.processPseudomarkdown())).splitLines().join(" "), wrappingWidth, delim="\n        ")
+            printError hinter & wrapped(strip(dedent(hint.processPseudomarkdown())).splitLines().join(" "), wrappingWidth, delim="\n        ")
+
+proc printHint(e: VError) {.used.} =
+    printHint(e.hint)
 
 #=======================================
 # Methods
