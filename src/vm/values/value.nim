@@ -926,6 +926,10 @@ when not defined(WEB):
         ## create Database value from DbConn
         ValueRef(kind: Database, dbKind: SqliteDatabase, sqlitedb: db)
 
+    proc newPostgresDatabase*(db: pointer): Value {.inline.} =
+        ## create Database value from a PGconn*
+        ValueRef(kind: Database, dbKind: PostgresDatabase, pgdb: db)
+
     proc newSocket*(sock: VSocket): Value {.inline.} =
         ## create Socket value from Socket
         ValueRef(kind: Socket, sock: sock)
@@ -1144,6 +1148,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Database:    
             when not defined(WEB):
                 if v.dbKind == SqliteDatabase: result = newDatabase(v.sqlitedb)
+                elif v.dbKind == PostgresDatabase: result = newPostgresDatabase(v.pgdb)
                 #elif v.dbKind == MysqlDatabase: result = newDatabase(v.mysqldb)
 
         of Socket:
@@ -1314,6 +1319,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             if x.dbKind != y.dbKind: return false
             when not defined(WEB):
                 if x.dbKind==SqliteDatabase: return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
+                elif x.dbKind==PostgresDatabase: return x.pgdb == y.pgdb
                 #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
         of Date:
             return x.eobj == y.eobj
@@ -1437,6 +1443,7 @@ func hash*(v: Value): Hash {.inline.} =
         of Database:
             when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = result !& cast[Hash](cast[uint](v.sqlitedb))
+                elif v.dbKind==PostgresDatabase: result = result !& cast[Hash](cast[uint](v.pgdb))
                 #elif v.dbKind==MysqlDatabase: result = cast[Hash](cast[uint](v.mysqldb))
 
         of Socket:

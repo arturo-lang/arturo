@@ -1,0 +1,231 @@
+; PostgreSQL support - against a running server
+; (given in ARTURO_TEST_POSTGRES, e.g. "postgres://user:pass@localhost/db")
+;
+; not part of the unit tests: it needs a server (& libpq)
+; and runs in its own CI job
+
+if not? key? env "ARTURO_TEST_POSTGRES" -> panic "ARTURO_TEST_POSTGRES is not set"
+conn: env\ARTURO_TEST_POSTGRES
+
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic « database
+do [
+    db: database.postgres conn
+    ensure -> database? db
+    close db
+    close db
+    passed
+
+    ensure -> throws? [query db "SELECT 1"]
+    ensure -> throws? [transaction db [query db "SELECT 1"]]
+    passed
+
+    ensure -> throws? [database.postgres "postgres://nobody:wrong@localhost:1/none"]
+    passed
+]
+
+topic « query
+do [
+    db: database.postgres conn
+    query.script db {
+        DROP TABLE IF EXISTS users;
+        CREATE TABLE users (
+            id SERIAL PRIMARY KEY,
+            name TEXT,
+            age INTEGER,
+            score DOUBLE PRECISION,
+            active BOOLEAN,
+            data BYTEA,
+            amount NUMERIC(10,2)
+        );
+    }
+    ensure -> [] = query db "SELECT * FROM users"
+    passed
+
+    ensure -> 1 = query.id db .with: @["John" 34 1.5 true null] "INSERT INTO users(name, age, score, active, data) VALUES (?, ?, ?, ?, ?)"
+    ensure -> 2 = query.id db .with: #[name: "Jane" age: 9] "INSERT INTO users(name, age) VALUES (:name, :age)"
+    passed
+
+    ensure -> [[1 "John" 34 1.5]] = query db "SELECT id, name, age, score FROM users WHERE id = 1"
+    ensure -> true = query.value db "SELECT active FROM users WHERE id = 1"
+    ensure -> null? query.value db "SELECT score FROM users WHERE id = 2"
+    ensure -> :integer = type query.value db "SELECT count(*) FROM users"
+    passed
+
+    ensure -> [[1]] = query db .with: [30] "SELECT id FROM users WHERE age > ?"
+    ensure -> [[1]] = query db .with: @[true] "SELECT id FROM users WHERE active = ?"
+    ensure -> 2 = query.value db .with: @[maybe] "SELECT count(*) FROM users WHERE ?::int IS NULL"
+    passed
+
+    ensure -> [1 "John"] = query.first db "SELECT id, name FROM users ORDER BY id"
+    ensure -> null? query.first db "SELECT * FROM users WHERE id = 100"
+    ensure -> 2 = query.value db "SELECT count(*) FROM users"
+    ensure -> null? query.value db "SELECT * FROM users WHERE id = 100"
+    passed
+
+    ensure -> (query.first.dict db "SELECT id, name FROM users WHERE id = 2") = #[id: 2 name: "Jane"]
+    ensure -> ["John" "Jane"] = map query.dict db "SELECT name FROM users ORDER BY id" 'row -> row\name
+    passed
+
+    ensure -> 2 = query.changes db "UPDATE users SET age = age + 1"
+    ensure -> 0 = query.changes db "UPDATE users SET age = 0 WHERE id = 100"
+    passed
+
+    ; parameters: never in literals, comments, casts...
+    ensure -> ["?" "x" 5] = query.first db .with: ["x" 5] "SELECT '?', ?::text, ?::int -- a ? here"
+    ensure -> 10 = query.value db .with: #[a: 5] "SELECT :a::int * 2 /* :b */"
+    ensure -> 25 = query.value db .with: #[a: 5] "SELECT :a::int * :a::int"
+    ensure -> ["it's ? here" "y"] = query.first db .with: ["y"] "SELECT $$it's ? here$$, ?::text"
+    ensure -> ["a'?" "z"] = query.first db .with: ["z"] {SELECT E'a\'?', ?::text}
+    ensure -> [1 "w"] = query.first db .with: ["w"] {SELECT 1 AS "?", ?::text}
+    passed
+
+    ; ...& native $1, $2 ones are fine too
+    ensure -> 7 = query.value db .with: [3 4] "SELECT $1::int + $2::int"
+    passed
+
+    ensure -> throws? [query db .with: [1 2] "SELECT ?"]
+    ensure -> throws? [query db .with: #[a: 1] "SELECT :b"]
+    ensure -> throws? [query db .with: #[a: 1 b: 2] "SELECT :a"]
+    ensure -> throws? [query db "SELECT 1; SELECT 2"]
+    ensure -> throws? [query db "SELECT * FROM nothere"]
+    ensure -> throws? [query.id.changes db "SELECT 1"]
+    passed
+
+    ensure -> null? query.script db "CREATE TEMP TABLE a(x int); CREATE TEMP TABLE b(x int);"
+    ensure -> throws? [query.script.with: [1] db "SELECT ?"]
+    ensure -> throws? [query.script db "CREATE TEMP TABLE c(x int); NOT SQL;"]
+    passed
+
+    bin: to :binary "hello"
+    query db .with: @[bin 2] "UPDATE users SET data = ? WHERE id = ?"
+    ensure -> bin = query.value db "SELECT data FROM users WHERE id = 2"
+    ensure -> :binary = type query.value db "SELECT data FROM users WHERE id = 2"
+    passed
+
+    query db .with: @[12.5] "UPDATE users SET amount = ? WHERE id = 1"
+    ensure -> 12.5 = query.value db "SELECT amount FROM users WHERE id = 1"
+    ensure -> (2^70) = query.value db .with: @[2^70] "SELECT ?::numeric"
+    ensure -> 7 = neg query.value db .with: @[neg 7] "SELECT ?::bigint"
+    passed
+
+    day: to :date .format: "yyyy-MM-dd" "2024-02-29"
+    ensure -> "2024-02-29" = query.value db .with: @[day] "SELECT ?::date::text"
+    passed
+
+    ; no id generated (yet) in this session
+    other: database.postgres conn
+    ensure -> throws? [query.id other "SELECT 1"]
+    close other
+    passed
+
+    query db "DROP TABLE users"
+    close db
+]
+
+topic « database.readonly/timeout
+do [
+    db: database.postgres conn
+    query.script db {
+        DROP TABLE IF EXISTS t;
+        CREATE TABLE t(x int);
+        INSERT INTO t VALUES (1);
+    }
+
+    ro: database.postgres.readonly conn
+    ensure -> 1 = query.value ro "SELECT count(*) FROM t"
+    ensure -> throws? [query ro "INSERT INTO t VALUES (2)"]
+    close ro
+    passed
+
+    query db "BEGIN"
+    query db "LOCK TABLE t IN ACCESS EXCLUSIVE MODE"
+    waiting: database.postgres.timeout: 200 conn
+    ensure -> throws? [query waiting "SELECT count(*) FROM t"]
+    query db "COMMIT"
+    ensure -> 1 = query.value waiting "SELECT count(*) FROM t"
+    close waiting
+    passed
+
+    query db "DROP TABLE t"
+    close db
+]
+
+topic « transaction
+do [
+    db: database.postgres conn
+    query.script db {
+        DROP TABLE IF EXISTS t;
+        CREATE TABLE t(x int);
+    }
+
+    transaction db [
+        query db "INSERT INTO t VALUES (1)"
+        query db "INSERT INTO t VALUES (2)"
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> throws? [
+        transaction db [
+            query db "INSERT INTO t VALUES (3)"
+            throw "oops"
+        ]
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> throws? [
+        transaction db [
+            query db "INSERT INTO t VALUES (3)"
+            query db "INSERT INTO nothere VALUES (4)"
+        ]
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ; a failed statement - even if caught - fails the transaction
+    ensure -> throws? [
+        transaction db [
+            query db "INSERT INTO t VALUES (3)"
+            try [query db "INSERT INTO nothere VALUES (4)"]
+        ]
+    ]
+    ensure -> 2 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> throws? [transaction db [transaction db [query db "SELECT 1"]]]
+    passed
+
+    f: function [][
+        transaction db [
+            query db "INSERT INTO t VALUES (5)"
+            return 1
+        ]
+    ]
+    f
+    ensure -> 3 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    loop 1..3 'i [
+        transaction db [
+            query db .with: @[i] "INSERT INTO t VALUES (?)"
+            if i = 2 -> break
+        ]
+    ]
+    ensure -> 5 = query.value db "SELECT count(*) FROM t"
+    passed
+
+    ensure -> 42 = transaction db [query.value db "SELECT 42"]
+    passed
+
+    query db "BEGIN"
+    ensure -> throws? [transaction db [query db "SELECT 1"]]
+    query db "COMMIT"
+    passed
+
+    query db "DROP TABLE t"
+    close db
+]

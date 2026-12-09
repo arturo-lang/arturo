@@ -220,6 +220,7 @@ proc `$`*(v: Value): string {.inline.} =
         of Database:
             when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = fmt("<database>({cast[uint](v.sqlitedb):#X})")
+                elif v.dbKind==PostgresDatabase: result = fmt("<database>({cast[uint](v.pgdb):#X})")
                 #elif v.dbKind==MysqlDatabase: result = fmt("[mysql db] {cast[uint](v.mysqldb):#X}")
         
         of Socket:
@@ -529,6 +530,8 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             when not defined(WEB):
                 if v.dbKind==SqliteDatabase:
                     dumpPrimitive(fmt("[sqlite] {cast[uint](v.sqlitedb):#X}"), v)
+                elif v.dbKind==PostgresDatabase:
+                    dumpPrimitive(fmt("[postgres] {cast[uint](v.pgdb):#X}"), v)
                 #elif v.dbKind==MysqlDatabase:
                 #    dumpPrimitive(fmt("[mysql] {cast[uint](v.mysqldb):#X}"), v)
 
