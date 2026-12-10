@@ -51,6 +51,45 @@ import.library ["no_such_library_anywhere" "m"]
 floor: foreign 'floor [x :f64] :f64
 print floor 2.7
 
+topic « import.library - C files
+import.library ./"native/shapes.c"
+define :box [width :i32 height :i32]
+
+area: foreign 'area [b :box] :i32
+sides: foreign 'sides [] :i32
+diagonal: foreign 'diagonal [width :f64 height :f64] :f64
+print area to :box [4 5]
+print sides
+print diagonal 3 4
+
+; (with alternatives: whatever is already compiled, or the source)
+import.library @["no_such_library_anywhere" ./"native/shapes.c"]
+sidesFrom: foreign.from: ./"native/shapes.c" 'sides [] :i32
+print sidesFrom
+
+; compiled again, when the file - or whatever it includes - changes
+folder: path\temp ++ "arturo c files"
+write.directory null folder
+source: folder ++ "/answer.c"
+write "#include \"answer.h\"\nint answer(void) { return ANSWER; }" source
+
+write "#define ANSWER 41" folder ++ "/answer.h"
+import.library source
+answer: foreign 'answer [] :cint
+print answer
+
+write "#define ANSWER 42" folder ++ "/answer.h"
+import.library source
+answer: foreign 'answer [] :cint
+print answer
+
+write "int answer(void) { return oops; }" source
+err: try [import.library source]
+print err\kind
+print contains? err\message "oops"
+delete.directory folder
+print error? try [import.library source]
+
 topic « integers, strings & logicals
 strlen:  foreign 'strlen [s :string] :csize
 abs:     foreign 'abs [x :cint] :cint

@@ -31,10 +31,11 @@
 # Libraries
 #=======================================
 
-import std/[dynlib, sequtils, strutils, tables]
+import std/[dynlib, os, sequtils, strutils, tables]
 
 import extras/libffi
 
+import helpers/csources
 import helpers/natives
 import helpers/objects
 
@@ -813,7 +814,21 @@ proc libraryCandidates(name: string): seq[string] =
 proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
     ## load the first library found
     ## (every library loaded stays loaded)
+    var notCompiled = ""
     for name in names:
+        if name.isCSource():
+            # our own C code: the library is made from it
+            if not fileExists(name): continue
+            let library = getCompiledLibrary(name)
+            if library == "":
+                notCompiled = name
+                continue
+            if not NativeLibraries.hasKey(library):
+                let handle = loadLib(library)
+                if handle.isNil: continue
+                NativeLibraries[library] = handle
+            return (absolutePath(name), NativeLibraries[library])
+
         for candidate in libraryCandidates(name):
             if (let handle = NativeLibraries.getOrDefault(candidate, nil); not handle.isNil):
                 return (candidate, handle)
@@ -822,6 +837,8 @@ proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
                 NativeLibraries[candidate] = handle
                 return (candidate, handle)
 
+    if notCompiled != "":
+        Error_NoCompilerFound(notCompiled)
     Error_LibraryNotLoaded(names.join(", "))
 
 proc nativeSymbol*(lib: (string, LibHandle), symbol: string): pointer =
@@ -833,8 +850,12 @@ proc importNativeLibrary*(names: seq[string]) =
     ## load given library (the first one found) 
     ## & look into it for every `foreign` function from now on
     let lib = loadNativeLibrary(names)
-    for searched in SearchedLibraries:
+    for searched in SearchedLibraries.mitems:
         if searched[1] == lib[1]:
+            return
+        # (a C file that has changed since: the new one takes its place)
+        if searched[0] == lib[0]:
+            searched = lib
             return
     SearchedLibraries.add(lib)
 
