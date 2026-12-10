@@ -20,10 +20,13 @@ import std/private/ospaths2
 when defined(DEV):
     import std/private/osdirs
 
+import extras/checksums/sha1
+
+import helpers/csources
 import helpers/io
 import helpers/jsonobject
 
-import vm/[globals, vm, exec, parse, packager, version]
+import vm/[errors, globals, vm, exec, parse, packager, version]
 import vm/bundle/uses
 import vm/values/[value, types]
 import vm/values/custom/[verror, vlogical, vquantity, vsymbol, vversion]
@@ -40,6 +43,8 @@ type
         main        :   string
         files       :   Table[string,string]
         aliases     :   Table[string,string]
+        libraries   :   Table[string,string]    # native libraries: the file each one goes into
+        binaries    :   Table[string,string]    # & what that file is made from
         symbols     :   seq[string]
         modules     :   seq[string]
         needsUI     :   bool
@@ -64,6 +69,7 @@ const
     DoCall          = "do"
     DictionaryCall  = "dictionary"
     ArrayCall       = "array"
+    ForeignCall     = "foreign"
 
     UiSymbols       = @[
         "alert", "clip", "dialog", "popup", "unclip", "webview"
@@ -290,6 +296,29 @@ proc addPackage(conf: BundleConfig, name: string, path: string, verspec: Version
     conf.aliases[importedAs(name, version)] = clean
     conf.analyzeFile(src)
 
+proc addLibrary(conf: BundleConfig, name: string, path: string) =
+    ## Bundle given native library, if it's one of our own: a C file
+    ## (compiled now: so, no compiler needed to run the bundle), or
+    ## a library file. The system's ones are looked for when run
+    var library = path
+    if path.isCSource():
+        if not fileExists(path):
+            warnings.add("file not found (not bundled): " & path)
+            return
+        library = getCompiledLibrary(path)
+        if library == "":
+            warnings.add("no C compiler found (not bundled): " & path)
+            return
+    else:
+        let isFile = path.contains({'/', '\\'}) or path.splitFile().ext in [".so", ".dylib", ".dll"]
+        if not isFile or isAbsolute(name) or not fileExists(path):
+            return
+
+    let hash = toLowerAscii($secureHash(readFile(library)))
+    let file = path.splitFile().name & "-" & hash[0..11] & library.splitFile().ext
+    conf.libraries[importedAs(name)] = file
+    conf.binaries[file] = library
+
 proc configFile(conf: BundleConfig): string =
     conf.name & BundleSuffix
 
@@ -315,19 +344,29 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                         let attrs = bl.followingAttributes(i)
                         let imported = conf.importedFrom(filename, ImportCall, (nextItem, afterNextItem))
 
-                        var verspec = (min: true, ver: NoPackageVersion)
-                        if attrs.hasKey("version"):
-                            if attrs["version"][0].kind == Version:
-                                verspec = (attrs.hasKey("min"), attrs["version"][0].version)
-                            else:
-                                warnDynamic(filename, "`import` with a version known at runtime")
+                        if attrs.hasKey("library"):
+                            for (name, path) in imported:
+                                conf.addLibrary(name, path)
+                        else:
+                            var verspec = (min: true, ver: NoPackageVersion)
+                            if attrs.hasKey("version"):
+                                if attrs["version"][0].kind == Version:
+                                    verspec = (attrs.hasKey("min"), attrs["version"][0].version)
+                                else:
+                                    warnDynamic(filename, "`import` with a version known at runtime")
 
-                        var branch = "main"
-                        if attrs.hasKey("branch") and attrs["branch"][0].kind in {Literal, String}:
-                            branch = attrs["branch"][0].s
+                            var branch = "main"
+                            if attrs.hasKey("branch") and attrs["branch"][0].kind in {Literal, String}:
+                                branch = attrs["branch"][0].s
 
-                        for (name, path) in imported:
-                            conf.addPackage(name, path, verspec, branch, attrs.hasKey("latest"))
+                            for (name, path) in imported:
+                                conf.addPackage(name, path, verspec, branch, attrs.hasKey("latest"))
+
+                    elif item.s == ForeignCall:
+                        let attrs = bl.followingAttributes(i)
+                        if attrs.hasKey("from"):
+                            for (name, path) in conf.importedFrom(filename, "foreign.from", attrs["from"]):
+                                conf.addLibrary(name, path)
 
                     elif item.s == ReadCall:
                         if afterNextItem.kind == String and nextItem.isRelativeCall():
@@ -591,11 +630,16 @@ proc saveConfiguration(conf: BundleConfig) =
         "main"      : newString(conf.main),
         "files"     : newStringDictionary(conf.files),
         "aliases"   : newStringDictionary(conf.aliases),
+        "libraries" : newStringDictionary(conf.libraries),
         "symbols"   : newStringBlock(conf.symbols),
         "modules"   : newStringBlock(conf.modules)
     }.toOrderedTable
 
     writeToFile(joinPath(@[TmpFolder, conf.configFile()]), jsonFromValueDict(output))
+
+    # (right next to it: that's where the bundle gets them from)
+    for file, library in conf.binaries.pairs:
+        copyFile(library, TmpFolder / file)
 
 when defined(DEV):
     proc debug(conf: BundleConfig) =
@@ -622,6 +666,10 @@ when defined(DEV):
         for k,v in conf.aliases.pairs():
             echo "\t\t- " & k & " -> " & v
 
+        echo ""
+        echo "\tFound " & $(conf.libraries.len) & " native libraries:"
+        for k,v in conf.libraries.pairs():
+            echo "\t\t- " & k & " -> " & v
         
 proc buildExecutable(conf: BundleConfig) =
     let currentFolder = getCurrentDir()
@@ -688,7 +736,14 @@ proc generateBundle*(filepath: string, target: string, implicit: seq[string] = @
     
     var conf: BundleConfig
     section "Analyzing source code":
-        conf = analyzeSources(entryFile, target)
+        try:
+            conf = analyzeSources(entryFile, target)
+        except VError as e:
+            # e.g. C code that doesn't compile
+            echo ""
+            showError(e)
+            cleanUp()
+            quit(1)
 
     for warning in deduplicate(warnings):
         echo "\t! " & warning
