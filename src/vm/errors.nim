@@ -1346,6 +1346,23 @@ func Error_LibraryNotLoaded*(path: string) =
                 $#
         """ ~~ @[path]
 
+func Error_LibraryNotCompiled*(path: string, output: string) =
+    panic:
+        toError LibraryErr, """
+            C file could not be compiled:
+                $#
+
+            Compiler said:
+                $$
+        """ ~~ @[path, output]
+
+func Error_NoCompilerFound*(path: string) =
+    panic:
+        toError LibraryErr, """
+            C file could not be compiled:
+                $#
+        """ ~~ @[path], "Make sure there is a C compiler (gcc or clang) in your path - or set the `CC` environment variable"
+
 func Error_LibrarySymbolNotFound*(path: string, sym: string) =
     panic:
         toError LibraryErr, """

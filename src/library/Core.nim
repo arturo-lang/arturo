@@ -1034,7 +1034,7 @@ proc defineModule*(moduleName: string) =
                 "force"     : ({Logical},"overwrite existing symbols"),
                 "as"        : ({Dictionary},"set symbols under the new names given"),
                 "verbose"   : ({Logical},"output extra information"),
-                "library"   : ({Logical},"import native (C) library, to look for `foreign` functions in (from a block: the first one found)")
+                "library"   : ({Logical},"import native (C) library - or C file, compiling it first - to look for `foreign` functions in (from a block: the first one found)")
             },
             returns     = {Nothing,Dictionary,Block},
             example     = """
@@ -1089,6 +1089,12 @@ proc defineModule*(moduleName: string) =
                 open: foreign 'sqlite3_open [file :string 'db :pointer] :i32
 
                 import.library ["z" "zlib1"]        ; the first one found
+                ..........
+                import.library "fast.c"             ; import our own C code: compiled just once
+                                                    ; (unless it changes), with the system's compiler
+                twice: foreign 'twice [n :cint] :cint
+
+                import.library ["fast" "fast.c"]    ; already compiled? then, no compiler needed
             """:
                 #=======================================================
 

@@ -31,6 +31,17 @@ true
 >> import.library
 2.0
 
+>> import.library - C files
+20
+4
+5.0
+4
+41
+42
+Library Error
+true
+true
+
 >> integers, strings & logicals
 11
 0

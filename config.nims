@@ -37,9 +37,6 @@ proc configMimalloc() =
     switch "define", mimallocStatic
     switch "define", mimallocIncludePath
 
-    if get("cc") in @["gcc", "clang", "icc", "icl"]:
-        --passC:"-ftls-model=initial-exec -fno-builtin-malloc"
-
     "stdlib".patchFile("malloc"):
         "src"/"extras"/"mimalloc"
  

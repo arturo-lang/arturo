@@ -4,7 +4,7 @@ topic: $[topic :string] -> print ~"\n>> |topic|"
 ; (changes are saved when the process ends)
 run: $[code :string][
     write code "store.run.art"
-    out: strip execute ~{|sys\binary| --no-color "store.run.art"}
+    out: strip execute ~{|sys\binary| --colorless "store.run.art"}
     unless empty? out -> print out
 ]
 

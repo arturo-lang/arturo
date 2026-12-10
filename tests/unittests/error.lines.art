@@ -4,7 +4,7 @@ passed: $[] -> print "[+] passed!"
 
 reportsLine?: function [name, line][
     fixture: relative ~"errorpositions/lines-|name|.art"
-    output: execute ~{|sys\binary| --no-color "|fixture|"}
+    output: execute ~{|sys\binary| --colorless "|fixture|"}
     contains? output ~"Line: |line|"
 ]
 
