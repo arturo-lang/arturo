@@ -1,4 +1,4 @@
-import {unitt}!
+import relative {../../../../../unitt/src/unitt.art}!
 
 pairs: #[
     integer: [2 3]

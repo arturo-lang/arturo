@@ -1,6 +1,6 @@
 ;; Tests for the Exceptions's Internal Library
 
-import {unitt}!
+import relative {../../../../../unitt/src/unitt.art}!
 
 
 fileNotFound: try [ throw "File not found" ]

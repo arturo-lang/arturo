@@ -1,4 +1,4 @@
-import {unitt}!
+import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 ; NOTE: Prepend is very similar to append, but notice we don't test magic-methods,

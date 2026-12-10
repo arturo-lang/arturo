@@ -1,4 +1,4 @@
-import {unitt}!
+import relative {../../../../../unitt/src/unitt.art}!
 
 describe "Allowed Operations" [
 

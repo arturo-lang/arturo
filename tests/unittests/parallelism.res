@@ -44,6 +44,7 @@
 >> do.async.isolated — subprocess flavor
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> do.isolated — sync subprocess execution
 [+] passed!

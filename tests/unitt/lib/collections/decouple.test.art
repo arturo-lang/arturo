@@ -1,4 +1,4 @@
-import {unitt}!
+import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 
@@ -18,7 +18,7 @@ test "keeps the order" [
 ]
 
 test "inplace-equivalence" [
-    value: [["one" "two" "three"] [1 2 3]]
+    value: [["one" 1] ["two" 2] ["three" 3]]
 
     [reference inplaced]: 
         inplaceEquivalence value 'decouple []
