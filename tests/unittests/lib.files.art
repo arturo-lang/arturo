@@ -858,6 +858,20 @@ do [
 
 ; -- Test: zip & unzip
 
+topic "zip & unzip -- files from other folders & errors"
+do [
+    folder: createTestFolder "zip-unzip-folders"
+    write "something" ~"|folder|/one.txt"
+    zip ~"|folder|/all.zip" @[~"|folder|/one.txt" "README.md"]
+    unzip ~"|folder|/out" ~"|folder|/all.zip"
+    ensure -> "something" = read ~"|folder|/out/one.txt"
+    ensure -> exists? ~"|folder|/out/README.md"
+
+    ensure -> throws? [zip ~"|folder|/no.zip" ["not-there.txt"]]
+    ensure -> throws? [unzip folder "not-there.zip"]
+    print "[+] passed!"
+]
+
 topic "zip & unzip - README"
 do [
 

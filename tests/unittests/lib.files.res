@@ -682,6 +682,10 @@ directory renamed
 
 all fields are filled: [created accessed modified]
 
+>> zip & unzip -- files from other folders & errors
+
+[+] passed!
+
 >> zip & unzip - README
 
 zipped as dest.zip
