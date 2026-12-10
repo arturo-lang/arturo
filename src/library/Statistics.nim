@@ -137,10 +137,10 @@ proc defineModule*(moduleName: string) =
         returns     = {Integer,Floating,Null},
         example     = """
             print median [2 4 5 6 7 2 3]
-            ; 6
+            ; 4
 
             print median [1 5 2 3 4 7 9 8]
-            ; 3.5
+            ; 4.5
         """:
             #=======================================================
             if x.a.len==0:
