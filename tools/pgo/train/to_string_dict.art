@@ -1,0 +1,2 @@
+d: #[a: 1 b: "two" c: [3 4]]
+loop 1..200000 'i [ r: to :string d ]
