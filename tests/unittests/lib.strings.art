@@ -395,6 +395,18 @@ do [
     passed
 ]
 
+topic « unescape
+do [
+    ensure -> "a\nb\tc" = unescape {a\nb\tc}
+    ensure -> "A" = unescape {\x41}
+    ensure -> {"q" \ /} = unescape {\"q\" \\ \/}
+    loop ["a\nb" "\t\r\e" {say "hi"} {C:\new} "é日"] 's ->
+        ensure -> (~{"|s|"}) = unescape escape s
+    ; (whatever is not an escape sequence stays as it is)
+    ensure -> {\d+} = unescape {\d+}
+    passed
+]
+
 topic « truncate.preserve
 
 do [

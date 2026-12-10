@@ -82,6 +82,9 @@
 >> truncate
 [+] passed!
 
+>> unescape
+[+] passed!
+
 >> truncate.preserve
 [+] passed!
 
