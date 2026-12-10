@@ -135,7 +135,7 @@ proc defineModule*(moduleName: string) =
 
             ; create an object
             jd: to :person ["John" "Doe" 38]
-            print jd            ; [name:John surname:Doe dob:1986]
+            print jd            ; [name:John surname:Doe dob:1988]
             ..........
             ; define type with overloaded
             ; magic methods
@@ -713,7 +713,7 @@ proc defineModule*(moduleName: string) =
         attrs       = NoAttrs,
         returns     = {Logical},
         example     = """
-            database? open "my.db"
+            database? connect "my.db"
             ; => true
         """:
             #=======================================================
