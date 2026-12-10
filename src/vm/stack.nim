@@ -97,6 +97,12 @@ template dropUntil*(stop: int) =
     if SP > stop:
         SP = stop
 
+template popResult*(stop: int): Value =
+    ## pop what the block that just ran gave us - ``stop`` being
+    ## where the stack was before it - or null, if it was nothing
+    ## (e.g. because it's empty)
+    (if likely(SP > stop): stack.pop() else: VNULL)
+
 template peek*(pos: int): Value =
     ## return last ``pos`` value from the stack, 
     ## without popping it

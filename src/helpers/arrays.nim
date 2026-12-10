@@ -104,12 +104,19 @@ func removeByIndex*(str: string, index: int): string =
         runes.delete(index)
     return $runes
 
+proc keyOf(what: Value): string =
+    ## the dictionary key given value corresponds to
+    ## (just like with `get` & `set`)
+    if what.kind in {String, Word, Literal}: what.s
+    else: $(what)
+
 proc removeFirst*(dict: ValueDict, what: Value, key: bool): ValueDict =
+    let name = if key: keyOf(what) else: ""
     result = initOrderedTable[string,Value]()
     var searching = true
     for k,v in pairs(dict):
         if key:
-            if searching and k==what.s:
+            if searching and k==name:
                 searching = false
             else:
                 result[k] = v
@@ -120,10 +127,11 @@ proc removeFirst*(dict: ValueDict, what: Value, key: bool): ValueDict =
                 result[k] = v
 
 proc removeAll*(dict: ValueDict, what: Value, key: bool): ValueDict =
+    let name = if key: keyOf(what) else: ""
     result = initOrderedTable[string,Value]()
     for k,v in pairs(dict):
         if key:
-            if k!=what.s:
+            if k!=name:
                 result[k] = v
         else:
             if v!=what:

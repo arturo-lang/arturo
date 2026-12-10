@@ -134,6 +134,9 @@ proc defineModule*(moduleName: string) =
             except CatchableError, Defect, VError:
                 CurrentLine = callerLine
                 dropUntil(stop)
+                # (the action may have also taken something that was there
+                # before it: whoever called us, counts on finding one value more)
+                while SP < stop: push(VNULL)
                 push(VTRUE)
 
     builtin "try",

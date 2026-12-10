@@ -1027,6 +1027,8 @@ proc defineModule*(moduleName: string) =
             ; the green wolf flew over the lazy cat
         """:
             #=======================================================
+            for replacement in y.d.values:
+                requireValue(replacement, {String})
             let replacements = (toSeq(y.d.pairs)).map((w) => (w[0], w[1].s))
 
             if xKind==String:

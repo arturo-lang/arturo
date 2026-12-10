@@ -200,3 +200,54 @@ do [
     delete "nonexistent.txt"
     passed
 ]
+
+topic "invalid input is a regular error"
+do [
+    loop [
+        [ensure []]
+        [when ["a" "b"]]
+        [when [true "b"]]
+        [first.n: neg 1 "abc"]
+        [last.n: neg 1 [1 2]]
+        [sqrt.integer 2.5]
+        [digits.base: 1 10]
+        [powmod 3 4 0]
+        [(2^100) ^ neg 1 (2^100) >> neg 1]
+        [translate "abc" #[a: 1]]
+        [remove.index [1 2] "a"]
+        [product.cartesian [1 2]]
+        [alias "" "print"]
+        [alias [] "print"]
+        [to :version "1.2"]
+        [to [:string] 5]
+        [write "x" null]
+    ] 'action -> ensure -> throws? action
+    
+    two: function [x y][ x + y ]
+    ensure -> throws? [call 'two [1]]
+    passed
+]
+
+topic "blocks with nothing in them"
+do [
+    ensure -> not? and? [] true
+    ensure -> not? or? [] false
+    ensure -> not? []
+    ensure -> @[null null] = map 1..2 'x []
+    ensure -> [] = select 1..2 'x []
+    ensure -> null? parse ""
+    ensure -> [] = product.cartesian []
+    passed
+]
+
+topic "indices & limits"
+do [
+    ensure -> [] = slice [1 2 3] 2 0
+    ensure -> not? contains?.at: 5 [1 2] 1
+    ensure -> not? in?.at: 5 1 [1 2]
+    ensure -> 5 = clamp 5 1..infinite
+    ensure -> 1 = clamp 0 1..infinite
+    ensure -> [1 3] = sort.as: 'en [3 1]
+    ensure -> 2 = size sort ["b" 1]
+    passed
+]

@@ -438,8 +438,9 @@ proc defineModule*(moduleName: string) =
                 if not y.rng.numeric:
                     Error_IncompatibleValueType(currentBuiltinName, valueKind(y), "numeric range")
                 
-                if (let minElem = y.rng.min()[1]; x.asFloat < float(minElem.i)): push(minElem)
-                elif (let maxElem = y.rng.max()[1]; x.asFloat > float(maxElem.i)): push(maxElem)
+                # (an infinite one has just one limit)
+                if (let minElem = y.rng.min()[1]; x.asFloat < minElem.asFloat): push(minElem)
+                elif (let maxElem = y.rng.max()[1]; x.asFloat > maxElem.asFloat): push(maxElem)
                 else: push(x)       
             of Block:
                 y.requireBlockSize(2)
@@ -668,6 +669,8 @@ proc defineModule*(moduleName: string) =
             if checkAttr("base"):
                 requireNormalInteger(aBase)
                 base = aBase.i
+                if base < 2:
+                    Error_InvalidValue(currentBuiltinName, ".base:", Dumper(aBase), "an :integer greater than 1")
 
             if x.kind == Block:
                 var digits = x.a
@@ -1029,6 +1032,8 @@ proc defineModule*(moduleName: string) =
 
         """:
             #=======================================================
+            if z == I0:
+                Error_DivisionByZero(Dumper(x))
             push(powmod(x, y, z))
         
     builtin "product",
@@ -1055,6 +1060,10 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("cartesian")):
+                if xKind != Block:
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":block of blocks")
+                for item in x.a:
+                    requireValue(item, {Block})
                 let blk = x.a.map((z)=>z.a)
                 push(newBlock(cartesianProduct(blk).map((z) => newBlock(z))))
             else:
@@ -1320,6 +1329,8 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("integer")):
+                if xKind != Integer:
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":integer")
                 if x.iKind == NormalInteger:
                     push(newInteger(isqrt(x.i)))
                 else:

@@ -614,6 +614,8 @@ proc defineModule*(moduleName: string) =
                                         writeToFile(y.s, rez, append = (hadAttr("append")))
                                     else:
                                         push(newString(rez))
+                                elif y.kind == Null:
+                                    Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string (or .json/.yaml)")
                                 else:
                                     writeToFile(y.s, x.s, append = (hadAttr("append")))
                         except IOError as e:
