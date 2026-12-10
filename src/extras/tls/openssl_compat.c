@@ -21,6 +21,8 @@
  * - no server side
  */
 
+#include <limits.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -726,8 +728,10 @@ int SSL_in_init(const SSL* s) {
     return mbedtls_ssl_is_handshake_over((mbedtls_ssl_context*)&s->ssl) ? 0 : 1;
 }
 
-int SSL_read(SSL* s, void* buf, int num) {
+/* (Nim declares the sizes as `int`, that is: pointer-sized) */
+int SSL_read(SSL* s, void* buf, ptrdiff_t num) {
     if (num <= 0) return 0;
+    if (num > INT_MAX) num = INT_MAX;
 
     /* like OpenSSL: once the peer has closed, keep reporting it (mbedTLS
      * would go back to the transport and wait for more data) */
@@ -748,8 +752,9 @@ int SSL_read(SSL* s, void* buf, int num) {
     return fail(s, ret);
 }
 
-int SSL_write(SSL* s, const void* buf, int num) {
+int SSL_write(SSL* s, const void* buf, ptrdiff_t num) {
     if (num <= 0) return 0;
+    if (num > INT_MAX) num = INT_MAX;
     if (!s->hostnameSet && !mbedtls_ssl_is_handshake_over(&s->ssl)) {
         int h = SSL_do_handshake(s);
         if (h != 1) return h;
@@ -823,9 +828,9 @@ static int matchesName(X509* x, const char* name) {
     return (flags & MBEDTLS_X509_BADCERT_CN_MISMATCH) ? 0 : 1;
 }
 
-int X509_check_host(X509* x, const char* name, int namelen, unsigned int flags, char** peername) {
+int X509_check_host(X509* x, const char* name, int namelen, unsigned int flags, char* peername) {
     (void)flags;
-    if (peername) *peername = NULL;
+    (void)peername;
     if (!name || namelen < 0) return 0;
 
     if (namelen == 0) namelen = (int)strlen(name);
