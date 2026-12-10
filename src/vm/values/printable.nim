@@ -115,6 +115,20 @@ proc containerId(v: Value): uint {.inline.} =
         of Object           : cast[uint](v.o)
         else                : 0'u
 
+proc donePrinting(container: uint) {.inline.} =
+    # (normally, it's the last one)
+    if Printing[^1] == container: Printing.setLen(Printing.len - 1)
+    else: Printing.delete(Printing.find(container))
+
+proc `$`*(v: Value): string {.inline.}
+
+proc addPrinted(s: var string, v: Value) =
+    ## Add given value to a string,
+    ## without another one in between, if possible
+    if v.kind == String: s.add(v.s)
+    elif v.kind == Integer and v.iKind == NormalInteger: s.addInt(v.i)
+    else: s.add($(v))
+
 template whilePrinting(v: Value, action: untyped) =
     let container = containerId(v)
     if container in Printing: return "[...]"
@@ -122,7 +136,7 @@ template whilePrinting(v: Value, action: untyped) =
     try:
         action
     finally:
-        Printing.delete(Printing.find(container))
+        donePrinting(container)
 
 proc `$`*(v: Value): string {.inline.} =
     case v.kind:
@@ -187,7 +201,12 @@ proc `$`*(v: Value): string {.inline.} =
             #     result &= $(child) & " "
             # result &= "]"
             whilePrinting(v):
-                result = "[" & v.a.map((child) => $(child)).join(" ") & "]"
+                result = newStringOfCap(8 * v.a.len + 2)
+                result.add('[')
+                for i, child in v.a:
+                    if i > 0: result.add(' ')
+                    result.addPrinted(child)
+                result.add(']')
 
         of Module   :
             result = "<module>" & "(" & fmt("{cast[uint](v):#X}") & ")"
@@ -196,11 +215,14 @@ proc `$`*(v: Value): string {.inline.} =
 
         of Dictionary   :
             whilePrinting(v):
-                var items: seq[string]
+                result = newStringOfCap(16 * v.d.len + 2)
+                result.add('[')
                 for key,value in v.d:
-                    items.add(key  & ":" & $(value))
-
-                result = "[" & items.join(" ") & "]"
+                    if result.len > 1: result.add(' ')
+                    result.add(key)
+                    result.add(':')
+                    result.addPrinted(value)
+                result.add(']')
 
         of Object:
             whilePrinting(v):
@@ -215,11 +237,14 @@ proc `$`*(v: Value): string {.inline.} =
                     # sensible to stringify it with (it could even be
                     # `this` itself), so fall back to the default
 
-                var items: seq[string]
+                result = newStringOfCap(32)
+                result.add('[')
                 for key,value in v.o.objectPairs:
-                    items.add(key  & ":" & $(value))
-
-                result = "[" & items.join(" ") & "]"
+                    if result.len > 1: result.add(' ')
+                    result.add(key)
+                    result.add(':')
+                    result.addPrinted(value)
+                result.add(']')
 
         of Store:
             ensureStoreIsLoaded(v.sto)
@@ -289,7 +314,7 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
         Printing.add(container)
 
     defer:
-        if container != 0: Printing.delete(Printing.find(container))
+        if container != 0: donePrinting(container)
 
     let typeSuffix = proc (v: Value): string =
         if compact: ""
