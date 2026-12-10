@@ -496,3 +496,71 @@ define :trailing [
 ]
 say: to :trailing ["bob"]!
 print say\shout
+
+; `do.scoped`: nothing that's set in there gets out
+kept: 1
+given: do.scoped [
+    kept: 41
+    onlyInside: true
+    helper: function [x][ x + kept ]
+    helper 1
+]
+print [given kept set? 'onlyInside set? 'helper]
+
+; ...one inside the other, or in case of an error
+do.scoped [
+    kept: 2
+    do.scoped [ kept: 3 ]
+    print kept
+    print error? try [ do.scoped [ kept: 4  throw "ouch" ] ]
+    print kept
+]
+print kept
+
+; every time, from scratch
+do.times: 3 .scoped [ kept: kept + 1  prints [kept ""] ]
+print kept
+
+; (what is changed in-place, is changed)
+changed: #[a: 1]
+do.scoped [ changed\a: 2 ]
+print changed
+
+; `return`, `break` & `continue` are about what's around it
+firstEven: function [items][
+    found: "none"
+    loop items 'item [
+        do.scoped [
+            found: item
+            if even? item -> return ~"|item|!"
+        ]
+    ]
+    found
+]
+print [firstEven [1 3 4 5] firstEven [1 3]]
+loop 1..5 'i [
+    do.scoped [
+        if i = 2 -> continue
+        if i = 4 -> break
+        kept: i
+    ]
+    prints [i kept ""]
+]
+print kept
+
+; in a method: with its variables & `this`
+define :counter [
+    init: method [][ \total: 0 ]
+    add: method [n][
+        double: n * 2
+        do.scoped [
+            double: double + 1
+            \total: \total + double
+        ]
+        @[double \total]
+    ]
+]
+cnt: to :counter []!
+print cnt\add 5
+print do.scoped "kept: 10 kept + 1"
+print kept
