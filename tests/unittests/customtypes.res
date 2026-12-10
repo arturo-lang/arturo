@@ -46,6 +46,8 @@ Song B
 Song ASong BSong C
 x 1 
 y 2 
+color red 
+size 5 
 [name:Rex age:3 breed:lab]
 [name:Rex age:1 breed:lab toy:ball]
 [name:Rex age:3 breed:lab]
