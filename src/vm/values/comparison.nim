@@ -51,6 +51,20 @@ proc `==`*(x: ValueArray, y: ValueArray): bool {.inline.} =
         if not (child==y[i]): return false
     return true
 
+proc sameItems(a, b: ValueArray): bool =
+    ## Check if given blocks have the same contents
+    if a.len != b.len: return false
+
+    for i in 0..a.high:
+        let x {.cursor.} = a[i]
+        let y {.cursor.} = b[i]
+        # (the most common case: without even calling `==`)
+        if x.kind == Integer and bothNormalIntegers(x, y):
+            if x.i != y.i: return false
+        elif not (x == y):
+            return false
+    true
+
 when not defined(WEB):
     template toBig(v: untyped): untyped = v
 
@@ -69,20 +83,6 @@ when not defined(WEB):
 
 # TODO(VM/values/comparison) Verify all value types are properly handled by all overloads
 #  labels: vm, values, enhancement, unit-test
-
-proc sameItems(a, b: ValueArray): bool =
-    ## Check if given blocks have the same contents
-    if a.len != b.len: return false
-
-    for i in 0..a.high:
-        let x {.cursor.} = a[i]
-        let y {.cursor.} = b[i]
-        # (the most common case: without even calling `==`)
-        if x.kind == Integer and bothNormalIntegers(x, y):
-            if x.i != y.i: return false
-        elif not (x == y):
-            return false
-    true
 
 proc `==`*(x: Value, y: Value): bool =
     if bothNormalIntegers(x, y):
