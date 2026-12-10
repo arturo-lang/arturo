@@ -1,4 +1,4 @@
-# TEMPORARY (oop-fixes): master vs this branch (release builds, without PGO),
+# TEMPORARY (oop-fixes): master vs this branch (release builds with PGO),
 # on Linux - tools/bench-arturo
 name: Benchmark Arturo
 
@@ -41,7 +41,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 src: master
                 release: 'true'
-                pgo: 'false'
+                pgo: 'true'
 
             - name: Keep it
               run: |
@@ -69,7 +69,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 src: ${{ github.sha }}
                 release: 'true'
-                pgo: 'false'
+                pgo: 'true'
 
             - name: Keep it
               run: |
