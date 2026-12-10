@@ -384,6 +384,23 @@ do [
 ]
 
 
+topic « regular expressions - non-ASCII
+do [
+
+    ensure -> "h_ło" = replace "héłło" {/é./} "_"
+    ensure -> ["łł"] = match "héłło日" {/ł+/}
+    ensure -> ["本" "語"] = match "日本語" {/[本語]/}
+    ensure -> 3 = match.count "日本語" {/./}
+    ensure -> ["h" "ł" "o"] = split.by: {/é|ł(?=o)/} "héłło"
+    ensure -> match? "é" {/^.$/}
+    ensure -> ["é.ł"] = match "é.ł" to :regex escape.regex "é.ł"
+    ensure -> contains?.at: 1 "é日x" {/日/}
+    ensure -> not? contains?.at: 2 "é日x" {/日/}
+    passed
+
+]
+
+
 topic « truncate
 
 do [

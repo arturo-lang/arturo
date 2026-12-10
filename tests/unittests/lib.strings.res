@@ -79,6 +79,9 @@
 >> translate
 [+] passed!
 
+>> regular expressions - non-ASCII
+[+] passed!
+
 >> truncate
 [+] passed!
 
