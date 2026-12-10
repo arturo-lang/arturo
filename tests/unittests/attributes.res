@@ -14,5 +14,11 @@
 >> ...and none for those that are
 [+] passed!
 
+>> the same attribute twice: a warning
+[+] passed!
+
+>> attributes after the last argument: a warning (and they go nowhere)
+[+] passed!
+
 >> --rogue
 [+] passed!

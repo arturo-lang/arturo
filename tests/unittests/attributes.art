@@ -77,6 +77,23 @@ do [
     passed
 ]
 
+topic "the same attribute twice: a warning"
+do [
+    output: run "duplicate"
+    ensure -> contains? output "split gets .every twice"
+    ensure -> contains? output "ab cd ef g"
+    passed
+]
+
+topic "attributes after the last argument: a warning (and they go nowhere)"
+do [
+    output: run "trailing"
+    ensure -> contains? output ".foo is after the last argument"
+    ensure -> contains? output "2 │ print \"a\" .foo"
+    ensure -> contains? output "[]"
+    passed
+]
+
 topic "--rogue"
 do [
     output: runQuiet "unused-user"
