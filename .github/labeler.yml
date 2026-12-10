@@ -133,6 +133,10 @@ library:
   - changed-files:
     - any-glob-to-any-file:
       - src/library/Logic.nim
+"→ Messaging":
+  - changed-files:
+    - any-glob-to-any-file:
+      - src/library/Messaging.nim
 "→ Net":
   - changed-files:
     - any-glob-to-any-file:
@@ -157,10 +161,6 @@ library:
   - changed-files:
     - any-glob-to-any-file:
       - src/library/Sets.nim
-"→ Sockets":
-  - changed-files:
-    - any-glob-to-any-file:
-      - src/library/Sockets.nim
 "→ Statistics":
   - changed-files:
     - any-glob-to-any-file:
