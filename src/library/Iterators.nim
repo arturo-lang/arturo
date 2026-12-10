@@ -75,12 +75,18 @@ template setIterSym(id: int32, v: Value) =
     ## Set an iteration variable, by symbol id
     Syms.setById(id, v)
 
+proc inScope(body: Value): Value =
+    ## `.scoped`: for the loop itself, it's just a body like any other
+    newBlock(@[newWord("do"), newAttribute("scoped"), body])
+
 template evalIteratorBodyIfNeeded() {.dirty.} =
     ## Whenever what we have cannot simply be used for all iterations:
     ## process the body - unless it just has paths that have to be
     ## checked every time, and they still are what they were
     if not preevaledHasPaths or not preevaled.isUpToDate():
-        (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+        (preevaled, preevaledReusable) =
+            if unlikely(inOwnScope): evalIteratorBody(inScope(z), y, withIndex)
+            else: evalIteratorBody(z, y, withIndex)
         preevaledHasPaths = preevaledReusable and preevaled.plainPaths.len > 0
         if preevaledHasPaths:
             preevaledReusable = false
@@ -404,9 +410,15 @@ proc evalIteratorBody(body: Value, params: Value, withIndex: Value): (Translatio
             Syms[name] = sym
 
 template prepareIteration(doesAcceptLiterals=true) {.dirty.} =
+    var inOwnScope {.used.} = false
     let withIndex: Value = 
-        if checkAttr("with"):
-            aWith
+        if unlikely(Attrs.len > 0):
+            if checkAttr("with"):
+                inOwnScope = hadAttr("scoped")
+                aWith
+            else:
+                inOwnScope = hadAttr("scoped")
+                nil
         else: 
             nil
     let hasIndex = not withIndex.isNil
@@ -810,7 +822,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"          : ({Literal}, "use given index"),
             "descending"    : ({Logical}, "sort in descending order"),
-            "parallel"      : ({Logical,Integer}, "extract sort keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"      : ({Logical,Integer}, "extract sort keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"        : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -867,7 +880,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"  : ({Literal},"use given index"),
-            "value" : ({Logical},"also include condition values")
+            "value" : ({Logical},"also include condition values"),
+            "scoped": ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -920,7 +934,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"  : ({Literal},"use given index"),
-            "value" : ({Logical},"also include condition values")
+            "value" : ({Logical},"also include condition values"),
+            "scoped": ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -978,7 +993,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "after"     : ({Logical},"start collecting after given condition becomes true")
+            "after"     : ({Logical},"start collecting after given condition becomes true"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1033,7 +1049,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Integer},
         example     = """
@@ -1067,7 +1084,8 @@ proc defineModule*(moduleName: string) =
             "with"      : ({Literal},"use given index"),
             "first"     : ({Logical,Integer},"only filter first element/s"),
             "last"      : ({Logical,Integer},"only filter last element/s"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Any,Nothing},
         example     = """
@@ -1173,7 +1191,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"  : ({Literal},"use given index"),
             "seed"  : ({Any},"use specific seed value"),
-            "right" : ({Logical},"perform right folding")
+            "right" : ({Logical},"perform right folding"),
+            "scoped": ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Null,Nothing},
         example     = """
@@ -1257,7 +1276,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"compute keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"compute keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Dictionary,Nothing},
         example     = """
@@ -1298,7 +1318,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"      : ({Literal},"use given index"),
             "forever"   : ({Logical},"cycle through collection infinitely"),
-            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Nothing},
         example     = """
@@ -1341,6 +1362,16 @@ proc defineModule*(moduleName: string) =
             ; 1 => one
             ; 2 => two
             ..........
+            total: 0
+            loop.scoped 1..3 'x [         ; nothing in there gets out
+                total: total + x
+                print total
+            ]
+            ; 1
+            ; 2
+            ; 3
+            print total                   ; 0
+            ..........
             loop.forever [1 2 3] => print
             ; 1 2 3 1 2 3 1 2 3 ...
         """:
@@ -1377,7 +1408,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1437,7 +1469,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"      : ({Literal},"use given index"),
             "value"     : ({Logical},"also include predicate values"),
-            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1489,7 +1522,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"      : ({Literal},"use given index"),
             "value"     : ({Logical},"also include predicate values"),
-            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1555,7 +1589,8 @@ proc defineModule*(moduleName: string) =
             "first"     : ({Logical,Integer},"only return first element/s"),
             "last"      : ({Logical,Integer},"only return last element/s"),
             "n"         : ({Integer},"only return n-th element"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Any,Nothing},
         example     = """
@@ -1672,7 +1707,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `false` decides and cancels the rest. integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `false` decides and cancels the rest. integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Logical},
         example     = """
@@ -1725,7 +1761,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `true` decides and cancels the rest. integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `true` decides and cancels the rest. integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Logical},
         example     = """
