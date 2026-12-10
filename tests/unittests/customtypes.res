@@ -46,9 +46,14 @@ Song B
 Song ASong BSong C
 x 1 
 y 2 
+color red 
+size 5 
 [name:Rex age:3 breed:lab]
 [name:Rex age:1 breed:lab toy:ball]
 [name:Rex age:3 breed:lab]
 true
 true
 [name:John born:1980 company:Acme]
+true true true false false false 
+false
+2

@@ -53,6 +53,27 @@ when defined(BUNDLE):
     import vm/bundle/resources
 
 #=======================================
+# Helpers
+#=======================================
+
+# Objects whose `set` magic method is running right now:
+# whatever it sets on the object itself, it does it directly -
+# otherwise, it would go on calling itself forever
+# (not as pointers: comparing these does not work in JavaScript)
+var ObjectsBeingSet: seq[uint]
+
+template isBeingSet(obj: Value): bool =
+    ObjectsBeingSet.len > 0 and cast[uint](obj.o) in ObjectsBeingSet
+
+template whileBeingSet(obj: Value, action: untyped) =
+    let objAddress = cast[uint](obj.o)
+    ObjectsBeingSet.add(objAddress)
+    try:
+        action
+    finally:
+        ObjectsBeingSet.delete(ObjectsBeingSet.find(objAddress))
+
+#=======================================
 # Definitions
 #=======================================
 
@@ -2030,8 +2051,9 @@ proc defineModule*(moduleName: string) =
                 of Object:
                     if x.magic.fetch(ChangingM):
                         mgk(@[x, y])
-                    if (x.magic.fetch(SetM) and (not hadAttr("field")) and (y.kind in {String,Word,Literal,Label}) and (y.s notin toSeq(x.proto.fields.keys()))):
-                        mgk(@[x, y, val])
+                    if (x.magic.fetch(SetM) and (not hadAttr("field")) and (y.kind in {String,Word,Literal,Label}) and (y.s notin toSeq(x.proto.fields.keys())) and (not isBeingSet(x))):
+                        whileBeingSet(x):
+                            mgk(@[x, y, val])
                     else:
                         case yKind:
                             of String, Word, Literal:

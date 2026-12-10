@@ -3575,3 +3575,20 @@ sortPts: @[to :sortPt [3 1] to :sortPt [1 2] to :sortPt [2 0]]
 print map sort.by:'x sortPts 'q -> q\y
 sort.by:'y 'sortPts
 print map sortPts 'q -> q\x
+
+topic "values that contain themselves"
+do [
+    itself: #[x: 1]
+    itself\me: itself
+    ensure -> "[x:1 me:[...]]" = to :string itself
+    ensure -> throws? [new itself]
+    ensure -> throws? [itself = #[x: 1 me: itself]]
+    ensure -> throws? [write.json itself null]
+
+    nested: new [1 2]
+    insert 'nested 2 nested
+    ensure -> "[1 2 [...]]" = to :string nested
+    ensure -> throws? [flatten nested]
+    ensure -> throws? [contains?.deep nested 3]
+    print "[+] passed!"
+]

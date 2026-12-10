@@ -154,12 +154,12 @@ proc decryptBytes*(data: openArray[byte], key: openArray[byte], isPassword: bool
     if data.len < start + NonceSize + TagSize or data[0] != Version:
         return false
 
-    let nonce = data[start ..< start + NonceSize]
-    let ciphertext = data[start + NonceSize ..< data.len - TagSize]
-    let tag = data[data.len - TagSize ..< data.len]
+    template nonce(): untyped = data.toOpenArray(start, start + NonceSize - 1)
+    template ciphertext(): untyped = data.toOpenArray(start + NonceSize, data.high - TagSize)
+    template tag(): untyped = data.toOpenArray(data.len - TagSize, data.high)
 
     if isPassword:
-        var derived = deriveKey(key, data[1 ..< start])
+        var derived = deriveKey(key, data.toOpenArray(1, start - 1))
         result = gcm(derived, nonce, ciphertext, output, tag, encrypting=false)
         zeroize(addr derived[0], KeySize)
     else:

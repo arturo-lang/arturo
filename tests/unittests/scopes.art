@@ -439,3 +439,179 @@ print throws? [ using.flat html [ throw "oops" ] ]
 print throws? [ do "div 7 2" ]
 print throws? [ using #[a: 1] [ throw "oops" ] ]
 print set? 'this
+
+; functions created inside a method can see its variables - and `this`
+define :counter [
+    init: method [step][ this\step: step ]
+    all: method [upTo, offset][
+        next: function [x][
+            value: offset + x * this\step
+            value
+        ]
+        map 1..upTo 'x -> next x
+    ]
+    adder: method [n][
+        plus: function [x][
+            res: x + n
+            res
+        ]
+        twice: function [x][
+            y: plus x
+            plus y
+        ]
+        twice 1
+    ]
+]
+counter: to :counter [10]!
+print counter\all 3 5
+print counter\adder 100
+
+; ...and that's what makes `super` work, at any level
+define :lvlA [ init: method [x][ this\x: x ] ]
+define :lvlB is :lvlA [ init: method [x y][ super x  this\y: y ] ]
+define :lvlC is :lvlB [ init: method [x y z][ super x y  this\z: z ] ]
+print to :lvlC [1 2 3]
+
+; a trailing `!` in a dictionary, a module or a type:
+; whatever follows it still goes in there
+trailing: #[
+    one: 1
+    double: function [x][ x * 2 ]!
+    two: 2
+    inner: #[ three: function [][ 3 ]! four: 4 ]
+    five: 5
+]
+print [keys trailing keys trailing\inner]
+print map ["two" "four" "five"] 'name -> set? name
+
+trailingModule: module [
+    first: method.public [x][ x + 1 ]!
+    second: method.public [x][ \first x * 2 ]
+]!
+print trailingModule\second 5
+
+define :trailing [
+    init: constructor [name]!
+    shout: method [][ upper \name ]
+]
+say: to :trailing ["bob"]!
+print say\shout
+
+; `do.scoped`: nothing that's set in there gets out
+kept: 1
+given: do.scoped [
+    kept: 41
+    onlyInside: true
+    helper: function [x][ x + kept ]
+    helper 1
+]
+print [given kept set? 'onlyInside set? 'helper]
+
+; ...one inside the other, or in case of an error
+do.scoped [
+    kept: 2
+    do.scoped [ kept: 3 ]
+    print kept
+    print error? try [ do.scoped [ kept: 4  throw "ouch" ] ]
+    print kept
+]
+print kept
+
+; every time, from scratch
+do.times: 3 .scoped [ kept: kept + 1  prints [kept ""] ]
+print kept
+
+; (what is changed in-place, is changed)
+changed: #[a: 1]
+do.scoped [ changed\a: 2 ]
+print changed
+
+; `return`, `break` & `continue` are about what's around it
+firstEven: function [items][
+    found: "none"
+    loop items 'item [
+        do.scoped [
+            found: item
+            if even? item -> return ~"|item|!"
+        ]
+    ]
+    found
+]
+print [firstEven [1 3 4 5] firstEven [1 3]]
+loop 1..5 'i [
+    do.scoped [
+        if i = 2 -> continue
+        if i = 4 -> break
+        kept: i
+    ]
+    prints [i kept ""]
+]
+print kept
+
+; in a method: with its variables & `this`
+define :counter [
+    init: method [][ \total: 0 ]
+    add: method [n][
+        double: n * 2
+        do.scoped [
+            double: double + 1
+            \total: \total + double
+        ]
+        @[double \total]
+    ]
+]
+cnt: to :counter []!
+print cnt\add 5
+print do.scoped "kept: 10 kept + 1"
+print kept
+
+; `.scoped`: the same, for iterators - for every single item
+sum: 0
+loop.scoped 1..4 'i [
+    sum: sum + i
+    half: i / 2
+    if i = 2 -> continue
+    if i = 4 -> break
+    prints [sum ""]
+]
+print [sum set? 'half]
+loop.scoped.with:'idx ["a" "b"] [item][ sum: idx  prints [sum item ""] ]
+print sum
+loop.scoped #[a: 1 b: 2] [k v][ sum: v  prints [k sum ""] ]
+print sum
+
+print [
+    map.scoped 1..3 'n [ sum: n * 10  sum + 1 ]
+    select.scoped 1..6 'n [ sum: n % 2  sum = 0 ]
+    filter.scoped 1..6 'n [ sum: n % 2  sum = 0 ]
+    fold.scoped 1..4 [x y][ sum: x * y  sum + 1 ]
+    arrange.scoped [3 1 2] 'n [ sum: neg n  sum ]
+    every?.scoped 1..3 'n [ sum: n  sum > 0 ]
+    some?.scoped 1..3 'n [ sum: n  sum > 5 ]
+    enumerate.scoped 1..5 'n [ sum: n  odd? sum ]
+    maximum.scoped 1..5 'n [ sum: neg n  sum ]
+    sum
+]
+
+; ...one in the other
+loop.scoped 1..2 'i [
+    sum: i
+    loop.scoped 1..2 'j [ sum: sum + j ]
+    prints [sum ""]
+]
+print sum
+
+; ...returning, from in there
+firstBig: function [items][
+    loop.scoped items 'item [
+        sum: item
+        if sum > 2 -> return sum
+    ]
+    "none"
+]
+print [firstBig [1 2 3 4] firstBig [1 2] sum]
+
+; ...and calling methods
+counters: @[to :counter []! to :counter []!]
+loop.scoped counters 'one [ sum: one\add 1  prints [sum ""] ]
+print sum

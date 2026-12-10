@@ -30,12 +30,16 @@ proc markArgument*(names: openArray[string], pos: int): string =
     if pos < names.high:
         result &= " " & names[pos+1..^1].join(" ")
 
+proc stringified(kinds: set[ValueKind], separator: string): string =
+    for kind in kinds:
+        if result != "": result &= separator
+        result &= stringify(kind)
+
 proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value], expected: openArray[(string, set[ValueKind])]) =
     ## show relevant error message in case ``require`` 
     ## fails to validate the arguments passed to the 
     ## function
-    var expectedValues = toSeq((expected[pos][1]).items)
-    let acceptedStr = expectedValues.map(proc(x:ValueKind):string = stringify(x)).join(", ")
+    let acceptedStr = expected[pos][1].stringified(", ")
     let names = expected.map(proc(aa:(string,set[ValueKind])):string = aa[0])
 
     Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
@@ -58,15 +62,14 @@ proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray
 proc showWrongAttributeTypeError*(fName: string, aName: string, actual:Value, expected: set[ValueKind]): bool =
     ## show relevant error message in case an attribute
     ## fails to validate its argument
-    var expectedValues = toSeq(expected.items)
-    let acceptedStr = expectedValues.map(proc(x:ValueKind):string = stringify(x)).join(" ")
+    let acceptedStr = expected.stringified(" ")
     Error_WrongAttributeType(fName, aName & ":" & fg(redColor) & " \u25c4" & resetColor(), Dumper(actual), acceptedStr)
 
 proc showWrongValueTypeError*(fName: string, actual: Value, pre: string, expected: set[ValueKind] | string) =
     let actualStr = pre & "[" & valueKind(actual) & "...]"
     let acceptedStr = 
         when expected is set[ValueKind]:
-            (toSeq(expected.items)).map(proc(x:ValueKind):string = stringify(x)).join(" ")
+            expected.stringified(" ")
         else:
             expected
 
@@ -76,7 +79,7 @@ proc showWrongValueAttrTypeError*(fName: string, attr: string, actual: Value, ex
     let actualStr = "[" & valueKind(actual) & "...]"
     let acceptedStr = 
         when expected is set[ValueKind]:
-            (toSeq(expected.items)).map(proc(x:ValueKind):string = stringify(x)).join(" ")
+            expected.stringified(" ")
         else:
             expected
 

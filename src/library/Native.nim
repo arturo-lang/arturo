@@ -20,8 +20,6 @@
 #=======================================
 
 when not defined(WEB):
-    import sequtils
-
     import helpers/ffi
 
     import vm/lib

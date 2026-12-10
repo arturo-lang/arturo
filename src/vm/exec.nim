@@ -208,6 +208,18 @@ template callMethod*(f: Value, methName: string = "<closure>"):untyped =
 
     execMethod(f)
 
+proc followToCall(path: Value): Value {.noinline.} =
+    ## Get the function - or method - that given path leads to,
+    ## ready to be called: with the method's owner already on the stack
+    var owner: Value
+    result = CheckCallablePath(path.p, owner)
+    if unlikely(argsTaken(result) == NotACall):
+        # it changed while the very code calling it is running
+        push FetchPathSym(path.p)
+        result = nil
+    elif result.kind == Method:
+        push owner
+
 template callByIndex(idx: int):untyped =
     let fun = FetchSymById(cnst[idx])
     callFunction(fun, cnst[idx].s)
@@ -403,6 +415,17 @@ template execUnscoped*(input: Translation or Value) =
         let preevaled = evalOrGet(input)
         ExecLoop(preevaled.constants, preevaled.instructions)
 
+template withOwnScope*(action: untyped) =
+    ## Perform action in a scope of its own: whatever it sets
+    ## is gone - or back to what it was - when it's done
+    pushScopeFrame()
+    try:
+        action
+    finally:
+        var frame = popScopeFrame()
+        restoreScopeFrame(frame)
+        releaseScopeFrame(frame)
+
 template execInternal*(path: string) =
     ## Execute internal script using given path
     
@@ -468,13 +491,26 @@ when not defined(WEB):
             return true
         return false
 
-template enterCode(main: Value) {.dirty.} =
-    ## Entering a function/method body, in the frame just pushed:
-    ## if it's scoped code, that's the frame its symbols are
-    ## looked up from (see: `unshadowed`)
+proc isActiveFrame(serial: uint64): bool =
+    ## Is the scope frame with given serial still there?
+    ## (frames are always sorted by serial: the newest one is the last)
+    for i in countdown(ScopeStack.high, 0):
+        if ScopeStack[i].serial <= serial:
+            return ScopeStack[i].serial == serial
+    false
+
+template enterCode(fun: Value) {.dirty.} =
+    ## Entering a function body, in the frame just pushed:
+    ## if it's scoped code, its symbols are looked up (see: `unshadowed`)
+    ## from the frame of the method that created it - for as long as that
+    ## one is running, so that the function can see its variables, too -
+    ## otherwise, from its own
     let wasScope = ScopedFrame
-    if main.scoped:
-        ScopedFrame = ScopeStack[^1].serial
+    if fun.main.scoped:
+        if fun.scope == 0 or (fun.scope != wasScope and not isActiveFrame(fun.scope)):
+            ScopedFrame = ScopeStack[^1].serial
+        else:
+            ScopedFrame = fun.scope
 
 template leaveCode() {.dirty.} =
     ScopedFrame = wasScope
@@ -518,7 +554,7 @@ proc execFunction*(fun: Value, fid: Hash) =
     let callerLine = CurrentLine
 
     pushScopeFrame()
-    enterCode(fun.main)
+    enterCode(fun)
 
     if not fun.imports.isNil:
         for k,v in pairs(fun.imports.d):
@@ -529,10 +565,13 @@ proc execFunction*(fun: Value, fid: Hash) =
     try:
         if not fun.bcode.isNil:
             ExecLoop(fun.bcode().trans.constants, fun.bcode().trans.instructions)
+        elif not fun.pathCode.isNil and fun.pathCode.isUpToDate():
+            ExecLoop(fun.pathCode().constants, fun.pathCode().instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
             if storable:
-                fun.bcode = newBytecode(trans)
+                if trans.trackedPaths.len == 0: fun.bcode = newBytecode(trans)
+                else: fun.pathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
     except ReturnTriggered:
@@ -596,14 +635,18 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     let shadowsAt = InlineShadows.len
 
     setInlineParams(fun.params, fun.paramIds)
+    inc InlineCalls
 
     try:
         if not fun.bcode.isNil:
             ExecLoop(fun.bcode().trans.constants, fun.bcode().trans.instructions)
+        elif not fun.pathCode.isNil and fun.pathCode.isUpToDate():
+            ExecLoop(fun.pathCode().constants, fun.pathCode().instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
             if storable:
-                fun.bcode = newBytecode(trans)
+                if trans.trackedPaths.len == 0: fun.bcode = newBytecode(trans)
+                else: fun.pathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
     except ReturnTriggered:
@@ -614,6 +657,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
+        dec InlineCalls
         unshadowParams(shadowsAt)
 
     # (only if it didn't fail)
@@ -643,6 +687,7 @@ proc execMethod*(meth: Value) =
         # its params are kept aside, and whatever else gets set
         # while it runs - e.g. by a block passed to it - stays set
         setInlineParams(meth.mparams, meth.mparamIds)
+        inc InlineCalls
         if meth.mmain.scoped:
             ScopedFrame = ScopeSerial
     else:
@@ -655,10 +700,13 @@ proc execMethod*(meth: Value) =
     try:
         if not meth.mbcode.isNil:
             ExecLoop(meth.mbcode().trans.constants, meth.mbcode().trans.instructions)
+        elif not meth.mpathCode.isNil and meth.mpathCode.isUpToDate():
+            ExecLoop(meth.mpathCode().constants, meth.mpathCode().instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(meth.mmain, isFunctionBlock=true, params=meth.mparams)
             if storable:
-                meth.mbcode = newBytecode(trans)
+                if trans.trackedPaths.len == 0: meth.mbcode = newBytecode(trans)
+                else: meth.mpathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
     except ReturnTriggered:
@@ -668,6 +716,7 @@ proc execMethod*(meth: Value) =
         ScopedFrame = wasScope
 
         if meth.minline:
+            dec InlineCalls
             unshadowParams(shadowsAt)
         else:
             var frame = popScopeFrame()
@@ -1034,18 +1083,19 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opJmpIfLeX           : performConditionalJump(`<=`)
 
             # calls
-            of opInvokeM            :
-                let meth = stack.pop()
-                callMethod(meth)
+            of opInvoke             :
+                let path = stack.pop()
+                let target = followToCall(path)
+                if likely(not target.isNil):
+                    if target.kind == Method: callMethod(target, pathName(path.p))
+                    else: callFunction(target, pathName(path.p))
 
-            of opInvokeF            :
-                let fun = stack.pop()
-                callFunction(fun)
+            of RSRV13               : discard
 
             # block execution
             of opExec               :
                 let blo = stack.pop()
-                execUnscoped(doEval(blo, useStored=false))
+                execUnscoped(doEval(blo, isDictionary=(blo.kind==Inline), useStored=false))
 
             # flow control
             of opGoto               :

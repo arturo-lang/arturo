@@ -1108,7 +1108,7 @@ func Error_CannotModifyConstant*(sym: string) =
 proc Error_CircularReference*() =
     panic:
         toError ValueErr, """
-            Cannot generate code for a value
+            Cannot process a value
             that contains itself
         """
 

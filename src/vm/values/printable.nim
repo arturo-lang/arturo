@@ -101,6 +101,43 @@ proc valueKind*(v: Value, withBigInfo: static bool = false): string {.inline.} =
             if v.kind==Integer and v.iKind==BigInteger:
                 result &= " (big)"
 
+var
+    # the blocks, dictionaries & objects we are currently printing,
+    # so that we can spot a value that contains itself
+    Printing {.threadvar.}: seq[uint]
+
+proc containerId(v: Value): uint {.inline.} =
+    ## What identifies a value that contains others
+    ## (0, for anything else)
+    case v.kind:
+        of Inline, Block    : cast[uint](v)
+        of Dictionary       : cast[uint](v.d)
+        of Object           : cast[uint](v.o)
+        else                : 0'u
+
+proc donePrinting(container: uint) {.inline.} =
+    # (normally, it's the last one)
+    if Printing[^1] == container: Printing.setLen(Printing.len - 1)
+    else: Printing.delete(Printing.find(container))
+
+proc `$`*(v: Value): string {.inline.}
+
+proc addPrinted(s: var string, v: Value) =
+    ## Add given value to a string,
+    ## without another one in between, if possible
+    if v.kind == String: s.add(v.s)
+    elif v.kind == Integer and v.iKind == NormalInteger: s.addInt(v.i)
+    else: s.add($(v))
+
+template whilePrinting(v: Value, action: untyped) =
+    let container = containerId(v)
+    if container in Printing: return "[...]"
+    Printing.add(container)
+    try:
+        action
+    finally:
+        donePrinting(container)
+
 proc `$`*(v: Value): string {.inline.} =
     case v.kind:
         of Null         : return "null"
@@ -163,7 +200,13 @@ proc `$`*(v: Value): string {.inline.} =
             # for i,child in v.a:
             #     result &= $(child) & " "
             # result &= "]"
-            result = "[" & v.a.map((child) => $(child)).join(" ") & "]"
+            whilePrinting(v):
+                result = newStringOfCap(8 * v.a.len + 2)
+                result.add('[')
+                for i, child in v.a:
+                    if i > 0: result.add(' ')
+                    result.addPrinted(child)
+                result.add(']')
 
         of Module   :
             result = "<module>" & "(" & fmt("{cast[uint](v):#X}") & ")"
@@ -171,29 +214,37 @@ proc `$`*(v: Value): string {.inline.} =
             result = $(v.rng)
 
         of Dictionary   :
-            var items: seq[string]
-            for key,value in v.d:
-                items.add(key  & ":" & $(value))
-
-            result = "[" & items.join(" ") & "]"
+            whilePrinting(v):
+                result = newStringOfCap(16 * v.d.len + 2)
+                result.add('[')
+                for key,value in v.d:
+                    if result.len > 1: result.add(' ')
+                    result.add(key)
+                    result.add(':')
+                    result.addPrinted(value)
+                result.add(']')
 
         of Object:
-            if v.magic.fetch(ToStringM):
-                mgk(@[v])
-                let res = stack.pop()
-                if res.kind == String:
-                    return res.s
-                elif res.kind != Object:
-                    return $(res)
-                # if `string` returned an Object, there's nothing
-                # sensible to stringify it with (it could even be
-                # `this` itself), so fall back to the default
+            whilePrinting(v):
+                if v.magic.fetch(ToStringM):
+                    mgk(@[v])
+                    let res = stack.pop()
+                    if res.kind == String:
+                        return res.s
+                    elif res.kind != Object:
+                        return $(res)
+                    # if `string` returned an Object, there's nothing
+                    # sensible to stringify it with (it could even be
+                    # `this` itself), so fall back to the default
 
-            var items: seq[string]
-            for key,value in v.o.objectPairs:
-                items.add(key  & ":" & $(value))
-
-            result = "[" & items.join(" ") & "]"
+                result = newStringOfCap(32)
+                result.add('[')
+                for key,value in v.o.objectPairs:
+                    if result.len > 1: result.add(' ')
+                    result.add(key)
+                    result.add(':')
+                    result.addPrinted(value)
+                result.add(']')
 
         of Store:
             ensureStoreIsLoaded(v.sto)
@@ -254,6 +305,16 @@ template stdoutWrite(sss: string): untyped =
     else: target[] &= sss
 
 proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepend="", inline: bool=false, compact: bool=false, indexed: bool=false, target: ref string = nil) {.exportc.} =
+
+    let container = containerId(v)
+    if container != 0:
+        if container in Printing:
+            stdoutWrite "[...]"
+            return
+        Printing.add(container)
+
+    defer:
+        if container != 0: donePrinting(container)
 
     let typeSuffix = proc (v: Value): string =
         if compact: ""
@@ -678,12 +739,7 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
     let isEmpty = (v.kind in {Inline, Block} and v.a.len==0) or (v.kind==Dictionary and v.d.len==0)
     let multiline = pretty and not unwrap and not isEmpty
 
-    let container =
-        case v.kind:
-            of Inline, Block    : cast[uint](v)
-            of Dictionary       : cast[uint](v.d)
-            of Object           : cast[uint](v.o)
-            else                : 0'u
+    let container = containerId(v)
 
     if container != 0:
         if container in Codifying:

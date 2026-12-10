@@ -40,6 +40,7 @@ type
         scopedFrame*: uint64
         frames*: seq[Frame]         ## inherited at spawn
         imports*: seq[string]
+        inlineCalls*: int
         line*: int
         cancelRequested*: bool      ## flipped by `cancel`; checked at each yield
 
@@ -84,6 +85,7 @@ proc swapOutTo*(ctx: VMContext) =
     ctx.scopedCode  = ScopedCode
     ctx.scopedFrame = ScopedFrame
     ctx.imports     = move ImportsInProgress
+    ctx.inlineCalls = InlineCalls
     ctx.line        = CurrentLine
     ctx.frames.setLen(FSP)
     for i in 0..<FSP:
@@ -106,6 +108,7 @@ proc swapInFrom*(ctx: VMContext) =
     ScopedCode  = ctx.scopedCode
     ScopedFrame = ctx.scopedFrame
     ImportsInProgress = move ctx.imports
+    InlineCalls = ctx.inlineCalls
     CurrentLine = ctx.line
     FSP         = ctx.frames.len
     for i in 0..<FSP:

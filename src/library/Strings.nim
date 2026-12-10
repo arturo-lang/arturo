@@ -71,7 +71,7 @@ proc evalInterpolated(code: string, scoped: bool): string =
     # if it comes from scoped code, compiled as such)
     let key = if scoped: "\0" & code else: code
     var evaled = interpolatedStore.getOrDefault(key, nil)
-    if evaled.isNil:
+    if evaled.isNil or not evaled.isUpToDate():
         let parsed = doParse(code, isFile=false)
         if scoped: markAsScopedCode(parsed)
         let (translation, canStore) = doEvalAndCheckSafety(parsed)
@@ -852,7 +852,7 @@ proc defineModule*(moduleName: string) =
 
                     let key = if scoped: "\0" & res else: res
                     evaled = templateStore.getOrDefault(key, nil)
-                    if evaled.isNil:
+                    if evaled.isNil or not evaled.isUpToDate():
                         # make necessary substitutions
                         res = "««" & res.replace("<||=","<|| to :string ").multiReplace(
                             ("||>","««"),
@@ -862,8 +862,9 @@ proc defineModule*(moduleName: string) =
                         # parse string template
                         let parsed = doParse(res, isFile=false)
                         if scoped: markAsScopedCode(parsed)
-                        evaled = doEval(parsed)
-                        templateStore[key] = evaled
+                        let (translation, canStore) = doEvalAndCheckSafety(parsed)
+                        evaled = translation
+                        if canStore: templateStore[key] = evaled
 
                     # execute/reduce ('array') the resulting block
                     let stop = SP

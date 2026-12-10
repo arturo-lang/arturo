@@ -19,6 +19,9 @@ when defined(WEB):
 else:
     import helpers/bignums as BignumsHelper
 
+when not defined(WEB):
+    import vm/[errors, faults]
+
 import vm/stack
 import vm/values/types
 import vm/values/value
@@ -47,6 +50,20 @@ proc `==`*(x: ValueArray, y: ValueArray): bool {.inline.} =
     for i,child in x:
         if not (child==y[i]): return false
     return true
+
+proc sameItems(a, b: ValueArray): bool =
+    ## Check if given blocks have the same contents
+    if a.len != b.len: return false
+
+    for i in 0..a.high:
+        let x {.cursor.} = a[i]
+        let y {.cursor.} = b[i]
+        # (the most common case: without even calling `==`)
+        if x.kind == Integer and bothNormalIntegers(x, y):
+            if x.i != y.i: return false
+        elif not (x == y):
+            return false
+    true
 
 when not defined(WEB):
     template toBig(v: untyped): untyped = v
@@ -151,19 +168,16 @@ proc `==`*(x: Value, y: Value): bool =
         of Binary:
             return x.n == y.n
         of Bytecode:
-            return x.trans[] == y.trans[]
+            return x.trans.constants == y.trans.constants and x.trans.instructions == y.trans.instructions
         of Inline, Block:
-            if x.a.len != y.a.len: 
-                return false
-            for i, child in x.a:
-                if child != y.a[i]: 
-                    return false
-            return true
+            when not defined(WEB): checkNesting()
+            return sameItems(x.a, y.a)
         of Module:
             return x.singleton == y.singleton
         of Range:   
             return x.rng == y.rng
         of Dictionary:
+            when not defined(WEB): checkNesting()
             if x.d.len != y.d.len: 
                 return false
             for k, v in pairs(x.d):
@@ -182,6 +196,7 @@ proc `==`*(x: Value, y: Value): bool =
                 mgk(@[x,y])
                 return isTrue(stack.pop())
             else:
+                when not defined(WEB): checkNesting()
                 if x.o.len != y.o.len: return false
                 if x.proto != y.proto: return false
                 for k,v in pairs(x.o):

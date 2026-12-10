@@ -272,7 +272,7 @@ func generatedCompare*(key: Value): Value {.inline.} =
 proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
     result = newOrderedTable[string,Value]()
 
-    if (let constructorMethod = defs.getOrDefault($ConstructorM, nil); not constructorMethod.isNil):
+    if (let constructorMethod = defs.getOrDefault($ConstructorM, nil); not constructorMethod.isNil and constructorMethod.kind == Method):
         for p in constructorMethod.mparams:
             if p != "this":
                 result[p] = newType(Any)
@@ -392,7 +392,16 @@ proc methodsAsFunctions*(obj: Value, all: bool): ValueDict =
     result = newOrderedTable[string,Value]()
     for k,v in obj.o.pairs:
         if v.kind == Method and (all or v.mpublic):
-            result[k] = methodAsFunction(v, obj)
+            let fun = methodAsFunction(v, obj)
+            # its documentation comes along too
+            if not v.info.isNil:
+                fun.info.descr = v.info.descr
+                fun.info.attrs = v.info.attrs
+                if v.info.returns.len > 0:
+                    fun.info.returns = v.info.returns
+                when not defined(WEB):
+                    fun.info.example = v.info.example
+            result[k] = fun
 
 proc objectItems*(obj: Value): ValueArray =
     ## The items of an object: whatever its `block` magic

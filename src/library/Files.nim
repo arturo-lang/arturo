@@ -39,7 +39,7 @@ when not defined(WEB):
     import helpers/url
 
     import vm/lib
-    import vm/[bytecode, errors, parse]
+    import vm/[bytecode, errors]
 
 when defined(BUNDLE):
     import vm/bundle/resources

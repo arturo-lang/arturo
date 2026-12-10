@@ -28,6 +28,7 @@ else:
 
 when not defined(WEB):
     import vm/errors
+    import vm/faults
 
 import vm/opcodes
 
@@ -1108,6 +1109,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Binary:          result = newBinary(v.n)
         of Inline:          result = newInline(v.a)
         of Block:       
+            when not defined(WEB): checkNesting()
             if v.data.isNil: 
                 result = newBlock(v.a.map((vv)=>copyValue(vv)))
             else:
@@ -1118,6 +1120,7 @@ proc copyValue*(v: Value): Value {.inline.} =
             result = newRange(v.rng.start, v.rng.stop, v.rng.step, v.rng.infinite, v.rng.numeric, v.rng.forward)
 
         of Dictionary:      
+            when not defined(WEB): checkNesting()
             let dcopy = newOrderedTable[string,Value]()
             for key,val in v.d:
                 dcopy[key] = copyValue(val)
@@ -1128,6 +1131,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Function:    
             if v.fnKind == UserFunction:
                 result = newFunction(v.params, v.main, v.imports, v.exports, v.memoize, v.inline)
+                result.scope = v.scope
                 if not v.info.isNil:
                     result.info = ValueInfo()
                     result.info[] = v.info[]
@@ -1389,6 +1393,7 @@ func hash*(v: Value): Hash {.inline.} =
 
         of Inline,
            Block        :
+            when not defined(WEB): checkNesting()
             result = 1
             for i in v.a:
                 result = result !& hash(i)
@@ -1400,11 +1405,13 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.rng[])
 
         of Dictionary   : 
+            when not defined(WEB): checkNesting()
             for k,val in pairs(v.d):
                 result = result !& hash(k)
                 result = result !& hash(val)
 
         of Object       :
+            when not defined(WEB): checkNesting()
             for k,val in pairs(v.o):
                 result = result !& hash(k)
                 result = result !& hash(val)

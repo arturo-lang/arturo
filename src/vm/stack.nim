@@ -202,7 +202,7 @@ template checkAttr*(name: untyped, doValidate=true): untyped =
 template hadAttr*(attr: string): bool = 
     ## check if attribute ``attr`` exists in the attributes table
     ## and pop it, if it does
-    (not popAttr(attr).isNil)
+    (Attrs.len > 0 and not popAttr(attr).isNil)
 
 proc getAttrsDict*(): Value =
     ## get the attributes table as a Dictionary value

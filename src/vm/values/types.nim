@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import std/[deques, tables, times, unicode, setutils]
+import std/[deques, sets, setutils, tables, times, unicode]
 
 when not defined(WEB):
     import std/asyncfutures, std/osproc
@@ -56,9 +56,17 @@ type
         serial*: uint64
         entries*: seq[ScopeEntry]
 
+    TrackedPath* = ref object
+        rootId*     : int32
+        path*       : ValueArray
+        args*       : int8              # how many arguments it takes - or NotACall, if it's a plain lookup
+        protos*     : seq[Prototype]    # types of objects - as its root - it's still a plain lookup for
+
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
+        trackedPaths*: seq[TrackedPath]     # paths compiled as calls, or plain lookups (see: `isUpToDate`)
+        checkedAt*: int                 # what `MethodNamesCount` was, when none of them could be one
 
     IntArray*   = seq[int]
 
@@ -245,7 +253,10 @@ type
                 exports*    : Value
                 memoize*    : bool
                 inline*     : bool
+                scope*      : uint64        # for functions created by scoped code: the frame
+                                            # of the method it belongs to (see: `ScopedFrame`)
                 bcode*      : Value
+                pathCode*   : Translation   # same, when it has paths to check (see: `isUpToDate`)
             of BuiltinFunction:
                 op*         : OpCode
                 action*     : BuiltinAction
@@ -256,6 +267,7 @@ type
         mparamIds*  : seq[int32]    # their symbol ids, resolved on first call
         mmain*      : Value
         mbcode*     : Value
+        mpathCode*  : Translation   # same, when it has paths to check (see: `isUpToDate`)
         mdistinct*  : bool
         mpublic*    : bool
         minline*    : bool          # run without a scope of its own
@@ -679,12 +691,19 @@ let
     NoPrototypeFound* = Prototype(name: "prototype-error")
     NoMagicMethod*: MagicMethodInternal = nil
 
+const
+    NotACall* = -1i8
+
 #=======================================
 # Variables
 #=======================================
 
 var
     TypeLookup*: OrderedTable[string,Prototype]
+
+    # the names of all the methods there are, in any type or module
+    MethodNames*: HashSet[string]
+    MethodNamesCount*: int = 1
 
 #=======================================
 # Compile-Time Warnings
@@ -784,7 +803,9 @@ makeAccessor(funcType, imports)
 makeAccessor(funcType, exports)
 makeAccessor(funcType, memoize)
 makeAccessor(funcType, bcode)
+makeAccessor(funcType, pathCode)
 makeAccessor(funcType, inline)
+makeAccessor(funcType, scope)
 makeAccessor(funcType, action)
 makeAccessor(funcType, op)
 
@@ -795,6 +816,7 @@ makeAccessor(methType, mparams)
 makeAccessor(methType, mparamIds)
 makeAccessor(methType, mmain)
 makeAccessor(methType, mbcode)
+makeAccessor(methType, mpathCode)
 makeAccessor(methType, mdistinct)
 makeAccessor(methType, mpublic)
 makeAccessor(methType, minline)
@@ -873,6 +895,9 @@ proc getType*(tid: string, safe: static bool = false): Prototype {.inline.} =
         return TypeLookup[tid]
 
 proc newPrototype*(name: string, content: ValueDict, inherits: Value, fields: ValueDict = newOrderedTable[string,Value](), super: ValueDict = newOrderedTable[string,Value]()): Prototype {.inline.} =
+    for k,v in content:
+        if v.kind == Method and not MethodNames.containsOrIncl(k):
+            inc MethodNamesCount
     Prototype(name: name, content: content, inherits: inherits, fields: fields, super: super)
 
 when not defined(WEB):

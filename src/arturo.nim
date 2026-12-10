@@ -36,7 +36,7 @@ when not defined(WEB) and not defined(BUNDLE):
 import vm/vm
 
 when not defined(WEB):
-    import vm/[parse, values/value, values/printable]
+    import vm/values/value
     import vm/[packager]
 
 when defined(BUNDLE):

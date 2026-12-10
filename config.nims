@@ -105,6 +105,11 @@ proc configSSL() =
     "stdlib".patchFile("ssl_certs"):
         "src"/"extras"/"tls"/"ssl_certs"
 
+    if defined(gcc):
+        # Nim declares SSL_read & SSL_write twice, with a different type for
+        # the size: whichever one we use, gcc complains about the other
+        --passL:"-Wno-lto-type-mismatch"
+
 proc configPlatform() =
     if hostOS == "macosx":
         # Minimum macOS version (otherwise, it'd be the one of the SDK

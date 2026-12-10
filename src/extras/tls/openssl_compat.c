@@ -726,6 +726,8 @@ int SSL_in_init(const SSL* s) {
     return mbedtls_ssl_is_handshake_over((mbedtls_ssl_context*)&s->ssl) ? 0 : 1;
 }
 
+/* (Nim declares the sizes both as `int` and as `cint`: so, the 32 bits that
+ * are always there are the only ones we can count on) */
 int SSL_read(SSL* s, void* buf, int num) {
     if (num <= 0) return 0;
 
@@ -823,9 +825,9 @@ static int matchesName(X509* x, const char* name) {
     return (flags & MBEDTLS_X509_BADCERT_CN_MISMATCH) ? 0 : 1;
 }
 
-int X509_check_host(X509* x, const char* name, int namelen, unsigned int flags, char** peername) {
+int X509_check_host(X509* x, const char* name, int namelen, unsigned int flags, char* peername) {
     (void)flags;
-    if (peername) *peername = NULL;
+    (void)peername;
     if (!name || namelen < 0) return 0;
 
     if (namelen == 0) namelen = (int)strlen(name);

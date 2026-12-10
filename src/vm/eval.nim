@@ -532,19 +532,21 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
 
         i += 1
 
-func holdsReferenceValues(v: Value): bool =
+func holdsReferenceValues(v: Value, depth = 0): bool =
     ## Check whether given block contains values - not code -
     ## that may be changed in-place, or even reference themselves:
     ## e.g. a Dictionary or an Object, coming from an evaluated `@[...]`
     ##
     ## Such a block can be neither (safely) hashed, nor share its
     ## translation with another one that just looks the same
+    if depth > 1000: return true     # most likely, a block containing itself
+
     for item in v.a:
         case item.kind:
             of Dictionary, Object, Store:
                 return true
             of Block, Inline:
-                if holdsReferenceValues(item):
+                if holdsReferenceValues(item, depth+1):
                     return true
             else:
                 discard
@@ -567,7 +569,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
         # and we can skip deep-hashing them on every execution
         let cacheable = root.readonly and not root.dynamic and root.kind in {Block, Inline} and
                         not isDictionary and not isFunctionBlock and not omitNewlines
-        if cacheable and not root.cachedTrans.isNil:
+        if cacheable and not root.cachedTrans.isNil and root.cachedTrans.isUpToDate():
             return (root.cachedTrans, true)
 
         if not root.dynamic and not (root.kind in {Block, Inline} and holdsReferenceValues(root)):
@@ -582,7 +584,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
                 if root.scoped:
                     vhash = vhash !& 1
                 vhash = !$vhash
-            if (let storedTranslation = StoredTranslations.getOrDefault(vhash, nil); not storedTranslation.isNil):
+            if (let storedTranslation = StoredTranslations.getOrDefault(vhash, nil); not storedTranslation.isNil and storedTranslation.isUpToDate()):
                 if cacheable: root.cachedTrans = storedTranslation
                 return (storedTranslation, true)
 
@@ -591,6 +593,9 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
 
     let wasScoped = ScopedCode
     ScopedCode = root.scoped
+    var trackedPaths = move TrackedPaths
+    let wasTracking = TrackPaths
+    TrackPaths = useStored
     var canStore {.used.}: bool
     try:
         var astNode: Node
@@ -599,10 +604,12 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
         evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
     finally:
         ScopedCode = wasScoped
+        TrackPaths = wasTracking
+        swap(trackedPaths, TrackedPaths)
     canStore = canStore and InlinedCanStore
     it.add(byte(opEnd))
 
-    var res = Translation(constants: consts, instructions: it)
+    var res = Translation(constants: consts, instructions: it, trackedPaths: move trackedPaths)
 
     #dump(newBytecode(result))
     when useStored:

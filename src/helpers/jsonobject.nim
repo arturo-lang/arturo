@@ -24,6 +24,8 @@ when defined(WEB):
     import jsffi, strutils
 
 import vm/errors
+when not defined(WEB):
+    import vm/faults
 import vm/values/[printable, value]
 import vm/values/custom/[vregex, verror]
 
@@ -36,6 +38,7 @@ import vm/values/custom/[vregex, verror]
 #  labels: helpers, enhancement, unit-test
 
 proc generateJsonNode*(n: Value): JsonNode =
+    when not defined(WEB): checkNesting()
     case n.kind
         of Null         : result = newJNull()
         of Logical      : result = newJBool(if isTrue(n): true else: false)

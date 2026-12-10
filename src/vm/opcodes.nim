@@ -331,8 +331,8 @@ type
         opJmpIfLeX      = 0xD4      # (idx,idxB)               # cond              #
 
         # calls
-        opInvokeF       = 0xD5      # ()                       # method            #
-        opInvokeM       = 0xD6      # ()                       # method            #
+        opInvoke        = 0xD5      # ()                       # path              #
+        RSRV13          = 0xD6      #
 
         # block execution
         opExec          = 0xD7      # ()                       # block             #
