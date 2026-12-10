@@ -53,9 +53,6 @@ type
     BreakTriggered*     = ref object of Defect
     ContinueTriggered*  = ref object of Defect
 
-    WarningKind* = enum
-        AttributeWarning    = "Attribute Warning"
-
 #=======================================
 # Constants
 #=======================================
@@ -71,6 +68,8 @@ const
     ArrowRight {.used.} = when UseUnicodeChars: "\u25ba" else: ">"
     LeftBracket         = when UseUnicodeChars: "\u2561" else: "["
     RightBracket        = when UseUnicodeChars: "\u255E" else: "]"
+    WarningSign         = when UseUnicodeChars: "\u25b2" else: "!"
+    ThinVertLine        = when UseUnicodeChars: "\u2502" else: "|"
 
 #=======================================
 # Variables
@@ -308,14 +307,14 @@ proc printError(s: string) =
     else:
         echo s
 
-proc printHeader(color: string, label: string, context: string) {.used.} =
+proc printErrorHeader(e: VError) {.used.} =
     let preHeader =
-        fg(color) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt &
-        bold(color) & label &
-        fg(color) & " {RightBracket}".fmt
+        fg(redColor) & "{HorizLine}{HorizLine}{LeftBracket} ".fmt &
+        bold(redColor) & (e.kind.label) &
+        fg(redColor) & " {RightBracket}".fmt
 
     let postHeader =
-        context &
+        getCurrentContext(e) &
         "{HorizLine}{HorizLine}".fmt &
         resetColor()
 
@@ -324,72 +323,60 @@ proc printHeader(color: string, label: string, context: string) {.used.} =
     printError ""
     printError preHeader & repeat(HorizLine, middleStretch) & postHeader
 
-proc printErrorHeader(e: VError) {.used.} =
-    printHeader(redColor, e.kind.label, getCurrentContext(e))
-
 proc printErrorKindDescription(e: VError) {.used.} =
     if e.kind.description != "":
         printError ""
         printError indent(e.kind.description, 2) & resetColor
 
-proc printMessage(msg: string) {.used.} =
-    printError ""
-    printError strip(indent(dedent(formatMessage(msg)), 2), chars={'\n'})
-
 proc printErrorMessage(e: VError) {.used.} =
-    printMessage(e.msg)
-
-proc printCodeAt(file: string, lineAt: int, color: string) {.used.} =
-    when (not defined(NOERRORLINES)) and (not defined(BUNDLE)) and (not defined(WEB)):
-        if file == "":
-            return
-
-        printError ""
-        printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "File: " & fg(grayColor) & file
-        printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "Line: " & fg(grayColor) & $(lineAt)
-
-        # nothing to show, if the source isn't around
-        # (e.g. bytecode on its own)
-        if not fileExists(file):
-            return
-
-        let fileContent = readFile(file)
-        let codeLines = fileContent.splitLines()
-        const linesBeforeAfter = 2
-        let lineFrom = max(0, lineAt - (linesBeforeAfter+1))
-        let lineTo = min(len(codeLines)-1, lineAt + (linesBeforeAfter-1))
-        printError "  " & fg(grayColor) & "{VertLine} ".fmt & resetColor
-        for lineNo in lineFrom..lineTo:
-            var line = codeLines[lineNo]
-            var pointerArrow = "{VertLineD} ".fmt
-            var lineNum = $(lineNo+1)
-            var lineNumPre = ""
-            var lineNumPost = ""
-            if lineNo == lineAt-1:
-                pointerArrow = "{VertLineD}".fmt & fg(color) & "{ArrowRight}".fmt & fg(grayColor)
-                line = bold(grayColor) & line & fg(grayColor)
-                lineNumPre = bold(grayColor)
-                lineNumPost = fg(grayColor)
-            printError "  " & fg(grayColor) & "{VertLine} ".fmt & lineNumPre & align(lineNum,4) & lineNumPost & " {pointerArrow} ".fmt & line & resetColor
+    printError ""
+    printError strip(indent(dedent(formatMessage(e.msg)), 2), chars={'\n'})
 
 proc printCodePreview(e: VError) {.used.} =
     when (not defined(NOERRORLINES)) and (not defined(BUNDLE)) and (not defined(WEB)):
         if (not IsRepl) and (e.kind != CmdlineErr) and (e.kind != ProgramErr) :
             captureContext(e)
-            printCodeAt(e.context.file, e.context.line, redColor)
 
-proc printHint(hint: string) {.used.} =
-    if hint != "":
+            if e.context.file == "":
+                return
+
+            printError ""
+            printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "File: " & fg(grayColor) & e.context.file
+            printError "  " & fg(grayColor) & "{VertLine} ".fmt & bold(grayColor) & "Line: " & fg(grayColor) & $(e.context.line)
+
+            # nothing to show, if the source isn't around
+            # (e.g. bytecode on its own)
+            if not fileExists(e.context.file):
+                return
+
+            let fileContent = readFile(e.context.file)
+            let codeLines = fileContent.splitLines()
+            const linesBeforeAfter = 2
+            let lineFrom = max(0, e.context.line - (linesBeforeAfter+1))
+            let lineTo = min(len(codeLines)-1, e.context.line + (linesBeforeAfter-1))
+            printError "  " & fg(grayColor) & "{VertLine} ".fmt & resetColor
+            for lineNo in lineFrom..lineTo:
+                var line = codeLines[lineNo]
+                var pointerArrow = "{VertLineD} ".fmt
+                var lineNum = $(lineNo+1)
+                var lineNumPre = ""
+                var lineNumPost = ""
+                if lineNo == e.context.line-1:
+                    pointerArrow = "{VertLineD}".fmt & fg(redColor) & "{ArrowRight}".fmt & fg(grayColor)
+                    line = bold(grayColor) & line & fg(grayColor)
+                    lineNumPre = bold(grayColor)
+                    lineNumPost = fg(grayColor)
+                printError "  " & fg(grayColor) & "{VertLine} ".fmt & lineNumPre & align(lineNum,4) & lineNumPost & " {pointerArrow} ".fmt & line & resetColor
+
+proc printHint(e: VError) {.used.} =
+    if e.hint != "":
         let wrappingWidth = min(100, int(0.8 * float(getMaxWidth() - 2 - 6)))
         let hinter = "  " & underline() & "Hint" & resetColor() & ": "
         printError ""
-        if hint.contains("\n"):
-            printError (hinter & "$$") ~~ @[hint.processPseudomarkdown()]
+        if e.hint.contains("\n"):
+            printError (hinter & "$$") ~~ @[e.hint.processPseudomarkdown()]
         else:
-            printError hinter & wrapped(strip(dedent(hint.processPseudomarkdown())).splitLines().join(" "), wrappingWidth, delim="\n        ")
-
-proc printHint(e: VError) {.used.} =
-    printHint(e.hint)
+            printError hinter & wrapped(strip(dedent(e.hint.processPseudomarkdown())).splitLines().join(" "), wrappingWidth, delim="\n        ")
 
 #=======================================
 # Methods
@@ -453,44 +440,46 @@ proc panic(throw: bool, error: VError) =
         showError(error)
         quit(1)
 
+#=======================================
+# Constructors
+#=======================================
+
 # Warnings
 
-proc showWarning*(kind: WarningKind, msg: string, hint: string = "") =
-    ## Like an error, only it doesn't stop anything:
-    ## and it goes to stderr, just the same
+proc showWarning*(msg: string) =
+    ## Like an error, only it doesn't stop anything -
+    ## and it's just two lines: what & where
     when defined(WEB):
-        var s = $kind
-        s.add "\n\n" & strip(dedent(stripFormatting(formatMessage(msg))))
-        if hint != "":
-            s.add "\n\nHint: " & strip(dedent(stripFormatting(hint)))
-        consoleWarn(cstring(s))
+        consoleWarn(cstring(WarningSign & " " & msg.applyEmphasis("", "")))
     else:
         let noColors = NoColors
         NoColors = NoErrorColors
         defer: NoColors = noColors
 
-        printHeader(yellowColor, $kind, if IsRepl: " <repl> " else: " <script> ")
-        printMessage(msg)
-        if (not IsRepl) and FSP > 0:
-            printCodeAt(markerFile(CurrentLine), markerLine(CurrentLine), yellowColor)
-        printHint(hint)
+        printError bold(yellowColor) & WarningSign & resetColor() & " " &
+                   msg.applyEmphasis(fg(yellowColor), resetColor())
 
-        if (not IsRepl) or hint=="":
-            printError ""
+        when (not defined(NOERRORLINES)) and (not defined(BUNDLE)):
+            if IsRepl or FSP == 0: return
 
-proc warn(kind: WarningKind, msg: string, hint: string = "") =
+            let file = markerFile(CurrentLine)
+            let lineAt = markerLine(CurrentLine)
+            if file == "" or not fileExists(file): return
+
+            let codeLines = readFile(file).splitLines()
+            if lineAt < 1 or lineAt > codeLines.len: return
+
+            let code = "  " & align($lineAt, 4) & " " & ThinVertLine & " " & strip(codeLines[lineAt-1])
+            let padding = max(3, min(getMaxWidth(), 80) - code.realLen() - file.realLen())
+            printError fg(grayColor) & code & repeat(' ', padding) & file & resetColor()
+
+proc warn(msg: string) =
     ## Show given warning - unless warnings are off,
     ## or it has already been shown (e.g. in a loop)
     if NoWarnings: return
+    if Warned.containsOrIncl($CurrentLine & ":" & msg): return
 
-    let key = $CurrentLine & ":" & $kind & ":" & msg
-    if Warned.containsOrIncl(key): return
-
-    showWarning(kind, msg, hint)
-
-#=======================================
-# Constructors
-#=======================================
+    showWarning(msg)
 
 # Hints
 
@@ -1512,17 +1501,14 @@ func ProgramError_panic*(message: string, code: int) =
 #------------------------
 
 proc Warning_UnusedAttribute*(functionName: string, attributeName: string, alternatives: seq[string]) =
-    let hint =
-        if alternatives.len > 0: suggestions(alternatives.map((x) => "." & x))
-        else: "it's not one of the function's options: so, either it's a typo, or it can just go"
+    let options = alternatives.map((x) => "_." & x & "_")
+    let tail =
+        case options.len:
+            of 0: "not one of its options"
+            of 1: "did you mean " & options[0] & "?"
+            else: "did you mean " & options[0..^2].join(", ") & " or " & options[^1] & "?"
 
-    warn AttributeWarning, """
-        Attribute not used by:
-            _$#_
-
-        Ignored:
-            _.$#_
-    """ ~~ @[functionName, attributeName], hint
+    warn "$# ignores _.$#_ — $#" ~~ @[functionName, attributeName, tail]
 
 # TODO Re-establish stack trace debug reports
 #  labels: vm, error handling
