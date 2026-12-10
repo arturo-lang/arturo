@@ -110,7 +110,7 @@ Commands:
     -v, --version                           Show current version
 
 Options:
-    --no-color                              Mute all colors from output
+    --colorless                             Mute all colors from output
 """
     #=======================================
     # Templates
@@ -225,7 +225,8 @@ when isMainModule and not defined(WEB):
                             action = showVersion
                         
                         # options
-                        of "no-color":
+                        of "colorless",
+                           "no-color":      # (old name: still works, just not shown)
                             muted = true
                             mutedErrors = true
 
