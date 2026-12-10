@@ -409,7 +409,7 @@ proc defineModule*(moduleName: string) =
             ..........
             print "waiting for 2 seconds"
 
-            pause 2:s       ; let's sleep for a while
+            pause 2`s       ; let's sleep for a while
 
             print "done!"
             """:
@@ -533,7 +533,7 @@ proc defineModule*(moduleName: string) =
             ; [ :dictionary
             ;         author     :        Yanis Zafirópulos :string
             ;         copyright  :        (c) 2019-2026 :string
-            ;         version    :        0.10.0-dev+3454 :version
+            ;         version    :        0.11.0 :version
             ;         codename   :         :string
             ;         built      :        [ :date
             ;                 hour        :                12 :integer
@@ -549,9 +549,9 @@ proc defineModule*(moduleName: string) =
             ;                 utc         :                -3600 :integer
             ;         ]
             ;         deps       :        [ :dictionary
-            ;                 gmp     :                6.3.0 :version
-            ;                 mpfr    :                4.2.1 :version
-            ;                 sqlite  :                3.43.2 :version
+            ;                 gmp     :                0.2.2 :version
+            ;                 mpfr    :                0.2.2 :version
+            ;                 sqlite  :                3.54.1 :version
             ;         ]
             ;         binary     :        /Users/drkameleon/.arturo/bin/arturo :string
             ;         cpu        :        [ :dictionary
@@ -561,7 +561,9 @@ proc defineModule*(moduleName: string) =
             ;         ]
             ;         os         :        macos :literal
             ;         hostname   :        drkameleons-MacBook-Pro.local :string
-            ;         release    :        full :literal
+            ;         features   :        [ :block
+            ;                 ffi :literal
+            ;         ]
             ; ]
         """:
             #=======================================================
