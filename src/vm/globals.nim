@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import sequtils, tables, unicode
+import sequtils, sets, tables, unicode
 
 import helpers/strings
 
@@ -302,28 +302,44 @@ proc newPlainPath*(path: ValueArray): PlainPath =
     result = PlainPath(rootId: symIdOf(path[0]), path: path)
     let root = Syms.getById(result.rootId)
     if (not root.isNil) and root.kind == Object:
-        result.proto = root.proto
+        result.protos.add(root.proto)
+
+proc mayLeadToMethod(plain: PlainPath): bool =
+    ## Is there a method - of any type - with that name?
+    for i in 1..plain.path.high:
+        if plain.path[i].kind in {Word, Literal, String} and plain.path[i].s in MethodNames:
+            return true
 
 proc leadsToMethod(plain: PlainPath): bool =
     let target = CheckCallablePath(plain.path)
     (not target.isNil) and target.kind == Method
 
-proc isUpToDate*(trans: Translation): bool {.inline.} =
+proc recheckPaths(trans: Translation): bool {.noinline.} =
+    var nothingToCheck = true
+    for plain in trans.plainPaths:
+        if not mayLeadToMethod(plain): continue
+        nothingToCheck = false
+
+        let root = Syms.addrById(plain.rootId)
+        if root.isNil or root[].kind != Object: continue
+        if plain.path.len == 2 and root[].proto in plain.protos: continue
+        if leadsToMethod(plain): return false
+        if plain.protos.len < 8: plain.protos.add(root[].proto)
+
+    if nothingToCheck:
+        trans.checkedAt = MethodNamesCount
+    true
+
+template isUpToDate*(trans: Translation): bool =
     ## Can this - already compiled - code be used as it is?
     ## It can't, if any of its paths was a plain lookup when
     ## it was compiled, but is a method call now (e.g. `x\name`, where
     ## `x` was a dictionary and now is an object with a `name` method)
     ##
-    ## **Hint:** This runs every time the code does; so, we don't
-    ## look again into an object of the same type as the last one
-    for i in 0..trans.plainPaths.high:
-        let plain {.cursor.} = trans.plainPaths[i]
-        let root = Syms.addrById(plain.rootId)
-        if root.isNil or root[].kind != Object: continue
-        if plain.path.len == 2 and root[].proto == plain.proto: continue
-        if leadsToMethod(plain): return false
-        plain.proto = root[].proto
-    true
+    ## **Hint:** This runs every time the code does; so, unless there is
+    ## a method with the same name as (a part of) one of its paths, all
+    ## there is to do is to make sure that no new ones have been defined
+    (let code {.cursor.} = trans; likely(code.checkedAt == MethodNamesCount) or recheckPaths(code))
 
 proc FetchPathSym*(pl: ValueArray, inplace: static bool = false): Value =
     ## Gets the `.p` field of a Path or PathLiteral value

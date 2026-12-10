@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import std/[deques, tables, times, unicode, setutils]
+import std/[deques, sets, setutils, tables, times, unicode]
 
 when not defined(WEB):
     import std/asyncfutures, std/osproc
@@ -59,12 +59,13 @@ type
     PlainPath* = ref object
         rootId*     : int32
         path*       : ValueArray
-        proto*      : Prototype     # the type of its root, if it's an object
+        protos*     : seq[Prototype]    # types of objects - as its root - it's still a plain lookup for
 
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
         plainPaths*: seq[PlainPath]     # paths that were not calls when compiled (see: `isUpToDate`)
+        checkedAt*: int                 # what `MethodNamesCount` was, when none of them could be one
 
     IntArray*   = seq[int]
 
@@ -694,6 +695,10 @@ let
 var
     TypeLookup*: OrderedTable[string,Prototype]
 
+    # the names of all the methods there are, in any type or module
+    MethodNames*: HashSet[string]
+    MethodNamesCount*: int = 1
+
 #=======================================
 # Compile-Time Warnings
 #=======================================
@@ -882,6 +887,9 @@ proc getType*(tid: string, safe: static bool = false): Prototype {.inline.} =
         return TypeLookup[tid]
 
 proc newPrototype*(name: string, content: ValueDict, inherits: Value, fields: ValueDict = newOrderedTable[string,Value](), super: ValueDict = newOrderedTable[string,Value]()): Prototype {.inline.} =
+    for k,v in content:
+        if v.kind == Method and not MethodNames.containsOrIncl(k):
+            inc MethodNamesCount
     Prototype(name: name, content: content, inherits: inherits, fields: fields, super: super)
 
 when not defined(WEB):
