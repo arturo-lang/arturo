@@ -1,0 +1,3 @@
+seen: function [x][ attrs ]
+print "a" .foo
+print seen 1

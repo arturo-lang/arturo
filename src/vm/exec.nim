@@ -23,7 +23,7 @@
 #=======================================
 
 import algorithm, hashes, macros
-import strutils, sugar, tables
+import sets, strutils, sugar, tables
 
 import vm/[
     bytecode, 
@@ -37,6 +37,8 @@ import vm/[
 
 when not defined(WEB):
     import vm/[faults, runtime]
+
+import helpers/strings
 
 import vm/values/custom/[vbinary]
 
@@ -215,6 +217,60 @@ template callScopedByIndex(idx: int):untyped =
 
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
+
+when not defined(WEB):
+    var CheckedCalls: HashSet[int]   ## calls already checked for stray attributes (once is enough)
+
+proc checkStrayAttributes(given: Value) =
+    ## Warn about the attributes given to a call, and left there,
+    ## that aren't even among the function's options (e.g. a typo)
+    ##
+    ## **Hint:** In Web builds, built-in functions don't carry their options
+    let name = given.a[0].s
+    let fun = Syms.getOrDefault(name, nil)
+    if fun.isNil or fun.kind != Function: return
+    when defined(WEB):
+        if fun.fnKind == BuiltinFunction: return
+
+    var options: seq[string]
+    if not fun.info.isNil:
+        for k in fun.info.attrs.keys:
+            options.add(k)
+
+    for i in 1..given.a.high:
+        let attr = given.a[i].s
+        if Attrs.hasKey(attr) and attr notin options:
+            Warning_UnusedAttribute(name, attr, attr.getSimilar(options))
+
+proc clearStrayAttributes(given: Value) {.noinline.} =
+    ## Attributes given to a call, that neither the function
+    ## nor anything it called used: they go - so that they
+    ## don't end up in whatever comes next
+    ##
+    ## **Hint:** `given` is the function's name, followed by the
+    ## attributes given to it
+    var left = false
+    for i in 1..given.a.high:
+        if Attrs.hasKey(given.a[i].s):
+            left = true
+            break
+    if not left: return
+
+    # (in Web builds, there's no address to tell a call by: so, every time)
+    when not defined(WEB):
+        if not NoWarnings and not CheckedCalls.containsOrIncl(cast[int](given)):
+            checkStrayAttributes(given)
+    else:
+        if not NoWarnings:
+            checkStrayAttributes(given)
+
+    var dropped: Value
+    for i in 1..given.a.high:
+        discard Attrs.pop(given.a[i].s, dropped)
+
+template clearAttributesByIndex(idx: int):untyped =
+    if unlikely(Attrs.len > 0):
+        clearStrayAttributes(cnst[idx])
 
 template performConditionalJump(symb: untyped, short: static bool=false): untyped {.dirty.} =
     # (dirty: `i` is the caller's instruction index)
@@ -695,8 +751,8 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opDStore             : i += 1; dStoreByIndex(cnst, int(it[i]))
             of opDStoreX            : i += 2; dStoreByIndex(cnst, int(uint16(it[i-1]) shl 8 + byte(it[i]))) 
 
-            of RSRV1                : discard
-            of RSRV2                : discard
+            of opClearA             : i += 1; clearAttributesByIndex(int(it[i]))
+            of opClearAX            : i += 2; clearAttributesByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
 
             # [0x20-0x2F]
             # push values
@@ -845,7 +901,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 else:               DoShl()
             of opShr                : arithmeticFastpathB(DoShr, normalIntegerShr)
 
-            of RSRV3                : discard
+            of RSRV1                : discard
 
             # [0x90-0x9F]
             # logical operators
@@ -869,7 +925,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opLoadSX             : i += 2; loadScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
             of opCallS              : i += 1; callScopedByIndex(int(it[i]))
             of opCallSX             : i += 2; callScopedByIndex(int(uint16(it[i-1]) shl 8 + byte(it[i])))
-            of RSRV4                : discard
+            of RSRV2                : discard
 
             # [0xA0-0xAF]
             # branching
@@ -878,9 +934,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opSwitch             : DoSwitch()
             of opWhile              : DoWhile()
 
+            of RSRV3                : discard
+            of RSRV4                : discard
             of RSRV5                : discard
-            of RSRV6                : discard
-            of RSRV7                : discard
 
             of opReturn             : DoReturn()
             of opBreak              : DoBreak()
@@ -895,9 +951,9 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                 stack.push(VINTEGERT)
                 DoTo()
 
+            of RSRV6                : discard
+            of RSRV7                : discard
             of RSRV8                : discard
-            of RSRV9                : discard
-            of RSRV10               : discard
 
             # [0xB0-0xBF]
             # generators          
@@ -922,8 +978,8 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             # i/o operations
             of opPrint              : DoPrint()
 
-            of RSRV11               : discard
-            of RSRV12               : discard
+            of RSRV9                : discard
+            of RSRV10               : discard
 
             #---------------------------------
             # LOW-LEVEL OPERATIONS

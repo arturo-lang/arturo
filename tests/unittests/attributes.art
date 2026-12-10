@@ -1,0 +1,103 @@
+; helper functions
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+fixture: $[name] -> relative ~"attributes/|name|.art"
+run: $[name] -> execute ~{|sys\binary| --colorless "|fixture name|"}
+runQuiet: $[name] -> execute ~{|sys\binary| --colorless --rogue "|fixture name|"}
+
+; tests
+
+; (the attributes given to these are among their options, so no warnings here)
+ignores: function [x][
+    ;; options: [
+    ;;      foo: « an option it never uses
+    ;; ]
+    x
+]
+seen: function [x][ attrs ]
+
+topic "unused attributes don't end up in the next call"
+do [
+    ignores.foo 1
+    ensure -> empty? seen 0
+
+    loop 1..3 'i [ ignores.foo i ]
+    ensure -> empty? seen 0
+
+    split.words.every:2 "a b c"
+    ensure -> empty? seen 0
+    passed
+]
+
+topic "...but the functions called still get them"
+do [
+    wrapper: function [x][ seen x ]
+    ensure -> ["foo"] = keys wrapper.foo 1
+
+    wrapperWithOwn: function [x][ seen.bar x ]
+    ensure -> ["bar" "foo"] = sort keys wrapperWithOwn.foo 1
+    ensure -> empty? seen 0
+    passed
+]
+
+topic "attributes that are not among the function's options: a warning"
+do [
+    output: run "unused-user"
+    ensure -> contains? output "ignores"
+    ensure -> contains? output ".bar"
+    ensure -> contains? output "2 │ f.bar 3"
+    ensure -> contains? output "done"
+
+    output: run "unused-builtin"
+    ensure -> contains? output ".lins"
+    ensure -> contains? output "did you mean .lines?"
+    passed
+]
+
+topic "...only once for the same call"
+do [
+    output: run "unused-loop"
+    ensure -> 1 = size match output "ignores"
+    passed
+]
+
+topic "...and none for those that are"
+do [
+    ensure -> not? contains? run "unused-option" "ignores"
+
+    output: run "unused-typo"
+    ensure -> contains? output ".mul"
+    ensure -> contains? output "did you mean .mult?"
+
+    output: run "unused-module"
+    ensure -> contains? output "12 │"
+    ensure -> not? contains? output "11 │"
+    ensure -> contains? output "did you mean .loud?"
+    passed
+]
+
+topic "the same attribute twice: a warning"
+do [
+    output: run "duplicate"
+    ensure -> contains? output "split gets .every twice"
+    ensure -> contains? output "ab cd ef g"
+    passed
+]
+
+topic "attributes after the last argument: a warning (and they go nowhere)"
+do [
+    output: run "trailing"
+    ensure -> contains? output ".foo is after the last argument"
+    ensure -> contains? output "2 │ print \"a\" .foo"
+    ensure -> contains? output "[]"
+    passed
+]
+
+topic "--rogue"
+do [
+    output: runQuiet "unused-user"
+    ensure -> not? contains? output "ignores"
+    ensure -> contains? output "done"
+    passed
+]

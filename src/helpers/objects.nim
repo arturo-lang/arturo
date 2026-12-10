@@ -372,9 +372,14 @@ proc methodAsFunction*(meth: Value, obj: Value): Value =
     var args =
         if not meth.info.isNil and meth.info.args.len > 0: meth.info.args
         else: {"": {Nothing}}.toOrderedTable
+    # (its options too: e.g. for the warnings about
+    # attributes that aren't among them)
+    var attrs =
+        if not meth.info.isNil: meth.info.attrs
+        else: initOrderedTable[string,(ValueSpec,string)]()
     newBuiltin(
         "", "", 0, meth.marity - 1, args,
-        initOrderedTable[string,(ValueSpec,string)](),
+        attrs,
         {Any}, "", opNop,
         proc () =
             push(obj)

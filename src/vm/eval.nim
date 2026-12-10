@@ -21,7 +21,7 @@
 
 import hashes, tables
 
-import vm/[ast, bytecode, globals, values/value]
+import vm/[ast, bytecode, errors, globals, values/value]
 import vm/values/custom/[vbinary, vlogical]
 
 #=======================================
@@ -355,6 +355,51 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
         lastOpStore = -1
         it.addByte(op)
 
+    template addAttributesCleanup(call: Node): untyped =
+        # whatever attributes were given to a call, and it didn't use
+        # (or a function it called), shouldn't end up in the next one;
+        # so, they go: the function's name first - in case we have
+        # to say something about them - and then, these attributes
+        # (only these: others, already set, may be for another call)
+        var given: ValueArray
+        var names, twice: seq[string]
+        for child in call.children:
+            if child.kind == AttributeNode:
+                if child.value.s in names: twice.add(child.value.s)
+                names.add(child.value.s)
+                given.add(newString(child.value.s))
+        if given.len > 0:
+            # (a path call, e.g. `this\p.title: ...`, has no name to give)
+            let name = if (not call.value.isNil) and call.value.kind in {Word, Literal, Label, String}: call.value.s
+                       else: ""
+            for attr in twice:
+                warnAt(call.line): Warning_DuplicateAttribute(name, attr)
+            given.insert(newString(name), 0)
+            addConst(newBlock(given), opClearA, hasShortcut=false)
+
+    template warnAt(line: uint32, action: untyped): untyped =
+        # (we're compiling, not running: so, the line is
+        # the node's own - not whatever is running now)
+        let runningLine = CurrentLine
+        CurrentLine = int(line)
+        action
+        CurrentLine = runningLine
+
+    func lastLine(node: Node): uint32 =
+        result = node.line
+        for child in node.children:
+            result = max(result, child.lastLine())
+
+    proc isTrailing(i: int): bool =
+        # an attribute after a call's last argument (e.g. `print x .lines`)
+        # belongs to no call: if there's nothing else after it on the same
+        # line, it'd just end up in the next one (on another line)
+        let attr = blok.children[i]
+        attr.kind == AttributeNode and attr.children.len == 1 and
+            attr.children[0].kind == ConstantValue and
+            i > 0 and blok.children[i-1].lastLine() == attr.line and
+            (i+1 == nLen or blok.children[i+1].line != attr.line)
+
     var lastMarker: uint32 = 0
 
     # Right before an instruction that may fail. Arguments are generated
@@ -375,8 +420,11 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
         let item = blok.children[i]
 
         var alreadyProcessed = false
-        
-        if item.kind == SpecialCall:
+
+        if item.kind == AttributeNode and isTrailing(i):
+            warnAt(item.line): Warning_TrailingAttribute(item.value.s)
+            alreadyProcessed = true
+        elif item.kind == SpecialCall:
             lastOpStore = -1
             case item.op:
                 of opIf:        
@@ -467,14 +515,17 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
                             addConst(instruction.value, opCallS, hasShortcut=false)
                         else:
                             addConst(instruction.value, opCall)
+                        addAttributesCleanup(instruction)
                     of BuiltinCall:
                         addEol(instruction)
                         addSingleCommand(instruction.op)
+                        addAttributesCleanup(instruction)
                     of SpecialCall:
                         addEol(instruction)
                         # TODO(VM/eval) nested `switch` calls are not being optimized
                         #  labels: vm, evaluator, performance, enhancement
                         addSingleCommand(instruction.op)
+                        addAttributesCleanup(instruction)
                     # of MethodCall:
                     #     addSingleCommand(opInvoke)
                         #addConst(instruction.value, opMeth)

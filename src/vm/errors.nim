@@ -19,14 +19,6 @@
 #  message, etc ;-)
 #  labels: error handling, enhancement
 
-# TODO(VM/errors) add support for VM "warnings"?
-#  provided that they could be turned off by default (or not?),
-#  we could have warnings alongside errors: like errors, just not
-#  killing the execution, etc. One such warning could be a "deprecated"
-#  warning, for features that are to be eliminated + suggestions on
-#  how to deal with it
-#  labels: error handling, enhancement, open discussion
-
 # TODO(VM/errors) add proper color "coding" in error templates
 #  for example, types could be annotated in a specific way.
 #  pretty much like function names (in calls) are shown in white-bold,
@@ -44,7 +36,7 @@
 when not defined(WEB):
     import os, terminal
     import std/with
-import sequtils, strformat, strutils, sugar
+import sequtils, sets, strformat, strutils, sugar
 
 import helpers/strings
 import helpers/terminal
@@ -76,6 +68,8 @@ const
     ArrowRight {.used.} = when UseUnicodeChars: "\u25ba" else: ">"
     LeftBracket         = when UseUnicodeChars: "\u2561" else: "["
     RightBracket        = when UseUnicodeChars: "\u255E" else: "]"
+    WarningSign         = when UseUnicodeChars: "\u25b2" else: "!"
+    ThinVertLine        = when UseUnicodeChars: "\u2502" else: "|"
 
 #=======================================
 # Variables
@@ -86,6 +80,9 @@ var
 
     IsRepl*         : bool = false
     Interrupted*    : bool = false      ## set on Ctrl+C in the REPL, checked by the VM
+
+    NoWarnings*     : bool = false      ## set with `--rogue`
+    Warned          : HashSet[string]   ## the warnings already shown (each one, only once)
 
 #=======================================
 # Web-runtime environment
@@ -122,6 +119,7 @@ when defined(WEB):
     let WebEnv* = detectWebEnv()
 
     proc consoleError*(s: cstring) {.importjs: "console.error(#)".}
+    proc consoleWarn*(s: cstring) {.importjs: "console.warn(#)".}
 
 #=======================================
 # Helpers
@@ -445,6 +443,43 @@ proc panic(throw: bool, error: VError) =
 #=======================================
 # Constructors
 #=======================================
+
+# Warnings
+
+proc showWarning*(msg: string) =
+    ## Like an error, only it doesn't stop anything -
+    ## and it's just two lines: what & where
+    when defined(WEB):
+        consoleWarn(cstring(WarningSign & " " & msg.applyEmphasis("", "")))
+    else:
+        let noColors = NoColors
+        NoColors = NoErrorColors
+        defer: NoColors = noColors
+
+        printError bold(yellowColor) & WarningSign & resetColor() & " " &
+                   msg.applyEmphasis(fg(yellowColor), resetColor())
+
+        when (not defined(NOERRORLINES)) and (not defined(BUNDLE)):
+            if IsRepl or FSP == 0: return
+
+            let file = markerFile(CurrentLine)
+            let lineAt = markerLine(CurrentLine)
+            if file == "" or not fileExists(file): return
+
+            let codeLines = readFile(file).splitLines()
+            if lineAt < 1 or lineAt > codeLines.len: return
+
+            let code = "  " & align($lineAt, 4) & " " & ThinVertLine & " " & strip(codeLines[lineAt-1])
+            let padding = max(3, min(getMaxWidth(), 80) - code.realLen() - file.realLen())
+            printError fg(grayColor) & code & repeat(' ', padding) & file & resetColor()
+
+proc warn(msg: string) =
+    ## Show given warning - unless warnings are off,
+    ## or it has already been shown (e.g. in a loop)
+    if NoWarnings: return
+    if Warned.containsOrIncl($CurrentLine & ":" & msg): return
+
+    showWarning(msg)
 
 # Hints
 
@@ -1460,6 +1495,26 @@ func Error_InvalidPointerOperation*(hint: string) =
 func ProgramError_panic*(message: string, code: int) =
     panic:
         toError ProgramErr, message, errCode=code
+
+#------------------------
+# Warnings
+#------------------------
+
+proc Warning_UnusedAttribute*(functionName: string, attributeName: string, alternatives: seq[string]) =
+    let options = alternatives.filterIt(it != "").map((x) => "_." & x & "_")
+    let tail =
+        case options.len:
+            of 0: "not one of its options"
+            of 1: "did you mean " & options[0] & "?"
+            else: "did you mean " & options[0..^2].join(", ") & " or " & options[^1] & "?"
+
+    warn "$# ignores _.$#_ — $#" ~~ @[functionName, attributeName, tail]
+
+proc Warning_DuplicateAttribute*(functionName: string, attributeName: string) =
+    warn "$# gets _.$#_ twice — only the first one counts" ~~ @[functionName, attributeName]
+
+proc Warning_TrailingAttribute*(attributeName: string) =
+    warn "_.$#_ is after the last argument — attributes go before it" ~~ @[attributeName]
 
 # TODO Re-establish stack trace debug reports
 #  labels: vm, error handling

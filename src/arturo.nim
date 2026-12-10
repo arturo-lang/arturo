@@ -110,6 +110,7 @@ Commands:
 
 Options:
     --colorless                             Mute all colors from output
+    --rogue                                 Don't show any warnings
 """
     #=======================================
     # Templates
@@ -228,6 +229,8 @@ when isMainModule and not defined(WEB):
                            "no-color":      # (old name: still works, just not shown)
                             muted = true
                             mutedErrors = true
+                        of "rogue":
+                            NoWarnings = true
 
                         # bytecode & bundling
                         of "c","compile":

@@ -49,7 +49,7 @@
 [+] passed!
 [+] passed!
 
->> map.async — fan-out parallel map
+>> map.parallel — fan-out parallel map
 [+] passed!
 
 >> map.parallel — order preserved
@@ -59,7 +59,7 @@
 [+] passed!
 [+] passed!
 
->> loop.async — fan-out side-effect loop
+>> loop.parallel — fan-out side-effect loop
 [+] passed!
 
 >> select.parallel — order preserved

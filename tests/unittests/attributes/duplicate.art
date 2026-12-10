@@ -1,0 +1,1 @@
+print split.every:2.every:3 "abcdefg"

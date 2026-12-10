@@ -1,0 +1,12 @@
+greeting: module [
+    greet: method.public [who][
+        ;; options: [
+        ;;      loud: « shout
+        ;; ]
+        print ["hello" who]
+    ]
+]
+export greeting!
+
+greet.loud "you"
+greet.lowd "you"
