@@ -911,7 +911,12 @@ proc defineModule*(moduleName: string) =
                             if unlikely(current.i == low(int) or elem.i == low(int)):
                                 current = newInteger(lcm(current.i, newInt(elem.i)))
                             else:
-                                current = newInteger(safeLcm(current.i, elem.i))
+                                let common = safeGcd(current.i, elem.i)
+                                var res: int
+                                if common != 0 and mulIntWithOverflow(abs(current.i) div common, abs(elem.i), res):
+                                    current = newInteger(lcm(current.i, newInt(elem.i)))
+                                else:
+                                    current = newInteger(res)
                         else:
                             current = newInteger(safeLcm(current.i, elem.i))
                 else:
@@ -921,7 +926,8 @@ proc defineModule*(moduleName: string) =
                         current = newInteger(lcm(current.bi, elem.i))
                 inc(i)
 
-            push(current)
+            # (never negative, just like `gcd`)
+            push(if current < I0: current * I1M else: current)
 
     builtin "ln",
         alias       = unaliased, 
