@@ -564,3 +564,54 @@ cnt: to :counter []!
 print cnt\add 5
 print do.scoped "kept: 10 kept + 1"
 print kept
+
+; `.scoped`: the same, for iterators - for every single item
+sum: 0
+loop.scoped 1..4 'i [
+    sum: sum + i
+    half: i / 2
+    if i = 2 -> continue
+    if i = 4 -> break
+    prints [sum ""]
+]
+print [sum set? 'half]
+loop.scoped.with:'idx ["a" "b"] [item][ sum: idx  prints [sum item ""] ]
+print sum
+loop.scoped #[a: 1 b: 2] [k v][ sum: v  prints [k sum ""] ]
+print sum
+
+print [
+    map.scoped 1..3 'n [ sum: n * 10  sum + 1 ]
+    select.scoped 1..6 'n [ sum: n % 2  sum = 0 ]
+    filter.scoped 1..6 'n [ sum: n % 2  sum = 0 ]
+    fold.scoped 1..4 [x y][ sum: x * y  sum + 1 ]
+    arrange.scoped [3 1 2] 'n [ sum: neg n  sum ]
+    every?.scoped 1..3 'n [ sum: n  sum > 0 ]
+    some?.scoped 1..3 'n [ sum: n  sum > 5 ]
+    enumerate.scoped 1..5 'n [ sum: n  odd? sum ]
+    maximum.scoped 1..5 'n [ sum: neg n  sum ]
+    sum
+]
+
+; ...one in the other
+loop.scoped 1..2 'i [
+    sum: i
+    loop.scoped 1..2 'j [ sum: sum + j ]
+    prints [sum ""]
+]
+print sum
+
+; ...returning, from in there
+firstBig: function [items][
+    loop.scoped items 'item [
+        sum: item
+        if sum > 2 -> return sum
+    ]
+    "none"
+]
+print [firstBig [1 2 3 4] firstBig [1 2] sum]
+
+; ...and calling methods
+counters: @[to :counter []! to :counter []!]
+loop.scoped counters 'one [ sum: one\add 1  prints [sum ""] ]
+print sum
