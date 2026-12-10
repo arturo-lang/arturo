@@ -33,6 +33,42 @@ func byteToRuneIndex*(s: string, idx: int): int =
     if idx >= s.len: return s.runeLen + (idx - s.len)
     return s.toOpenArray(0, idx-1).runeLen
 
+func unescaped*(s: string): string =
+    ## Resolve all escape sequences: the ones supported
+    ## in string literals - anything else is left as it is
+    result = newStringOfCap(s.len)
+    var i = 0
+    while i < s.len:
+        if s[i] != '\\' or i == s.high:
+            result.add(s[i])
+            inc i
+            continue
+
+        let c = s[i+1]
+        inc i, 2
+        case c:
+            of '\\', '"', '\'', '/': result.add(c)
+            of 'a':         result.add('\a')
+            of 'b':         result.add('\b')
+            of 'e':         result.add('\e')
+            of 'f':         result.add('\f')
+            of 'n', 'l':    result.add('\L')
+            of 'r', 'c':    result.add('\C')
+            of 't':         result.add('\t')
+            of 'v':         result.add('\v')
+            of 'x':
+                var digits = 0
+                while digits < 2 and i + digits < s.len and s[i+digits] in HexDigits:
+                    inc digits
+                if digits == 0:
+                    result.add("\\x")
+                else:
+                    result.add(chr(fromHex[int](s[i ..< i+digits])))
+                    inc i, digits
+            else:
+                result.add('\\')
+                result.add(c)
+
 func truncatePreserving*(s: string, at: int, with: string = "..."): string =
     result = s
     if runeLen(s) > at:
