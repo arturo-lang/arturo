@@ -1,10 +1,10 @@
-# TEMPORARY (stray-attributes): master vs this branch (both as published: release builds,
+# TEMPORARY (oop-fixes): master vs this branch (both as published: release builds,
 # with PGO), on every platform - tools/bench-arturo
 name: Benchmark Arturo
 
 on:
     push:
-        branches: [stray-attributes]
+        branches: [oop-fixes]
     workflow_dispatch:
         inputs:
             runs:
@@ -63,7 +63,7 @@ jobs:
               run: |
                 Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
 
-            - name: Arturo stray-attributes (release, PGO)
+            - name: Arturo oop-fixes (release, PGO)
               uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
@@ -87,7 +87,7 @@ jobs:
                 py=$(command -v python3 || command -v python)
                 "$py" bench-src/tools/bench-arturo/run.py \
                     --bin "master=bins/master/arturo$exe" \
-                    --bin "stray-attributes=bins/branch/arturo$exe" \
+                    --bin "oop-fixes=bins/branch/arturo$exe" \
                     --runs "${{ github.event.inputs.runs || '10' }}" \
                     --prefix "${{ matrix.prefix }}" \
                     --platform "${{ matrix.name }}" \
