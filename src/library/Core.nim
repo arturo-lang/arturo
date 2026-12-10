@@ -563,7 +563,14 @@ proc defineModule*(moduleName: string) =
                     execUnscoped(evaled)
                     
                 else: # string
-                    let (src, tp) = getSource(x.s)
+                    when defined(BUNDLE):
+                        # (only for actual filepaths: `main` is code,
+                        # even if there is a `main.art` in there)
+                        let (src, tp) =
+                            if x.s.isBundledFile(): getBundledOrSource(x.s)
+                            else: getSource(x.s)
+                    else:
+                        let (src, tp) = getSource(x.s)
 
                     if tp==FileData:
                         pushFrame(x.s, fromFile=true)
