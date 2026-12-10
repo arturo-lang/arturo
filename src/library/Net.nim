@@ -283,7 +283,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         if yKind == String:
                             body = y.s
-                        else:
+                        elif yKind == Dictionary:
                             multipart = newMultipartData()
                             for k,v in pairs(y.d):
                                 multipart[k] = $(v)
