@@ -989,7 +989,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             # block execution
             of opExec               :
                 let blo = stack.pop()
-                execUnscoped(doEval(blo, useStored=false))
+                execUnscoped(doEval(blo, isDictionary=(blo.kind==Inline), useStored=false))
 
             # flow control
             of opGoto               :

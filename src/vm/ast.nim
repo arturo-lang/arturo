@@ -932,7 +932,12 @@ proc processBlock*(
                             inc(i)
 
                         let doMagic = newCallNode(BuiltinCall, 1, nil, opExec)
-                        doMagic.addChild(newConstant(newCodeBlock(subblock)))
+                        # (in a dictionary - or a module, or a type - the rest
+                        # still goes in there: it's given as an Inline)
+                        if asDictionary:
+                            doMagic.addChild(newConstant(newCodeInline(subblock)))
+                        else:
+                            doMagic.addChild(newConstant(newCodeBlock(subblock)))
                         
                         current.addChild(doMagic)
 
