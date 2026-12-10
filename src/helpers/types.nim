@@ -63,7 +63,7 @@ proc isOfType*(tp: Value, v: Value): bool =
         return false
 
     let givenPrototype = getType(tp.tid, safe=true)
-    if givenPrototype == NoPrototypeFound:
+    if givenPrototype.isNil or givenPrototype == NoPrototypeFound:
         return false
 
     var currentPrototype = v.proto
@@ -77,8 +77,10 @@ proc isOfType*(tp: Value, v: Value): bool =
         if currentPrototype.name == givenPrototype.name:
             return true
 
-        if v.proto.inherits == VNULL: break
-        if (let newProto = getType(v.proto.inherits.tid, safe=true); newProto != NoPrototypeFound):
+        # ...and then its parent, the parent of its parent, etc
+        let parent = currentPrototype.inherits
+        if parent.isNil or parent.kind != Type: break
+        if (let newProto = getType(parent.tid, safe=true); not newProto.isNil and newProto != NoPrototypeFound):
             currentPrototype = newProto
         else:
             break
