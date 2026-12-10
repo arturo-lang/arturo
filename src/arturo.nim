@@ -94,24 +94,23 @@ Commands:
 
     -e, --evaluate                          Evaluate given code string
 
+    -c, --compile                           Compile script and write bytecode
+    -x, --execute                           Execute script from bytecode
+
+    -b, --bundle                            Bundle script as an executable
+            --as <name>                     Rename executable to...
+            --implicit[:<names>]            Include these too, used or not:
+                                            built-ins & Modules (e.g. shuffle,Strings)
+                                            - or everything, if none given
+
     -r, --repl                              Show repl / interactive console
     -u, --update                            Update Arturo to its latest version
-    
+
     -h, --help                              Show this help screen
     -v, --version                           Show current version
 
 Options:
     --no-color                              Mute all colors from output
-
-Experimental:
-    -c, --compile                           Compile script and write bytecode
-    -x, --execute                           Execute script from bytecode
-
-    -b, --bundle                            Bundle file as an executable
-        --as <name>                         Rename executable to...
-        --implicit[:<names>]                Include these too, used or not:
-                                            built-ins & Modules (e.g. shuffle,Strings)
-                                            - or everything, if none given
 """
     #=======================================
     # Templates
@@ -230,7 +229,7 @@ when isMainModule and not defined(WEB):
                             muted = true
                             mutedErrors = true
 
-                        # experimental
+                        # bytecode & bundling
                         of "c","compile":
                             action = writeBcode
                         of "x","execute":
