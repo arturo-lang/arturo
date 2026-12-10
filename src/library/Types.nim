@@ -526,6 +526,8 @@ proc defineModule*(moduleName: string) =
                         for item in y.a:
                             ret.add(convertedValueToType(elem, item, tp, aFormat))
                     else:
+                        if yKind != Range:
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":block, :range or :string")
                         for item in items(y.rng):
                             ret.add(convertedValueToType(elem, item, tp, aFormat))
 
