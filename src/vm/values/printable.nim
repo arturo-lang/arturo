@@ -115,15 +115,16 @@ proc containerId(v: Value): uint {.inline.} =
         of Object           : cast[uint](v.o)
         else                : 0'u
 
-proc `$`*(v: Value): string {.inline.} =
+template whilePrinting(v: Value, action: untyped) =
     let container = containerId(v)
-    if container != 0:
-        if container in Printing: return "[...]"
-        Printing.add(container)
+    if container in Printing: return "[...]"
+    Printing.add(container)
+    try:
+        action
+    finally:
+        Printing.delete(Printing.find(container))
 
-    defer:
-        if container != 0: Printing.delete(Printing.find(container))
-
+proc `$`*(v: Value): string {.inline.} =
     case v.kind:
         of Null         : return "null"
         of Logical      : return $(v.b)
@@ -185,7 +186,8 @@ proc `$`*(v: Value): string {.inline.} =
             # for i,child in v.a:
             #     result &= $(child) & " "
             # result &= "]"
-            result = "[" & v.a.map((child) => $(child)).join(" ") & "]"
+            whilePrinting(v):
+                result = "[" & v.a.map((child) => $(child)).join(" ") & "]"
 
         of Module   :
             result = "<module>" & "(" & fmt("{cast[uint](v):#X}") & ")"
@@ -193,29 +195,31 @@ proc `$`*(v: Value): string {.inline.} =
             result = $(v.rng)
 
         of Dictionary   :
-            var items: seq[string]
-            for key,value in v.d:
-                items.add(key  & ":" & $(value))
+            whilePrinting(v):
+                var items: seq[string]
+                for key,value in v.d:
+                    items.add(key  & ":" & $(value))
 
-            result = "[" & items.join(" ") & "]"
+                result = "[" & items.join(" ") & "]"
 
         of Object:
-            if v.magic.fetch(ToStringM):
-                mgk(@[v])
-                let res = stack.pop()
-                if res.kind == String:
-                    return res.s
-                elif res.kind != Object:
-                    return $(res)
-                # if `string` returned an Object, there's nothing
-                # sensible to stringify it with (it could even be
-                # `this` itself), so fall back to the default
+            whilePrinting(v):
+                if v.magic.fetch(ToStringM):
+                    mgk(@[v])
+                    let res = stack.pop()
+                    if res.kind == String:
+                        return res.s
+                    elif res.kind != Object:
+                        return $(res)
+                    # if `string` returned an Object, there's nothing
+                    # sensible to stringify it with (it could even be
+                    # `this` itself), so fall back to the default
 
-            var items: seq[string]
-            for key,value in v.o.objectPairs:
-                items.add(key  & ":" & $(value))
+                var items: seq[string]
+                for key,value in v.o.objectPairs:
+                    items.add(key  & ":" & $(value))
 
-            result = "[" & items.join(" ") & "]"
+                result = "[" & items.join(" ") & "]"
 
         of Store:
             ensureStoreIsLoaded(v.sto)
