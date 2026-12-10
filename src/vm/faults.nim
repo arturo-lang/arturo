@@ -177,23 +177,26 @@ proc useMainStack*() {.inline.} =
     StackBottom = MainStackBottom
     StackLimit = MainStackLimit
 
-proc frameAddress(level: cint): pointer {.importc: "__builtin_frame_address", nodecl.}
+proc stackPointer(): uint {.inline.} =
+    ## Where we are on the stack right now
+    ## (asking for the frame's address instead, would make whoever
+    ## calls this keep a frame pointer: it costs, in a hot loop)
+    when (defined(gcc) or defined(clang)) and defined(amd64):
+        {.emit: ["""__asm__ volatile ("movq %%rsp, %0" : "=r"(""", result, """));"""].}
+    elif (defined(gcc) or defined(clang)) and defined(arm64):
+        {.emit: ["""__asm__ volatile ("mov %0, sp" : "=r"(""", result, """));"""].}
+    else:
+        proc frameAddress(level: cint): pointer {.importc: "__builtin_frame_address", nodecl.}
+        result = cast[uint](frameAddress(0))
 
 template stackExhausted*(): bool =
     ## Are we (on the stack we think we are, and) about to run out of it?
-    ## (no local of our own: taking its address costs, in a hot loop)
-    let sp = cast[uint](frameAddress(0))
+    let sp = stackPointer()
     sp < StackLimit and sp > StackBottom
 
-proc outOfStack(): bool {.noinline.} =
-    # (on its own, so that whoever calls it doesn't have to keep
-    # a frame pointer - even when it's not called at all)
-    stackExhausted()
-
-template checkNesting*(depth = int.high) =
+template checkNesting*() =
     ## To be called by whatever goes through all of a value's contents,
     ## recursively: if we're running out of stack, then it's one that
-    ## contains itself (if we know how deep we are, we only look
-    ## into it when it starts getting suspicious)
+    ## contains itself
     {.cast(noSideEffect).}:
-        if unlikely(depth > 100 and outOfStack()): Error_CircularReference()
+        if unlikely(stackExhausted()): Error_CircularReference()

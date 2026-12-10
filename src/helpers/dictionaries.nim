@@ -26,11 +26,11 @@ proc flattenedDictionary*(vd: ValueDict): ValueArray =
         result.add(v)
         
         
-proc getValuesinDeep*(dict: ValueDict, level = 0): ValueArray =
-    when not defined(WEB): checkNesting(level)
+proc getValuesinDeep*(dict: ValueDict): ValueArray =
+    when not defined(WEB): checkNesting()
 
     for key, value in dict.pairs:
         if value.kind == Dictionary:
-            result.add getValuesinDeep(value.d, level+1)
+            result.add getValuesinDeep(value.d)
         else:
             result.add value

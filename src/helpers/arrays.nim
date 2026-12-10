@@ -45,7 +45,7 @@ proc sortedByKey*(arr: ValueArray, key: string, order: SortOrder): ValueArray =
     for p in keyed: result.add(p[1])
 
 proc flattened*(v: Value,once = false,level = 0): Value =
-    when not defined(WEB): checkNesting(level)
+    when not defined(WEB): checkNesting()
 
     result = newBlock()
 
@@ -268,14 +268,14 @@ proc prependInPlace*(s: var Value, t: Value) {.inline.} =
         cnt += 1
 
 
-proc inNestedBlock*(container: ValueArray, target: Value, level = 0): bool =
-    when not defined(WEB): checkNesting(level)
+proc inNestedBlock*(container: ValueArray, target: Value): bool =
+    when not defined(WEB): checkNesting()
 
     for element in container:
         if element == target:
             return true
         if element.kind == Block:
-            if element.a.inNestedBlock(target, level+1):
+            if element.a.inNestedBlock(target):
                 return true
         
     return false
