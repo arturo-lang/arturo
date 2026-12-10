@@ -4,9 +4,9 @@ passed: $[] -> print "[+] passed!"
 
 fixture: $[name] -> relative ~"bytecode/|name|.art"
 
-runSource: $[path, args] -> execute ~{|sys\binary| --no-color "|path|" |args|}
-compile: $[path] -> execute ~{|sys\binary| --no-color -c "|path|"}
-runBytecode: $[path, args] -> execute ~{|sys\binary| --no-color -x "|path|" |args|}
+runSource: $[path, args] -> execute ~{|sys\binary| --colorless "|path|" |args|}
+compile: $[path] -> execute ~{|sys\binary| --colorless -c "|path|"}
+runBytecode: $[path, args] -> execute ~{|sys\binary| --colorless -x "|path|" |args|}
 
 ; compiles the fixture, runs it both from source
 ; and from bytecode & checks that the output is the same

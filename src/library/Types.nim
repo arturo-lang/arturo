@@ -493,12 +493,12 @@ proc defineModule*(moduleName: string) =
                     (big and cpuEndian == littleEndian) or (little and cpuEndian == bigEndian)
 
                 if yKind==Pointer and not (xKind==Type and x.tpKind==BuiltinType and x.t in {Pointer, Any}):
-                    let size = if checkAttr("size"): aSize.i else: -1
+                    let size = if checkAttr("size"): (requireNormalInteger(aSize); aSize.i) else: -1
                     push readPointer(x, y, size)
                     return
 
                 if yKind==Binary and ((xKind==Type and x.tpKind==UserType) or xKind==Block):
-                    let size = if checkAttr("size"): aSize.i else: -1
+                    let size = if checkAttr("size"): (requireNormalInteger(aSize); aSize.i) else: -1
                     push readBinary(x, y, size, swappedBytes())
                     return
 
@@ -526,6 +526,8 @@ proc defineModule*(moduleName: string) =
                         for item in y.a:
                             ret.add(convertedValueToType(elem, item, tp, aFormat))
                     else:
+                        if yKind != Range:
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":block, :range or :string")
                         for item in items(y.rng):
                             ret.add(convertedValueToType(elem, item, tp, aFormat))
 

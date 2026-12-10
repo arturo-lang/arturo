@@ -48,7 +48,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "throw an error with given message",
         args        = {
-            "message": {String, ErrorKind}
+            "message": {String, ErrorKind, Error}
         },
         attrs       = {
             "as": ({ErrorKind}, "consider the error as one of given subtype")
@@ -78,12 +78,20 @@ proc defineModule*(moduleName: string) =
             ; => 404: Page not Found
             err\message
             ; => 404: Page not Found
+            ..........
+            ; throw an error we've caught, once again
+            ; (it still points to where it originally came from)
+            err: try -> riskyAction
+            cleanUp
+            if error? err -> throw err
         """:
             #=======================================================
             let kind: VErrorKind = if checkAttr "as":
                 aAs.errKind
             elif xkind == ErrorKind:
                 x.errKind
+            elif xKind == Error:
+                x.err.kind
             else:
                 RuntimeErr
 
@@ -92,6 +100,12 @@ proc defineModule*(moduleName: string) =
                 error.msg = x.s
             elif xkind == ErrorKind:
                 error.msg = x.errkind.label
+            else:
+                # an error we've already caught: keep
+                # pointing to where it initially came from
+                error.msg = x.err.msg
+                error.hint = x.err.hint
+                error.context = x.err.context
 
             captureContext(error)
             raise error 
@@ -134,6 +148,9 @@ proc defineModule*(moduleName: string) =
             except CatchableError, Defect, VError:
                 CurrentLine = callerLine
                 dropUntil(stop)
+                # (the action may have also taken something that was there
+                # before it: whoever called us, counts on finding one value more)
+                while SP < stop: push(VNULL)
                 push(VTRUE)
 
     builtin "try",

@@ -28,28 +28,37 @@ jobs:
                                                                    
         strategy:
             matrix:
-                include: 
-                    - {os: linux,   arch: amd64,    ui: true}
-                    - {os: linux,   arch: amd64,    ui: true,    support: legacy}
-                    - {os: linux,   arch: amd64}
-                    - {os: linux,   arch: amd64,                 support: legacy}
-                    - {os: linux,   arch: amd64,                 support: musl}
-                    - {os: linux,   arch: arm64,    ui: true}
-                    - {os: linux,   arch: arm64,    ui: true,    support: legacy}
-                    - {os: linux,   arch: arm64}
-                    - {os: linux,   arch: arm64,                 support: legacy}
-                    - {os: linux,   arch: arm64,                 support: musl}
-                    - {os: freebsd, arch: amd64,    ui: true}
-                    - {os: freebsd, arch: amd64}
-                    - {os: macos,   arch: amd64,    ui: true}
-                    - {os: macos,   arch: amd64}
-                    - {os: macos,   arch: arm64,    ui: true}
-                    - {os: macos,   arch: arm64}
-                    - {os: windows, arch: amd64,    ui: true}
-                    - {os: windows, arch: amd64}
-                    - {os: windows, arch: arm64,    ui: true}
-                    - {os: windows, arch: arm64}
-                    - {os: web,     arch: js}
+                # pull requests: just one build for each of the main platforms (+ web),
+                # the whole lot runs once they get merged into master
+                include: >-
+                    ${{ fromJSON(github.event_name == 'pull_request' && '[
+                        {"os": "linux",   "arch": "arm64", "ui": true},
+                        {"os": "macos",   "arch": "amd64", "ui": true},
+                        {"os": "windows", "arch": "amd64", "ui": true},
+                        {"os": "web",     "arch": "js"}
+                    ]' || '[
+                        {"os": "linux",   "arch": "amd64", "ui": true},
+                        {"os": "linux",   "arch": "amd64", "ui": true, "support": "legacy"},
+                        {"os": "linux",   "arch": "amd64"},
+                        {"os": "linux",   "arch": "amd64", "support": "legacy"},
+                        {"os": "linux",   "arch": "amd64", "support": "musl"},
+                        {"os": "linux",   "arch": "arm64", "ui": true},
+                        {"os": "linux",   "arch": "arm64", "ui": true, "support": "legacy"},
+                        {"os": "linux",   "arch": "arm64"},
+                        {"os": "linux",   "arch": "arm64", "support": "legacy"},
+                        {"os": "linux",   "arch": "arm64", "support": "musl"},
+                        {"os": "freebsd", "arch": "amd64", "ui": true},
+                        {"os": "freebsd", "arch": "amd64"},
+                        {"os": "macos",   "arch": "amd64", "ui": true},
+                        {"os": "macos",   "arch": "amd64"},
+                        {"os": "macos",   "arch": "arm64", "ui": true},
+                        {"os": "macos",   "arch": "arm64"},
+                        {"os": "windows", "arch": "amd64", "ui": true},
+                        {"os": "windows", "arch": "amd64"},
+                        {"os": "windows", "arch": "arm64", "ui": true},
+                        {"os": "windows", "arch": "arm64"},
+                        {"os": "web",     "arch": "js"}
+                    ]') }}
 
         defaults:
             run:
@@ -114,8 +123,8 @@ jobs:
                     echo "skip=false" >> "$GITHUB_OUTPUT"
                 fi
 
-            # builds with UI are the very same, plus the UI module:
-            # the tests run on the builds without - here, we just check it's really there
+            # builds with UI are the very same, plus the UI module: the tests run on the
+            # builds without (in pull requests, there are none: so, they run here too)
             - if: env.arturoCanRun == 'true' && matrix.ui
               name: Check UI build
               run: |
@@ -129,7 +138,7 @@ jobs:
                 file "$(command -v arturo)" | grep -q "statically linked"
                 arturo -e "ensure -> not? contains? sys\features 'ffi"
 
-            - if: (env.arturoCanRun == 'true' || matrix.os == 'web') && !matrix.ui && steps.check_skip.outputs.skip != 'true'
+            - if: (env.arturoCanRun == 'true' || matrix.os == 'web') && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run tests (native)
               timeout-minutes: 15
               run: |

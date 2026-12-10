@@ -438,8 +438,9 @@ proc defineModule*(moduleName: string) =
                 if not y.rng.numeric:
                     Error_IncompatibleValueType(currentBuiltinName, valueKind(y), "numeric range")
                 
-                if (let minElem = y.rng.min()[1]; x.asFloat < float(minElem.i)): push(minElem)
-                elif (let maxElem = y.rng.max()[1]; x.asFloat > float(maxElem.i)): push(maxElem)
+                # (an infinite one has just one limit)
+                if (let minElem = y.rng.min()[1]; x.asFloat < minElem.asFloat): push(minElem)
+                elif (let maxElem = y.rng.max()[1]; x.asFloat > maxElem.asFloat): push(maxElem)
                 else: push(x)       
             of Block:
                 y.requireBlockSize(2)
@@ -625,6 +626,7 @@ proc defineModule*(moduleName: string) =
             if xKind==Rational:
                 rat = x.rat
             elif xKind==Integer:
+                requireNormalInteger(x)
                 rat = toRational(x.i)
             else:
                 rat = toRational(x.f)
@@ -665,7 +667,10 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var base = 10
             if checkAttr("base"):
+                requireNormalInteger(aBase)
                 base = aBase.i
+                if base < 2:
+                    Error_InvalidValue(currentBuiltinName, ".base:", Dumper(aBase), "an :integer greater than 1")
 
             if x.kind == Block:
                 var digits = x.a
@@ -909,7 +914,12 @@ proc defineModule*(moduleName: string) =
                             if unlikely(current.i == low(int) or elem.i == low(int)):
                                 current = newInteger(lcm(current.i, newInt(elem.i)))
                             else:
-                                current = newInteger(safeLcm(current.i, elem.i))
+                                let common = safeGcd(current.i, elem.i)
+                                var res: int
+                                if common != 0 and mulIntWithOverflow(abs(current.i) div common, abs(elem.i), res):
+                                    current = newInteger(lcm(current.i, newInt(elem.i)))
+                                else:
+                                    current = newInteger(res)
                         else:
                             current = newInteger(safeLcm(current.i, elem.i))
                 else:
@@ -919,7 +929,8 @@ proc defineModule*(moduleName: string) =
                         current = newInteger(lcm(current.bi, elem.i))
                 inc(i)
 
-            push(current)
+            # (never negative, just like `gcd`)
+            push(if current < I0: current * I1M else: current)
 
     builtin "ln",
         alias       = unaliased, 
@@ -987,6 +998,7 @@ proc defineModule*(moduleName: string) =
             if xKind==Rational:
                 rat = x.rat
             elif xKind==Integer:
+                requireNormalInteger(x)
                 rat = toRational(x.i)
             else:
                 rat = toRational(x.f)
@@ -1020,6 +1032,8 @@ proc defineModule*(moduleName: string) =
 
         """:
             #=======================================================
+            if z == I0:
+                Error_DivisionByZero(Dumper(x))
             push(powmod(x, y, z))
         
     builtin "product",
@@ -1046,6 +1060,10 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("cartesian")):
+                if xKind != Block:
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":block of blocks")
+                for item in x.a:
+                    requireValue(item, {Block})
                 let blk = x.a.map((z)=>z.a)
                 push(newBlock(cartesianProduct(blk).map((z) => newBlock(z))))
             else:
@@ -1083,10 +1101,12 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if hadAttr("secure"):
                 if xKind==Integer and yKind==Integer:
+                    requireNormalInteger(x); requireNormalInteger(y)
                     push(newInteger(secureRandom(x.i, y.i)))
                 else:
                     push(newFloating(secureRandom(asFloat(x), asFloat(y))))
             elif xKind==Integer and yKind==Integer:
+                requireNormalInteger(x); requireNormalInteger(y)
                 push(newInteger(rand(min(x.i, y.i)..max(x.i, y.i))))
             else:
                 push(newFloating(rand(asFloat(x)..asFloat(y))))
@@ -1112,6 +1132,7 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if xKind==Integer:
+                requireNormalInteger(x)
                 push(newRational(reciprocal(toRational(x.i))))
             elif xKind==Floating:
                 push(newRational(reciprocal(toRational(x.f))))
@@ -1147,6 +1168,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var places = 0
             if checkAttr("to"):
+                requireNormalInteger(aTo)
                 places = aTo.i
                 
             push(newFloating(round(asFloat(x), places)))
@@ -1307,6 +1329,8 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("integer")):
+                if xKind != Integer:
+                    Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":integer")
                 if x.iKind == NormalInteger:
                     push(newInteger(isqrt(x.i)))
                 else:

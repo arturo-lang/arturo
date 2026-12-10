@@ -40,6 +40,16 @@ proc showWrongArgumentTypeError*(name: string, pos: int, params: openArray[Value
 
     Error_WrongArgumentType(name, markArgument(names, pos), Dumper(params[^1]), $(pos+1), acceptedStr)
 
+proc showIntegerTooLargeError*(name: string, v: Value) {.noinline.} =
+    ## a big :integer, where a normal one is needed
+    Error_IntegerOperationOverflow(name, @[Dumper(v)])
+
+template requireNormalInteger*(v: Value) =
+    ## a big :integer, where a normal one is needed: an error
+    ## (`v` has to be an :integer already)
+    if unlikely(v.iKind == BigInteger):
+        showIntegerTooLargeError(currentBuiltinName, v)
+
 proc showWrongInPlaceTypeError*(name: string, actual: Value, expected: openArray[(string, set[ValueKind])]) {.noinline.} =
     ## same, for the value of an in-place target (`'x`);
     ## kept out of line, so as not to weigh on the builtins

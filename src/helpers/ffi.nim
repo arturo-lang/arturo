@@ -31,10 +31,11 @@
 # Libraries
 #=======================================
 
-import std/[dynlib, strutils, tables]
+import std/[dynlib, os, sequtils, strutils, tables]
 
 import extras/libffi
 
+import helpers/csources
 import helpers/natives
 import helpers/objects
 
@@ -108,6 +109,7 @@ type
         address*    : pointer
         sig*        : NativeSignature
         owner*      : RootRef           # whatever the address belongs to (when it's a :pointer we were given)
+        free*       : pointer           # the C function that frees what we get from this one (if any)
 
     # memory we allocated ourselves
     # (freed along with the last :pointer value referring to it)
@@ -115,6 +117,14 @@ type
         address     : pointer
 
     NativeMemory = ref NativeMemoryObj
+
+    # something given to us by a library, along with the function
+    # that frees it (called with the last :pointer referring to it)
+    NativeHandleObj = object of RootObj
+        address     : pointer
+        free        : proc (p: pointer) {.cdecl.}
+
+    NativeHandle = ref NativeHandleObj
 
     # a C function pointer, calling an Arturo function
     NativeCallbackObj = object of RootObj
@@ -168,6 +178,10 @@ var
 proc `=destroy`(m: NativeMemoryObj) =
     if not m.address.isNil:
         dealloc(m.address)
+
+proc `=destroy`(h: NativeHandleObj) =
+    if not h.address.isNil:
+        h.free(h.address)
 
 proc `=destroy`(cb: NativeCallbackObj) =
     if not cb.closure.isNil:
@@ -800,7 +814,21 @@ proc libraryCandidates(name: string): seq[string] =
 proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
     ## load the first library found
     ## (every library loaded stays loaded)
+    var notCompiled = ""
     for name in names:
+        if name.isCSource():
+            # our own C code: the library is made from it
+            if not fileExists(name): continue
+            let library = getCompiledLibrary(name)
+            if library == "":
+                notCompiled = name
+                continue
+            if not NativeLibraries.hasKey(library):
+                let handle = loadLib(library)
+                if handle.isNil: continue
+                NativeLibraries[library] = handle
+            return (absolutePath(name), NativeLibraries[library])
+
         for candidate in libraryCandidates(name):
             if (let handle = NativeLibraries.getOrDefault(candidate, nil); not handle.isNil):
                 return (candidate, handle)
@@ -809,6 +837,8 @@ proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
                 NativeLibraries[candidate] = handle
                 return (candidate, handle)
 
+    if notCompiled != "":
+        Error_NoCompilerFound(notCompiled)
     Error_LibraryNotLoaded(names.join(", "))
 
 proc nativeSymbol*(lib: (string, LibHandle), symbol: string): pointer =
@@ -820,8 +850,12 @@ proc importNativeLibrary*(names: seq[string]) =
     ## load given library (the first one found) 
     ## & look into it for every `foreign` function from now on
     let lib = loadNativeLibrary(names)
-    for searched in SearchedLibraries:
+    for searched in SearchedLibraries.mitems:
         if searched[1] == lib[1]:
+            return
+        # (a C file that has changed since: the new one takes its place)
+        if searched[0] == lib[0]:
+            searched = lib
             return
     SearchedLibraries.add(lib)
 
@@ -947,7 +981,17 @@ proc prepareArgument(ctx: var CallContext, p: NativeParam, v: Value, slot: point
             writeNative(v, t, target, ctx, p.name)
             cast[ptr pointer](slot)[] = target
 
-proc performWritebacks(ctx: var CallContext) =
+proc owned(p: Value, free: pointer): Value =
+    ## given :pointer, freed with given C function (if there's
+    ## one) along with the last value referring to it
+    if free.isNil or p.kind != Pointer:
+        return p
+    newPointer(p.pt.address, 0, NativeHandle(
+        address: p.pt.address,
+        free: cast[proc (p: pointer) {.cdecl.}](free)
+    ))
+
+proc performWritebacks(ctx: var CallContext, free: pointer = nil) =
     for wb in ctx.writebacks:
         if wb.count >= 0:
             let elemSize = alignedTo(wb.t.size, wb.t.align)
@@ -961,6 +1005,16 @@ proc performWritebacks(ctx: var CallContext) =
                 # update the existing object, in place
                 for f in wb.t.fields:
                     wb.current.o[f.name] = got.o[f.name]
+            elif wb.t.kind == nkPointer and not free.isNil:
+                let same =
+                    got.kind == Pointer and
+                    not wb.current.isNil and wb.current.kind == Pointer and
+                    not wb.current.pt.owner.isNil and
+                    wb.current.pt.address == got.pt.address
+
+                # (if it's still the same one, it has an owner already)
+                if not same:
+                    storeTarget(wb.target, owned(got, free))
             else:
                 storeTarget(wb.target, got)
 
@@ -1022,10 +1076,13 @@ proc callNative*(nf: NativeFunction) =
             raise e
 
         # the results
-        ctx.performWritebacks()
-
-        if sig.ret.kind != nkVoid:
-            push(readNative(ret, sig.ret))
+        if sig.ret.kind == nkPointer:
+            ctx.performWritebacks()
+            push(owned(readNative(ret, sig.ret), nf.free))
+        else:
+            ctx.performWritebacks(nf.free)
+            if sig.ret.kind != nkVoid:
+                push(readNative(ret, sig.ret))
 
     finally:
         ctx.freeAll()
@@ -1043,7 +1100,8 @@ proc allocateNative*(size: int): Value =
     newPointer(mem.address, size, mem)
 
 proc releaseNative*(p: Value) =
-    ## free native memory (or a callback) right away
+    ## free native memory (or a callback, or whatever
+    ## a `foreign.free:` function gave us) right away
     if p.pt.owner.isNil:
         Error_InvalidPointerOperation("This :pointer doesn't point to memory we allocated (or a callback we created)")
     if p.pt.owner of NativeMemory:
@@ -1051,6 +1109,12 @@ proc releaseNative*(p: Value) =
         if not mem.address.isNil:
             dealloc(mem.address)
             mem.address = nil
+    elif p.pt.owner of NativeHandle:
+        let handle = NativeHandle(p.pt.owner)
+        if not handle.address.isNil:
+            let address = handle.address
+            handle.address = nil
+            handle.free(address)
     elif p.pt.owner of NativeCallback:
         let cb = NativeCallback(p.pt.owner)
         if not cb.closure.isNil:
@@ -1272,26 +1336,40 @@ proc nativeBuiltin*(nf: NativeFunction): Value =
         proc () = callNative(nf)
     )
 
-proc foreignFunction*(symbol: string, params: Value, ret: Value, fromLibrary: seq[string]): Value =
+proc checkFreeable(sig: NativeSignature, symbol: string) =
+    ## there must be exactly one thing to be freed: the :pointer
+    ## returned or - if there isn't one - the one written to a `'param`
+    if sig.ret.kind == nkPointer:
+        return
+    if sig.params.countIt(it.byRef and it.t.kind == nkPointer) != 1:
+        Error_InvalidNativeDeclaration(symbol, "With `.free:`, the function must either return a `:pointer`, or have exactly one `'param :pointer`")
+
+proc foreignFunction*(symbol: string, params: Value, ret: Value, fromLibrary: seq[string], freeSymbol = ""): Value =
     ## create an Arturo function, calling given C function:
     ## from the given library, or wherever we find it
     let sig = parseSignature(params, ret, symbol)
 
+    if freeSymbol != "":
+        checkFreeable(sig, symbol)
+
     var library: string
-    var address: pointer
+    var address, free: pointer
     if fromLibrary.len > 0:
         let lib = loadNativeLibrary(fromLibrary)
         library = lib[0]
         address = nativeSymbol(lib, symbol)
+        if freeSymbol != "": free = nativeSymbol(lib, freeSymbol)
     else:
         (library, address) = searchSymbol(symbol)
+        if freeSymbol != "": free = searchSymbol(freeSymbol)[1]
 
     nativeBuiltin(NativeFunction(
         name: symbol,
         symbol: symbol,
         library: library,
         address: address,
-        sig: sig
+        sig: sig,
+        free: free
     ))
 
 proc foreignPointer*(fp: Value, params: Value, ret: Value): Value =

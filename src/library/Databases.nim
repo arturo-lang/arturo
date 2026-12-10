@@ -111,6 +111,7 @@ proc defineModule*(moduleName: string) =
                 if aTimeout.kind == Quantity:
                     timeout = toInt((aTimeout.q.convertTo(parseAtoms("ms"))).original)
                 else:
+                    requireNormalInteger(aTimeout)
                     timeout = aTimeout.i
 
             if hadAttr("postgres"):

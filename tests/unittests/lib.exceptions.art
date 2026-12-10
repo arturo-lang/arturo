@@ -107,6 +107,31 @@ do [
 
     ]
 
+    topic "throw: errors we've caught"
+    do [
+
+        customErr: to :errorKind "Custom"
+        otherErr: to :errorKind "Other"
+        err: try -> throw.as: customErr "Some error"
+
+        again: try -> throw err
+        ensure -> customErr = again\kind
+        ensure -> "Some error" = again\message
+        passed
+
+        again: try -> throw try -> 1 / 0
+        ensure -> arithmeticError = again\kind
+        passed
+
+        ; same error, only of another kind
+        again: try -> throw.as: otherErr err
+        ensure -> otherErr = again\kind
+        ensure -> "Some error" = again\message
+        ensure -> customErr = err\kind
+        passed
+
+    ]
+
     topic "try/throws?: control flow"
     do [
 

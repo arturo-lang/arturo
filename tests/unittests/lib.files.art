@@ -443,6 +443,16 @@ do [
 
 ]
 
+topic "read.xml / read.html -- texts with entities"
+do [
+    texts: function [doc][
+        map (first doc\children)\children 'child -> child\value
+    ]
+    ensure -> ["x < y && z"] = texts read.xml {<a>x &lt; y &amp;&amp; z</a>}
+    ensure -> ["1 < 2 & 3"] = texts read.html {<p>1 &lt; 2 &amp; 3</p>}
+    print "[+] passed!"
+]
+
 topic "read.html" do
 [
 
@@ -858,6 +868,20 @@ do [
 
 ; -- Test: zip & unzip
 
+topic "zip & unzip -- files from other folders & errors"
+do [
+    folder: createTestFolder "zip-unzip-folders"
+    write "something" ~"|folder|/one.txt"
+    zip ~"|folder|/all.zip" @[~"|folder|/one.txt" "README.md"]
+    unzip ~"|folder|/out" ~"|folder|/all.zip"
+    ensure -> "something" = read ~"|folder|/out/one.txt"
+    ensure -> exists? ~"|folder|/out/README.md"
+
+    ensure -> throws? [zip ~"|folder|/no.zip" ["not-there.txt"]]
+    ensure -> throws? [unzip folder "not-there.zip"]
+    print "[+] passed!"
+]
+
 topic "zip & unzip - README"
 do [
 
@@ -1221,3 +1245,30 @@ do [
 
 ; ---- Finish
 do -> deleteTestFolder
+
+topic "read.toml -- dates & mixed arrays"
+do [
+    data: read.toml {
+        day = 1979-05-27
+        stamp = 1979-05-27T07:32:10Z
+        spaced = 1979-05-27 07:32:10 # local
+        time = 07:32:00
+        days = [1979-05-27, 1980-01-02]
+        mixed = [1, "two", 3.5, [4]]
+    }
+    ensure -> :date = type data\day
+    ensure -> @[1979 5 27] = @[data\day\year data\day\month data\day\day]
+    ensure -> :date = type data\stamp
+    ensure -> @[7 32 10] = @[data\spaced\hour data\spaced\minute data\spaced\second]
+    ensure -> "07:32:00" = data\time
+    ensure -> [1979 1980] = map data\days 'd -> d\year
+    ensure -> [1 "two" 3.5 [4]] = data\mixed
+    print "passed!"
+]
+
+topic "write.json / write.yaml -- quantities"
+do [
+    ensure -> {{"a":"5 m","b":null}} = write.json.compact #[a: 5`m b: infinite] null
+    ensure -> contains? write.yaml #[a: 5`m] null "a: 5 m"
+    print "passed!"
+]

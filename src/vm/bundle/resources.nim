@@ -100,6 +100,11 @@ when defined(BUNDLE):
             
         return NoResourceFound
 
+    proc isBundledFile*(identifier: string): bool =
+        ## Is it the actual path of a file in the bundle?
+        ## (no packages, and no guessing the extension)
+        BundleFiles.hasKey(identifier)
+
     proc getBundledOrSource*(identifier: string): DataSource =
         ## A bundled file - or, if there's no such thing,
         ## whatever it would be without a bundle: a file

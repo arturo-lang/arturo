@@ -267,6 +267,7 @@ proc defineModule*(moduleName: string) =
 
                 var timeout: int = -1
                 if checkAttr("timeout"):
+                    requireNormalInteger(aTimeout)
                     timeout = aTimeout.i
 
                 var proxy: Proxy = nil
@@ -282,7 +283,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         if yKind == String:
                             body = y.s
-                        else:
+                        elif yKind == Dictionary:
                             multipart = newMultipartData()
                             for k,v in pairs(y.d):
                                 multipart[k] = $(v)
@@ -426,6 +427,7 @@ proc defineModule*(moduleName: string) =
                 ;    path     :        / :string
                 ;    uri      :        / :string
                 ;    body     :         :string
+                ;    raw      :         :string
                 ;    query    :        [ :dictionary
                 ;    ]
                 ;    headers  :        [ :dictionary
@@ -449,6 +451,7 @@ proc defineModule*(moduleName: string) =
                 var port = 18966
                 var verbose = not (hadAttr("silent"))
                 if checkAttr("port"):
+                    requireNormalInteger(aPort)
                     port = aPort.i
 
                 if hadAttr("async"):
@@ -518,12 +521,8 @@ proc defineModule*(moduleName: string) =
                         var reqBodyV: Value
 
                         if reqAction!=HttpGet: 
-                            try:
-                                reqBodyV = valueFromJson(reqBody) 
-                            except CatchableError:
-                                reqBodyV = newDictionary()
-                                for k,v in decodeQuery(reqBody):
-                                    reqBodyV.d[k] = newString(v)
+                            let contentType = reqHeaders.getOrDefault("content-type", @[""])[0]
+                            reqBodyV = parseRequestBody(reqBody, contentType)
                         else: 
                             reqBodyV = newString(reqBody)
 
@@ -536,6 +535,7 @@ proc defineModule*(moduleName: string) =
                                 "path": newString(reqPath),
                                 "uri": newString(initialReqPath),
                                 "body": reqBodyV,
+                                "raw": newString(reqBody),
                                 "query": newDictionary(reqQuery),
                                 "headers": newStringDictionary(reqHeaders, collapseBlocks=true),
                                 "ip": newString(req.ip())

@@ -231,7 +231,7 @@ do [
     ; (changes are saved when the process ends)
     run: $[code :string][
         write code "lib_databases_run.art"
-        strip execute ~{|sys\binary| --no-color "lib_databases_run.art"}
+        strip execute ~{|sys\binary| --colorless "lib_databases_run.art"}
     ]
     cleanUp: $[][
         loop ["lib_databases_run.art" "lib_databases_store.db"] 'f [

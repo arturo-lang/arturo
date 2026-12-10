@@ -150,6 +150,7 @@ template iterateRangeWithLiteral(
 
             if unlikely(preevaled.isNil or not preevaledReusable):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -185,6 +186,7 @@ template iterateBlockWithLiteral(
 
             if unlikely(preevaled.isNil or not preevaledReusable):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -264,6 +266,7 @@ template iterateRangeWithParams(
 
             if unlikely(preevaled.isNil or not preevaledReusable):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -335,6 +338,7 @@ template iterateBlockWithParams(
 
             if unlikely(preevaled.isNil or not preevaledReusable):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -558,6 +562,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
     let pBody = z.a
     let pCap =
         if aParallel.kind == Integer:
+            requireNormalInteger(aParallel)
             if aParallel.i < 1:
                 Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
@@ -592,6 +597,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
         when withCap:
             captured = blo[pDrain]
         let preSP = SP
+        let blockStop {.inject, used.} = preSP
         push(pSlot)
         # Aliases so sync `act` can reference indx/keepGoing.
         let indx {.inject, used.} = pDrain
@@ -616,6 +622,7 @@ template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen:
     let pBody = z.a
     let pCap =
         if aParallel.kind == Integer:
+            requireNormalInteger(aParallel)
             if aParallel.i < 1:
                 Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
@@ -812,7 +819,7 @@ proc defineModule*(moduleName: string) =
             doIterate({AcceptsLit, WithCap}, false, newBlock()):
                 var unsorted: seq[(ValueArray,Value)]
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
 
                 when captured is ValueArray:
                     unsorted.add((captured, popped))
@@ -874,7 +881,7 @@ proc defineModule*(moduleName: string) =
                 var state: Value = VNULL # important
                 var currentSet: ValueArray
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if popped != state:
                     if len(currentSet)>0:
                         if showValue: res.add(newBlock(@[state, newBlock(currentSet)]))
@@ -934,7 +941,7 @@ proc defineModule*(moduleName: string) =
                 var res: ValueArray
                 var sets = initOrderedTable[Value,ValueArray]()
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
 
                 discard sets.hasKeyOrPut(popped, @[])
                 sets[popped].add(captured)
@@ -982,7 +989,7 @@ proc defineModule*(moduleName: string) =
                     var stoppedAt = -1
                     var res: ValueArray
                 do:
-                    if isTrue(stack.pop()):
+                    if isTrue(popResult(blockStop)):
                         stoppedAt = indx
                         keepGoing = false
                         break
@@ -995,7 +1002,7 @@ proc defineModule*(moduleName: string) =
                 doIterate({AcceptsLit, WithCap}, false, newBlock()):
                     var res: ValueArray
                 do:
-                    if isTrue(stack.pop()):
+                    if isTrue(popResult(blockStop)):
                         res.add(captured)
                     else:
                         keepGoing = false
@@ -1030,7 +1037,7 @@ proc defineModule*(moduleName: string) =
             doIterate(set[IterCap]({}), false, I0.copyValue):
                 var cntr = 0
             do:
-                if isTrue(stack.pop()):
+                if isTrue(popResult(blockStop)):
                     cntr += 1
             do:
                 push(newInteger(cntr))
@@ -1094,14 +1101,18 @@ proc defineModule*(moduleName: string) =
             let onlyFirst =
                 if checkAttr("first"):
                     if isTrue(aFirst): elemLimit = 1
-                    else: elemLimit = aFirst.i
+                    else:
+                        requireNormalInteger(aFirst)
+                        elemLimit = aFirst.i
                     true
                 else: false
 
             let onlyLast =
                 if checkAttr("last"):
                     if isTrue(aLast): elemLimit = 1
-                    else: elemLimit = aLast.i
+                    else:
+                        requireNormalInteger(aLast)
+                        elemLimit = aLast.i
                     true
                 else: false
 
@@ -1112,7 +1123,7 @@ proc defineModule*(moduleName: string) =
                 var res: ValueArray
                 if onlyLast: reverseSrc()
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if isFalse(popped):
                     res.add(captured)
                 else:
@@ -1219,7 +1230,7 @@ proc defineModule*(moduleName: string) =
                         of Block       : newBlock()
                         else           : I0
             do:
-                res = stack.pop()
+                res = popResult(blockStop)
             do:
                 pushResult(res)
 
@@ -1257,7 +1268,7 @@ proc defineModule*(moduleName: string) =
             doIterate({AcceptsLit, WithCap}, false, newDictionary()):
                 var res = initOrderedTable[string,Value]()
             do:
-                let popped = $(stack.pop())
+                let popped = $(popResult(blockStop))
                 discard res.hasKeyOrPut(popped, newBlock())
                 res[popped].a.add(captured)
             do:
@@ -1398,7 +1409,7 @@ proc defineModule*(moduleName: string) =
                 # & the source may be infinite: so, its size is only a hint
                 var res: ValueArray = newSeqOfCap[Value](if sourceLen == InfiniteRange: 0 else: sourceLen)
             do:
-                res.add(stack.pop())
+                res.add(popResult(blockStop))
             do:
                 pushResult(newBlock(res))
 
@@ -1435,7 +1446,7 @@ proc defineModule*(moduleName: string) =
                 var selected: ValueArray
                 var maxVal: Value = VNULL
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if selected.len == 0 or popped > maxVal:
                     maxVal = popped
                     when captured is Value:
@@ -1487,7 +1498,7 @@ proc defineModule*(moduleName: string) =
                 var selected: ValueArray
                 var minVal: Value = VNULL
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if selected.len == 0 or popped < minVal:
                     minVal = popped
                     when captured is Value:
@@ -1578,20 +1589,25 @@ proc defineModule*(moduleName: string) =
             let onlyFirst =
                 if checkAttr("first"):
                     if isTrue(aFirst): elemLimit = 1
-                    else: elemLimit = aFirst.i
+                    else:
+                        requireNormalInteger(aFirst)
+                        elemLimit = aFirst.i
                     true
                 else: false
 
             let onlyLast =
                 if checkAttr("last"):
                     if isTrue(aLast): elemLimit = 1
-                    else: elemLimit = aLast.i
+                    else:
+                        requireNormalInteger(aLast)
+                        elemLimit = aLast.i
                     true
                 else: false
 
             var nth = -1
             let onlyN =
                 if checkAttr("n"):
+                    requireNormalInteger(aN)
                     nth = aN.i
                     true
                 else: false
@@ -1602,7 +1618,7 @@ proc defineModule*(moduleName: string) =
                 var res: ValueArray
                 if onlyLast: reverseSrc()
             do:
-                if isTrue(stack.pop()):
+                if isTrue(popResult(blockStop)):
                     if likely(not onlyN):
                         res.add(captured)
 
@@ -1680,7 +1696,7 @@ proc defineModule*(moduleName: string) =
             doIterate(set[IterCap]({}), false, VTRUE):
                 discard
             do:
-                if isFalse(stack.pop()):
+                if isFalse(popResult(blockStop)):
                     push(VFALSE)
                     return
             do:
@@ -1736,7 +1752,7 @@ proc defineModule*(moduleName: string) =
             doIterate(set[IterCap]({}), false, VFALSE):
                 discard
             do:
-                if isTrue(stack.pop()):
+                if isTrue(popResult(blockStop)):
                     push(VTRUE)
                     return
             do:
