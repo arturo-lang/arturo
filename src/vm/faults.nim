@@ -185,9 +185,15 @@ template stackExhausted*(): bool =
     let sp = cast[uint](frameAddress(0))
     sp < StackLimit and sp > StackBottom
 
-template checkNesting*() =
+proc outOfStack(): bool {.noinline.} =
+    # (on its own, so that whoever calls it doesn't have to keep
+    # a frame pointer - even when it's not called at all)
+    stackExhausted()
+
+template checkNesting*(depth = int.high) =
     ## To be called by whatever goes through all of a value's contents,
     ## recursively: if we're running out of stack, then it's one that
-    ## contains itself
+    ## contains itself (if we know how deep we are, we only look
+    ## into it when it starts getting suspicious)
     {.cast(noSideEffect).}:
-        if unlikely(stackExhausted()): Error_CircularReference()
+        if unlikely(depth > 100 and outOfStack()): Error_CircularReference()
