@@ -796,3 +796,14 @@ print to :rational neg 0.75
 print to :rational neg 1.1
 print to :rational neg 123.456
 print to :rational neg 0.00001
+
+topic « sqrt.integer - around 2^62
+do [
+
+    ensure -> [0 1 1 1 2] = map 0..4 'x -> sqrt.integer x
+    ensure -> 2147483647 = sqrt.integer 4611686018427387903
+    ensure -> 2147483648 = sqrt.integer 4611686018427387904
+    ensure -> 3037000499 = sqrt.integer 9223372036854775807
+    passed
+
+]
