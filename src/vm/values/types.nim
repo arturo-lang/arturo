@@ -56,15 +56,16 @@ type
         serial*: uint64
         entries*: seq[ScopeEntry]
 
-    PlainPath* = ref object
+    TrackedPath* = ref object
         rootId*     : int32
         path*       : ValueArray
+        args*       : int8              # how many arguments it takes - or NotACall, if it's a plain lookup
         protos*     : seq[Prototype]    # types of objects - as its root - it's still a plain lookup for
 
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
-        plainPaths*: seq[PlainPath]     # paths that were not calls when compiled (see: `isUpToDate`)
+        trackedPaths*: seq[TrackedPath]     # paths compiled as calls, or plain lookups (see: `isUpToDate`)
         checkedAt*: int                 # what `MethodNamesCount` was, when none of them could be one
 
     IntArray*   = seq[int]
@@ -689,6 +690,9 @@ when defined(NANBOX):
 let 
     NoPrototypeFound* = Prototype(name: "prototype-error")
     NoMagicMethod*: MagicMethodInternal = nil
+
+const
+    NotACall* = -1i8
 
 #=======================================
 # Variables

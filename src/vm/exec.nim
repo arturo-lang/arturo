@@ -206,6 +206,18 @@ template callMethod*(f: Value, methName: string = "<closure>"):untyped =
 
     execMethod(f)
 
+proc followToCall(path: Value): Value {.noinline.} =
+    ## Get the function - or method - that given path leads to,
+    ## ready to be called: with the method's owner already on the stack
+    var owner: Value
+    result = CheckCallablePath(path.p, owner)
+    if unlikely(argsTaken(result) == NotACall):
+        # it changed while the very code calling it is running
+        push FetchPathSym(path.p)
+        result = nil
+    elif result.kind == Method:
+        push owner
+
 template callByIndex(idx: int):untyped =
     let fun = FetchSymById(cnst[idx])
     callFunction(fun, cnst[idx].s)
@@ -502,7 +514,7 @@ proc execFunction*(fun: Value, fid: Hash) =
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
             if storable:
-                if trans.plainPaths.len == 0: fun.bcode = newBytecode(trans)
+                if trans.trackedPaths.len == 0: fun.bcode = newBytecode(trans)
                 else: fun.pathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
@@ -577,7 +589,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
             if storable:
-                if trans.plainPaths.len == 0: fun.bcode = newBytecode(trans)
+                if trans.trackedPaths.len == 0: fun.bcode = newBytecode(trans)
                 else: fun.pathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
@@ -637,7 +649,7 @@ proc execMethod*(meth: Value) =
         else:
             let (trans, storable) = doEvalAndCheckSafety(meth.mmain, isFunctionBlock=true, params=meth.mparams)
             if storable:
-                if trans.plainPaths.len == 0: meth.mbcode = newBytecode(trans)
+                if trans.trackedPaths.len == 0: meth.mbcode = newBytecode(trans)
                 else: meth.mpathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
@@ -1015,13 +1027,14 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             of opJmpIfLeX           : performConditionalJump(`<=`)
 
             # calls
-            of opInvokeM            :
-                let meth = stack.pop()
-                callMethod(meth)
+            of opInvoke             :
+                let path = stack.pop()
+                let target = followToCall(path)
+                if likely(not target.isNil):
+                    if target.kind == Method: callMethod(target, pathName(path.p))
+                    else: callFunction(target, pathName(path.p))
 
-            of opInvokeF            :
-                let fun = stack.pop()
-                callFunction(fun)
+            of RSRV13               : discard
 
             # block execution
             of opExec               :

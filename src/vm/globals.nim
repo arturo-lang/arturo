@@ -259,7 +259,9 @@ proc FetchScopedSymById*(v: Value): Value {.inline.} =
 #  Right now, whenever we have a path (e.g. `a\b`, `this\x`, `arr\0`), its first element is still looked up by name, every single time, in `CheckCallablePath`, `FetchPathSym` and `SetPathSym`. Since this first element is a Word constant, we could just use its (cached) symbol id, exactly like we do for normal variables.
 #  labels: vm, enhancement, performance, benchmark
 
-proc CheckCallablePath*(pl: ValueArray): Value =
+proc CheckCallablePath*(pl: ValueArray, owner: var Value): Value =
+    ## What given path leads to - or nil, if nowhere -
+    ## along with its owner: whatever we found it in
     if pl[0].kind != Word: return nil
     result = Syms.getOrDefault(pl[0].s)
     if result.isNil: return
@@ -267,7 +269,11 @@ proc CheckCallablePath*(pl: ValueArray): Value =
     var pidx = 1
 
     while pidx < pl.len:
-        var p = pl[pidx]
+        let p {.cursor.} = pl[pidx]
+        if pidx == pl.high:
+            # (a module's methods run on the module's object)
+            owner = if result.kind == Module: result.singleton else: result
+
         if p.kind == Block:
             # it contains\[variable]\parts
             return nil
@@ -298,26 +304,51 @@ proc CheckCallablePath*(pl: ValueArray): Value =
 
         pidx = pidx + 1
 
-proc newPlainPath*(path: ValueArray): PlainPath =
-    ## A path that has just been compiled as a plain lookup
-    result = PlainPath(rootId: symIdOf(path[0]), path: path)
+proc CheckCallablePath*(pl: ValueArray): Value {.inline.} =
+    var owner: Value
+    CheckCallablePath(pl, owner)
+
+proc pathName*(pl: ValueArray): string =
+    for i, part in pl:
+        if i > 0: result.add('\\')
+        result.add(if part.kind == Integer: $(part.i) else: part.s)
+
+proc argsTaken*(target: Value): int8 =
+    ## How many arguments - other than `this` - calling
+    ## what a path led to takes; `NotACall`, if it's not callable
+    if target.isNil: NotACall
+    elif target.kind == Method: target.marity - 1
+    elif target.kind == Function: target.arity
+    else: NotACall
+
+proc newTrackedPath*(path: ValueArray, args: int8 = NotACall): TrackedPath =
+    ## A path that has just been compiled:
+    ## as a call with that many arguments, or as a plain lookup
+    result = TrackedPath(rootId: symIdOf(path[0]), path: path, args: args)
+    if args != NotACall: return
     let root = Syms.getById(result.rootId)
     if (not root.isNil) and root.kind == Object:
         result.protos.add(root.proto)
 
-proc mayLeadToMethod(plain: PlainPath): bool =
+proc mayLeadToMethod(plain: TrackedPath): bool =
     ## Is there a method - of any type - with that name?
     for i in 1..plain.path.high:
         if plain.path[i].kind in {Word, Literal, String} and plain.path[i].s in MethodNames:
             return true
 
-proc leadsToMethod(plain: PlainPath): bool =
+proc leadsToMethod(plain: TrackedPath): bool =
     let target = CheckCallablePath(plain.path)
     (not target.isNil) and target.kind == Method
 
 proc recheckPaths(trans: Translation): bool {.noinline.} =
     var nothingToCheck = true
-    for plain in trans.plainPaths:
+    for plain in trans.trackedPaths:
+        if plain.args != NotACall:
+            # (what exactly it leads to is looked up when it's called)
+            if argsTaken(CheckCallablePath(plain.path)) != plain.args: return false
+            nothingToCheck = false
+            continue
+
         if not mayLeadToMethod(plain): continue
         nothingToCheck = false
 
@@ -335,7 +366,8 @@ template isUpToDate*(trans: Translation): bool =
     ## Can this - already compiled - code be used as it is?
     ## It can't, if any of its paths was a plain lookup when
     ## it was compiled, but is a method call now (e.g. `x\name`, where
-    ## `x` was a dictionary and now is an object with a `name` method)
+    ## `x` was a dictionary and now is an object with a `name` method) -
+    ## or the other way around, or if it takes a different number of arguments
     ##
     ## **Hint:** This runs every time the code does; so, unless there is
     ## a method with the same name as (a part of) one of its paths, all

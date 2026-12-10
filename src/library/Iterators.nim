@@ -81,7 +81,7 @@ template evalIteratorBodyIfNeeded() {.dirty.} =
     ## checked every time, and they still are what they were
     if not preevaledHasPaths or not preevaled.isUpToDate():
         (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
-        preevaledHasPaths = preevaledReusable and preevaled.plainPaths.len > 0
+        preevaledHasPaths = preevaledReusable and preevaled.trackedPaths.len > 0
         if preevaledHasPaths:
             preevaledReusable = false
 
