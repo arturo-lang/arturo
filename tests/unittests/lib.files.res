@@ -153,6 +153,10 @@ passed!
     ]
 ]
 
+>> read.xml / read.html -- texts with entities
+
+[+] passed!
+
 >> read.html
 
 [ :dictionary

@@ -443,6 +443,16 @@ do [
 
 ]
 
+topic "read.xml / read.html -- texts with entities"
+do [
+    texts: function [doc][
+        map (first doc\children)\children 'child -> child\value
+    ]
+    ensure -> ["x < y && z"] = texts read.xml {<a>x &lt; y &amp;&amp; z</a>}
+    ensure -> ["1 < 2 & 3"] = texts read.html {<p>1 &lt; 2 &amp; 3</p>}
+    print "[+] passed!"
+]
+
 topic "read.html" do
 [
 
