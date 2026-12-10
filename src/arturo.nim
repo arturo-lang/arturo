@@ -99,9 +99,8 @@ Commands:
 
     -b, --bundle                            Bundle script as an executable
             --as <name>                     Rename executable to...
-            --implicit[:<names>]            Include these too, used or not:
-                                            built-ins & Modules (e.g. shuffle,Strings)
-                                            - or everything, if none given
+            --implicit[:<names>]            Include, used or not: built-ins or
+                                            modules - or everything, if empty
 
     -r, --repl                              Show repl / interactive console
     -u, --update                            Update Arturo to its latest version
