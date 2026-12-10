@@ -1839,6 +1839,10 @@ proc defineModule*(moduleName: string) =
             print str                         ; gnirts ym
         """:
             #=======================================================
+            template finiteRange(v: Value) =
+                if v.rng.infinite:
+                    Error_InvalidValue(currentBuiltinName, "", Dumper(v), "a finite :range")
+
             proc reverse(s: var string) =
                 s = unicode.reversed(s)
 
@@ -1852,6 +1856,7 @@ proc defineModule*(moduleName: string) =
                 if InPlaced.kind == String:
                     InPlaced.s.reverse()
                 elif InPlaced.kind == Range:
+                    finiteRange(InPlaced)
                     InPlaced.rng = InPlaced.rng.reversed(safe=exact)
                 elif InPlaced.kind == Binary:
                     InPlaced.n.reverse()
@@ -1861,6 +1866,7 @@ proc defineModule*(moduleName: string) =
                 if xKind == Block:
                     push(newBlock(x.a.reversed))
                 elif xKind == Range:
+                    finiteRange(x)
                     push(newRange(x.rng.reversed(safe=exact)))
                 elif xKind == Binary:
                     push(newBinary(x.n.reversed))
