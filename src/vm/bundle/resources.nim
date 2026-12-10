@@ -100,6 +100,17 @@ when defined(BUNDLE):
             
         return NoResourceFound
 
+    proc getBundledModule*(name: string, version: string): BundleResource =
+        ## The source for given `import`: a package,
+        ## a folder structured like one, or just a file
+        let aliasedFile = checkAlias(importedAs(name, version))
+        if aliasedFile != "":
+            return checkFile(aliasedFile)
+
+        result = checkFile(name)
+        if result.resourceNotFound():
+            return NoResourceFound
+
     proc isBundledFile*(identifier: string): bool =
         ## Is it the actual path of a file in the bundle?
         ## (no packages, and no guessing the extension)

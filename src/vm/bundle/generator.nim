@@ -24,8 +24,9 @@ import helpers/io
 import helpers/jsonobject
 
 import vm/[globals, vm, exec, parse, packager, version]
+import vm/bundle/uses
 import vm/values/[value, types]
-import vm/values/custom/[vlogical, vquantity, vsymbol]
+import vm/values/custom/[verror, vlogical, vquantity, vsymbol, vversion]
 
 #=======================================
 # Types
@@ -173,6 +174,14 @@ proc implicitSymbols(): seq[string] =
             echo "\timplicit: unknown built-in: " & name
             quit(1)
 
+proc attributeSize(bl: ValueArray, i: int): int =
+    ## How many values does the attribute at bl[i] take up?
+    ## Itself, plus its own value - or two of them:
+    ## e.g. `.as: #[..]`, `.only: @[..]` or `.from: relative "x"`
+    if bl[i].kind == Attribute: 1
+    elif i+1 < bl.len and (bl[i+1].kind == Symbol or bl[i+1].isRelativeCall()): 3
+    else: 2
+
 proc followingValues(bl: ValueArray, i: int): (Value, Value) =
     ## The two values after bl[i], skipping attributes
     ## (& an attribute label's value): e.g. for
@@ -180,16 +189,27 @@ proc followingValues(bl: ValueArray, i: int): (Value, Value) =
     var found: seq[Value]
     var j = i + 1
     while j < bl.len and found.len < 2:
-        case bl[j].kind:
-            of Attribute:       discard
-            of AttributeLabel:  j += 1
-            else:               found.add(bl[j])
-        j += 1
+        if bl[j].kind in {Attribute, AttributeLabel}:
+            j += bl.attributeSize(j)
+        else:
+            found.add(bl[j])
+            j += 1
 
     while found.len < 2:
         found.add(VNULL)
 
     (found[0], found[1])
+
+proc followingAttributes(bl: ValueArray, i: int): Table[string, (Value, Value)] =
+    ## The attributes right after bl[i], each one with the two
+    ## values after it: e.g. for `.version: 1.0.0` - or
+    ## `.from: relative "x"` - the first (or both) being its own
+    var j = i + 1
+    while j < bl.len and bl[j].kind in {Attribute, AttributeLabel}:
+        let next = (if j+1 < bl.len: bl[j+1] else: VNULL)
+        let afterNext = (if j+2 < bl.len: bl[j+2] else: VNULL)
+        result[bl[j].s] = (next, afterNext)
+        j += bl.attributeSize(j)
 
 proc analyzeCode(conf: BundleConfig, filename: string, code: string)
 
@@ -227,6 +247,49 @@ proc addFile(conf: BundleConfig, fname: string): bool =
     conf.files[conf.cleanedPath(fname)] = readFile(fname)
     return true
 
+proc importedFrom(conf: BundleConfig, filename: string, what: string, given: (Value, Value)): seq[(string, string)] =
+    ## What's given to `import` (or `foreign.from`): a name/path,
+    ## or a block of them. For each one: the name it's going to have
+    ## when the bundle runs - and where to find it right now
+    let items =
+        if given[0].kind == Block: given[0].a
+        elif given[0].kind == Symbol and given[0].m == at and given[1].kind == Block: given[1].a
+        elif given[0].isRelativeCall(): @[given[0], given[1]]
+        else: @[given[0]]
+
+    var i = 0
+    while i < items.len:
+        if items[i].kind in {Literal, String}:
+            result.add((items[i].s, items[i].s))
+        elif items[i].isRelativeCall() and i+1 < items.len and items[i+1].kind == String:
+            let path = relativePathTo(items[i+1].s)
+            result.add((conf.cleanedPath(path), path))
+            i += 1
+        elif items[i].kind != Null:
+            warnDynamic(filename, "`" & what & "` with a name/path known at runtime")
+            return
+        i += 1
+
+proc addPackage(conf: BundleConfig, name: string, path: string, verspec: VersionSpec, branch: string, latest: bool) =
+    ## Bundle given package, folder or file
+    let version = (if verspec.ver == NoPackageVersion: "" else: $(verspec.ver))
+
+    var entry: Option[string]
+    try:
+        entry = getEntryForPackage(path, verspec, branch, latest)
+    except VError:
+        discard
+
+    if entry.isNone:
+        warnings.add("can't be imported (not bundled): " & path)
+        return
+
+    let src = entry.get()
+    let clean = conf.cleanedPath(src)
+    conf.files[clean] = readFile(src)
+    conf.aliases[importedAs(name, version)] = clean
+    conf.analyzeFile(src)
+
 proc configFile(conf: BundleConfig): string =
     conf.name & BundleSuffix
 
@@ -249,28 +312,22 @@ proc analyzeBlock(conf: BundleConfig, filename: string, bl: ValueArray) =
                     let (nextItem, afterNextItem) = bl.followingValues(i)
 
                     if item.s == ImportCall:
-                        if nextItem.kind in {Literal, String}:
-                            if (let res = getEntryForPackage(nextItem.s, (true, NoPackageVersion), "main", false); res.isSome):
-                                let src = res.get()
+                        let attrs = bl.followingAttributes(i)
+                        let imported = conf.importedFrom(filename, ImportCall, (nextItem, afterNextItem))
 
-                                let clean = conf.cleanedPath(src)
-                                conf.files[clean] = readFile(src)
+                        var verspec = (min: true, ver: NoPackageVersion)
+                        if attrs.hasKey("version"):
+                            if attrs["version"][0].kind == Version:
+                                verspec = (attrs.hasKey("min"), attrs["version"][0].version)
+                            else:
+                                warnDynamic(filename, "`import` with a version known at runtime")
 
-                                if src.isPackageFile():
-                                    conf.aliases[nextItem.s] = clean
+                        var branch = "main"
+                        if attrs.hasKey("branch") and attrs["branch"][0].kind in {Literal, String}:
+                            branch = attrs["branch"][0].s
 
-                                conf.analyzeFile(src)
-                            
-                        elif afterNextItem.kind == String and nextItem.isRelativeCall():
-                            let fname = relativePathTo(afterNextItem.s)
-                            if (let res = getEntryForPackage(fname, (true, NoPackageVersion), "main", false); res.isSome):
-                                let src = res.get()
-
-                                conf.files[conf.cleanedPath(src)] = readFile(src)
-                                conf.analyzeFile(src)
-
-                        elif nextItem.kind in {Word, Path, Inline}:
-                            warnDynamic(filename, "`import` with a name/path known at runtime")
+                        for (name, path) in imported:
+                            conf.addPackage(name, path, verspec, branch, attrs.hasKey("latest"))
 
                     elif item.s == ReadCall:
                         if afterNextItem.kind == String and nextItem.isRelativeCall():
@@ -564,6 +621,7 @@ when defined(DEV):
         echo "\tFound " & $(conf.aliases.len) & " aliases:"
         for k,v in conf.aliases.pairs():
             echo "\t\t- " & k & " -> " & v
+
         
 proc buildExecutable(conf: BundleConfig) =
     let currentFolder = getCurrentDir()
