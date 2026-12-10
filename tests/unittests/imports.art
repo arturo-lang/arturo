@@ -65,6 +65,60 @@ changing: 3
 print ["import (changing is ours now):" throws? [ import relative "imports/changing.art" ]]
 delete relative "imports/changing.art"
 
+; an `import` in a module is just for the module itself:
+; what it sets is used like the module's own methods,
+; and nobody else sees it
+slug: "still mine"
+
+links: module [
+    import relative "imports/text.art"
+
+    link: method.public [s :string][ "/" ++ \slug s ]
+    all: method.public [ss :block][ map ss 's -> \slug s ]
+]!
+export links!
+print link "Hello World"
+print all ["One Two" "Three Four"]
+print [slug "title set?" set? 'title "from outside?" throws? [links\slug "x"]]
+
+; ...wherever the import is, and whatever follows it
+posts: module [
+    prefix: method [][ "/posts/" ]
+    import.only: [slug] relative "imports/text.art"!
+    post: method.public [s :string][ \prefix ++ \slug s ]
+]!
+print posts\post "Hello World"
+
+titles: module [
+    if true [ import.as: #[toTitle: 'title] relative "imports/text.art" ]
+    title: method.public [s :string][ \toTitle s ]
+]!
+print titles\title "Hello World"
+
+; nothing gets overwritten in there either (unless `.force`d)
+print ["module (slug is imported):" throws? [
+    module [
+        import relative "imports/text.art"
+        slug: method.public [s :string][ "ours" ]
+    ]!
+]]
+print ["module (slug is ours):" throws? [
+    module [
+        slug: method.public [s :string][ "ours" ]
+        import relative "imports/text.art"
+    ]!
+]]
+forced: module [
+    import.force relative "imports/text.art"
+    slug: method.public [s :string][ "ours" ]
+]!
+print forced\slug "Hello World"
+
+; in a function the module's body calls, it's as always
+importing: function [][ import.only: [title] relative "imports/text.art" ]
+calling: module [ importing  go: method.public [][ 1 ] ]!
+print ["title set?" set? 'title]
+
 ; packages' requirements: Arturo versions (.requires)
 ; & features (.needs) - if unmet, it's an error
 print ["requires (met):" throws? [ import relative "imports/packages/met" ]]
