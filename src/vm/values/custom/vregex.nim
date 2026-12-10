@@ -43,7 +43,9 @@ proc escapeForRegex*(s: string): string =
     result = ""
     for c in items(s):
         case c:
-            of 'a'..'z', 'A'..'Z', '0'..'9', '_':
+            # (non-ASCII characters consist of several bytes: they don't
+            # need escaping, and each byte isn't a character of its own)
+            of 'a'..'z', 'A'..'Z', '0'..'9', '_', '\x80'..'\xFF':
                 result.add(c)
             else:
                 result.add("\\x")
@@ -94,11 +96,11 @@ proc contains*(str: string, rx: VRegex): bool =
         nre.contains(str, rx)
 
 proc contains*(str: string, rx: VRegex, at: int): bool =
-    let robj = newRegexObj(".{" & $(at) & "}" & $(rx))
     when defined(WEB):
+        let robj = newRegexObj(".{" & $(at) & "}" & $(rx))
         cstring(str).contains(robj)
     else:
-        nre.contains(str, robj)
+        at in 0..str.len and nre.contains(str, rx, start=at)
 
 proc startsWith*(str: string, rx: VRegex): bool =
     when defined(WEB):
