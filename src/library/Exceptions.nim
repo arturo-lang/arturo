@@ -26,6 +26,25 @@ import vm/errors
 import vm/values/custom/verror
 
 #=======================================
+# Helpers
+#=======================================
+
+template execCatchable(action: Value) =
+    ## Execute given action, so that whatever goes wrong
+    ## can be caught
+    when defined(WEB):
+        # (what JavaScript itself throws is not one of our errors
+        # - e.g. when it runs out of stack: so, turn it into one)
+        try:
+            execUnscoped(action)
+        except Exception:
+            raise
+        except:
+            raise VError(kind: VMErr, msg: getCurrentExceptionMsg())
+    else:
+        execUnscoped(action)
+
+#=======================================
 # Definitions
 #=======================================
 
@@ -141,7 +160,7 @@ proc defineModule*(moduleName: string) =
             let callerLine = CurrentLine
             let stop = SP
             try:
-                execUnscoped(x)
+                execCatchable(x)
                 push(VFALSE)
             except ReturnTriggered, BreakTriggered, ContinueTriggered:
                 raise
@@ -195,7 +214,7 @@ proc defineModule*(moduleName: string) =
             let callerLine = CurrentLine
             let stop = SP
             try:
-                execUnscoped(x)
+                execCatchable(x)
                 push(VNULL)
             except ReturnTriggered, BreakTriggered, ContinueTriggered:
                 raise
