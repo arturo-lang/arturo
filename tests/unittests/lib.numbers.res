@@ -95,6 +95,9 @@
 >> gcd / lcm - empty :block
 [+] passed!
 
+>> lcm - big & negative results
+[+] passed!
+
 >> odd? / even?
 [+] passed!
 [+] passed!

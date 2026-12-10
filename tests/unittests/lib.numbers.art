@@ -653,6 +653,18 @@ do [
 ]
 
 
+topic « lcm - big & negative results
+do [
+
+    ensure -> 18446744073709551614 = lcm [2 9223372036854775807]
+    ensure -> 12 = lcm @[neg 4 6]
+    ensure -> 4 = lcm @[neg 4]
+    ensure -> 0 = lcm [0 0]
+    passed
+
+]
+
+
 topic « odd? / even?
 do [
 
