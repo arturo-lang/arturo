@@ -1,5 +1,5 @@
-# TEMPORARY (oop-fixes): master vs this branch (both as published: release builds,
-# with PGO), on every platform - tools/bench-arturo
+# TEMPORARY (oop-fixes): master vs this branch (release builds, without PGO),
+# on Linux - tools/bench-arturo
 name: Benchmark Arturo
 
 on:
@@ -26,16 +26,13 @@ jobs:
                 include:
                     - { name: linux-amd64,   runner: ubuntu-latest,    os: linux,   arch: amd64, prefix: 'taskset -c 1' }
                     - { name: linux-arm64,   runner: ubuntu-24.04-arm, os: linux,   arch: arm64, prefix: 'taskset -c 1' }
-                    - { name: macos-arm64,   runner: macos-latest,     os: macos,   arch: arm64, prefix: '' }
-                    - { name: macos-amd64,   runner: macos-15-intel,   os: macos,   arch: amd64, prefix: '' }
-                    - { name: windows-amd64, runner: windows-latest,   os: windows, arch: amd64, prefix: '' }
         steps:
             # (in a folder of its own: setup-arturo builds in the workspace, and wants a bin/ of its own)
             - uses: actions/checkout@v6
               with:
                 path: bench-src
 
-            - name: Arturo master (release, PGO)
+            - name: Arturo master (release)
               uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
@@ -44,7 +41,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 src: master
                 release: 'true'
-                pgo: 'true'
+                pgo: 'false'
 
             - name: Keep it
               run: |
@@ -63,7 +60,7 @@ jobs:
               run: |
                 Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
 
-            - name: Arturo oop-fixes (release, PGO)
+            - name: Arturo oop-fixes (release)
               uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
@@ -72,7 +69,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 src: ${{ github.sha }}
                 release: 'true'
-                pgo: 'true'
+                pgo: 'false'
 
             - name: Keep it
               run: |
