@@ -111,6 +111,7 @@ var
     # paths compiled as plain lookups, as what they led to
     # was not a function or a method - at that moment
     PlainPaths* : seq[PlainPath]
+    TrackPlainPaths* : bool     # (no need to, if the code won't be used again)
 
     # the params of the function whose body we're processing:
     # whatever they hold, they're not to be bound to a fixed builtin
@@ -626,7 +627,7 @@ proc processBlock*(
         ## The very same compiled code may run again, with the path's
         ## root being something else (e.g. a function's param)
         ## (`this` always is an object of the same type)
-        if path[0].kind != Word or path[0].s == "this": return
+        if not TrackPlainPaths or path[0].kind != Word or path[0].s == "this": return
         for part in path:
             if part.kind notin {Word, Literal, String, Integer}: return
         for known in PlainPaths:

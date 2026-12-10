@@ -543,6 +543,8 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
     let wasScoped = ScopedCode
     ScopedCode = root.scoped
     var plainPaths = move PlainPaths
+    let wasTracking = TrackPlainPaths
+    TrackPlainPaths = useStored
     var canStore {.used.}: bool
     try:
         var astNode: Node
@@ -551,6 +553,7 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
         evaluateBlock(astNode, consts, it, isDictionary=isDictionary, omitNewlines=omitNewlines)
     finally:
         ScopedCode = wasScoped
+        TrackPlainPaths = wasTracking
         swap(plainPaths, PlainPaths)
     canStore = canStore and InlinedCanStore
     it.add(byte(opEnd))
