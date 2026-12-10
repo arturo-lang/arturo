@@ -91,7 +91,10 @@ proc run(command: seq[string]): tuple[output: string, code: int] =
 
     let p = startProcess(command[0], args=command[1..^1], options=options)
     defer: p.close()
-    result.output = p.outputStream.readAll()
+    # (not `readAll`: on Windows, it would stop at the first piece)
+    let output = p.outputStream
+    while (let piece = output.readStr(4096); piece != ""):
+        result.output.add(piece)
     result.code = p.waitForExit()
 
 proc locate(command: string): string =
