@@ -159,3 +159,23 @@ dashes: module.with: ['-'] banner!
 
 print stars\rule "Hi"
 print dashes\rule "Hi"
+
+; the very same path may be a field now and a method call later
+define :namedM [
+    init: method [n][ this\n: n ]
+    name: method [][ ~"method |this\n|" ]
+]
+define :namedF [ init: method [n][ this\name: ~"field |n|" ] ]
+named: @[#[name: "key 1"] to :namedM [2] to :namedF [3] to :namedM [4] #[name: "key 5"]]
+
+getName: function [o][
+    x: o\name
+    x
+]
+loop named 'o -> print getName o
+loop named 'o [
+    x: o\name
+    print x
+]
+loop named 'o -> print ~"|o\name|"
+loop named 'o -> print render.template {<||= o\name ||>}
