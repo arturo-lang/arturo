@@ -75,6 +75,16 @@ template setIterSym(id: int32, v: Value) =
     ## Set an iteration variable, by symbol id
     Syms.setById(id, v)
 
+template evalIteratorBodyIfNeeded() {.dirty.} =
+    ## Whenever what we have cannot simply be used for all iterations:
+    ## process the body - unless it just has paths that have to be
+    ## checked every time, and they still are what they were
+    if not preevaledHasPaths or not preevaled.isUpToDate():
+        (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+        preevaledHasPaths = preevaledReusable and preevaled.plainPaths.len > 0
+        if preevaledHasPaths:
+            preevaledReusable = false
+
 template iteratorLoop(justLiteral: bool, forever: bool, before: untyped, body: untyped) {.dirty.} =
     var keepGoing {.inject, used.}: bool = true
     when forever:
@@ -148,8 +158,8 @@ template iterateRangeWithLiteral(
                 setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
                 jr += step
 
-            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                evalIteratorBodyIfNeeded()
             let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
@@ -184,8 +194,8 @@ template iterateBlockWithLiteral(
             else:
                 setIterSym(iterLitId, blk[indx])
 
-            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                evalIteratorBodyIfNeeded()
             let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
@@ -264,8 +274,8 @@ template iterateRangeWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
-            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                evalIteratorBodyIfNeeded()
             let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
@@ -336,8 +346,8 @@ template iterateBlockWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
-            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+            if unlikely(preevaled.isNil or not preevaledReusable):
+                evalIteratorBodyIfNeeded()
             let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
@@ -406,6 +416,7 @@ template prepareIteration(doesAcceptLiterals=true) {.dirty.} =
     # set (e.g. `x\method` can then be recognized as a method call)
     var preevaled {.used.}: Translation = nil
     var preevaledReusable {.used.} = true
+    var preevaledHasPaths {.used.} = false
     var iterable{.cursor.} = x
 
     when doesAcceptLiterals:

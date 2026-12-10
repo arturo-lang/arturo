@@ -484,12 +484,15 @@ proc execFunction*(fun: Value, fid: Hash) =
     setParams(fun.params, fun.paramIds)
 
     try:
-        if not fun.bcode.isNil and fun.bcode.trans.isUpToDate():
+        if not fun.bcode.isNil:
             ExecLoop(fun.bcode().trans.constants, fun.bcode().trans.instructions)
+        elif not fun.pathCode.isNil and fun.pathCode.isUpToDate():
+            ExecLoop(fun.pathCode().constants, fun.pathCode().instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
             if storable:
-                fun.bcode = newBytecode(trans)
+                if trans.plainPaths.len == 0: fun.bcode = newBytecode(trans)
+                else: fun.pathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
     except ReturnTriggered:
@@ -555,12 +558,15 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     setInlineParams(fun.params, fun.paramIds)
 
     try:
-        if not fun.bcode.isNil and fun.bcode.trans.isUpToDate():
+        if not fun.bcode.isNil:
             ExecLoop(fun.bcode().trans.constants, fun.bcode().trans.instructions)
+        elif not fun.pathCode.isNil and fun.pathCode.isUpToDate():
+            ExecLoop(fun.pathCode().constants, fun.pathCode().instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
             if storable:
-                fun.bcode = newBytecode(trans)
+                if trans.plainPaths.len == 0: fun.bcode = newBytecode(trans)
+                else: fun.pathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
     except ReturnTriggered:
@@ -610,12 +616,15 @@ proc execMethod*(meth: Value) =
         setParams(meth.mparams, meth.mparamIds)
 
     try:
-        if not meth.mbcode.isNil and meth.mbcode.trans.isUpToDate():
+        if not meth.mbcode.isNil:
             ExecLoop(meth.mbcode().trans.constants, meth.mbcode().trans.instructions)
+        elif not meth.mpathCode.isNil and meth.mpathCode.isUpToDate():
+            ExecLoop(meth.mpathCode().constants, meth.mpathCode().instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(meth.mmain, isFunctionBlock=true, params=meth.mparams)
             if storable:
-                meth.mbcode = newBytecode(trans)
+                if trans.plainPaths.len == 0: meth.mbcode = newBytecode(trans)
+                else: meth.mpathCode = trans
             ExecLoop(trans.constants, trans.instructions)
 
     except ReturnTriggered:

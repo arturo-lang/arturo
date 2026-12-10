@@ -255,6 +255,7 @@ type
                 scope*      : uint64        # for functions created by scoped code: the frame
                                             # of the method it belongs to (see: `ScopedFrame`)
                 bcode*      : Value
+                pathCode*   : Translation   # same, when it has paths to check (see: `isUpToDate`)
             of BuiltinFunction:
                 op*         : OpCode
                 action*     : BuiltinAction
@@ -265,6 +266,7 @@ type
         mparamIds*  : seq[int32]    # their symbol ids, resolved on first call
         mmain*      : Value
         mbcode*     : Value
+        mpathCode*  : Translation   # same, when it has paths to check (see: `isUpToDate`)
         mdistinct*  : bool
         mpublic*    : bool
         minline*    : bool          # run without a scope of its own
@@ -797,6 +799,7 @@ makeAccessor(funcType, imports)
 makeAccessor(funcType, exports)
 makeAccessor(funcType, memoize)
 makeAccessor(funcType, bcode)
+makeAccessor(funcType, pathCode)
 makeAccessor(funcType, inline)
 makeAccessor(funcType, scope)
 makeAccessor(funcType, action)
@@ -809,6 +812,7 @@ makeAccessor(methType, mparams)
 makeAccessor(methType, mparamIds)
 makeAccessor(methType, mmain)
 makeAccessor(methType, mbcode)
+makeAccessor(methType, mpathCode)
 makeAccessor(methType, mdistinct)
 makeAccessor(methType, mpublic)
 makeAccessor(methType, minline)
