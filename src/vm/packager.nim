@@ -246,7 +246,10 @@ proc getEntryPointFromSourceFolder*(folder: string): Option[string] =
         verifyRequirements(folder.lastPathPart(), infoArt)
 
         if (let entryName = infoArt.hasEntry(); entryName.isSome):
-            entryPoint = ("{folder}" / "{entryName.get()}.art").fmt
+            # (`entry: {src/api}` or `entry: {src/api.art}`)
+            entryPoint = folder / entryName.get()
+            if not entryPoint.endsWith(".art"):
+                entryPoint &= ".art"
 
         if (let deps = infoArt.hasDependencies(); deps.isSome):
             verifyDependencies(deps.get())
