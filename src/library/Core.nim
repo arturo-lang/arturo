@@ -898,7 +898,11 @@ proc defineModule*(moduleName: string) =
                 new(inPath)
                 inPath[] = currentF.path
 
-            push(newFunctionFromDefinition(argBlock, y, imports, exports, memoize, inline, inPath))
+            let fun = newFunctionFromDefinition(argBlock, y, imports, exports, memoize, inline, inPath)
+            if y.scoped:
+                # it can see the variables of the method it's in
+                fun.scope = ScopedFrame
+            push(fun)
 
     builtin "if",
         alias       = unaliased, 

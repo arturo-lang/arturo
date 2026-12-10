@@ -245,6 +245,8 @@ type
                 exports*    : Value
                 memoize*    : bool
                 inline*     : bool
+                scope*      : uint64        # for functions created by scoped code: the frame
+                                            # of the method it belongs to (see: `ScopedFrame`)
                 bcode*      : Value
             of BuiltinFunction:
                 op*         : OpCode
@@ -785,6 +787,7 @@ makeAccessor(funcType, exports)
 makeAccessor(funcType, memoize)
 makeAccessor(funcType, bcode)
 makeAccessor(funcType, inline)
+makeAccessor(funcType, scope)
 makeAccessor(funcType, action)
 makeAccessor(funcType, op)
 

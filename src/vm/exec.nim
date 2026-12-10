@@ -412,13 +412,26 @@ when not defined(WEB):
             return true
         return false
 
-template enterCode(main: Value) {.dirty.} =
-    ## Entering a function/method body, in the frame just pushed:
-    ## if it's scoped code, that's the frame its symbols are
-    ## looked up from (see: `unshadowed`)
+proc isActiveFrame(serial: uint64): bool =
+    ## Is the scope frame with given serial still there?
+    ## (frames are always sorted by serial: the newest one is the last)
+    for i in countdown(ScopeStack.high, 0):
+        if ScopeStack[i].serial <= serial:
+            return ScopeStack[i].serial == serial
+    false
+
+template enterCode(fun: Value) {.dirty.} =
+    ## Entering a function body, in the frame just pushed:
+    ## if it's scoped code, its symbols are looked up (see: `unshadowed`)
+    ## from the frame of the method that created it - for as long as that
+    ## one is running, so that the function can see its variables, too -
+    ## otherwise, from its own
     let wasScope = ScopedFrame
-    if main.scoped:
-        ScopedFrame = ScopeStack[^1].serial
+    if fun.main.scoped:
+        if fun.scope == 0 or (fun.scope != wasScope and not isActiveFrame(fun.scope)):
+            ScopedFrame = ScopeStack[^1].serial
+        else:
+            ScopedFrame = fun.scope
 
 template leaveCode() {.dirty.} =
     ScopedFrame = wasScope
@@ -462,7 +475,7 @@ proc execFunction*(fun: Value, fid: Hash) =
     let callerLine = CurrentLine
 
     pushScopeFrame()
-    enterCode(fun.main)
+    enterCode(fun)
 
     if not fun.imports.isNil:
         for k,v in pairs(fun.imports.d):

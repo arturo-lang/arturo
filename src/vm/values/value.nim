@@ -1128,6 +1128,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Function:    
             if v.fnKind == UserFunction:
                 result = newFunction(v.params, v.main, v.imports, v.exports, v.memoize, v.inline)
+                result.scope = v.scope
                 if not v.info.isNil:
                     result.info = ValueInfo()
                     result.info[] = v.info[]
