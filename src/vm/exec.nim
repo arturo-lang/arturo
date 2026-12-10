@@ -23,7 +23,7 @@
 #=======================================
 
 import algorithm, hashes, macros
-import sets, strutils, sugar, tables
+import sequtils, sets, strutils, sugar, tables
 
 import vm/[
     bytecode, 
@@ -261,20 +261,16 @@ proc clearStrayAttributes(given: Value) {.noinline.} =
     ##
     ## **Hint:** `given` is the function's name, followed by the
     ## attributes given to it
-    var left = false
-    for i in 1..given.a.high:
-        if Attrs.hasKey(given.a[i].s):
-            left = true
-            break
-    if not left: return
-
     # (in Web builds, there's no address to tell a call by: so, every time)
     when not defined(WEB):
-        if not NoWarnings and not CheckedCalls.containsOrIncl(cast[int](given)):
-            checkStrayAttributes(given)
+        let unchecked = not NoWarnings and cast[int](given) notin CheckedCalls
     else:
-        if not NoWarnings:
-            checkStrayAttributes(given)
+        let unchecked = not NoWarnings
+
+    if unlikely(unchecked) and given.a[1..^1].anyIt(Attrs.hasKey(it.s)):
+        when not defined(WEB):
+            CheckedCalls.incl(cast[int](given))
+        checkStrayAttributes(given)
 
     var dropped: Value
     for i in 1..given.a.high:
