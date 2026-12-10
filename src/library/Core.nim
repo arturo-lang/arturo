@@ -480,7 +480,7 @@ proc defineModule*(moduleName: string) =
             "isolated" : ({Logical},"with `.async`: run in a fresh child process instead of an in-VM fiber (slower spawn, no closure capture, full process isolation)"),
             "lazy"     : ({Logical},"with `.async`: queue the task without running it; first scheduler tick (`wait`/`pause`/...) starts it"),
             "as"       : ({String},"with `.async`: tag the resulting `:task` with a symbolic name (shown in `print` / `inspect` for debugging)"),
-            "timeout"  : ({Integer,Quantity},"with a `:task` arg: give up draining after the given duration (ms by default; accepts time `:quantity` like `2:s`); returns an `:error` value on timeout and leaves the task pending")
+            "timeout"  : ({Integer,Quantity},"with a `:task` arg: give up draining after the given duration (ms by default; accepts time `:quantity` like ``2`s``); returns an `:error` value on timeout and leaves the task pending")
         },
         returns     = {Any,Task},
         example     = """
@@ -880,7 +880,7 @@ proc defineModule*(moduleName: string) =
             ][
                 ;; description: « takes two numbers and adds them up
                 ;; options: [
-                ;;      mul: :integer « also multiply by given number
+                ;;      mult: :integer « also multiply by given number
                 ;; ]
                 ;; returns: :integer :floating
                 ;; example: {
@@ -909,7 +909,7 @@ proc defineModule*(moduleName: string) =
             ; |        returns  :integer :floating
             ; |--------------------------------------------------------------------------------
             ..........
-            publicF: function .export:['x] [z][
+            publicF: function [z].export:['x][
                 print ["z =>" z]
                 x: 5
             ]

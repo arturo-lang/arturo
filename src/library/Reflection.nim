@@ -177,19 +177,20 @@ proc defineModule*(moduleName: string) =
         info '++
 
         ; |--------------------------------------------------------------------------------
-        ; |         append  :function                                          0x107555A10
+        ; |         append  :function                                          Collections
         ; |          alias  ++
         ; |--------------------------------------------------------------------------------
         ; |                 append value to given collection
         ; |--------------------------------------------------------------------------------
-        ; |          usage  append collection :char :string :literal :block
+        ; |          usage  append collection :char :string :literal :pathliteral :binary
+        ; |                                   :object :block
         ; |                        value :any
         ; |
-        ; |        returns  :string :block :nothing
+        ; |        returns  :string :binary :object :block :nothing
         ; |--------------------------------------------------------------------------------
         ..........
         print info.get 'print
-        ; [name:print address:0x1028B3410 type::function module:Io args:[value:[:any]] attrs:[] returns:[:nothing] description:print given value to screen with newline example:print "Hello world!"          ; Hello world!]
+        ; [name:print address:0x1028B3410 type::function description:print given value to screen with newline module:Io args:[value:[:any]] attrs:[lines:[types:[:logical] description:print each value in block in a new line]] returns:[:nothing] example:[print "Hello world!"          ; Hello world!] line:168 source:https://github.com/arturo-lang/arturo/blob/master/src/library/Io.nim#L168]
         """:
             #=======================================================
             var searchable: string

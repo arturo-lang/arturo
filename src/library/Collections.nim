@@ -1985,7 +1985,7 @@ proc defineModule*(moduleName: string) =
             arr\[x]: "tres"                   ; => ["one" "dos" "tres" 4]
             ..........
             str: "hello"
-            str\0: `x`
+            str\0: 'x'
             print str
             ; xello
             ..........
@@ -2871,10 +2871,10 @@ proc defineModule*(moduleName: string) =
             contains? keys dict "name"  ; => true
             ..........
             contains? "hello" "x"       ; => false
-            contains? "hello" `h`       ; => true
+            contains? "hello" 'h'       ; => true
             ..........
             contains?.at:1 "hello" "el" ; => true
-            contains?.at:4 "hello" `o`  ; => true
+            contains?.at:4 "hello" 'o'  ; => true
             ..........
             print contains?.at:2 ["one" "two" "three"] "two"
             ; false
@@ -3032,10 +3032,10 @@ proc defineModule*(moduleName: string) =
             in? "name" keys dict  ; => true
             ..........
             in? "x" "hello"       ; => false
-            in? `h` "hello"       ; => true
+            in? 'h' "hello"       ; => true
             ..........
             in?.at:1 "el" "hello" ; => true
-            in?.at:4 `o` "hello"  ; => true
+            in?.at:4 'o' "hello"  ; => true
             ..........
             print in?.at:2 "two" ["one" "two" "three"]
             ; false

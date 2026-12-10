@@ -59,7 +59,7 @@ proc defineModule*(moduleName: string) =
                 "first"   : ({Logical},"wait for the first task in the given block to settle and return its result; the others are left running"),
                 "any"     : ({Integer},"wait for the first N tasks in the given block to settle and return their results in completion order"),
                 "cancel"  : ({Logical},"with `.first` or `.any`: cancel the remaining (still-pending) tasks once enough have settled"),
-                "timeout" : ({Integer,Quantity},"give up waiting after the given duration (ms by default; accepts time `:quantity` like `2:s`); returns an `:error` value on timeout")
+                "timeout" : ({Integer,Quantity},"give up waiting after the given duration (ms by default; accepts time `:quantity` like ``2`s``); returns an `:error` value on timeout")
             },
             returns     = {Any,Block},
             example     = """
