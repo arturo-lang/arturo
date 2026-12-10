@@ -59,13 +59,14 @@ when defined(BUNDLE):
 # Objects whose `set` magic method is running right now:
 # whatever it sets on the object itself, it does it directly -
 # otherwise, it would go on calling itself forever
-var ObjectsBeingSet: seq[pointer]
+# (not as pointers: comparing these does not work in JavaScript)
+var ObjectsBeingSet: seq[uint]
 
 template isBeingSet(obj: Value): bool =
-    ObjectsBeingSet.len > 0 and cast[pointer](obj.o) in ObjectsBeingSet
+    ObjectsBeingSet.len > 0 and cast[uint](obj.o) in ObjectsBeingSet
 
 template whileBeingSet(obj: Value, action: untyped) =
-    let objAddress = cast[pointer](obj.o)
+    let objAddress = cast[uint](obj.o)
     ObjectsBeingSet.add(objAddress)
     try:
         action
