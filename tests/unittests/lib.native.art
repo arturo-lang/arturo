@@ -161,6 +161,19 @@ nums: [9 8 7]
 qsort 'nums 3 4 cmp
 print nums
 
+topic « callbacks (with NULL arguments)
+cb: callback [p :pointer s :string 'n :i32] :cint [
+    print [p s n]
+    1
+]
+callIt: foreign cb [p :pointer s :string n :pointer] :cint
+
+print callIt null null null
+print callIt null "hello" null
+
+n: to.as: :i32 :binary 5
+print callIt null "hello" n
+
 topic « function pointers
 compare: foreign cmp [a :pointer b :pointer] :cint
 x: allocate 4
@@ -318,3 +331,29 @@ copyHeader 'dst h 14
 print dst
 print error? try [foreign 'memcpy ['dst :bmpHeader src :bmpHeader n :csize] :pointer]
 print error? try [foreign 'memcpy [n :csize] :bmpHeader]
+
+topic « handles (freed on their own)
+openFile: foreign.free: 'fclose 'fopen [path :string mode :string] :pointer
+putText: foreign 'fputs [s :string f :pointer] :cint
+
+; what's written only gets there when the file is closed
+file: "native_handle.txt"
+f: openFile file "w"
+discard putText "closed" f
+print size read file
+release f
+print read file
+print error? try [release f]
+
+f: openFile file "w"
+discard putText "on its own" f
+g: f
+f: null
+print size read file
+g: null
+print read file
+delete file
+
+print null? openFile "no/such/folder/file.txt" "r"
+print error? try [foreign.free: 'free 'abs [x :cint] :cint]
+print error? try [foreign.free: 'nope_nope_nope 'malloc [n :csize] :pointer]
