@@ -44,43 +44,43 @@ do [
 topic "attributes that are not among the function's options: a warning"
 do [
     output: run "unused-user"
-    ensure -> contains? output "Attribute Warning"
+    ensure -> contains? output "ignores"
     ensure -> contains? output ".bar"
-    ensure -> contains? output "Line: 2"
+    ensure -> contains? output "2 │ f.bar 3"
     ensure -> contains? output "done"
 
     output: run "unused-builtin"
     ensure -> contains? output ".lins"
-    ensure -> contains? output "Perhaps you meant... .lines"
+    ensure -> contains? output "did you mean .lines?"
     passed
 ]
 
 topic "...only once for the same call"
 do [
     output: run "unused-loop"
-    ensure -> 1 = size match output "Attribute Warning"
+    ensure -> 1 = size match output "ignores"
     passed
 ]
 
 topic "...and none for those that are"
 do [
-    ensure -> not? contains? run "unused-option" "Attribute Warning"
+    ensure -> not? contains? run "unused-option" "ignores"
 
     output: run "unused-typo"
     ensure -> contains? output ".mul"
-    ensure -> contains? output "Perhaps you meant... .mult"
+    ensure -> contains? output "did you mean .mult?"
 
     output: run "unused-module"
-    ensure -> contains? output "Line: 12"
-    ensure -> not? contains? output "Line: 11"
-    ensure -> contains? output "Perhaps you meant... .loud"
+    ensure -> contains? output "12 │"
+    ensure -> not? contains? output "11 │"
+    ensure -> contains? output "did you mean .loud?"
     passed
 ]
 
 topic "--rogue"
 do [
     output: runQuiet "unused-user"
-    ensure -> not? contains? output "Attribute Warning"
+    ensure -> not? contains? output "ignores"
     ensure -> contains? output "done"
     passed
 ]
