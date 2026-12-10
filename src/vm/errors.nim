@@ -1501,7 +1501,7 @@ func ProgramError_panic*(message: string, code: int) =
 #------------------------
 
 proc Warning_UnusedAttribute*(functionName: string, attributeName: string, alternatives: seq[string]) =
-    let options = alternatives.map((x) => "_." & x & "_")
+    let options = alternatives.filterIt(it != "").map((x) => "_." & x & "_")
     let tail =
         case options.len:
             of 0: "not one of its options"
@@ -1509,6 +1509,12 @@ proc Warning_UnusedAttribute*(functionName: string, attributeName: string, alter
             else: "did you mean " & options[0..^2].join(", ") & " or " & options[^1] & "?"
 
     warn "$# ignores _.$#_ — $#" ~~ @[functionName, attributeName, tail]
+
+proc Warning_DuplicateAttribute*(functionName: string, attributeName: string) =
+    warn "$# gets _.$#_ twice — only the first one counts" ~~ @[functionName, attributeName]
+
+proc Warning_TrailingAttribute*(attributeName: string) =
+    warn "_.$#_ is after the last argument — attributes go before it" ~~ @[attributeName]
 
 # TODO Re-establish stack trace debug reports
 #  labels: vm, error handling
