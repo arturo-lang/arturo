@@ -556,6 +556,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     let shadowsAt = InlineShadows.len
 
     setInlineParams(fun.params, fun.paramIds)
+    inc InlineCalls
 
     try:
         if not fun.bcode.isNil:
@@ -577,6 +578,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
             if framed:
                 discardFrame()
 
+        dec InlineCalls
         unshadowParams(shadowsAt)
 
     # (only if it didn't fail)
@@ -606,6 +608,7 @@ proc execMethod*(meth: Value) =
         # its params are kept aside, and whatever else gets set
         # while it runs - e.g. by a block passed to it - stays set
         setInlineParams(meth.mparams, meth.mparamIds)
+        inc InlineCalls
         if meth.mmain.scoped:
             ScopedFrame = ScopeSerial
     else:
@@ -634,6 +637,7 @@ proc execMethod*(meth: Value) =
         ScopedFrame = wasScope
 
         if meth.minline:
+            dec InlineCalls
             unshadowParams(shadowsAt)
         else:
             var frame = popScopeFrame()
@@ -1011,7 +1015,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
             # block execution
             of opExec               :
                 let blo = stack.pop()
-                execUnscoped(doEval(blo, useStored=false))
+                execUnscoped(doEval(blo, isDictionary=(blo.kind==Inline), useStored=false))
 
             # flow control
             of opGoto               :

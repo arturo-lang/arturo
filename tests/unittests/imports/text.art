@@ -1,0 +1,6 @@
+text: module [
+    slug: method.public [s :string][ join.with:"-" split.words lower s ]
+    title: method.public [s :string][ capitalize \slug s ]
+    init: method.public [][ "text: init" ]
+]!
+export text!

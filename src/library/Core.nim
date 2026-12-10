@@ -89,10 +89,32 @@ when not defined(WEB):
             for k,v in ImportedModules[key].pairs:
                 if k in only: result[k] = v
 
-proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil) =
+when not defined(WEB):
+    type
+        ModuleBody = object
+            dictionaries    : int       ## where we are, while its body runs:
+            scopes          : int       ## so that we can tell an `import` right in it
+            inlineCalls     : int
+            imports         : int       ## from one in a function it calls, or a file it imports
+            imported        : ValueDict ## what got imported in it, by name
+
+    var ModuleBodies: seq[ModuleBody]  ## the modules whose body is running
+
+    proc inModuleBody(): bool =
+        ## Are we right in the body of a module (not in a function
+        ## it calls, nor in a file it imports, nor in a dictionary)?
+        ModuleBodies.len > 0 and
+            ModuleBodies[^1].dictionaries == DictSyms.len and
+            ModuleBodies[^1].scopes == ScopeStack.len and
+            ModuleBodies[^1].inlineCalls == InlineCalls and
+            ModuleBodies[^1].imports == ImportsInProgress.len
+
+proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil, inModule = false) =
     ## Set given symbols, overwriting nothing (unless `force`d):
     ## if any of them is already set, set none of them - or set
     ## them under the new names given (`#[newName: 'name]`)
+    ##
+    ## `inModule`: in the module whose body is running, instead
     var renaming = initTable[string,string]()
     if not newNames.isNil:
         for newName,v in newNames.d.pairs:
@@ -104,7 +126,10 @@ proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDi
     for k,v in syms.pairs:
         let name = renaming.getOrDefault(k, k)
         if not force:
-            if (let existing = Syms.getOrDefault(name); not existing.isNil):
+            let existing =
+                if inModule: DictSyms[^1].getOrDefault(name)
+                else: Syms.getOrDefault(name)
+            if not existing.isNil:
                 # the very same value (e.g. imported again): nothing to do
                 if system.`==`(existing, v):
                     continue
@@ -117,6 +142,11 @@ proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDi
         Error_SymbolsAlreadySet(clashes)
 
     for k,v in renamed.pairs:
+        when not defined(WEB):
+            if inModule:
+                SetDictSym(k, v)
+                if not force: ModuleBodies[^1].imported[k] = v
+                continue
         SetSym(k, v)
 
 template forceAttr(): bool =
@@ -1030,6 +1060,15 @@ proc defineModule*(moduleName: string) =
 
                 import.force "dummy"                ; or overwrite it
                 ..........
+                greetings: module [
+                    import "dummy"                  ; in a module: just for the module itself,
+                                                    ; nothing is set outside of it
+
+                    greet: method.public [x][
+                        \dummyFunc x               ; used like its own methods
+                    ]
+                ]
+                ..........
                 import.library "sqlite3"            ; import a native library
                 open: foreign 'sqlite3_open [file :string 'db :pointer] :i32
 
@@ -1056,7 +1095,10 @@ proc defineModule*(moduleName: string) =
                 let latest = hadAttr("latest")
                 let verbose = hadAttr("verbose")
                 let lean = hadAttr("lean")
-                let force = forceAttr()
+                # right in a module's body: just for the module itself
+                # (nothing set for real elsewhere: what we have, we check)
+                let inModule = not lean and inModuleBody()
+                let force = (if inModule: hadAttr("force") else: forceAttr())
                 let newNames = asAttr()
                 var importOnly: seq[string] = @[]
 
@@ -1067,7 +1109,7 @@ proc defineModule*(moduleName: string) =
                         if not parsed.isNil:
                             var previous: ValueDict
                             let syms = scopedModule(path, parsed, importOnly, previous)
-                            setSymbols(syms, force, newNames, previous)
+                            setSymbols(syms, force, newNames, previous, inModule)
                 else:
                     var verspec = (true, NoPackageVersion)
                     var pkgs: seq[string]
@@ -1106,7 +1148,7 @@ proc defineModule*(moduleName: string) =
                                     if not parsed.isNil:
                                         var previous: ValueDict
                                         let syms = scopedModule(src, parsed, importOnly, previous)
-                                        setSymbols(syms, force, newNames, previous)
+                                        setSymbols(syms, force, newNames, previous, inModule)
                                 else:
                                     let parsed = doParse(src, isFile=true)
                                     if not parsed.isNil:
@@ -1411,8 +1453,32 @@ proc defineModule*(moduleName: string) =
                 if (let constructorMethod = generatedConstructor(x.a); not constructorMethod.isNil):
                     definitions[$ConstructorM] = constructorMethod
                 else:
-                    for k,v in newDictionary(execDictionary(x)).d:
-                        definitions[k] = v
+                    when not defined(WEB):
+                        ModuleBodies.add(ModuleBody(
+                            dictionaries: DictSyms.len + 1,
+                            scopes: ScopeStack.len,
+                            inlineCalls: InlineCalls,
+                            imports: ImportsInProgress.len,
+                            imported: newOrderedTable[string,Value]()
+                        ))
+                        var body: ModuleBody
+                        try:
+                            for k,v in newDictionary(execDictionary(x)).d:
+                                definitions[k] = v
+                        finally:
+                            body = ModuleBodies.pop()
+
+                        # what we imported, we can't replace with our own
+                        # (unless `.force`d: we'd be calling the wrong one)
+                        var clashes: seq[string]
+                        for k,v in body.imported.pairs:
+                            if not system.`==`(definitions.getOrDefault(k), v):
+                                clashes.add(k)
+                        if clashes.len > 0:
+                            Error_SymbolsAlreadySet(clashes)
+                    else:
+                        for k,v in newDictionary(execDictionary(x)).d:
+                            definitions[k] = v
             elif xKind == Dictionary:
                 for k,v in x.d:
                     definitions[k] = copyValue(v)

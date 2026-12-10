@@ -272,7 +272,7 @@ func generatedCompare*(key: Value): Value {.inline.} =
 proc getFieldTable*(defs: ValueDict): ValueDict {.inline.} =
     result = newOrderedTable[string,Value]()
 
-    if (let constructorMethod = defs.getOrDefault($ConstructorM, nil); not constructorMethod.isNil):
+    if (let constructorMethod = defs.getOrDefault($ConstructorM, nil); not constructorMethod.isNil and constructorMethod.kind == Method):
         for p in constructorMethod.mparams:
             if p != "this":
                 result[p] = newType(Any)

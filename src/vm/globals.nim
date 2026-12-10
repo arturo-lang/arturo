@@ -71,6 +71,7 @@ var
     InlineShadows* {.global.}   : seq[InlineShadow]             ## What the params of the inline functions
                                                                 ## & the loop variables running replaced
                                                                 ## (they have no frame of their own)
+    InlineCalls* {.global.}     : int                           ## How many of these functions we're in
 
     # scoped code (a module's or a custom type's methods)
     ScopedCode* {.global.}      : bool                          ## Are we compiling scoped code?

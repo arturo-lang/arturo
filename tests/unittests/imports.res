@@ -18,6 +18,15 @@ ours theirs
 1
 2
 import (changing is ours now): true 
+/hello-world
+one-two three-four 
+still mine title set? false from outside? true 
+/posts/hello-world
+Hello-world
+module (slug is imported): true 
+module (slug is ours): true 
+ours
+title set? true 
 requires (met): false 
 requires (version): false 
 requires (newer version): true 

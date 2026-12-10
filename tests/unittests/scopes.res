@@ -114,3 +114,7 @@ false
 15 25 35 
 201
 [x:1 y:2 z:3]
+[one double two inner five] [three four] 
+false false false 
+11
+BOB

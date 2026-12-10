@@ -471,3 +471,28 @@ define :lvlA [ init: method [x][ this\x: x ] ]
 define :lvlB is :lvlA [ init: method [x y][ super x  this\y: y ] ]
 define :lvlC is :lvlB [ init: method [x y z][ super x y  this\z: z ] ]
 print to :lvlC [1 2 3]
+
+; a trailing `!` in a dictionary, a module or a type:
+; whatever follows it still goes in there
+trailing: #[
+    one: 1
+    double: function [x][ x * 2 ]!
+    two: 2
+    inner: #[ three: function [][ 3 ]! four: 4 ]
+    five: 5
+]
+print [keys trailing keys trailing\inner]
+print map ["two" "four" "five"] 'name -> set? name
+
+trailingModule: module [
+    first: method.public [x][ x + 1 ]!
+    second: method.public [x][ \first x * 2 ]
+]!
+print trailingModule\second 5
+
+define :trailing [
+    init: constructor [name]!
+    shout: method [][ upper \name ]
+]
+say: to :trailing ["bob"]!
+print say\shout
