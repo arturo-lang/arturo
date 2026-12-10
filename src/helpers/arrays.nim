@@ -18,7 +18,7 @@ import vm/[checks, globals]
 when not defined(WEB):
     import vm/[errors, faults]
 import vm/values/comparison
-import vm/values/value
+import vm/values/[printable, value]
 import vm/values/custom/vbinary
 
 #=======================================
