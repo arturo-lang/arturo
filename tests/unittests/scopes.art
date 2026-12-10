@@ -439,3 +439,35 @@ print throws? [ using.flat html [ throw "oops" ] ]
 print throws? [ do "div 7 2" ]
 print throws? [ using #[a: 1] [ throw "oops" ] ]
 print set? 'this
+
+; functions created inside a method can see its variables - and `this`
+define :counter [
+    init: method [step][ this\step: step ]
+    all: method [upTo, offset][
+        next: function [x][
+            value: offset + x * this\step
+            value
+        ]
+        map 1..upTo 'x -> next x
+    ]
+    adder: method [n][
+        plus: function [x][
+            res: x + n
+            res
+        ]
+        twice: function [x][
+            y: plus x
+            plus y
+        ]
+        twice 1
+    ]
+]
+counter: to :counter [10]!
+print counter\all 3 5
+print counter\adder 100
+
+; ...and that's what makes `super` work, at any level
+define :lvlA [ init: method [x][ this\x: x ] ]
+define :lvlB is :lvlA [ init: method [x y][ super x  this\y: y ] ]
+define :lvlC is :lvlB [ init: method [x y z][ super x y  this\z: z ] ]
+print to :lvlC [1 2 3]
