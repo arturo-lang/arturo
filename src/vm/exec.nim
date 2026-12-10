@@ -1090,7 +1090,7 @@ proc ExecLoop*(cnst: ValueArray, it: VBinary) =
                     if target.kind == Method: callMethod(target, pathName(path.p))
                     else: callFunction(target, pathName(path.p))
 
-            of RSRV13               : discard
+            of RSRV11               : discard
 
             # block execution
             of opExec               :

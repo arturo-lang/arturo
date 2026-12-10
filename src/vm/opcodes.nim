@@ -332,7 +332,7 @@ type
 
         # calls
         opInvoke        = 0xD5      # ()                       # path              #
-        RSRV13          = 0xD6      #
+        RSRV11          = 0xD6      #
 
         # block execution
         opExec          = 0xD7      # ()                       # block             #
