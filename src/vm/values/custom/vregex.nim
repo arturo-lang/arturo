@@ -97,7 +97,10 @@ proc contains*(str: string, rx: VRegex): bool =
 
 proc contains*(str: string, rx: VRegex, at: int): bool =
     when defined(WEB):
-        let robj = newRegexObj(".{" & $(at) & "}" & $(rx))
+        if at notin 0..str.len: return false
+        # (JS counts UTF-16 code units, not bytes)
+        let skipped = cstring(str[0..<at]).len
+        let robj = newRegExp(cstring("[\\s\\S]{" & $(skipped) & "}(?:" & $(rx) & ")"), rx.flags)
         cstring(str).contains(robj)
     else:
         at in 0..str.len and nre.contains(str, rx, start=at)
