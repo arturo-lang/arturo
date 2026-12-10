@@ -70,6 +70,20 @@ when not defined(WEB):
 # TODO(VM/values/comparison) Verify all value types are properly handled by all overloads
 #  labels: vm, values, enhancement, unit-test
 
+proc sameItems(a, b: ValueArray): bool =
+    ## Check if given blocks have the same contents
+    if a.len != b.len: return false
+
+    for i in 0..a.high:
+        let x {.cursor.} = a[i]
+        let y {.cursor.} = b[i]
+        # (the most common case: without even calling `==`)
+        if x.kind == Integer and bothNormalIntegers(x, y):
+            if x.i != y.i: return false
+        elif not (x == y):
+            return false
+    true
+
 proc `==`*(x: Value, y: Value): bool =
     if bothNormalIntegers(x, y):
         return x.i == y.i
@@ -157,12 +171,7 @@ proc `==`*(x: Value, y: Value): bool =
             return x.trans.constants == y.trans.constants and x.trans.instructions == y.trans.instructions
         of Inline, Block:
             when not defined(WEB): checkNesting()
-            if x.a.len != y.a.len: 
-                return false
-            for i, child in x.a:
-                if child != y.a[i]: 
-                    return false
-            return true
+            return sameItems(x.a, y.a)
         of Module:
             return x.singleton == y.singleton
         of Range:   
