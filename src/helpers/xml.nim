@@ -12,7 +12,7 @@
 
 
 import strtabs
-import tables, parsexml, xmlparser, xmltree
+import strutils, tables, parsexml, xmlparser, xmltree
 
 import extras/htmlparser
 
@@ -53,6 +53,29 @@ proc unescapeXmlEntities*(s: string): string =
             result.add(s[i])
             inc i
 
+proc mergedText*(node: XmlNode): seq[XmlNode] =
+    ## The contents of given element, with every text as one single node:
+    ## the parser splits them at entities & spaces, e.g. `a &amp; b`
+    ## (any whitespace around the text remains a node of its own)
+    proc isText(n: XmlNode): bool = n.kind == xnText
+    proc isBlank(n: XmlNode): bool = n.text.isEmptyOrWhitespace()
+
+    var i = 0
+    while i < node.len:
+        result.add(node[i])
+        if node[i].isText and not node[i].isBlank:
+            var last = i
+            var j = i+1
+            while j < node.len and node[j].isText:
+                if not node[j].isBlank: last = j
+                inc j
+            if last > i:
+                var text = ""
+                for k in i..last: text &= node[k].text
+                result[^1] = newText(text)
+                i = last
+        inc i
+
 proc parseXMLNode*(node: XmlNode): Value =
     result = newDictionary()
     case node.kind:
@@ -65,7 +88,7 @@ proc parseXMLNode*(node: XmlNode): Value =
                     attrsDict.d[k] = newString(v)
             result.d["attrs"] = attrsDict
             var children = newBlock()
-            for sub in items(node):
+            for sub in mergedText(node):
                 children.a.add(parseXMLNode(sub))
             result.d["children"] = children
         of xnText, xnVerbatimText:
