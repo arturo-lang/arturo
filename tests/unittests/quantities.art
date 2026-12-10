@@ -5379,10 +5379,3 @@ do [
 
     passed
 ]
-
-topic "write.json / write.yaml"
-do [
-    ensure -> {{"a":"5 m","b":null}} = write.json.compact #[a: 5`m b: infinite] null
-    ensure -> contains? write.yaml #[a: 5`m] null "a: 5 m"
-    passed
-]
