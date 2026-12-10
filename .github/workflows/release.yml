@@ -166,6 +166,7 @@ jobs:
                 arch: ${{ matrix.arch }}
                 ui: ${{ matrix.ui }}
                 support: ${{ matrix.support }}
+                src: ${{ github.ref }}
                 create_artifact: 'true'
                 artifact_version: ${{ needs.Validate.outputs.version }}
                 release: 'true'
