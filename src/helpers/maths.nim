@@ -440,7 +440,9 @@ else:
             newInteger(exp(X.bi, y.bi, Z.bi))
 
 proc cartesianProduct*[T](a: varargs[seq[T]]): seq[seq[T]] =
-    if a.len == 1:
+    if a.len == 0:
+        return
+    elif a.len == 1:
         for x in a[0]:
           result.add(@[x])
     else:
