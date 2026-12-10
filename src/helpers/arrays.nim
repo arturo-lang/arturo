@@ -15,6 +15,8 @@ import algorithm, hashes, sequtils, strutils, tables, unicode
 import helpers/sets
 
 import vm/[checks, globals]
+when not defined(WEB):
+    import vm/[errors, faults]
 import vm/values/comparison
 import vm/values/value
 import vm/values/custom/vbinary
@@ -43,6 +45,8 @@ proc sortedByKey*(arr: ValueArray, key: string, order: SortOrder): ValueArray =
     for p in keyed: result.add(p[1])
 
 proc flattened*(v: Value,once = false,level = 0): Value =
+    when not defined(WEB): checkNesting()
+
     result = newBlock()
 
     for item in v.a:
@@ -257,6 +261,8 @@ proc prependInPlace*(s: var Value, t: Value) {.inline.} =
 
 
 proc inNestedBlock*(container: ValueArray, target: Value): bool =
+    when not defined(WEB): checkNesting()
+
     for element in container:
         if element == target:
             return true

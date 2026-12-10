@@ -12,6 +12,8 @@
 
 import tables
 
+when not defined(WEB):
+    import vm/[errors, faults]
 import vm/values/value
 
 #=======================================
@@ -25,6 +27,8 @@ proc flattenedDictionary*(vd: ValueDict): ValueArray =
         
         
 proc getValuesinDeep*(dict: ValueDict): ValueArray =
+    when not defined(WEB): checkNesting()
+
     for key, value in dict.pairs:
         if value.kind == Dictionary:
             result.add getValuesinDeep(value.d)

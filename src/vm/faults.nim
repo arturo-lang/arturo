@@ -184,3 +184,10 @@ template stackExhausted*(): bool =
     ## (no local of our own: taking its address costs, in a hot loop)
     let sp = cast[uint](frameAddress(0))
     sp < StackLimit and sp > StackBottom
+
+template checkNesting*() =
+    ## To be called by whatever goes through all of a value's contents,
+    ## recursively: if we're running out of stack, then it's one that
+    ## contains itself
+    {.cast(noSideEffect).}:
+        if unlikely(stackExhausted()): Error_CircularReference()

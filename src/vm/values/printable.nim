@@ -101,7 +101,29 @@ proc valueKind*(v: Value, withBigInfo: static bool = false): string {.inline.} =
             if v.kind==Integer and v.iKind==BigInteger:
                 result &= " (big)"
 
+var
+    # the blocks, dictionaries & objects we are currently printing,
+    # so that we can spot a value that contains itself
+    Printing {.threadvar.}: seq[uint]
+
+proc containerId(v: Value): uint {.inline.} =
+    ## What identifies a value that contains others
+    ## (0, for anything else)
+    case v.kind:
+        of Inline, Block    : cast[uint](v)
+        of Dictionary       : cast[uint](v.d)
+        of Object           : cast[uint](v.o)
+        else                : 0'u
+
 proc `$`*(v: Value): string {.inline.} =
+    let container = containerId(v)
+    if container != 0:
+        if container in Printing: return "[...]"
+        Printing.add(container)
+
+    defer:
+        if container != 0: Printing.delete(Printing.find(container))
+
     case v.kind:
         of Null         : return "null"
         of Logical      : return $(v.b)
@@ -254,6 +276,16 @@ template stdoutWrite(sss: string): untyped =
     else: target[] &= sss
 
 proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepend="", inline: bool=false, compact: bool=false, indexed: bool=false, target: ref string = nil) {.exportc.} =
+
+    let container = containerId(v)
+    if container != 0:
+        if container in Printing:
+            stdoutWrite "[...]"
+            return
+        Printing.add(container)
+
+    defer:
+        if container != 0: Printing.delete(Printing.find(container))
 
     let typeSuffix = proc (v: Value): string =
         if compact: ""
@@ -678,12 +710,7 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
     let isEmpty = (v.kind in {Inline, Block} and v.a.len==0) or (v.kind==Dictionary and v.d.len==0)
     let multiline = pretty and not unwrap and not isEmpty
 
-    let container =
-        case v.kind:
-            of Inline, Block    : cast[uint](v)
-            of Dictionary       : cast[uint](v.d)
-            of Object           : cast[uint](v.o)
-            else                : 0'u
+    let container = containerId(v)
 
     if container != 0:
         if container in Codifying:

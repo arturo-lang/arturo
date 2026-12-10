@@ -481,19 +481,21 @@ proc evaluateBlock*(blok: Node, consts: var ValueArray, it: var VBinary, isDicti
 
         i += 1
 
-func holdsReferenceValues(v: Value): bool =
+func holdsReferenceValues(v: Value, depth = 0): bool =
     ## Check whether given block contains values - not code -
     ## that may be changed in-place, or even reference themselves:
     ## e.g. a Dictionary or an Object, coming from an evaluated `@[...]`
     ##
     ## Such a block can be neither (safely) hashed, nor share its
     ## translation with another one that just looks the same
+    if depth > 1000: return true     # most likely, a block containing itself
+
     for item in v.a:
         case item.kind:
             of Dictionary, Object, Store:
                 return true
             of Block, Inline:
-                if holdsReferenceValues(item):
+                if holdsReferenceValues(item, depth+1):
                     return true
             else:
                 discard

@@ -19,6 +19,9 @@ when defined(WEB):
 else:
     import helpers/bignums as BignumsHelper
 
+when not defined(WEB):
+    import vm/[errors, faults]
+
 import vm/stack
 import vm/values/types
 import vm/values/value
@@ -153,6 +156,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Bytecode:
             return x.trans.constants == y.trans.constants and x.trans.instructions == y.trans.instructions
         of Inline, Block:
+            when not defined(WEB): checkNesting()
             if x.a.len != y.a.len: 
                 return false
             for i, child in x.a:
@@ -164,6 +168,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Range:   
             return x.rng == y.rng
         of Dictionary:
+            when not defined(WEB): checkNesting()
             if x.d.len != y.d.len: 
                 return false
             for k, v in pairs(x.d):
@@ -182,6 +187,7 @@ proc `==`*(x: Value, y: Value): bool =
                 mgk(@[x,y])
                 return isTrue(stack.pop())
             else:
+                when not defined(WEB): checkNesting()
                 if x.o.len != y.o.len: return false
                 if x.proto != y.proto: return false
                 for k,v in pairs(x.o):
