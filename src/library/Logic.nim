@@ -23,6 +23,19 @@ import vm/lib
 import vm/[exec]
 
 #=======================================
+# Helpers
+#=======================================
+
+proc conditionOf(blk: Value): VLogical =
+    ## Run given block and get the condition in it
+    ## (no condition - e.g. an empty block - is as good as false)
+    let stop = SP
+    execUnscoped(blk)
+    let res = popResult(stop)
+    if unlikely(res.kind == Null): False
+    else: res.b
+
+#=======================================
 # Definitions
 #=======================================
 
@@ -98,25 +111,21 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        execUnscoped(x)
-                        if isFalse(stack.pop()):
+                        if conditionOf(x) == False:
                             push(newLogical(false))
                             return
 
-                        execUnscoped(y)
-                        push(newLogical(stack.pop().b))
+                        push(newLogical(conditionOf(y)))
                     else:
                         # block logical
-                        execUnscoped(x)
-                        push(newLogical(And(stack.pop().b,y.b)))
+                        push(newLogical(And(conditionOf(x),y.b)))
                 else:
                     # logical block
                     if isFalse(x):
                         push(newLogical(false))
                         return
 
-                    execUnscoped(y)
-                    push(newLogical(stack.pop().b))
+                    push(newLogical(conditionOf(y)))
 
     builtin "any?",
         alias       = unaliased, 
@@ -208,25 +217,21 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        execUnscoped(x)
-                        if isFalse(stack.pop()):
+                        if conditionOf(x) == False:
                             push(newLogical(true))
                             return
 
-                        execUnscoped(y)
-                        push(newLogical(Not(stack.pop().b)))
+                        push(newLogical(Not(conditionOf(y))))
                     else:
                         # block logical
-                        execUnscoped(x)
-                        push(newLogical(Nand(stack.pop().b, y.b)))
+                        push(newLogical(Nand(conditionOf(x), y.b)))
                 else:
                     # logical block
                     if isFalse(x):
                         push(newLogical(true))
                         return
 
-                    execUnscoped(y)
-                    push(newLogical(Not(stack.pop().b)))
+                    push(newLogical(Not(conditionOf(y))))
 
     builtin "nor?",
         alias       = unaliased, 
@@ -256,25 +261,21 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        execUnscoped(x)
-                        if isTrue(stack.pop()):
+                        if conditionOf(x) == True:
                             push(newLogical(false))
                             return
 
-                        execUnscoped(y)
-                        push(newLogical(Not(stack.pop().b)))
+                        push(newLogical(Not(conditionOf(y))))
                     else:
                         # block logical
-                        execUnscoped(x)
-                        push(newLogical(Nor(stack.pop().b, y.b)))
+                        push(newLogical(Nor(conditionOf(x), y.b)))
                 else:
                     # logical block
                     if isTrue(x):
                         push(newLogical(false))
                         return
 
-                    execUnscoped(y)
-                    push(newLogical(Not(stack.pop().b)))
+                    push(newLogical(Not(conditionOf(y))))
 
     builtin "not?",
         alias       = logicalnot, 
@@ -298,8 +299,7 @@ proc defineModule*(moduleName: string) =
             if xKind==Logical:
                 push(newLogical(Not(x.b)))
             else:
-                execUnscoped(x)
-                push(newLogical(Not(stack.pop().b)))
+                push(newLogical(Not(conditionOf(x))))
 
     builtin "or?",
         alias       = logicalor, 
@@ -329,25 +329,21 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        execUnscoped(x)
-                        if isTrue(stack.pop()):
+                        if conditionOf(x) == True:
                             push(newLogical(true))
                             return
 
-                        execUnscoped(y)
-                        push(newLogical(stack.pop().b))
+                        push(newLogical(conditionOf(y)))
                     else:
                         # block logical
-                        execUnscoped(x)
-                        push(newLogical(Or(stack.pop().b, y.b)))
+                        push(newLogical(Or(conditionOf(x), y.b)))
                 else:
                     # logical block
                     if isTrue(x):
                         push(newLogical(true))
                         return
 
-                    execUnscoped(y)
-                    push(newLogical(stack.pop().b))
+                    push(newLogical(conditionOf(y)))
 
     builtin "true?",
         alias       = unaliased, 
@@ -397,14 +393,12 @@ proc defineModule*(moduleName: string) =
             if xKind == Logical: 
                 a = x.b
             else:
-                execUnscoped(x)
-                a = stack.pop().b
+                a = conditionOf(x)
 
             if yKind == Logical: 
                 b = y.b
             else:
-                execUnscoped(y)
-                b = stack.pop().b
+                b = conditionOf(y)
 
             push(newLogical(Xnor(a, b)))
 
@@ -435,14 +429,12 @@ proc defineModule*(moduleName: string) =
             if xKind == Logical: 
                 a = x.b
             else:
-                execUnscoped(x)
-                a = stack.pop().b
+                a = conditionOf(x)
 
             if yKind == Logical: 
                 b = y.b
             else:
-                execUnscoped(y)
-                b = stack.pop().b
+                b = conditionOf(y)
 
             push(newLogical(Xor(a, b)))
             
