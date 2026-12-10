@@ -61,7 +61,6 @@ kInf: info.get'k
 print kInf\description
 print kInf\attrs
 print kInf\returns
-print kInf\example
 print k 2
 
 uInf: info.get'undocumented

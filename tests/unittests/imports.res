@@ -35,3 +35,5 @@ requires (newer): true
 requires (older): true 
 needs (nothing): false 
 needs (unknown feature): true 
+get URL-friendly version
+slug "Hello World"      ; => hello-world

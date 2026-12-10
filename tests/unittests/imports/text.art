@@ -1,5 +1,11 @@
 text: module [
-    slug: method.public [s :string][ join.with:"-" split.words lower s ]
+    slug: method.public [s :string][
+        ;; description: « get URL-friendly version
+        ;; example: {
+        ;;      slug "Hello World"      ; => hello-world
+        ;; }
+        join.with:"-" split.words lower s
+    ]
     title: method.public [s :string][ capitalize \slug s ]
     init: method.public [][ "text: init" ]
 ]!

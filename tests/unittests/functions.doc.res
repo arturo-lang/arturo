@@ -8,7 +8,6 @@ does something
 multiply by ten
 [twice:[types:[:logical] description:...two times]]
 :integer 
-k 2     ; => 20 
 20
 false
 :any 

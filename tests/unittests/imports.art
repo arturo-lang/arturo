@@ -129,3 +129,9 @@ print ["requires (newer):" throws? [ import relative "imports/packages/newer" ]]
 print ["requires (older):" throws? [ import relative "imports/packages/older" ]]
 print ["needs (nothing):" throws? [ import relative "imports/packages/noFeatures" ]]
 print ["needs (unknown feature):" throws? [ import relative "imports/packages/unknownFeature" ]]
+
+; what we import keeps its documentation
+import.only: [slug] .as: #[urlFriendly: 'slug] relative "imports/text.art"!
+slugInfo: info.get 'urlFriendly
+print slugInfo\description
+print slugInfo\example
