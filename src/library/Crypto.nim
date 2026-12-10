@@ -178,11 +178,13 @@ proc defineModule*(moduleName: string) =
             if yKind == Binary and y.n.len != KeySize:
                 Error_InvalidValue(currentBuiltinName, "", "a key of " & $(y.n.len) & " bytes", "a key of " & $(KeySize) & " bytes, or a password")
 
-            let data = if xKind == Binary: x.n else: @(x.s.toOpenArrayByte(0, x.s.high))
-            if yKind == Binary:
-                push(newBinary(encryptBytes(data, y.n, isPassword=false)))
-            else:
-                push(newBinary(encryptBytes(data, y.s.toOpenArrayByte(0, y.s.high), isPassword=true)))
+            template encrypted(data: untyped): Value =
+                newBinary(
+                    if yKind == Binary: encryptBytes(data, y.n, isPassword=false)
+                    else: encryptBytes(data, y.s.toOpenArrayByte(0, y.s.high), isPassword=true)
+                )
+
+            push(if xKind == Binary: encrypted(x.n) else: encrypted(x.s.toOpenArrayByte(0, x.s.high)))
 
     builtin "hash",
         alias       = unaliased, 
