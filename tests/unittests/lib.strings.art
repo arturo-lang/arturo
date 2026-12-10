@@ -470,3 +470,12 @@ do [
     passed
 ]
 
+
+topic « numeric?
+print map ["3.14" "18966" "-5" "3:5" "0xff"] => numeric?
+print map ["hello" "123xxy" "" "1 2"] => numeric?
+print numeric? '7'
+
+; not even valid code
+print map ["(" ")" "[" "{" "\"" "0xzz"] => numeric?
+print numeric? '('

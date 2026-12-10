@@ -1052,13 +1052,25 @@ proc `/=`*(x: var Value, y: Value) =
         else:
             objectOperationOrNothing("div", DivM, inplace=true)
 
+proc floatingDiv[T, U](x: T, y: U): float =
+    ## divide two integers - at least one of them being big -
+    ## and get a floating-point number
+    when defined(WEB):
+        toFloat(x) / toFloat(y)
+    else:
+        let dividend = when T is int: newInt(x) else: x
+        let divisor = when U is int: newInt(y) else: y
+        toCDouble(newFloat(dividend) / divisor)
+
 proc `//`*(x: Value, y: Value): Value =
     ## divide (floating-point division) given values and return the result
     
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   return normalIntegerFDiv(x.i, y.i)
-        of Integer    || BigInteger     :   return newInteger(x.i // notZero(y.bi))
+        of Integer    || BigInteger     :   return newFloating(floatingDiv(toBig(x.i), notZero(y.bi)))
+        of BigInteger || Integer        :   return newFloating(floatingDiv(x.bi, toBig(notZero(y.i))))
+        of BigInteger || BigInteger     :   return newFloating(floatingDiv(x.bi, notZero(y.bi)))
         of Integer    || Floating       :   return newFloating(float(x.i) / notZero(y.f))
         of BigInteger || Floating       :   return newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   return newRational(x.i / notZero(y.rat))
@@ -1091,7 +1103,9 @@ proc `//=`*(x: var Value, y: Value) =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   normalIntegerFDivI(x, y.i)
-        of Integer    || BigInteger     :   x = newInteger(x.i // notZero(y.bi))
+        of Integer    || BigInteger     :   x = newFloating(floatingDiv(toBig(x.i), notZero(y.bi)))
+        of BigInteger || Integer        :   x = newFloating(floatingDiv(x.bi, toBig(notZero(y.i))))
+        of BigInteger || BigInteger     :   x = newFloating(floatingDiv(x.bi, notZero(y.bi)))
         of Integer    || Floating       :   x = newFloating(float(x.i) / notZero(y.f))
         of BigInteger || Floating       :   x = newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   x = newRational(x.i / notZero(y.rat))

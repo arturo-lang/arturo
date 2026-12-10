@@ -95,6 +95,9 @@
 >> gcd / lcm - empty :block
 [+] passed!
 
+>> lcm - big & negative results
+[+] passed!
+
 >> odd? / even?
 [+] passed!
 [+] passed!
@@ -127,3 +130,6 @@
 -11/10
 -15432/125
 -1/100000
+
+>> sqrt.integer - around 2^62
+[+] passed!
