@@ -1121,7 +1121,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         result = s
                 else:
-                    result = strutils.unescape(s, prefix="", suffix="")
+                    result = unescaped(s)
 
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
