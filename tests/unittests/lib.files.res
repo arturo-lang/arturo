@@ -788,3 +788,7 @@ Removed: temp/
 >> read.toml -- dates & mixed arrays
 
 passed!
+
+>> write.json / write.yaml -- quantities
+
+passed!

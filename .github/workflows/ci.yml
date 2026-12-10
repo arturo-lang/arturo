@@ -28,13 +28,14 @@ jobs:
                                                                    
         strategy:
             matrix:
-                # pull requests: just one build for each of the main platforms,
+                # pull requests: just one build for each of the main platforms (+ web),
                 # the whole lot runs once they get merged into master
                 include: >-
                     ${{ fromJSON(github.event_name == 'pull_request' && '[
                         {"os": "linux",   "arch": "arm64", "ui": true},
                         {"os": "macos",   "arch": "amd64", "ui": true},
-                        {"os": "windows", "arch": "amd64", "ui": true}
+                        {"os": "windows", "arch": "amd64", "ui": true},
+                        {"os": "web",     "arch": "js"}
                     ]' || '[
                         {"os": "linux",   "arch": "amd64", "ui": true},
                         {"os": "linux",   "arch": "amd64", "ui": true, "support": "legacy"},

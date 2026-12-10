@@ -16,7 +16,7 @@ import helpers/sets
 
 import vm/[checks, globals]
 import vm/values/comparison
-import vm/values/value
+import vm/values/[printable, value]
 import vm/values/custom/vbinary
 
 #=======================================
