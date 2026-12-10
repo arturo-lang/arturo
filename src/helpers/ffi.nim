@@ -121,7 +121,7 @@ type
     # that frees it (called with the last :pointer referring to it)
     NativeHandleObj = object of RootObj
         address     : pointer
-        free        : proc (p: pointer) {.cdecl.}
+        free        : proc (p: pointer) {.cdecl, raises: [].}
 
     NativeHandle = ref NativeHandleObj
 
@@ -967,7 +967,7 @@ proc owned(p: Value, free: pointer): Value =
         return p
     newPointer(p.pt.address, 0, NativeHandle(
         address: p.pt.address,
-        free: cast[proc (p: pointer) {.cdecl.}](free)
+        free: cast[proc (p: pointer) {.cdecl, raises: [].}](free)
     ))
 
 proc performWritebacks(ctx: var CallContext, free: pointer = nil) =
