@@ -880,7 +880,7 @@ proc defineModule*(moduleName: string) =
             ][
                 ;; description: « takes two numbers and adds them up
                 ;; options: [
-                ;;      mul: :integer « also multiply by given number
+                ;;      mult: :integer « also multiply by given number
                 ;; ]
                 ;; returns: :integer :floating
                 ;; example: {
@@ -909,7 +909,7 @@ proc defineModule*(moduleName: string) =
             ; |        returns  :integer :floating
             ; |--------------------------------------------------------------------------------
             ..........
-            publicF: function .export:['x] [z][
+            publicF: function [z].export:['x][
                 print ["z =>" z]
                 x: 5
             ]
