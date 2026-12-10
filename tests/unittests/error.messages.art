@@ -3,7 +3,7 @@ topic: $[topic :string] -> print ~"\n>> |topic|"
 passed: $[] -> print "[+] passed!"
 
 fixture: $[name] -> relative ~"errorpositions/|name|.art"
-run: $[name] -> execute ~{|sys\binary| --no-color "|fixture name|"}
+run: $[name] -> execute ~{|sys\binary| --colorless "|fixture name|"}
 
 ; tests
 
@@ -37,7 +37,7 @@ topic "lines above 65535"
 do [
     path: relative "errorpositions/generated-long.art"
     write (repeat "\n" 69999) ++ "print 1/0\n" path
-    output: execute ~{|sys\binary| --no-color "|path|"}
+    output: execute ~{|sys\binary| --colorless "|path|"}
     delete path
     ensure -> contains? output "Line: 70000"
     passed
@@ -93,7 +93,7 @@ topic "code running from bytecode"
 do [
     execute ~{|sys\binary| -c "|fixture "bytecode"|"}
     compiled: (fixture "bytecode") ++ ".bcode"
-    output: execute ~{|sys\binary| --no-color -x "|compiled|"}
+    output: execute ~{|sys\binary| --colorless -x "|compiled|"}
     delete compiled
     ensure -> not? contains? output ".bcode"
     ensure -> contains? output "bytecode.art"
@@ -107,7 +107,7 @@ do [
     source: fixture "bytecode"
     moved: source ++ ".moved"
     rename source moved
-    output: execute ~{|sys\binary| --no-color -x "|source|.bcode"}
+    output: execute ~{|sys\binary| --colorless -x "|source|.bcode"}
     rename moved source
     delete source ++ ".bcode"
     ensure -> contains? output "Division by zero"

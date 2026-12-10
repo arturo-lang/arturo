@@ -3,7 +3,7 @@ topic: $[topic :string] -> print ~"\n>> |topic|"
 passed: $[] -> print "[+] passed!"
 
 fixture: $[name] -> relative ~"errorpositions/|name|.art"
-run: $[name] -> execute ~{|sys\binary| --no-color "|fixture name|"}
+run: $[name] -> execute ~{|sys\binary| --colorless "|fixture name|"}
 
 ; tests
 

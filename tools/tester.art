@@ -19,7 +19,7 @@ args: remove arg "--web"
 errorMargin: 0
 if 1 = size args -> errorMargin: to :integer first args
 
-runCommand: ~{|sys\binary| --no-color}
+runCommand: ~{|sys\binary| --colorless}
 
 if web? [
     jsEngine: "node"
