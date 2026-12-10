@@ -48,6 +48,7 @@ import vm/[errors, eval, exec, parse, runtime]
 when defined(BUNDLE):
     import std/private/ospaths2
     import vm/bundle/resources
+    import vm/values/custom/vversion
 
 #=======================================
 # Helpers
@@ -1124,68 +1125,67 @@ proc defineModule*(moduleName: string) =
                 let newNames = asAttr()
                 var importOnly: seq[string] = @[]
 
-                when defined(BUNDLE):
-                    let (src, path) = getBundledResource(x.s)
-                    importingFile(path, x.s):
-                        let parsed = doParse(src, isFile=false, inFile=true)
-                        if not parsed.isNil:
-                            var previous: ValueDict
-                            let syms = scopedModule(path, parsed, importOnly, previous)
-                            setSymbols(syms, force, newNames, previous, inModule)
+                var verspec = (true, NoPackageVersion)
+                var pkgs: seq[string]
+                if xKind in {String, Literal}:
+                    pkgs.add(x.s)
                 else:
-                    var verspec = (true, NoPackageVersion)
-                    var pkgs: seq[string]
-                    if xKind in {String, Literal}:
-                        pkgs.add(x.s)
+                    pkgs = x.a.map((p)=>p.s)
+
+                let multiple = pkgs.len > 1
+                
+                if checkAttr("version"):
+                    verspec = (hadAttr("min"), aVersion.version)
+
+                if checkAttr("branch"):
+                    branch = aBranch.s
+
+                if checkAttr("only"):
+                    importOnly = aOnly.a.map((w) =>  w.s)
+
+                let verboseBefore = VerbosePackager
+                if verbose:
+                    VerbosePackager = true
+
+                var ret: ValueArray
+
+                for pkg in pkgs:
+                    when defined(BUNDLE):
+                        # which one it is, has already been decided
+                        let version = (if verspec[1] == NoPackageVersion: "" else: $(verspec[1]))
+                        let (code, src) = getBundledModule(pkg, version)
+                        if src == "":
+                            Error_PackageNotFound(pkg)
                     else:
-                        pkgs = x.a.map((p)=>p.s)
-
-                    let multiple = pkgs.len > 1
-                    
-                    if checkAttr("version"):
-                        verspec = (hadAttr("min"), aVersion.version)
-
-                    if checkAttr("branch"):
-                        branch = aBranch.s
-
-                    if checkAttr("only"):
-                        importOnly = aOnly.a.map((w) =>  w.s)
-
-                    let verboseBefore = VerbosePackager
-                    if verbose:
-                        VerbosePackager = true
-
-                    var ret: ValueArray
-
-                    for pkg in pkgs:
-                        if (let res = getEntryForPackage(pkg, verspec, branch, latest); res.isSome):
-                            let src = res.get()
-
-                            if not src.fileExists():
-                                Error_PackageNotValid(pkg)
-
-                            importingFile(src, pkg):
-                                if not lean:
-                                    let parsed = doParse(src, isFile=true)
-                                    if not parsed.isNil:
-                                        var previous: ValueDict
-                                        let syms = scopedModule(src, parsed, importOnly, previous)
-                                        setSymbols(syms, force, newNames, previous, inModule)
-                                else:
-                                    let parsed = doParse(src, isFile=true)
-                                    if not parsed.isNil:
-                                        let got = execScopedModule(parsed, importOnly)
-                                        if multiple:
-                                            ret.add(newDictionary(got))
-                                        else:
-                                            push(newDictionary(got))
-                        else:
+                        let res = getEntryForPackage(pkg, verspec, branch, latest)
+                        if res.isNone:
                             Error_PackageNotFound(pkg)
 
-                    VerbosePackager = verboseBefore
+                        let src = res.get()
+                        if not src.fileExists():
+                            Error_PackageNotValid(pkg)
 
-                    if multiple:
-                        push(newBlock(ret))
+                    importingFile(src, pkg):
+                        let parsed =
+                            when defined(BUNDLE): doParse(code, isFile=false, inFile=true)
+                            else: doParse(src, isFile=true)
+
+                        if not parsed.isNil:
+                            if not lean:
+                                var previous: ValueDict
+                                let syms = scopedModule(src, parsed, importOnly, previous)
+                                setSymbols(syms, force, newNames, previous, inModule)
+                            else:
+                                let got = execScopedModule(parsed, importOnly)
+                                if multiple:
+                                    ret.add(newDictionary(got))
+                                else:
+                                    push(newDictionary(got))
+
+                VerbosePackager = verboseBefore
+
+                if multiple:
+                    push(newBlock(ret))
 
     # TOOD(Core\let) Update thrown errors
     # Basically those errors are placeholders, and need to be replaced very soon.

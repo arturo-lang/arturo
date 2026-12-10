@@ -39,6 +39,9 @@ import helpers/csources
 import helpers/natives
 import helpers/objects
 
+when defined(BUNDLE):
+    import vm/bundle/resources
+
 import vm/[errors, exec, globals, opcodes, stack]
 import vm/values/[comparison, value, printable]
 import vm/values/custom/[vrational, vsymbol]
@@ -816,6 +819,14 @@ proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
     ## (every library loaded stays loaded)
     var notCompiled = ""
     for name in names:
+        when defined(BUNDLE):
+            if (let library = getBundledLibrary(name); library != ""):
+                if not NativeLibraries.hasKey(library):
+                    let handle = loadLib(library)
+                    if handle.isNil: continue
+                    NativeLibraries[library] = handle
+                return (name, NativeLibraries[library])
+
         if name.isCSource():
             # our own C code: the library is made from it
             if not fileExists(name): continue

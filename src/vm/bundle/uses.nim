@@ -17,7 +17,9 @@
 #=======================================
 
 when defined(BUNDLE):
-    import json, os, sequtils
+    import json, sequtils
+
+import os, strutils
 
 #=======================================
 # Compile-time
@@ -36,3 +38,15 @@ template bundleUses*(module: static string): bool =
     ## Is the given library module part of the bundle?
     ## (outside of bundles: always)
     not defined(BUNDLE) or BundleModules.contains(module)
+
+#=======================================
+# Helpers
+#=======================================
+
+proc importedAs*(name: string, version = ""): string =
+    ## What an imported package/file/library is listed as
+    ## in the bundle: the name/path `import` is given when run
+    ## (the same for the bundler & the bundle - on every OS)
+    result = name.normalizedPath().replace('\\', '/')
+    if version != "":
+        result &= " " & version

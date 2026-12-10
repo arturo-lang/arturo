@@ -1,1 +1,1 @@
-print size to :string do (repeat "[" 200000) ++ repeat "]" 200000
+print size to :string do (repeat "[" 2000000) ++ repeat "]" 2000000
