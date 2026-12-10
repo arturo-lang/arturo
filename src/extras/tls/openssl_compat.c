@@ -21,8 +21,6 @@
  * - no server side
  */
 
-#include <limits.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -728,10 +726,10 @@ int SSL_in_init(const SSL* s) {
     return mbedtls_ssl_is_handshake_over((mbedtls_ssl_context*)&s->ssl) ? 0 : 1;
 }
 
-/* (Nim declares the sizes as `int`, that is: pointer-sized) */
-int SSL_read(SSL* s, void* buf, ptrdiff_t num) {
+/* (Nim declares the sizes both as `int` and as `cint`: so, the 32 bits that
+ * are always there are the only ones we can count on) */
+int SSL_read(SSL* s, void* buf, int num) {
     if (num <= 0) return 0;
-    if (num > INT_MAX) num = INT_MAX;
 
     /* like OpenSSL: once the peer has closed, keep reporting it (mbedTLS
      * would go back to the transport and wait for more data) */
@@ -752,9 +750,8 @@ int SSL_read(SSL* s, void* buf, ptrdiff_t num) {
     return fail(s, ret);
 }
 
-int SSL_write(SSL* s, const void* buf, ptrdiff_t num) {
+int SSL_write(SSL* s, const void* buf, int num) {
     if (num <= 0) return 0;
-    if (num > INT_MAX) num = INT_MAX;
     if (!s->hostnameSet && !mbedtls_ssl_is_handshake_over(&s->ssl)) {
         int h = SSL_do_handshake(s);
         if (h != 1) return h;
