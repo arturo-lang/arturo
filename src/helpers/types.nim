@@ -66,6 +66,10 @@ proc isOfType*(tp: Value, v: Value): bool =
     if givenPrototype.isNil or givenPrototype == NoPrototypeFound:
         return false
 
+    # (the most common case: it's that very type)
+    if v.proto == givenPrototype:
+        return true
+
     var currentPrototype = v.proto
     while true:
         # TODO(Types\is?) better inheritance identification needed
