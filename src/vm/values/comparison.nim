@@ -151,7 +151,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Binary:
             return x.n == y.n
         of Bytecode:
-            return x.trans[] == y.trans[]
+            return x.trans.constants == y.trans.constants and x.trans.instructions == y.trans.instructions
         of Inline, Block:
             if x.a.len != y.a.len: 
                 return false

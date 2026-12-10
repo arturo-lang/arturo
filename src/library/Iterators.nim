@@ -148,7 +148,7 @@ template iterateRangeWithLiteral(
                 setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
                 jr += step
 
-            if unlikely(preevaled.isNil or not preevaledReusable):
+            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
@@ -183,7 +183,7 @@ template iterateBlockWithLiteral(
             else:
                 setIterSym(iterLitId, blk[indx])
 
-            if unlikely(preevaled.isNil or not preevaledReusable):
+            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
@@ -262,7 +262,7 @@ template iterateRangeWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
-            if unlikely(preevaled.isNil or not preevaledReusable):
+            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
@@ -333,7 +333,7 @@ template iterateBlockWithParams(
                 if rollingRight:
                     setIterSym(iterPrmIds[ip], res)
 
-            if unlikely(preevaled.isNil or not preevaledReusable):
+            if unlikely(preevaled.isNil or not preevaledReusable or not preevaled.isUpToDate()):
                 (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
             execUnscoped(preevaled)
             doAction
@@ -363,7 +363,7 @@ proc evalIteratorBody(body: Value, params: Value, withIndex: Value): (Translatio
     if body.kind == Bytecode:
         return (body.trans, true)
 
-    if not body.cachedTrans.isNil:
+    if not body.cachedTrans.isNil and body.cachedTrans.isUpToDate():
         return (body.cachedTrans, true)
 
     var hidden: seq[(string, Value)]

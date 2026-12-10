@@ -108,6 +108,10 @@ var
     PipeParent : Node
     CanStore   : bool
 
+    # paths compiled as plain lookups, as what they led to
+    # was not a function or a method - at that moment
+    PlainPaths* : seq[PlainPath]
+
     # the params of the function whose body we're processing:
     # whatever they hold, they're not to be bound to a fixed builtin
     # opcode, since the very same compiled body is used for every call
@@ -618,6 +622,17 @@ proc processBlock*(
         else:
             target.rewindCallBranches(optimize=true)
 
+    proc rememberPlainPath(path: ValueArray) =
+        ## The very same compiled code may run again, with the path's
+        ## root being something else (e.g. a function's param)
+        ## (`this` always is an object of the same type)
+        if path[0].kind != Word or path[0].s == "this": return
+        for part in path:
+            if part.kind notin {Word, Literal, String, Integer}: return
+        for known in PlainPaths:
+            if known.path == path: return
+        PlainPaths.add(newPlainPath(path))
+
     proc addPath(target: var Node, val: Value, isLabel: static bool=false) =
         when not isLabel:
             if (let actualMethod = CheckCallablePath(val.p); (not actualMethod.isNil) and actualMethod.kind in {Function,Method}):
@@ -648,6 +663,8 @@ proc processBlock*(
                     target.addTerminal(methodInvocation)
                
                 return
+
+            rememberPlainPath(val.p)
 
         let basePath {.cursor.} = val.p[0]
 

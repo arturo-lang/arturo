@@ -56,9 +56,15 @@ type
         serial*: uint64
         entries*: seq[ScopeEntry]
 
+    PlainPath* = ref object
+        rootId*     : int32
+        path*       : ValueArray
+        proto*      : Prototype     # the type of its root, if it's an object
+
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
+        plainPaths*: seq[PlainPath]     # paths that were not calls when compiled (see: `isUpToDate`)
 
     IntArray*   = seq[int]
 

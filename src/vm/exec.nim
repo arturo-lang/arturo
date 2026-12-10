@@ -484,7 +484,7 @@ proc execFunction*(fun: Value, fid: Hash) =
     setParams(fun.params, fun.paramIds)
 
     try:
-        if not fun.bcode.isNil:
+        if not fun.bcode.isNil and fun.bcode.trans.isUpToDate():
             ExecLoop(fun.bcode().trans.constants, fun.bcode().trans.instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
@@ -555,7 +555,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     setInlineParams(fun.params, fun.paramIds)
 
     try:
-        if not fun.bcode.isNil:
+        if not fun.bcode.isNil and fun.bcode.trans.isUpToDate():
             ExecLoop(fun.bcode().trans.constants, fun.bcode().trans.instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(fun.main, isFunctionBlock=true, params=fun.params)
@@ -610,7 +610,7 @@ proc execMethod*(meth: Value) =
         setParams(meth.mparams, meth.mparamIds)
 
     try:
-        if not meth.mbcode.isNil:
+        if not meth.mbcode.isNil and meth.mbcode.trans.isUpToDate():
             ExecLoop(meth.mbcode().trans.constants, meth.mbcode().trans.instructions)
         else:
             let (trans, storable) = doEvalAndCheckSafety(meth.mmain, isFunctionBlock=true, params=meth.mparams)

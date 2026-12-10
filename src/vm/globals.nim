@@ -297,6 +297,34 @@ proc CheckCallablePath*(pl: ValueArray): Value =
 
         pidx = pidx + 1
 
+proc newPlainPath*(path: ValueArray): PlainPath =
+    ## A path that has just been compiled as a plain lookup
+    result = PlainPath(rootId: symIdOf(path[0]), path: path)
+    let root = Syms.getById(result.rootId)
+    if (not root.isNil) and root.kind == Object:
+        result.proto = root.proto
+
+proc leadsToMethod(plain: PlainPath): bool =
+    let target = CheckCallablePath(plain.path)
+    (not target.isNil) and target.kind == Method
+
+proc isUpToDate*(trans: Translation): bool {.inline.} =
+    ## Can this - already compiled - code be used as it is?
+    ## It can't, if any of its paths was a plain lookup when
+    ## it was compiled, but is a method call now (e.g. `x\name`, where
+    ## `x` was a dictionary and now is an object with a `name` method)
+    ##
+    ## **Hint:** This runs every time the code does; so, we don't
+    ## look again into an object of the same type as the last one
+    for i in 0..trans.plainPaths.high:
+        let plain {.cursor.} = trans.plainPaths[i]
+        let root = Syms.addrById(plain.rootId)
+        if root.isNil or root[].kind != Object: continue
+        if plain.path.len == 2 and root[].proto == plain.proto: continue
+        if leadsToMethod(plain): return false
+        plain.proto = root[].proto
+    true
+
 proc FetchPathSym*(pl: ValueArray, inplace: static bool = false): Value =
     ## Gets the `.p` field of a Path or PathLiteral value
     ## looks up all subsequent path fields
