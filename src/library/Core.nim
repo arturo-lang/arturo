@@ -177,8 +177,16 @@ proc defineModule*(moduleName: string) =
 
             var sym: VSymbol
             if xKind==String:
-                sym = doParse(x.s, isFile=false).a[0].m
+                let parsed = doParse(x.s, isFile=false)
+                if parsed.a.len == 0:
+                    Error_InvalidValue(currentBuiltinName, "", codify(x), "a symbol")
+                requireValue(parsed.a[0], {Symbol, SymbolLiteral})
+
+                sym = parsed.a[0].m
             elif xKind==Block:
+                if x.a.len == 0:
+                    Error_InvalidValue(currentBuiltinName, "", codify(x), "a block with a symbol")
+
                 let elem {.cursor.} = x.a[0]
                 requireValue(elem, {Symbol, SymbolLiteral})
 
@@ -249,6 +257,11 @@ proc defineModule*(moduleName: string) =
 
             if fun.kind notin {Function, Method}:
                 Error_IncompatibleValueType(currentBuiltinName, valueKind(fun), ":function or :method")
+
+            let given = y.a.len
+            let needed = (if fun.kind == Function: int(fun.arity) else: int(fun.marity))
+            if unlikely(given < needed):
+                Error_NotEnoughArguments((if xKind in {Literal, String, Word}: x.s else: "<closure>"), given, needed)
 
             for v in y.a.reversed:
                 push(v)
@@ -550,7 +563,14 @@ proc defineModule*(moduleName: string) =
                     execUnscoped(evaled)
                     
                 else: # string
-                    let (src, tp) = getSource(x.s)
+                    when defined(BUNDLE):
+                        # (only for actual filepaths: `main` is code,
+                        # even if there is a `main.art` in there)
+                        let (src, tp) =
+                            if x.s.isBundledFile(): getBundledOrSource(x.s)
+                            else: getSource(x.s)
+                    else:
+                        let (src, tp) = getSource(x.s)
 
                     if tp==FileData:
                         pushFrame(x.s, fromFile=true)
@@ -618,13 +638,17 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             
-            if checkAttr("that"):
+            template holds(): bool =
+                # (if there's no condition at all, there's nothing that holds)
+                let stop = SP
                 execUnscoped(x)
-                if isFalse(stack.pop()):
+                SP > stop and not isFalse(stack.pop())
+
+            if checkAttr("that"):
+                if not holds():
                     Error_AssertionFailed(x.codify(), aThat.s)
             else:
-                execUnscoped(x)
-                if isFalse(stack.pop()):
+                if not holds():
                     if (let spec = x.data; not spec.isNil and spec.kind == Block):
                         # a function's own type check,
                         # for one of its parameters
@@ -1465,6 +1489,8 @@ proc defineModule*(moduleName: string) =
                 let ret = doParse(src, isFile=false)
                 if unlikely(hadAttr("data")):
                     push(parseDataBlock(ret))
+                elif ret.a.len == 0:
+                    push(VNULL)
                 else:
                     push(ret.a[0])
             else:
@@ -1820,10 +1846,12 @@ proc defineModule*(moduleName: string) =
                     if not has.isNil:
                         blk.a = @[has] & blk.a
 
+                    let conditionStop = SP
                     execUnscoped(blk)
-                    item = stack.pop()
+                    item = popResult(conditionStop)
                 
                 if not (item.kind==Null or isFalse(item)):
+                    requireValue(arr[i+1], {Block, Bytecode})
                     execUnscoped(arr[i+1])
                     if not withAny:
                         break

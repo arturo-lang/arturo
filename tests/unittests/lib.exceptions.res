@@ -26,6 +26,11 @@
 >> try: no errors
 [+] passed!
 
+>> throw: errors we've caught
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> try/throws?: control flow
 [+] passed!
 [+] passed!

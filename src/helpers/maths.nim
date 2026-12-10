@@ -416,17 +416,19 @@ else:
             result = 0
             var q = T(1)
     
-        while q <= x:
+        # the largest power of 4 that isn't above our number
+        # (the one after it might not fit in an int)
+        while q <= x shr 2:
             q = q shl 2
     
         var z = x
-        while q > 1:
-            q = q shr 2
+        while q > 0:
             let t = z - result - q
             result = result shr 1
             if t >= 0:
                 z = t
                 result += q
+            q = q shr 2
 
     func powmod*(x: Value, y: Value, z: Value): Value =
         var X : Value = x
@@ -440,7 +442,9 @@ else:
             newInteger(exp(X.bi, y.bi, Z.bi))
 
 proc cartesianProduct*[T](a: varargs[seq[T]]): seq[seq[T]] =
-    if a.len == 1:
+    if a.len == 0:
+        return
+    elif a.len == 1:
         for x in a[0]:
           result.add(@[x])
     else:

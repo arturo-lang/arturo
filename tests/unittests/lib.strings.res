@@ -79,7 +79,13 @@
 >> translate
 [+] passed!
 
+>> regular expressions - non-ASCII
+[+] passed!
+
 >> truncate
+[+] passed!
+
+>> unescape
 [+] passed!
 
 >> truncate.preserve
@@ -103,3 +109,10 @@
 
 >> truncate - non-ASCII
 [+] passed!
+
+>> numeric?
+true true true true true 
+false false false false 
+true
+false false false false false false 
+false

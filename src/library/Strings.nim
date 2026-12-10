@@ -44,7 +44,7 @@ import vm/[eval, exec]
 
 import vm/parse
 
-import vm/values/custom/[vrange]
+import vm/values/custom/[verror, vrange]
 
 #=======================================
 # Variables
@@ -1028,6 +1028,8 @@ proc defineModule*(moduleName: string) =
             ; the green wolf flew over the lazy cat
         """:
             #=======================================================
+            for replacement in y.d.values:
+                requireValue(replacement, {String})
             let replacements = (toSeq(y.d.pairs)).map((w) => (w[0], w[1].s))
 
             if xKind==String:
@@ -1122,7 +1124,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         result = s
                 else:
-                    result = strutils.unescape(s, prefix="", suffix="")
+                    result = unescaped(s)
 
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
@@ -1338,13 +1340,19 @@ proc defineModule*(moduleName: string) =
             numeric? "123xxy"           ; => false
         """:
             #=======================================================
-            var res: Value
-            if likely(xKind==String):
-                res = doParse(x.s.strip(leading=true,trailing=false,{'-'}), isFile=false)
-            else:
-                res = doParse($(x.c), isFile=false)
+            let str =
+                if likely(xKind==String): x.s.strip(leading=true,trailing=false,{'-'})
+                else: $(x.c)
 
-            push(newLogical(res.a.len==1 and res.a[0].kind in {Integer,Floating,Rational}))
+            let isNumeric =
+                try:
+                    let res = doParse(str, isFile=false)
+                    res.a.len==1 and res.a[0].kind in {Integer,Floating,Rational}
+                except VError:
+                    # not even valid code (e.g. an unmatched parenthesis)
+                    false
+
+            push(newLogical(isNumeric))
 
     builtin "prefix?",
         alias       = unaliased, 

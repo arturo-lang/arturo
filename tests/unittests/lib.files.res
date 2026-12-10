@@ -153,6 +153,10 @@ passed!
     ]
 ]
 
+>> read.xml / read.html -- texts with entities
+
+[+] passed!
+
 >> read.html
 
 [ :dictionary
@@ -682,6 +686,10 @@ directory renamed
 
 all fields are filled: [created accessed modified]
 
+>> zip & unzip -- files from other folders & errors
+
+[+] passed!
+
 >> zip & unzip - README
 
 zipped as dest.zip
@@ -776,3 +784,7 @@ directory exists
 
 passed!
 Removed: temp/
+
+>> read.toml -- dates & mixed arrays
+
+passed!

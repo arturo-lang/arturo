@@ -726,6 +726,8 @@ proc defineModule*(moduleName: string) =
             #=======================================================            
             if checkAttr("n"):
                 requireNormalInteger(aN)
+                if unlikely(aN.i < 0):
+                    Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                 if xKind == String:
                     if x.s.len == 0: push(newString(""))
                     else: 
@@ -733,8 +735,6 @@ proc defineModule*(moduleName: string) =
                 elif xKind == Range:
                     if aN.i == 1 or aN.i == 0:
                         push(x.rng[1, true])
-                    elif aN.i < 0:
-                        Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                     else:
                         push(newRange(x.rng[0..min(aN.i, x.rng.len), true]))
                 elif xKind == Binary:
@@ -1135,7 +1135,8 @@ proc defineModule*(moduleName: string) =
                             Error_OutOfBounds(y.i, Dumper(InPlaced), InPlaced.a.len, "Block", size=InPlaced.a.len)
                         InPlaced.a.insert(z, y.i)
                     of Dictionary:
-                        InPlaced.d[y.s] = z
+                        # (just like with `set`)
+                        InPlaced.d[if yKind == String: y.s else: $(y)] = z
                     else: discard
             else:
                 case xKind:
@@ -1162,7 +1163,7 @@ proc defineModule*(moduleName: string) =
                         push(newBlock(copied))
                     of Dictionary:
                         var copied = x.d
-                        copied[y.s] = z
+                        copied[if yKind == String: y.s else: $(y)] = z
                         push(newDictionary(copied))
                     else: discard
 
@@ -1215,6 +1216,8 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if checkAttr("n"):
                 requireNormalInteger(aN)
+                if unlikely(aN.i < 0):
+                    Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                 if xKind == String:
                     if x.s.len == 0: push(newString(""))
                     else: 
@@ -1225,8 +1228,6 @@ proc defineModule*(moduleName: string) =
                     else:
                         if aN.i == 1 or aN.i == 0:
                             push(x.rng[x.rng.len, true])
-                        elif aN.i < 0:
-                            Error_InvalidValue(currentBuiltinName, ".n:", Dumper(aN), "a non-negative :integer")
                         else:
                             push(newRange(x.rng[max(x.rng.len-aN.i, 0)..x.rng.len, true]))
                 elif xKind == Binary:
@@ -1710,6 +1711,8 @@ proc defineModule*(moduleName: string) =
                         #  It doesn't work when in-place changing passed parameters to a function
                         #  The above is mostly a hack to get around this
                         #  labels: bug, critical, vm
+                        if yKind != Integer:
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":integer")
                         requireNormalInteger(y)
                         InPlaced.a = InPlaced.a.removeByIndex(y.i)
                         #SetInPlace(newBlock(InPlaced.a.removeByIndex(y.i)))
@@ -1765,6 +1768,8 @@ proc defineModule*(moduleName: string) =
                     elif (hadAttr("once")):
                         push(newBlock(x.a.removeFirst(y)))
                     elif (hadAttr("index")):
+                        if yKind != Integer:
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":integer")
                         requireNormalInteger(y)
                         push(newBlock(x.a.removeByIndex(y.i)))
                     else:
@@ -1854,6 +1859,10 @@ proc defineModule*(moduleName: string) =
             print str                         ; gnirts ym
         """:
             #=======================================================
+            template finiteRange(v: Value) =
+                if v.rng.infinite:
+                    Error_InvalidValue(currentBuiltinName, "", Dumper(v), "a finite :range")
+
             proc reverse(s: var string) =
                 s = unicode.reversed(s)
 
@@ -1867,6 +1876,7 @@ proc defineModule*(moduleName: string) =
                 if InPlaced.kind == String:
                     InPlaced.s.reverse()
                 elif InPlaced.kind == Range:
+                    finiteRange(InPlaced)
                     InPlaced.rng = InPlaced.rng.reversed(safe=exact)
                 elif InPlaced.kind == Binary:
                     InPlaced.n.reverse()
@@ -1876,6 +1886,7 @@ proc defineModule*(moduleName: string) =
                 if xKind == Block:
                     push(newBlock(x.a.reversed))
                 elif xKind == Range:
+                    finiteRange(x)
                     push(newRange(x.rng.reversed(safe=exact)))
                 elif xKind == Binary:
                     push(newBinary(x.n.reversed))
@@ -2177,10 +2188,10 @@ proc defineModule*(moduleName: string) =
                             SetInPlaceAny newString Inplaced.s.runeSubStr(y.i, z.i - y.i + 1)
                 elif InPlaced.kind == Binary:
                     if y.i >= 0 and z.i <= InPlaced.n.len-1:
-                        InPlaced.n = InPlaced.n[y.i..z.i]
+                        InPlaced.n = if y.i <= z.i: InPlaced.n[y.i..z.i] else: @[]
                 else:
                     if y.i >= 0 and z.i <= InPlaced.a.len-1:
-                        InPlaced.a = InPlaced.a[y.i..z.i]
+                        InPlaced.a = if y.i <= z.i: InPlaced.a[y.i..z.i] else: @[]
             elif xKind == String:
                 if x.s.len == 0: push(newString(""))
                 else:
@@ -2189,12 +2200,12 @@ proc defineModule*(moduleName: string) =
                     else:
                         push(newString(""))
             elif xKind == Binary:
-                if y.i >= 0 and z.i <= x.n.len-1:
+                if y.i >= 0 and y.i <= z.i and z.i <= x.n.len-1:
                     push(newBinary(x.n[y.i..z.i]))
                 else:
                     push(newBinary())
             else:
-                if y.i >= 0 and z.i <= x.a.len-1:
+                if y.i >= 0 and y.i <= z.i and z.i <= x.a.len-1:
                     push(newBlock(x.a[y.i..z.i]))
                 else:
                     push(newBlock())
@@ -2273,16 +2284,18 @@ proc defineModule*(moduleName: string) =
                     if checkAttr("by"):
                         push(newBlock(x.a.sortedByKey(aBy.s, sortOrdering)))
                     else:
-                        if checkAttr("as"):
+                        # (the language matters only for text)
+                        let isText = x.a.allIt(it.kind == String)
+                        if checkAttr("as") and isText:
                             push(newBlock(x.a.unisorted(aAs.s,
                                     sensitive = hadAttr("sensitive"),
                                     order = sortOrdering)))
                         else:
-                            if (hadAttr("sensitive")):
+                            if hadAttr("sensitive") and isText:
                                 push(newBlock(x.a.unisorted("en",
                                         sensitive = true, order = sortOrdering)))
                             else:
-                                if x.a[0].kind == String:
+                                if isText:
                                     push(newBlock(x.a.unisorted("en",
                                             order = sortOrdering)))
                                 else:
@@ -2336,16 +2349,17 @@ proc defineModule*(moduleName: string) =
                     if InPlaced.a.len > 0:
                         if checkAttr("by"):
                             InPlaced.a = InPlaced.a.sortedByKey(aBy.s, sortOrdering)
-                        else:               
-                            if checkAttr("as"):
+                        else:
+                            let isText = InPlaced.a.allIt(it.kind == String)
+                            if checkAttr("as") and isText:
                                 InPlaced.a.unisort(aAs.s, sensitive = hadAttr(
                                         "sensitive"), order = sortOrdering)
                             else:
-                                if (hadAttr("sensitive")):
+                                if hadAttr("sensitive") and isText:
                                     InPlaced.a.unisort("en", sensitive = true,
                                             order = sortOrdering)
                                 else:
-                                    if InPlaced.a[0].kind == String:
+                                    if isText:
                                         InPlaced.a.unisort("en",
                                                 order = sortOrdering)
                                     else:
@@ -2887,13 +2901,14 @@ proc defineModule*(moduleName: string) =
                         if yKind == Regex:
                             push(newLogical(x.s.contains(y.rx, x.s.runeToByteIndex(at))))
                         elif yKind == Char:
-                            push(newLogical(toRunes(x.s)[at] == y.c))
+                            let runes = toRunes(x.s)
+                            push(newLogical(at in 0..runes.high and runes[at] == y.c))
                         elif yKind in {String, Literal, Word}:
                             push(newLogical(x.s.continuesWith(y.s, x.s.runeToByteIndex(at))))
                         else:
                             Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char, :literal or :regex")
                     of Block:
-                        push(newLogical(x.a[at] == y))
+                        push(newLogical(at in 0..x.a.high and x.a[at] == y))
                     of Range:
                         push(newLogical(x.rng[at] == y))
                     of Binary:
@@ -2901,14 +2916,14 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(asBytes(y, needle) and x.n.matchesAt(needle, at)))
                     of Dictionary:
                         let values = toSeq(x.d.values)
-                        push(newLogical(values[at] == y))
+                        push(newLogical(at in 0..values.high and values[at] == y))
                     of Object:
                         if x.magic.fetch(ContainsQM):
                             pushAttr("at", aAt)
                             mgk(@[x, y]) # already pushes value
                         else:
                             let values = toSeq(x.o.values)
-                            push(newLogical(values[at] == y))
+                            push(newLogical(at in 0..values.high and values[at] == y))
                     else:
                         discard
             else:
@@ -3047,13 +3062,14 @@ proc defineModule*(moduleName: string) =
                         if xKind == Regex:
                             push(newLogical(y.s.contains(x.rx, y.s.runeToByteIndex(at))))
                         elif xKind == Char:
-                            push(newLogical(toRunes(y.s)[at] == x.c))
+                            let runes = toRunes(y.s)
+                            push(newLogical(at in 0..runes.high and runes[at] == x.c))
                         elif xKind in {String, Literal, Word}:
                             push(newLogical(y.s.continuesWith(x.s, y.s.runeToByteIndex(at))))
                         else:
                             Error_IncompatibleValueType(currentBuiltinName, valueKind(x), ":string, :char, :literal or :regex")
                     of Block:
-                        push(newLogical(y.a[at] == x))
+                        push(newLogical(at in 0..y.a.high and y.a[at] == x))
                     of Range:
                         push(newLogical(y.rng[at] == x))
                     of Binary:
@@ -3061,14 +3077,14 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(asBytes(x, needle) and y.n.matchesAt(needle, at)))
                     of Dictionary:
                         let values = toSeq(y.d.values)
-                        push(newLogical(values[at] == x))
+                        push(newLogical(at in 0..values.high and values[at] == x))
                     of Object:
                         if y.magic.fetch(ContainsQM):
                             pushAttr("at", aAt)
                             mgk(@[y, x]) # already pushes value
                         else:
                             let values = toSeq(y.o.values)
-                            push(newLogical(values[at] == x))
+                            push(newLogical(at in 0..values.high and values[at] == x))
                     else:
                         discard
             else:
