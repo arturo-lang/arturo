@@ -52,3 +52,6 @@ y 2
 true
 true
 [name:John born:1980 company:Acme]
+true true true false false false 
+false
+2

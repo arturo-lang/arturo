@@ -212,3 +212,15 @@ define :human [
 ]
 define :employee is :human [company]
 print to :employee ["John" 20 "Acme"]
+
+; `is?` knows about all the ancestors
+define :shape [x]
+define :polygon is :shape [y]
+define :square is :polygon [z]
+define :unrelated [x]
+sqr: to :square [1 2 3]
+print map [:shape :polygon :square :unrelated :undefinedType :integer] 't -> is? t sqr
+print is? :square to :polygon [1 2]
+
+area: function [s :shape][ s\x * s\y ]
+print area sqr
