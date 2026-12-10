@@ -550,11 +550,11 @@ proc defineModule*(moduleName: string) =
             var times = 1
             var currentTime = 0
 
+            let inOwnScope = hadAttr("scoped")
+
             if checkAttr("times"):
                 requireNormalInteger(aTimes)
                 times = aTimes.i
-
-            let inOwnScope = hadAttr("scoped")
 
             when not defined(WEB):
                 if hadAttr("async"):
