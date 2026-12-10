@@ -1,0 +1,2 @@
+m: module [ base: method [][ 2 ] twice: method.public [x][ x * \base ] ]!
+loop 1..200000 'i [ r: m\twice i ]

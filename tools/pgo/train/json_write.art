@@ -1,0 +1,2 @@
+d: #[a: 1 b: "two" c: [3 4.5 true]]
+loop 1..100000 'i [ r: write.json d null ]
