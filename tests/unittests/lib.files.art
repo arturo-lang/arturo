@@ -1221,3 +1221,23 @@ do [
 
 ; ---- Finish
 do -> deleteTestFolder
+
+topic "read.toml -- dates & mixed arrays"
+do [
+    data: read.toml {
+        day = 1979-05-27
+        stamp = 1979-05-27T07:32:10Z
+        spaced = 1979-05-27 07:32:10 # local
+        time = 07:32:00
+        days = [1979-05-27, 1980-01-02]
+        mixed = [1, "two", 3.5, [4]]
+    }
+    ensure -> :date = type data\day
+    ensure -> @[1979 5 27] = @[data\day\year data\day\month data\day\day]
+    ensure -> :date = type data\stamp
+    ensure -> @[7 32 10] = @[data\spaced\hour data\spaced\minute data\spaced\second]
+    ensure -> "07:32:00" = data\time
+    ensure -> [1979 1980] = map data\days 'd -> d\year
+    ensure -> [1 "two" 3.5 [4]] = data\mixed
+    print "passed!"
+]

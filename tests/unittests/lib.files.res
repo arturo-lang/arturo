@@ -776,3 +776,7 @@ directory exists
 
 passed!
 Removed: temp/
+
+>> read.toml -- dates & mixed arrays
+
+passed!
