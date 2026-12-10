@@ -1,0 +1,18 @@
+; blocks & functions, inside methods
+define :stats [
+    init: method [items][ \items: items ]
+    doubled: method [][ map \items 'x -> x * 2 ]
+    total: method [][
+        add2: function [a b][ a + b ]
+        r: 0
+        loop \items 'x -> r: add2 r x
+        r
+    ]
+]
+t: to :stats [[1 2 3 4 5 6 7 8 9 10]]!
+s: 0
+loop 1..18000 'i [
+    db: t\doubled
+    s: s + (t\total) + sum db
+]
+print s

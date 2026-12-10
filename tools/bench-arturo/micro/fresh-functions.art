@@ -1,0 +1,13 @@
+
+; functions created anew & called (each body compiled on its first call)
+s: 0
+loop 1..160000 'i [
+    f: function [a b][
+        c: a + b
+        d: max @[a b c]
+        (c > d)? -> c - d
+                 -> d + c * 2
+    ]
+    s: s + f i 3
+]
+print s

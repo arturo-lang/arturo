@@ -1,0 +1,12 @@
+
+; a function with many params, using lots of builtins in its body
+f: function [a b c d e][
+    x: (a + b) * (c - d)
+    y: max @[a b c d e]
+    z: min @[a b c d e]
+    if x > y -> x: x % (y + 1)
+    x + y - z + e
+]
+s: 0
+loop 1..600000 'i -> s: s + f i 2 3 4 5
+print s

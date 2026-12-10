@@ -1,0 +1,15 @@
+; comparing nested values
+define :pt [x y][]
+a: #[name: "x" tags: ["a" "b" "c"] in: #[n: [1 2 [3 4 [5 6]]] m: #[k: 1 l: 2]]]
+b: new a
+p: to :pt [1 [2 3]]!
+q: to :pt [1 [2 3]]!
+flat: @1..50
+other: new flat
+s: 0
+loop 1..200000 'i [
+    if a = b -> s: s + 1
+    if p = q -> s: s + 1
+    if flat = other -> s: s + 1
+]
+print s

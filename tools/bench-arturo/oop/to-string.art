@@ -1,0 +1,10 @@
+; nested values as Strings & code
+define :pt [x y][]
+a: #[name: "x" tags: ["a" "b" "c"] in: #[n: [1 2 [3 4 [5 6]]] m: #[k: 1 l: 2]]]
+p: to :pt [1 [2 3]]!
+s: 0
+loop 1..55000 'i [
+    s: s + (size to :string a) + (size to :string p) + size express a
+]
+print s
+print size to :string map 1..3000 'x -> @[x @[x]]

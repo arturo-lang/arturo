@@ -1,0 +1,13 @@
+; objects with their own `get` & `set`
+define :proxy [
+    init: method [][ data: #[] ]
+    get: method [k][ size to :string k ]
+    set: method [k v][]
+]
+p: to :proxy []!
+s: 0
+loop 1..350000 'i [
+    p\something: i
+    s: s + p\other
+]
+print s

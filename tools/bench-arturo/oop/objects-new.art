@@ -1,0 +1,12 @@
+; lots of new objects
+define :node [
+    init: method [v next][ \v: v \next: next ]
+]
+define :plain [a b c][]
+s: 0
+loop 1..18000 'i [
+    n: to :node @[i null]!
+    p: to :plain @[i 2 3]!
+    s: s + n\v + p\c
+]
+print s
