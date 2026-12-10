@@ -443,3 +443,9 @@ said: []
 loop dogs 'd [ 'said ++ d\hi ]
 ensure [equal? said  ["Dex says hi" "Rex says hi"]]
 ensure [equal? map.with:'i dogs 'd [ ~"|i|: |d\hi|" ]  ["0: Dex says hi" "1: Rex says hi"]]
+
+; infinite ranges & ranges of characters
+ensure [(1..3) = first.n: 3 1..∞]
+ensure [throws? [reverse 1..∞]]
+ensure [contains? 'a'..'e' 'c']
+ensure [not? contains? 'a'..'e' 99]
