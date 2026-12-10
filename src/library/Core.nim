@@ -474,6 +474,7 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "times"    : ({Integer},"repeat block execution given number of times"),
+            "scoped"   : ({Logical},"whatever the code sets stays in there: nothing leaks to the current scope"),
             "async"    : ({Logical},"evaluate concurrently and return a `:task`"),
             "isolated" : ({Logical},"with `.async`: run in a fresh child process instead of an in-VM fiber (slower spawn, no closure capture, full process isolation)"),
             "lazy"     : ({Logical},"with `.async`: queue the task without running it; first scheduler tick (`wait`/`pause`/...) starts it"),
@@ -498,6 +499,13 @@ proc defineModule*(moduleName: string) =
             ; Hello!
             ; Hello!
             ; Hello!
+            ..........
+            x: 1
+            y: do.scoped [                ; nothing in there gets out
+                x: 41
+                x + 1
+            ]
+            print [x y]                   ; 1 42
             ..........
             ; Importing modules
 
@@ -546,6 +554,8 @@ proc defineModule*(moduleName: string) =
                 requireNormalInteger(aTimes)
                 times = aTimes.i
 
+            let inOwnScope = hadAttr("scoped")
+
             when not defined(WEB):
                 if hadAttr("async"):
                     let isolated = hadAttr("isolated")
@@ -588,7 +598,7 @@ proc defineModule*(moduleName: string) =
             if xKind != String:
                 evaled = evalOrGet(x)
 
-            while currentTime < times:
+            template execute() =
                 if xKind in {Block,Bytecode}:
                     execUnscoped(evaled)
                     
@@ -614,7 +624,13 @@ proc defineModule*(moduleName: string) =
                     finally:
                         if tp==FileData:
                             discardFrame()
-                
+
+            while currentTime < times:
+                if inOwnScope:
+                    withOwnScope: execute()
+                else:
+                    execute()
+
                 currentTime += 1
 
     builtin "dup",

@@ -347,6 +347,17 @@ template execUnscoped*(input: Translation or Value) =
         let preevaled = evalOrGet(input)
         ExecLoop(preevaled.constants, preevaled.instructions)
 
+template withOwnScope*(action: untyped) =
+    ## Perform action in a scope of its own: whatever it sets
+    ## is gone - or back to what it was - when it's done
+    pushScopeFrame()
+    try:
+        action
+    finally:
+        var frame = popScopeFrame()
+        restoreScopeFrame(frame)
+        releaseScopeFrame(frame)
+
 template execInternal*(path: string) =
     ## Execute internal script using given path
     
