@@ -161,6 +161,24 @@ do [
 ]
 
 
+topic "cancel — execute.async: the command itself, not just its shell"
+do [
+
+    ; (on Windows, there is no shell in between)
+    marker: path\temp ++ "arturo-cancelled.txt"
+    if exists? marker -> delete marker
+    if sys\os <> 'windows [
+        t: execute.async ~{(sleep 1; echo "still here" > "|marker|"); true}
+        pause 300
+        cancel t
+        pause 1200
+    ]
+    ensure -> not? exists? marker
+    passed
+
+]
+
+
 topic "pause from main pumps the fiber scheduler"
 do [
 
