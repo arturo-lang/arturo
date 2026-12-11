@@ -319,14 +319,13 @@ iterator codeIn(blk: Value): Value =
 
 proc moduleTypeScope*(blk: Value, current: uint32): uint32 =
     ## The scope for the types of the module with given body:
-    ## whatever it defines - or imports, or loads with `do` -
-    ## is just for itself
+    ## whatever it defines - or imports - is just for itself
     if blk.typeScope != 0: return blk.typeScope
 
     var hasTypes = false
     var types: ValueArray
     for item in codeIn(blk):
-        if item.kind == Word and item.s in ["define", "import", "do"]:
+        if item.kind == Word and item.s in ["define", "import"]:
             hasTypes = true
         elif item.kind == Type and item.tpKind == UserType:
             types.add(item)

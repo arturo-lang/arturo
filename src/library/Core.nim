@@ -153,7 +153,7 @@ when not defined(WEB):
             ModuleBodies[^1].imports == ImportsInProgress.len
 
 proc ownTypeScope(): uint32 =
-    ## Where the types go, of whatever we load right here
+    ## Where the types go, of whatever we import right here
     when not defined(WEB):
         if inModuleBody(): return ModuleBodies[^1].typeScope
     currentTypeScope()
@@ -662,8 +662,8 @@ proc defineModule*(moduleName: string) =
                         let (src, tp) = getSource(x.s)
 
                     if tp==FileData:
-                        # (its types are ours)
-                        FileTypeScopes[x.s] = ownTypeScope()
+                        # (as with its words: whatever it defines is for everybody around)
+                        FileTypeScopes[x.s] = currentTypeScope()
                         pushFrame(x.s, fromFile=true)
 
                     try:
@@ -1529,8 +1529,8 @@ proc defineModule*(moduleName: string) =
         print greeter\hello "World"     ; Hello, World!
         print set? 'hello               ; false
         ..........
-        ; types defined in a module - or in a file it loads, with
-        ; `do` - are just for the module
+        ; types defined in a module - or imported in it - are
+        ; just for the module
         ; (those meant for everybody go outside of it)
         bank: module [
             define :account [owner :string]
