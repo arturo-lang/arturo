@@ -164,7 +164,11 @@ print ["in its module only:" secret? newSecret  is? :point newSecret  secret? ne
 
 ; ...even if the module gets it from another file
 import relative "imports/types/rooms.art"!
-print ["loaded in a module:" box? newBox  box? unitBox  defined? :box]
+print ["imported in a module:" box? newBox  box? unitBox  defined? :box]
+
+; (`do` is something else: it's as if the code was executed right here)
+import relative "imports/types/executed.art"!
+print ["executed in a module:" is? :box newUnit  box? newUnit]
 
 ; a package in several files
 import.as: #[coords: :point] relative "imports/types/trips.art"!

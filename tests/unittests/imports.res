@@ -50,7 +50,8 @@ type of: true false
 subtype: true false 
 type (imported again): false 
 in its module only: true false false 
-loaded in a module: true true false 
+imported in a module: true true false 
+executed in a module: true false 
 several files: true true true true 
 ours: true false true true 
 type (already there, ours): true 

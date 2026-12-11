@@ -1,5 +1,5 @@
 export module [
-    boxes: do relative "boxes.art"
+    boxes: import.lean relative "boxes.art"
 
     newBox: method.public [][ to :box [2 3]! ]
     box?: method.public [v][ is? :box v ]
