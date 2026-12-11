@@ -792,3 +792,8 @@ passed!
 >> write.json / write.yaml -- quantities
 
 passed!
+
+>> write -- any other value is written as code
+
+Removed: temp/
+passed!

@@ -1272,3 +1272,36 @@ do [
     ensure -> contains? write.yaml #[a: 5`m] null "a: 5 m"
     print "passed!"
 ]
+
+topic "write -- any other value is written as code"
+do [
+    dir: createTestFolder "write"
+    f: ~"|dir|/value.art"
+
+    values: @[
+        123  neg 5  2^70  1.5  'c'  true  null
+        [1 2 "x"]
+        #[target: "/home" search: "Arturo" sizes: [1 2]]
+    ]
+
+    loop values 'v [
+        write v f
+        ensure -> v = do read f
+
+        wait write.async v f
+        ensure -> v = do read f
+    ]
+
+    write to :binary [65 66] f
+    write.append "C" f
+    ensure -> "ABC" = read f
+
+    write.binary "DEF" f
+    ensure -> "DEF" = read f
+
+    ensure -> throws? [write.binary 123 f]
+    ensure -> "DEF" = read f
+
+    deleteTestFolder
+    print "passed!"
+]
