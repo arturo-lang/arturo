@@ -3,7 +3,10 @@ topic: $[topic :string] -> print ~"\n>> |topic|"
 passed: $[] -> print "[+] passed!"
 
 fixture: $[name] -> relative ~"errorpositions/|name|.art"
-run: $[name] -> execute ~{|sys\binary| --colorless "|fixture name|"}
+; always with a regular stack: FreeBSD's is 512MB,
+; and filling it up takes minutes (or hours, if it's emulated)
+limit: (sys\os = 'windows)? -> "" -> "ulimit -s 8192; "
+run: $[name] -> execute ~{|limit||sys\binary| --colorless "|fixture name|"}
 
 ; tests
 
