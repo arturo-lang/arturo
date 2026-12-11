@@ -45,6 +45,25 @@ when defined(BUNDLE):
     import vm/bundle/resources
 
 #=======================================
+# Helpers
+#=======================================
+
+when not defined(WEB):
+
+    proc asFileContents(v: Value): string =
+        # strings (& bytes) go as they are;
+        # any other value is written as code
+        case v.kind:
+            of String, Word, Literal, Label, Attribute, AttributeLabel:
+                v.s
+            of Binary:
+                var s = newString(v.n.len)
+                if v.n.len > 0: copyMem(addr s[0], unsafeAddr v.n[0], v.n.len)
+                s
+            else:
+                codify(v, pretty=true)
+
+#=======================================
 # Definitions
 #=======================================
 
@@ -549,8 +568,16 @@ proc defineModule*(moduleName: string) =
             ..........
             ; append to an existing file
             write.append "Yes, Hello again!" "somefile.txt"
+            ..........
+            ; any other value is written as code
+            write #[name: "John" age: 34] "data.art"
+            print do read "data.art"        ; [name:John age:34]
             """:
                 #=======================================================
+                template requireBytes() =
+                    if xKind notin {Binary, String}:
+                        Error_IncompatibleValueType("write .binary", valueKind(x), ":binary or :string")
+
                 let explicitAsync = hadAttr("async")
                 let asDirectory = hadAttr("directory")
                 if explicitAsync and (xKind == Bytecode or asDirectory or y.kind == Null):
@@ -571,15 +598,14 @@ proc defineModule*(moduleName: string) =
                     let append = hadAttr("append")
                     let payload =
                         if hadAttr("binary"):
-                            var s = newString(x.n.len)
-                            if x.n.len > 0: copyMem(addr s[0], unsafeAddr x.n[0], x.n.len)
-                            s
+                            requireBytes()
+                            asFileContents(x)
                         elif hadAttr("json"):
                             jsonFromValue(x, pretty=(not hadAttr("compact")))
                         elif hadAttr("yaml"):
                             yamlFromValue(x, pretty=(not hadAttr("compact")))
                         else:
-                            x.s
+                            asFileContents(x)
                     let asyncTask = spawnAsyncWrite(path, payload, append)
                     if explicitAsync:
                         push asyncTask
@@ -601,7 +627,8 @@ proc defineModule*(moduleName: string) =
                     else:
                         try:
                             if (hadAttr("binary")):
-                                writeToFile(y.s, x.n, append = (hadAttr("append")))
+                                requireBytes()
+                                writeToFile(y.s, asFileContents(x), append = (hadAttr("append")))
                             else:
                                 let asJson = hadAttr("json")
                                 let asYaml = hadAttr("yaml")
@@ -617,7 +644,7 @@ proc defineModule*(moduleName: string) =
                                 elif y.kind == Null:
                                     Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string (or .json/.yaml)")
                                 else:
-                                    writeToFile(y.s, x.s, append = (hadAttr("append")))
+                                    writeToFile(y.s, asFileContents(x), append = (hadAttr("append")))
                         except IOError as e:
                             Error_FileOperationFailed("write to", y.s, e.msg)
 
