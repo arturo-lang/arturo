@@ -60,13 +60,8 @@ suite "last" [
     ]
 
     test "out-of-bounds n values clamps the tail" [
-        ; TODO(Collections\last): Should clamp for :string, just like `first.n` does.
-        ;   The current test returns: => "\x00\x00\x00\x00Arturo" 
-        ; expects.be: 'equal? [ "Arturo", last.n: 10 "Arturo" ]
-        
-        ; TODO(Collections\last): Should clamp for :block, just like `first.n` does.
-        ; expects.be: 'equal? [ ["one" "two" "three"], last.n: 10 ["one" "two" "three"] ]
-
+        expects.be: 'equal? [ "Arturo", last.n: 10 "Arturo" ]
+        expects.be: 'equal? [ ["one" "two" "three"], last.n: 10 ["one" "two" "three"] ]
         expects.be: 'equal? [ (0..5), last.n: 10 (range 0 5) ]
     ]
 
