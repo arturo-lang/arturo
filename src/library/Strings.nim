@@ -552,8 +552,6 @@ proc defineModule*(moduleName: string) =
                     InPlaced.c = InPlaced.c.toLower()
                     commitInPlaceAny()
 
-    # TODO(Strings\match) add support for Char values as the value-to-match
-    #  labels: library, enhancement
     builtin "match",
         alias       = unaliased, 
         op          = opNop,

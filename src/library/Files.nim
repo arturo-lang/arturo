@@ -70,10 +70,6 @@ when not defined(WEB):
 # TODO(Files) more potential built-in function candidates?
 #  labels: library, enhancement, open discussion
 
-# TODO(Files) add function to enable writing/reading to/from binary files
-#  this should obviously support writing a 16-bit int, and all this
-#  labels: library, enhancement, new feature, open discussion
- 
 proc defineModule*(moduleName: string) =
 
     #----------------------------
@@ -253,11 +249,6 @@ proc defineModule*(moduleName: string) =
 
                 except OSError:
                     push(VNULL)
-
-        # TODO(Files\read) add support for different delimiters when in `.csv` mode
-        #  this could be something as simple as `.with:` or `.delimiter:`, or `.delimited:`
-        #  also see: https://github.com/arturo-lang/arturo/pull/1008#issuecomment-1450571702
-        #  labels:library,enhancement
 
         builtin "read",
             alias       = doublearrowleft, 
