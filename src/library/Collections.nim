@@ -2072,6 +2072,8 @@ proc defineModule*(moduleName: string) =
                 of String:
                     if likely(yKind == Integer):
                         requireNormalInteger(y)
+                        if unlikely(zKind notin {String, Char}):
+                            Error_IncompatibleValueType(currentBuiltinName, valueKind(z), ":char or :string")
                         # (only that character is replaced - 
                         # without rebuilding the whole string)
                         let offset = if y.i >= 0: x.s.runeOffset(y.i) else: -1
@@ -2785,6 +2787,8 @@ proc defineModule*(moduleName: string) =
         """:
             #=======================================================
             if (hadAttr("id")):
+                if xKind notin {String, Literal}:
+                    Error_IncompatibleValueType(currentBuiltinName & " .id", valueKind(x), ":string")
                 when not defined(WEB):
                     push newString(x.s & $(genOid()))
                 else:
