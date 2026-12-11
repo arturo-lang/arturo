@@ -152,6 +152,12 @@ when not defined(WEB):
             ModuleBodies[^1].inlineCalls == InlineCalls and
             ModuleBodies[^1].imports == ImportsInProgress.len
 
+proc ownTypeScope(): uint32 =
+    ## Where the types go, of whatever we load right here
+    when not defined(WEB):
+        if inModuleBody(): return ModuleBodies[^1].typeScope
+    currentTypeScope()
+
 proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil, inModule = false, typeClashes: seq[string] = @[]) =
     ## Set given symbols, overwriting nothing (unless `force`d):
     ## if any of them is already set, set none of them - or set
@@ -657,7 +663,7 @@ proc defineModule*(moduleName: string) =
 
                     if tp==FileData:
                         # (its types are ours)
-                        FileTypeScopes[x.s] = currentTypeScope()
+                        FileTypeScopes[x.s] = ownTypeScope()
                         pushFrame(x.s, fromFile=true)
 
                     try:
@@ -1217,9 +1223,7 @@ proc defineModule*(moduleName: string) =
                         if not src.fileExists():
                             Error_PackageNotValid(pkg)
 
-                    let importer =
-                        if inModuleBody(): ModuleBodies[^1].typeScope
-                        else: currentTypeScope()
+                    let importer = ownTypeScope()
                     let typeScope = enterTypeScope(src, importer)
 
                     importingFile(src, pkg):
@@ -1525,7 +1529,8 @@ proc defineModule*(moduleName: string) =
         print greeter\hello "World"     ; Hello, World!
         print set? 'hello               ; false
         ..........
-        ; types defined in a module are just for the module
+        ; types defined in a module - or in a file it loads, with
+        ; `do` - are just for the module
         ; (those meant for everybody go outside of it)
         bank: module [
             define :account [owner :string]
@@ -1551,10 +1556,7 @@ proc defineModule*(moduleName: string) =
                     definitions[$ConstructorM] = constructorMethod
                 else:
                     when not defined(WEB):
-                        let around =
-                            if inModuleBody(): ModuleBodies[^1].typeScope
-                            else: currentTypeScope()
-                        let typeScope = moduleTypeScope(x, around)
+                        let typeScope = moduleTypeScope(x, ownTypeScope())
                         ModuleBodies.add(ModuleBody(
                             dictionaries: DictSyms.len + 1,
                             scopes: ScopeStack.len,
@@ -1579,7 +1581,7 @@ proc defineModule*(moduleName: string) =
                         if clashes.len > 0:
                             Error_SymbolsAlreadySet(clashes)
                     else:
-                        discard moduleTypeScope(x, currentTypeScope())
+                        discard moduleTypeScope(x, ownTypeScope())
                         for k,v in newDictionary(execDictionary(x)).d:
                             definitions[k] = v
             elif xKind == Dictionary:
