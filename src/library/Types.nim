@@ -190,7 +190,7 @@ proc defineModule*(moduleName: string) =
             geometry: module [
                 define :point [x :integer y :integer]
 
-                origin: method.public [][ to :point [0 0]! ]
+                origin: method.public [][ to :point [0 0] ]
                 point?: method.public [v][ is? :point v ]
             ]!
 

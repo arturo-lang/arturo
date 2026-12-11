@@ -1537,7 +1537,7 @@ proc defineModule*(moduleName: string) =
         bank: module [
             define :account [owner :string]
 
-            open: method.public [name][ to :account @[name]! ]
+            open: method.public [name][ to :account @[name] ]
         ]!
 
         account: bank\open "John"
