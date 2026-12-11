@@ -191,7 +191,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Object:
             if x.magic.fetch(CompareM):
                 mgk(@[x,y]) 
-                return stack.pop().i == 0
+                return stack.pop() == I0
             elif x.magic.fetch(EqualQM):
                 mgk(@[x,y])
                 return isTrue(stack.pop())
@@ -360,7 +360,7 @@ proc `<`*(x: Value, y: Value): bool {.inline.}=
         of Object:
             if x.magic.fetch(CompareM):
                 mgk(@[x, y]) 
-                return stack.pop().i == -1
+                return stack.pop() < I0
             elif x.magic.fetch(LessQM):
                 mgk(@[x, y])
                 return isTrue(stack.pop())
@@ -444,7 +444,7 @@ proc `>`*(x: Value, y: Value): bool {.inline.}=
         of Object:
             if x.magic.fetch(CompareM):
                 mgk(@[x,y]) 
-                return stack.pop().i == 1
+                return stack.pop() > I0
             elif x.magic.fetch(GreaterQM):
                 mgk(@[x,y])
                 return isTrue(stack.pop())
