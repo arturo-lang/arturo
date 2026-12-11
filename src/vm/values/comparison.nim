@@ -154,7 +154,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Version:   
             return x.version == y.version
         of Type:   
-            return x.tpKind == y.tpKind and ((x.tpKind == BuiltinType and x.t == y.t) or (x.tpKind == UserType and x.tid == y.tid))
+            return x.tpKind == y.tpKind and ((x.tpKind == BuiltinType and x.t == y.t) or (x.tpKind == UserType and sameUserType(x, y)))
         of Char:   
             return x.c == y.c
         of String, Word, Label, Literal, Attribute, AttributeLabel:

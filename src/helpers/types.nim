@@ -62,8 +62,8 @@ proc isOfType*(tp: Value, v: Value): bool =
     if tp.tpKind == BuiltinType:
         return false
 
-    let givenPrototype = getType(tp.tid, safe=true)
-    if givenPrototype.isNil or givenPrototype == NoPrototypeFound:
+    let givenPrototype = getType(tp)
+    if givenPrototype.isNil:
         return false
 
     # (the most common case: it's that very type)
@@ -72,19 +72,13 @@ proc isOfType*(tp: Value, v: Value): bool =
 
     var currentPrototype = v.proto
     while true:
-        # TODO(Types\is?) better inheritance identification needed
-        #  right now, we're merely comparing the names of the prototypes
-        #  but what if the prototype has been redefined in the meantime?
-        #  we actually have to implement a proper `==` overload for 
-        #  Prototype values!
-        #  labels: bug, values
-        if currentPrototype.name == givenPrototype.name:
+        if sameType(currentPrototype, givenPrototype):
             return true
 
         # ...and then its parent, the parent of its parent, etc
         let parent = currentPrototype.inherits
         if parent.isNil or parent.kind != Type: break
-        if (let newProto = getType(parent.tid, safe=true); not newProto.isNil and newProto != NoPrototypeFound):
+        if (let newProto = getType(parent); not newProto.isNil):
             currentPrototype = newProto
         else:
             break

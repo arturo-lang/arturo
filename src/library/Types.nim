@@ -33,7 +33,7 @@ import helpers/ranges
 import helpers/types
 
 import vm/lib
-import vm/[errors, exec]
+import vm/[errors, exec, parse]
 
 #=======================================
 # Definitions
@@ -200,7 +200,7 @@ proc defineModule*(moduleName: string) =
                     definitions[k] = copyValue(v)
             else:
                 if y.tpKind == UserType:
-                    if (let yproto = getType(y.tid); not yproto.isNil):
+                    if (let yproto = getType(y); not yproto.isNil):
                         inherits = yproto.inherits
                         super = yproto.super
                         packed = packed or yproto.packed
@@ -221,7 +221,7 @@ proc defineModule*(moduleName: string) =
             let fieldTable = getFieldTable(definitions)
             let proto = newPrototype(x.tid, definitions, inherits, fieldTable, super)
             proto.packed = packed
-            setType(x.tid, proto)
+            setType(x.tscope, x.tid, proto)
 
             # Debugging!!
             # push newDictionary({
@@ -286,7 +286,7 @@ proc defineModule*(moduleName: string) =
             var super = newOrderedTable[string,Value]()
 
             if x.tpKind == UserType:
-                if (let xproto = getType(x.tid); not xproto.isNil):
+                if (let xproto = getType(x); not xproto.isNil):
                     inherits = x
                     
                     for k,v in xproto.content:
@@ -332,10 +332,10 @@ proc defineModule*(moduleName: string) =
                 let tmpTid = x.tid & "_" & "temp"
                 
             let proto = newPrototype("_" & x.tid, definitions, inherits, super)
-            proto.packed = getType(x.tid).packed
-            setType(tmpTid, proto)
+            proto.packed = getType(x).packed
+            setType(x.tscope, tmpTid, proto)
 
-            push newUserType(tmpTid)
+            push newUserType(tmpTid, x.tscope)
 
     builtin "sortable",
         alias       = unaliased,
@@ -551,7 +551,7 @@ proc defineModule*(moduleName: string) =
             if xKind != Object:
                 push(newType(xKind))
             else:
-                push(newUserType(x.proto.name))
+                push(newUserType(x.proto.name, x.proto.scope))
 
     #----------------------------
     # Predicates
@@ -773,14 +773,13 @@ proc defineModule*(moduleName: string) =
                 if x.tpKind == BuiltinType:
                     push(VTRUE)
                 else:
-                    push(newLogical(not getType(x.tid).isNil))
+                    push(newLogical(not getType(x).isNil))
             else:
                 try:
                     discard parseEnum[ValueKind](x.s.capitalizeAscii())
                     push(VTRUE)
                 except:
-                    let tp = getType(x.s, safe=true)
-                    push(newLogical(not (tp.isNil or tp == NoPrototypeFound)))
+                    push(newLogical(not getType(x.s, currentTypeScope()).isNil))
 
     builtin "dictionary?",
         alias       = unaliased, 
