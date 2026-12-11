@@ -28,6 +28,8 @@ import extras/smtp
 
 import extras/minicoro
 
+import helpers/processes
+
 import vm/errors
 import vm/faults
 import vm/lib
@@ -722,18 +724,6 @@ proc initChannels*() =
 # OS scheduler. In-process fiber path (`spawnInProcessDoBlock`) is the
 # default for plain `do.async`.
 
-proc detachToOwnGroup(p: Process) {.inline.} =
-    ## Put child in own pgid so `terminateGroup` kills grandchildren too.
-    when defined(posix):
-        discard setpgid(Pid(p.processID), Pid(p.processID))
-
-proc terminateGroup(p: Process) {.inline.} =
-    ## POSIX: kill process group. Windows: plain terminate.
-    when defined(posix):
-        discard posix.kill(Pid(-p.processID), cint(SIGTERM))
-    else:
-        p.terminate()
-
 proc pollInterval(started: MonoTime): int {.inline.} =
     ## Child-process poll interval: ~10% of elapsed time, within 1..20ms.
     ## Quick tasks get noticed right away; long ones settle at the
@@ -789,7 +779,6 @@ proc runInChildProcess*(tsk: VTask, blockSrc: string): Future[Value] {.async.} =
                          args = @["-e", wrapped],
                          env = childEnv,
                          options = {poUsePath, poParentStreams})
-    detachToOwnGroup(p)
     tsk.process = p                  ## published so `cancel` can terminate
     let proc1 = p
     let tailFut = tailEventChannel(evtFile, proc(): bool {.gcsafe.} =
@@ -800,7 +789,7 @@ proc runInChildProcess*(tsk: VTask, blockSrc: string): Future[Value] {.async.} =
     while p.running and tsk.state != taskCancelled:
         await sleepAsync(pollInterval(started))
     if tsk.state == taskCancelled and p.running:
-        terminateGroup(p)
+        terminateAll(p)
         discard p.waitForExit()
     let code = p.peekExitCode()
     p.close()
@@ -907,7 +896,6 @@ proc runShellInChildProcess*(tsk: VTask, fullCmd: string,
                              withCode: bool): Future[Value] {.async.} =
     let p = startProcess(command = fullCmd,
                          options = {poUsePath, poEvalCommand, poStdErrToStdOut})
-    detachToOwnGroup(p)
     tsk.process = p
     let started = getMonoTime()
     var output = ""
@@ -928,7 +916,7 @@ proc runShellInChildProcess*(tsk: VTask, fullCmd: string,
         # Yield even when output is ready so other tasks and timers can run.
         await sleepAsync(if count > 0: 0 else: pollInterval(started))
     if tsk.state == taskCancelled and p.running:
-        terminateGroup(p)
+        terminateAll(p)
         discard p.waitForExit()
     let code = p.peekExitCode()
     p.close()

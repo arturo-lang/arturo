@@ -18,6 +18,7 @@ when not defined(WEB):
     import std/asyncfutures, std/osproc
 
     import extras/db_connector/db_sqlite as sqlite
+    import helpers/processes
 
 when defined(WEB):
     import std/jsbigints
@@ -968,7 +969,7 @@ when not defined(WEB):
             return
         tsk.state = taskCancelled
         if not tsk.process.isNil and tsk.process.running:
-            tsk.process.terminate()
+            tsk.process.terminateAll()
         if not tsk.cancelHandle.isNil:
             try: tsk.cancelHandle()
             except CatchableError: discard
