@@ -1,0 +1,2 @@
+f: function [a b][ if b = 0 -> return a, f b a % b ]
+loop 1..200000 'i [ r: f i 360 ]
