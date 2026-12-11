@@ -272,8 +272,6 @@ type
                 pathCode*   : Translation   # same, when it has paths to check (see: `isUpToDate`)
             of BuiltinFunction:
                 op*         : OpCode
-                namesParams*: bool          # takes the names of the params, right before 
-                                            # the block they are for (e.g. `map`)
                 action*     : BuiltinAction
 
     VMethod* = ref object

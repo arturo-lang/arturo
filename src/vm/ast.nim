@@ -771,54 +771,9 @@ proc processBlock*(
 
         target.addTerminals(subNode.children)
 
-    proc getBlockParams(call: Node): seq[string] =
-        ## the names of the params, for the block we are about to
-        ## give to this call - e.g. `x`, in `map 1..10 'x -> ...`
-        ##
-        ## whether it takes any, is something only the function itself 
-        ## knows (see: `namesParams`)
-        if call.kind notin {OtherCall, BuiltinCall} or call.params != call.arity - 1 or
-           call.value.isNil or call.value.kind != Word or call.value.s in TmpArities: return
-
-        let fn {.cursor.} = Syms.getOrDefault(call.value.s, nil)
-        if fn.isNil or fn.kind != Function or fn.fnKind != BuiltinFunction or 
-           not fn.funcType.namesParams: return
-
-        proc addNames(names: var seq[string], v: Value) =
-            if v.isNil: return
-            if v.kind == Literal: names.add(v.s)
-            elif v.kind == Block:
-                for item in v.a:
-                    if item.kind in {Word, Literal}: names.add(item.s)
-
-        var params {.cursor.}: Node = nil
-        for child in call.children:
-            if child.kind == AttributeNode:
-                # one more name, e.g. `loop.with:'i`
-                if child.children.len > 0 and (let v = child.children[0].value; 
-                   not v.isNil and v.kind == Literal):
-                    result.add(v.s)
-            else:
-                params = child
-
-        if not params.isNil and params.kind == ConstantValue:
-            result.addNames(params.value)
-
     proc addArrowBlock(target: var Node, val: Value) =
-        # inside the block, its params are just values -
-        # even if there is a function with the same name
-        var shadowed: seq[(string, int8)]
-        for param in target.getBlockParams():
-            shadowed.add((param, TmpArities.getOrDefault(param, -2)))
-            TmpArities[param] = -1
-
         var subNode = newRootNode()
         i = subNode.processBlock(val, start=i+1, asDictionary=false, processingArrow=true)
-
-        for j in countdown(shadowed.high, 0):
-            let (param, arity) = shadowed[j]
-            if arity == -2: TmpArities.del(param)
-            else: TmpArities[param] = arity
 
         let poppedArrowBlock = newCodeBlock(ArrowBlock.pop())
         when processingArrow:

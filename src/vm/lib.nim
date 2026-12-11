@@ -103,13 +103,6 @@ template makeBuiltin*(n: string, alias: VSymbol, op: OpCode, rule: PrecedenceKin
             {.emit: "////end: " & (static (instantiationInfo().filename.replace(".nim"))) & "/" & n .}
     )
 
-    # names - and nothing but names - followed by a block?
-    when argsLen > 1:
-        b.funcType.namesParams = static(
-            args[^2][1] in [{Literal,Block}, {Literal,Block,Null}, {Block,Null}] and
-            Block in args[^1][1]
-        )
-
     when n != "":
         SetSym(n, b)
 
