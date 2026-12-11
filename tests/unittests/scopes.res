@@ -144,3 +144,10 @@ true false false
 true false false true 
 [true true] [false true] 
 true true true 
+3 6 8 12 [5 6] 
+2 3 
+2 3 
+3 7 
+2 3 4 
+3 7 
+6 6

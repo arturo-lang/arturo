@@ -1139,6 +1139,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                     result = newBuiltin(v.info.descr, v.info.module, v.info.line, v.arity, v.info.args, v.info.attrs, v.info.returns, v.info.example, v.op, v.action)
                 else:
                     result = newBuiltin(v.info.descr, v.info.module, 0, v.arity, v.info.args, v.info.attrs, v.info.returns, "", v.op, v.action)
+                result.funcType.namesParams = v.funcType.namesParams
         of Method:
             result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, v.minline, injectThis=false)
             if not v.info.isNil:
