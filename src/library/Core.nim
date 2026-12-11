@@ -1134,6 +1134,7 @@ proc defineModule*(moduleName: string) =
                 if xKind in {String, Literal}:
                     pkgs.add(x.s)
                 else:
+                    requireValueBlock(x, {String, Literal, Word})
                     pkgs = x.a.map((p)=>p.s)
 
                 let multiple = pkgs.len > 1
@@ -1145,6 +1146,7 @@ proc defineModule*(moduleName: string) =
                     branch = aBranch.s
 
                 if checkAttr("only"):
+                    requireAttrValueBlock("only", aOnly, {String, Literal, Word})
                     importOnly = aOnly.a.map((w) =>  w.s)
 
                 let verboseBefore = VerbosePackager
@@ -1188,7 +1190,7 @@ proc defineModule*(moduleName: string) =
 
                 VerbosePackager = verboseBefore
 
-                if multiple:
+                if multiple and lean:
                     push(newBlock(ret))
 
     # TOOD(Core\let) Update thrown errors
