@@ -522,6 +522,7 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> set - :binary
 [+] passed!
@@ -789,6 +790,7 @@
 [+] passed!
 
 >> unique
+[+] passed!
 [+] passed!
 [+] passed!
 [+] passed!
