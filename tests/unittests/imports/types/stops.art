@@ -1,0 +1,4 @@
+; :point is not defined here: it's that of the file importing us
+define :stop is :point [minutes :integer]
+
+newStop: function [][ to :stop [5 6 7]! ]

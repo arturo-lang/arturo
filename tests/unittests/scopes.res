@@ -137,3 +137,10 @@ a 1  b 2  0
 1  2  0
 3 none 0 
 [2 3]  [2 3]  0
+true true 2 
+false false true false 
+true
+true false false 
+true false false true 
+[true true] [false true] 
+true true true 

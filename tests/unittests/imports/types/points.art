@@ -1,0 +1,6 @@
+define :point [x :integer y :integer]
+
+export module [
+    newPoint: method.public [][ to :point [1 2]! ]
+    point?: method.public [v][ is? :point v ]
+]!

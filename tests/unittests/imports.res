@@ -42,5 +42,19 @@ part (not provided): true
 part (just a file in there): true 
 part (its file is missing): true 
 part (package without any): true 
+type (already there): true 
+places: true true false 
+points: true false true 
+not mixed up: false false true 
+type of: true false 
+subtype: true false 
+type (imported again): false 
+in its module only: true false false 
+several files: true true true true 
+ours: true false true true 
+type (already there, ours): true 
+type (lean): true 
+type (forced): true 
+in a module: [true false] true 
 get URL-friendly version
 slug "Hello World"      ; => hello-world

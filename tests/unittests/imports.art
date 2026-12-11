@@ -142,6 +142,46 @@ print ["part (just a file in there):" throws? [ import relative "imports/package
 print ["part (its file is missing):" throws? [ import relative "imports/packages/provides/missing" ]]
 print ["part (package without any):" throws? [ import relative "imports/packages/met/extras" ]]
 
+; types: whatever has the same name elsewhere is another type
+; - and nothing gets overwritten, unless renamed (or `.force`d)
+import relative "imports/types/places.art"!
+print ["type (already there):" throws? [ import relative "imports/types/points.art" ]]
+import.as: #[coords: :point] relative "imports/types/points.art"!
+print ["places:" place? newPlace  is? :point newPlace  is? :coords newPlace]
+print ["points:" point? newPoint  is? :point newPoint  is? :coords newPoint]
+print ["not mixed up:" place? newPoint  point? newPlace  point? to :coords [5 6]!]
+print ["type of:" (type newPoint) = :coords  (type newPoint) = :point]
+
+define :spot is :coords [z :integer]
+print ["subtype:" point? to :spot [1 2 3]!  place? to :spot [1 2 3]!]
+
+; importing it again is fine
+print ["type (imported again):" throws? [ import relative "imports/types/places.art" ]]
+
+; one defined in a module stays there
+import relative "imports/types/secrets.art"!
+print ["in its module only:" secret? newSecret  is? :point newSecret  secret? newPlace]
+
+; a package in several files
+import.as: #[coords: :point] relative "imports/types/trips.art"!
+print ["several files:" trip? newTrip  stop? newStop  is? :trip newTrip  is? :coords newStop]
+
+; our own come first - and those of the files we've imported still work
+define :point [ours]
+print ["ours:" is? :point to :point [1]!  is? :point newPlace  place? newPlace  trip? newTrip]
+print ["type (already there, ours):" throws? [ import relative "imports/types/points.art" ]]
+asDictionary: import.lean relative "imports/types/points.art"!
+print ["type (lean):" is? :point to :point [1]!]
+import.force relative "imports/types/points.art"!
+print ["type (forced):" is? :point newPoint]
+
+; types imported in a module are just for the module, too
+places: module [
+    import relative "imports/types/places.art"!
+    go: method.public [][ @[is? :point \newPlace  is? :point newPoint] ]
+]!
+print ["in a module:" places\go  is? :point newPoint]
+
 ; what we import keeps its documentation
 import.only: [slug] .as: #[urlFriendly: 'slug] relative "imports/text.art"!
 slugInfo: info.get 'urlFriendly

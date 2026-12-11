@@ -1,0 +1,11 @@
+; uses the :point of a file next to it, and has a type in another one
+import relative "points.art"!
+import relative "stops.art"!
+
+define :trip [start :point]
+
+export module [
+    newTrip: method.public [][ to :trip @[newPoint]! ]
+    trip?: method.public [v][ and? [is? :trip v][is? :point v\start] ]
+    stop?: method.public [v][ is? :stop v ]
+]!
