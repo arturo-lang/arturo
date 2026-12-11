@@ -161,8 +161,6 @@ proc defineModule*(moduleName: string) =
             let stop = SP
             try:
                 execCatchable(x)
-                # (whatever the action gave is not our result)
-                dropUntil(stop)
                 push(VFALSE)
             except ReturnTriggered, BreakTriggered, ContinueTriggered:
                 raise
