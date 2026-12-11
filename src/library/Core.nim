@@ -78,8 +78,7 @@ when not defined(WEB):
         let file = absolutePath(path)
         result = typeScopeOf(file)
         if result == 0 or TypeScopes[result].file != file:
-            TypeScopes.add(TypeScope(parent: importer, file: file))
-            result = uint32(TypeScopes.high)
+            result = newTypeScope(importer, file)
             FileTypeScopes[file] = result
         FileTypeScopes[path] = result
 
@@ -140,6 +139,7 @@ when not defined(WEB):
             inlineCalls     : int
             imports         : int       ## from one in a function it calls, or a file it imports
             imported        : ValueDict ## what got imported in it, by name
+            typeScope       : uint32
 
     var ModuleBodies: seq[ModuleBody]  ## the modules whose body is running
 
@@ -1214,7 +1214,9 @@ proc defineModule*(moduleName: string) =
                         if not src.fileExists():
                             Error_PackageNotValid(pkg)
 
-                    let importer = currentTypeScope()
+                    let importer =
+                        if inModuleBody(): ModuleBodies[^1].typeScope
+                        else: currentTypeScope()
                     let typeScope = enterTypeScope(src, importer)
 
                     importingFile(src, pkg):
@@ -1534,12 +1536,17 @@ proc defineModule*(moduleName: string) =
                     definitions[$ConstructorM] = constructorMethod
                 else:
                     when not defined(WEB):
+                        let around =
+                            if inModuleBody(): ModuleBodies[^1].typeScope
+                            else: currentTypeScope()
+                        let typeScope = moduleTypeScope(x, around)
                         ModuleBodies.add(ModuleBody(
                             dictionaries: DictSyms.len + 1,
                             scopes: ScopeStack.len,
                             inlineCalls: InlineCalls,
                             imports: ImportsInProgress.len,
-                            imported: newOrderedTable[string,Value]()
+                            imported: newOrderedTable[string,Value](),
+                            typeScope: typeScope
                         ))
                         var body: ModuleBody
                         try:
@@ -1557,6 +1564,7 @@ proc defineModule*(moduleName: string) =
                         if clashes.len > 0:
                             Error_SymbolsAlreadySet(clashes)
                     else:
+                        discard moduleTypeScope(x, currentTypeScope())
                         for k,v in newDictionary(execDictionary(x)).d:
                             definitions[k] = v
             elif xKind == Dictionary:

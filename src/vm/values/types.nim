@@ -177,6 +177,8 @@ type
         ## The types known by name in a file: its own, and those
         ## of the files it imports. Any other name is looked up in
         ## the file that imported it - up to the entry script
+        ##
+        ## The same goes for a module (& the file it's in)
         parent*         : uint32
         file*           : string
         names*          : OrderedTable[string,Prototype]
@@ -393,6 +395,7 @@ type
                    a*       : ValueArray
                    data*    : Value
                    cachedTrans* : Translation   # set only on read-only (constant) blocks
+                   typeScope*   : uint32        # that of its own types, for the body of a module
             of Module:
                 singleton*  : Value
             of Range:
@@ -642,6 +645,9 @@ when defined(NANBOX):
     proc tscope*(v: NanBoxedValue): uint32 {.nbInline.} =
         if isRef(v) and heapObj(v).tpKind == UserType: heapObj(v).tscope else: 0'u32
 
+    proc `tscope=`*(v: NanBoxedValue, x: uint32) {.nbInline.} =
+        if isRef(v) and heapObj(v).tpKind == UserType: heapObj(v).tscope = x
+
     proc c*(v: NanBoxedValue): Rune {.nbInline.} =
         if isRef(v): heapObj(v).c
         else: Rune(cast[int32](uint32(v.bits and 0xFFFF_FFFF'u64)))
@@ -694,7 +700,7 @@ when defined(NANBOX):
                 template `name`(v: NanBoxedValue): untyped = heapObj(v).`n`
 
     refFields(bi, z, rat, version, s, sid, p, m, rx, u, q, err, errKind,
-              l, e, eobj, n, a, data, cachedTrans, singleton, rng, d, proto, o, magic,
+              l, e, eobj, n, a, data, cachedTrans, typeScope, singleton, rng, d, proto, o, magic,
               sto, funcType, methType, dbKind, trans, tsk, evt)
     when not defined(WEB): refFields(sqlitedb, pgdb, sock, chn, pt)
 
@@ -933,6 +939,10 @@ func sameUserType*(x, y: Value): bool =
         let xproto = getType(x)
         let yproto = getType(y)
         return xproto == yproto and (not xproto.isNil or x.tid == y.tid)
+
+proc newTypeScope*(parent: uint32, file: string = ""): uint32 =
+    TypeScopes.add(TypeScope(parent: parent, file: file))
+    uint32(TypeScopes.high)
 
 proc typeScopeOf*(path: string): uint32 {.inline.} =
     FileTypeScopes.getOrDefault(path, 0)
