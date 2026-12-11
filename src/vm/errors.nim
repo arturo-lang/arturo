@@ -612,6 +612,16 @@ func Error_PackageNotValid*(pkg: string) =
                 _$#_
         """ ~~ @[pkg]
 
+func Error_PackagePartNotFound*(pkg: string, part: string, provided: seq[string]) =
+    panic:
+        toError PackageErr, """
+            Package doesn't provide:
+                _$#_
+
+            It provides:
+                $#
+        """ ~~ @[pkg & "/" & part, (if provided.len > 0: provided.join(", ") else: "just the package itself")]
+
 func Error_PackageUnknownError*(pkg: string) =
     panic:
         toError PackageErr, """
