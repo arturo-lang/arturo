@@ -7,7 +7,7 @@ shape of size 7
 import (greeting exists): true 
 twice set? false greeting: mine 
 mine hello! 10 
-greeting 
+greeting twice 
 hello! 12 
 11 101 2 
 counted: running
@@ -27,6 +27,13 @@ module (slug is imported): true
 module (slug is ours): true 
 ours
 title set? true 
+limit tripled 
+limit tripled 
+17
+values (a different one): true 
+import (not a name): true 
+import.only (not a name): true 
+2
 requires (met): false 
 requires (version): false 
 requires (newer version): true 

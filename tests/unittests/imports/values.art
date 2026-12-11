@@ -1,0 +1,3 @@
+; plain values & functions: no module
+limit: 5
+tripled: function [n][ n * 3 ]

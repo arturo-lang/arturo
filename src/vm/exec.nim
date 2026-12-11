@@ -458,11 +458,17 @@ proc execScopedModule*(blk: Value, exporting: seq[string] = @[]): ValueDict =
 
     ExecLoop(preevaled.constants, preevaled.instructions)
 
+    # what it has set: anything new or different - or what it sets
+    # right in there, even if we already had the very same value
+    var ownLabels: HashSet[string]
+    for item in blk.a:
+        if item.kind == Label: ownLabels.incl(item.s)
+
     result = 
         collect(initOrderedTable()):
             for i,d in Syms.pairs:
-                let hasK = olderSyms.hasKey(i)
-                if (exportAll or exporting.contains(i) or i.startsWith("__module")) and ((hasK and olderSyms[i] != d) or not hasK):
+                if (exportAll or exporting.contains(i) or i.startsWith("__module")) and
+                   (not olderSyms.hasKey(i) or i in ownLabels or olderSyms[i] != d):
                     {i: d}
 
     Syms = olderSyms
