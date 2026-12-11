@@ -33,7 +33,7 @@
 # Libraries
 #=======================================
 
-import sequtils, strutils
+import sequtils, sets, strutils
 import tables, unicode, std/with
 
 import vm/[globals, values/value, values/comparison, values/operators, values/types]
@@ -148,6 +148,16 @@ proc getArity(s: string): int8 {.inline.} =
 const
     TerminalNode*   : set[NodeKind] = {ConstantValue, VariableLoad}
     CallNode*       : set[NodeKind] = {AttributeNode..SpecialCall}
+
+    # functions that take some params, along with
+    # the block that is going to use them
+    BlockWithParams : HashSet[string] = toHashSet([
+        "function", "method", "callback",
+
+        "arrange", "chunk", "cluster", "collect", "enumerate", "every?", 
+        "filter", "fold", "gather", "loop", "map", "maximum", "minimum", 
+        "select", "some?"
+    ])
 
 #=======================================
 # Forward declarations
@@ -771,9 +781,46 @@ proc processBlock*(
 
         target.addTerminals(subNode.children)
 
+    proc getBlockParams(call: Node): seq[string] =
+        ## the names of the params, for the block we are about to
+        ## give to this call - e.g. `x`, in `map 1..10 'x -> ...`
+        if call.kind notin {OtherCall, BuiltinCall} or call.value.isNil or 
+           call.value.kind != Word or call.value.s notin BlockWithParams: return
+
+        proc addNames(names: var seq[string], v: Value) =
+            if v.isNil: return
+            if v.kind == Literal: names.add(v.s)
+            elif v.kind == Block:
+                for item in v.a:
+                    if item.kind in {Word, Literal}: names.add(item.s)
+
+        var params {.cursor.}: Node = nil
+        for child in call.children:
+            if child.kind == AttributeNode:
+                # e.g. `loop.with:'i`
+                if child.value.s == "with" and child.children.len > 0:
+                    result.addNames(child.children[0].value)
+            elif child.kind != ConstantValue or child.value.kind != Type:
+                params = child
+
+        if not params.isNil and params.kind == ConstantValue:
+            result.addNames(params.value)
+
     proc addArrowBlock(target: var Node, val: Value) =
+        # inside the block, its params are just values -
+        # even if there is a function with the same name
+        var shadowed: seq[(string, int8)]
+        for param in target.getBlockParams():
+            shadowed.add((param, TmpArities.getOrDefault(param, -2)))
+            TmpArities[param] = -1
+
         var subNode = newRootNode()
         i = subNode.processBlock(val, start=i+1, asDictionary=false, processingArrow=true)
+
+        for j in countdown(shadowed.high, 0):
+            let (param, arity) = shadowed[j]
+            if arity == -2: TmpArities.del(param)
+            else: TmpArities[param] = arity
 
         let poppedArrowBlock = newCodeBlock(ArrowBlock.pop())
         when processingArrow:
