@@ -54,6 +54,10 @@ size 5
 true
 true
 [name:John born:1980 company:Acme]
+[name:Jane born:1970 company:Acme]
+true
+true
+true
 true true true false false false 
 false
 2

@@ -223,10 +223,8 @@ proc defineModule*(moduleName: string) =
                     else:
                         Error_UsingUndefinedType(y.tid)
                 else:
-                    # TODO(Types\define) check if inherited type is a BuiltinType
-                    #  how do we handle this?
-                    #  labels: error handling, enhancement
-                    discard
+                    # (only custom types can be the base of another)
+                    Error_UnsupportedParentType(($(y.t)).toLowerAscii())
 
             # Its methods don't see their callers' variables
             scopeMethods(definitions)

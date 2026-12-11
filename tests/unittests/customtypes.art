@@ -227,6 +227,13 @@ define :human [
 define :employee is :human [company]
 print to :employee ["John" 20 "Acme"]
 
+; only custom types can be the base of another
+define :worker :employee
+print to :worker ["Jane" 30 "Acme"]
+print throws? [define :number :integer]
+print throws? [define :number is :integer [x]]
+print throws? [to :number [1]]
+
 ; `is?` knows about all the ancestors
 define :shape [x]
 define :polygon is :shape [y]
