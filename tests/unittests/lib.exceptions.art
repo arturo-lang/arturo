@@ -170,7 +170,17 @@ do [
         ensure -> before = after
         passed
 
+        ; ...and the same goes for one that went fine
+        ensure -> @["x" null "y"] = @["x" try -> 1 + 1 "y"]
+        ensure -> @["x" false "y"] = @["x" throws? [10 20 1 + 1] "y"]
+        loop 1..1000 'i [ err: try [i i + 1] ]
+        loop 1..1000 'i [ err: throws? [i i + 1] ]
+        after: size stack
+        ensure -> before = after
+        passed
+
         ; way more than the stack could ever hold
+        loop 1..300000 'i [ err: try [i] ]
         caught: 0
         loop 1..100000 'i [ if throws? [f i] -> caught: caught + 1 ]
         ensure -> 100000 = caught

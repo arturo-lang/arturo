@@ -39,6 +39,7 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> memoized functions: failing calls aren't remembered
 [+] passed!
