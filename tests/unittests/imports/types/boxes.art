@@ -1,0 +1,4 @@
+; its types are for whoever loads it with `do`
+define :box [width :integer height :integer]
+
+#[ unit: to :box [1 1]! ]

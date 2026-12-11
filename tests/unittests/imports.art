@@ -162,6 +162,10 @@ print ["type (imported again):" throws? [ import relative "imports/types/places.
 import relative "imports/types/secrets.art"!
 print ["in its module only:" secret? newSecret  is? :point newSecret  secret? newPlace]
 
+; ...even if the module gets it from another file
+import relative "imports/types/rooms.art"!
+print ["loaded in a module:" box? newBox  box? unitBox  defined? :box]
+
 ; a package in several files
 import.as: #[coords: :point] relative "imports/types/trips.art"!
 print ["several files:" trip? newTrip  stop? newStop  is? :trip newTrip  is? :coords newStop]
