@@ -182,6 +182,20 @@ proc defineModule*(moduleName: string) =
 
             print size to.as: :header :binary [1 2]
             ; 6 (it would be 8 - with padding - without .packed)
+            ..........
+            ; a type defined in a module is just for the module:
+            ; whatever has the same name elsewhere is another type
+            define :point [label]
+
+            geometry: module [
+                define :point [x :integer y :integer]
+
+                origin: method.public [][ to :point [0 0]! ]
+                point?: method.public [v][ is? :point v ]
+            ]!
+
+            print geometry\point? geometry\origin   ; true
+            print is? :point geometry\origin        ; false
         """:
             #=======================================================
             var definitions: ValueDict = newOrderedTable[string,Value]()

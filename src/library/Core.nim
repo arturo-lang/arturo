@@ -1076,8 +1076,8 @@ proc defineModule*(moduleName: string) =
                 "latest"    : ({Logical},"always check for the latest version available"),
                 "lean"      : ({Logical},"return as a dictionary, instead of importing in main namespace"),
                 "only"      : ({Block},"import only selected symbols, if available"),
-                "force"     : ({Logical},"overwrite existing symbols"),
-                "as"        : ({Dictionary},"set symbols under the new names given"),
+                "force"     : ({Logical},"overwrite existing symbols & types"),
+                "as"        : ({Dictionary},"set symbols & types under the new names given"),
                 "verbose"   : ({Logical},"output extra information"),
                 "library"   : ({Logical},"import native (C) library - or C file, compiling it first - to look for `foreign` functions in (from a block: the first one found)")
             },
@@ -1118,16 +1118,19 @@ proc defineModule*(moduleName: string) =
                 ]
                 ..........
                 import "dummy"                      ; throws an error, if importing it
-                                                    ; would overwrite any existing symbol
+                                                    ; would overwrite any existing symbol - or type
 
                 import.as: #[myFunc: 'dummyFunc] "dummy"
                                                     ; so: set it under a different name
+
+                import.as: #[dummyPoint: :point] "dummy"
+                                                    ; (the same goes for types)
 
                 import.force "dummy"                ; or overwrite it
                 ..........
                 greetings: module [
                     import "dummy"                  ; in a module: just for the module itself,
-                                                    ; nothing is set outside of it
+                                                    ; nothing is set outside of it (types included)
 
                     greet: method.public [x][
                         \dummyFunc x               ; used like its own methods
@@ -1521,6 +1524,18 @@ proc defineModule*(moduleName: string) =
 
         print greeter\hello "World"     ; Hello, World!
         print set? 'hello               ; false
+        ..........
+        ; types defined in a module are just for the module
+        ; (those meant for everybody go outside of it)
+        bank: module [
+            define :account [owner :string]
+
+            open: method.public [name][ to :account @[name]! ]
+        ]!
+
+        account: bank\open "John"
+        print account\owner             ; John
+        print defined? :account         ; false
         """:
             #=======================================================
             var definitions: ValueDict = newOrderedTable[string,Value]()
