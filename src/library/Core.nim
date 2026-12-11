@@ -70,7 +70,48 @@ when not defined(WEB):
             discardFrame()
             discard ImportsInProgress.pop()
 
+    type ImportedType = tuple[name: string, proto: Prototype, passedOn: bool]
+
+    proc enterTypeScope(path: string, importer: uint32): uint32 =
+        ## The scope for the types of the file we're about to import
+        ## (always the same one, for the same file)
+        let file = absolutePath(path)
+        result = typeScopeOf(file)
+        if result == 0 or TypeScopes[result].file != file:
+            result = newTypeScope(importer, file)
+            FileTypeScopes[file] = result
+        FileTypeScopes[path] = result
+
+    proc importedTypes(scope: uint32, importer: uint32, force: bool, newNames: Value, clashes: var seq[string]): seq[ImportedType] =
+        ## The types a file we've just imported has, under the names
+        ## they'll have for us (`#[newName: :name]`)
+        ##
+        ## If a name is already taken by another type, it's a clash -
+        ## unless either of them just came from some other package:
+        ## then, that's the one left out
+        var renaming: Table[string,string]
+        if not newNames.isNil:
+            for newName,v in newNames.d.pairs:
+                if v.kind == Type and v.tpKind == UserType:
+                    renaming[v.tid] = newName
+
+        let folder = parentDir(TypeScopes[scope].file)
+        for k,proto in TypeScopes[scope].names.pairs:
+            let name = renaming.getOrDefault(k, k)
+            let passedOn = proto.scope == 0 or not TypeScopes[proto.scope].file.isRelativeTo(folder)
+            let existing = TypeScopes[importer].names.getOrDefault(name, nil)
+            if not (force or existing.isNil or sameType(existing, proto)):
+                if passedOn: continue
+                if not isPassedOn(importer, name):
+                    clashes.add(":" & name)
+                    continue
+            result.add((name, proto, passedOn))
+
     var ImportedModules: Table[string,ValueDict]  ## modules already run, by path
+    proc setTypes(types: seq[ImportedType], scope: uint32) =
+        for (name,proto,passedOn) in types:
+            addType(scope, name, proto, passedOn)
+
     var ImportedModulesTime: Table[string,Time]   ## ...and when they were last modified
 
     proc scopedModule(path: string, parsed: Value, only: seq[string], previous: var ValueDict): ValueDict =
@@ -98,6 +139,7 @@ when not defined(WEB):
             inlineCalls     : int
             imports         : int       ## from one in a function it calls, or a file it imports
             imported        : ValueDict ## what got imported in it, by name
+            typeScope       : uint32
 
     var ModuleBodies: seq[ModuleBody]  ## the modules whose body is running
 
@@ -110,7 +152,13 @@ when not defined(WEB):
             ModuleBodies[^1].inlineCalls == InlineCalls and
             ModuleBodies[^1].imports == ImportsInProgress.len
 
-proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil, inModule = false) =
+proc ownTypeScope(): uint32 =
+    ## Where the types go, of whatever we import right here
+    when not defined(WEB):
+        if inModuleBody(): return ModuleBodies[^1].typeScope
+    currentTypeScope()
+
+proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDict = nil, inModule = false, typeClashes: seq[string] = @[]) =
     ## Set given symbols, overwriting nothing (unless `force`d):
     ## if any of them is already set, set none of them - or set
     ## them under the new names given (`#[newName: 'name]`)
@@ -123,7 +171,7 @@ proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDi
                 renaming[v.s] = newName
 
     var renamed = newOrderedTable[string,Value]()
-    var clashes: seq[string]
+    var clashes = typeClashes
     for k,v in syms.pairs:
         let name = renaming.getOrDefault(k, k)
         if not force:
@@ -614,6 +662,8 @@ proc defineModule*(moduleName: string) =
                         let (src, tp) = getSource(x.s)
 
                     if tp==FileData:
+                        # (as with its words: whatever it defines is for everybody around)
+                        FileTypeScopes[x.s] = currentTypeScope()
                         pushFrame(x.s, fromFile=true)
 
                     try:
@@ -1032,8 +1082,8 @@ proc defineModule*(moduleName: string) =
                 "latest"    : ({Logical},"always check for the latest version available"),
                 "lean"      : ({Logical},"return as a dictionary, instead of importing in main namespace"),
                 "only"      : ({Block},"import only selected symbols, if available"),
-                "force"     : ({Logical},"overwrite existing symbols"),
-                "as"        : ({Dictionary},"set symbols under the new names given"),
+                "force"     : ({Logical},"overwrite existing symbols & types"),
+                "as"        : ({Dictionary},"set symbols & types under the new names given"),
                 "verbose"   : ({Logical},"output extra information"),
                 "library"   : ({Logical},"import native (C) library - or C file, compiling it first - to look for `foreign` functions in (from a block: the first one found)")
             },
@@ -1074,16 +1124,19 @@ proc defineModule*(moduleName: string) =
                 ]
                 ..........
                 import "dummy"                      ; throws an error, if importing it
-                                                    ; would overwrite any existing symbol
+                                                    ; would overwrite any existing symbol - or type
 
                 import.as: #[myFunc: 'dummyFunc] "dummy"
                                                     ; so: set it under a different name
+
+                import.as: #[dummyPoint: :point] "dummy"
+                                                    ; (the same goes for types)
 
                 import.force "dummy"                ; or overwrite it
                 ..........
                 greetings: module [
                     import "dummy"                  ; in a module: just for the module itself,
-                                                    ; nothing is set outside of it
+                                                    ; nothing is set outside of it (types included)
 
                     greet: method.public [x][
                         \dummyFunc x               ; used like its own methods
@@ -1125,7 +1178,8 @@ proc defineModule*(moduleName: string) =
                 # right in a module's body: just for the module itself
                 # (nothing set for real elsewhere: what we have, we check)
                 let inModule = not lean and inModuleBody()
-                let force = (if inModule: hadAttr("force") else: forceAttr())
+                let hadForce = hadAttr("force")
+                let force = hadForce or (not inModule and ImportsInProgress.len > 0)
                 let newNames = asAttr()
                 var importOnly: seq[string] = @[]
 
@@ -1171,6 +1225,9 @@ proc defineModule*(moduleName: string) =
                         if not src.fileExists():
                             Error_PackageNotValid(pkg)
 
+                    let importer = ownTypeScope()
+                    let typeScope = enterTypeScope(src, importer)
+
                     importingFile(src, pkg):
                         let parsed =
                             when defined(BUNDLE): doParse(code, isFile=false, inFile=true)
@@ -1180,9 +1237,15 @@ proc defineModule*(moduleName: string) =
                             if not lean:
                                 var previous: ValueDict
                                 let syms = scopedModule(src, parsed, importOnly, previous)
-                                setSymbols(syms, force, newNames, previous, inModule)
+                                var typeClashes: seq[string]
+                                let types = importedTypes(typeScope, importer, hadForce, newNames, typeClashes)
+                                setSymbols(syms, force, newNames, previous, inModule, typeClashes)
+                                setTypes(types, importer)
                             else:
                                 let got = execScopedModule(parsed, importOnly)
+                                # (nothing gets overwritten: we haven't asked for anything to be set)
+                                var ignored: seq[string]
+                                setTypes(importedTypes(typeScope, importer, false, newNames, ignored), importer)
                                 if multiple:
                                     ret.add(newDictionary(got))
                                 else:
@@ -1467,6 +1530,19 @@ proc defineModule*(moduleName: string) =
 
         print greeter\hello "World"     ; Hello, World!
         print set? 'hello               ; false
+        ..........
+        ; types defined in a module - or imported in it - are
+        ; just for the module
+        ; (those meant for everybody go outside of it)
+        bank: module [
+            define :account [owner :string]
+
+            open: method.public [name][ to :account @[name] ]
+        ]!
+
+        account: bank\open "John"
+        print account\owner             ; John
+        print defined? :account         ; false
         """:
             #=======================================================
             var definitions: ValueDict = newOrderedTable[string,Value]()
@@ -1482,12 +1558,14 @@ proc defineModule*(moduleName: string) =
                     definitions[$ConstructorM] = constructorMethod
                 else:
                     when not defined(WEB):
+                        let typeScope = moduleTypeScope(x, ownTypeScope())
                         ModuleBodies.add(ModuleBody(
                             dictionaries: DictSyms.len + 1,
                             scopes: ScopeStack.len,
                             inlineCalls: InlineCalls,
                             imports: ImportsInProgress.len,
-                            imported: newOrderedTable[string,Value]()
+                            imported: newOrderedTable[string,Value](),
+                            typeScope: typeScope
                         ))
                         var body: ModuleBody
                         try:
@@ -1505,6 +1583,7 @@ proc defineModule*(moduleName: string) =
                         if clashes.len > 0:
                             Error_SymbolsAlreadySet(clashes)
                     else:
+                        discard moduleTypeScope(x, ownTypeScope())
                         for k,v in newDictionary(execDictionary(x)).d:
                             definitions[k] = v
             elif xKind == Dictionary:

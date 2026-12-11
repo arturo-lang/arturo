@@ -45,6 +45,7 @@ type
     Parser = object of BaseLexer
         noLines: bool
         fileId: int
+        typeScope: uint32
         value: string
         values: seq[ValueArray]
         symbol: VSymbol
@@ -134,6 +135,11 @@ template ReplaceLastToken(with: untyped): untyped =
 #=======================================
 # Helpers
 #=======================================
+
+proc currentTypeScope*(): uint32 =
+    ## The scope types are looked up in, in the current file
+    if FSP > 0: typeScopeOf(currentFrame().path)
+    else: 0
 
 # Error reporting
 
@@ -1006,7 +1012,7 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                     else:
                         AddToken newSymbol(colon)
                 else:
-                    AddToken newType(p.value)
+                    AddToken newType(p.value, p.typeScope)
             of PermittedNumbers_Start:
                 parseNumber(p)
                 if hasDot: 
@@ -1365,6 +1371,8 @@ proc doParse*(input: string, isFile: bool = true, inFile: bool = false): Value =
 
     if not p.noLines:
         p.fileId = sourceFileId(sourcePath)
+
+    p.typeScope = (if isFile: typeScopeOf(sourcePath) else: currentTypeScope())
 
     # open stream
     if isFile:

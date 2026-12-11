@@ -1,0 +1,3 @@
+define :box [width :integer height :integer]
+
+unit: to :box [1 1]

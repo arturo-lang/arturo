@@ -306,6 +306,38 @@ proc markAsScopedCode*(blk: Value) =
         elif item.kind == String:
             item.scoped = true
 
+iterator codeIn(blk: Value): Value =
+    ## Everything in given block - and the ones in it
+    var pending = @[blk]
+    while pending.len > 0:
+        let current = pending.pop()
+        for item in (if current.kind in {Block, Inline}: current.a else: current.p):
+            if item.kind in {Block, Inline, Path, PathLabel, PathLiteral}:
+                pending.add(item)
+            else:
+                yield item
+
+proc moduleTypeScope*(blk: Value, current: uint32): uint32 =
+    ## The scope for the types of the module with given body:
+    ## whatever it defines - or imports - is just for itself
+    if blk.typeScope != 0: return blk.typeScope
+
+    var hasTypes = false
+    var types: ValueArray
+    for item in codeIn(blk):
+        if item.kind == Word and item.s in ["define", "import"]:
+            hasTypes = true
+        elif item.kind == Type and item.tpKind == UserType:
+            types.add(item)
+
+    let parent = (if types.len > 0: types[0].tscope else: current)
+    if not hasTypes: return parent
+
+    result = newTypeScope(parent)
+    blk.typeScope = result
+    for tp in types:
+        if tp.tscope == parent: tp.tscope = result
+
 proc scopeMethods*(definitions: ValueDict) =
     ## The methods of a module - or a custom type - are scoped code
     for v in definitions.values:

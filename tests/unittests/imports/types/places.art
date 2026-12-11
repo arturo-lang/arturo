@@ -1,0 +1,7 @@
+; another :point, that has nothing to do with the one in points.art
+define :point [name :string]
+
+export module [
+    newPlace: method.public [][ to :point ["Athens"] ]
+    place?: method.public [v][ is? :point v ]
+]

@@ -45,7 +45,7 @@ proc parseFL(s: string): float =
         raise newException(ValueError, "invalid float: " & s)
 
 template throwCannotConvert(): untyped =
-    if x.tpKind==UserType and getType(x.tid).isNil:
+    if x.tpKind==UserType and getType(x).isNil:
         Error_UsingUndefinedType(x.tid)
     Error_CannotConvert(dumped(y), (if x.tpKind==UserType: x.tid else: $(x.t)), "Conversion between these types is not supported")
 
@@ -262,7 +262,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         except ValueError:
                             throwConversionFailed("Make sure the string contains a valid/parseable SemVer-compatible value; see also: <https://semver.org/>.")
                     of Type:
-                        return newType(y.s)
+                        return newType(y.s, currentTypeScope())
                     of Char:
                         if y.s.runeLen() == 1:
                             return newChar(y.s)
@@ -395,7 +395,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
 
                             let arr: ValueArray = sTopsFrom(stop)
                             SP = stop
-                            if (let xProto = getType(x.tid); not xProto.isNil):
+                            if (let xProto = getType(x); not xProto.isNil):
                                 return generateNewObject(xProto, arr)
                             else:
                                 Error_UsingUndefinedType(x.tid)
@@ -480,7 +480,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         return newString($(y))
                     of Object:
                         if x.tpKind==UserType:
-                            if (let xProto = getType(x.tid); not xProto.isNil):
+                            if (let xProto = getType(x); not xProto.isNil):
                                 return generateNewObject(xProto, y.d)
                             else:
                                 Error_UsingUndefinedType(x.tid)

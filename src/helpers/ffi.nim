@@ -418,8 +418,8 @@ proc nativeTypeOf*(tp: Value): NativeType =
         NativeTypes[tid] = result
         return
 
-    let proto = getType(tid, safe=true)
-    if proto == NoPrototypeFound or proto.isNil:
+    let proto = getType(tp)
+    if proto.isNil:
         Error_InvalidNativeType(tid, "Not a native type, nor a type defined with `define`")
 
     # structs are cached, as long as their
@@ -645,7 +645,7 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
         of nkStruct:
             case v.kind:
                 of Object:
-                    if v.proto.name != t.name: wrong()
+                    if not sameType(v.proto, t.proto): wrong()
                     for f in t.fields:
                         writeNative(v.o.getOrDefault(f.name, VNULL), f.t, at(dest, f.offset), ctx, (if param.len == 0: f.name else: param & "\\" & f.name))
                 of Dictionary:
@@ -1012,7 +1012,7 @@ proc performWritebacks(ctx: var CallContext, free: pointer = nil) =
             storeTarget(wb.target, newBlock(items))
         else:
             let got = readNative(wb.address, wb.t)
-            if wb.t.kind == nkStruct and not wb.current.isNil and wb.current.kind == Object and wb.current.proto.name == wb.t.name:
+            if wb.t.kind == nkStruct and not wb.current.isNil and wb.current.kind == Object and sameType(wb.current.proto, wb.t.proto):
                 # update the existing object, in place
                 for f in wb.t.fields:
                     wb.current.o[f.name] = got.o[f.name]

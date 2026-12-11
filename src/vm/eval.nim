@@ -573,7 +573,9 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
             return (root.cachedTrans, true)
 
         if not root.dynamic and not (root.kind in {Block, Inline} and holdsReferenceValues(root)):
-            vhash = hash(root)
+            HashingCode = true
+            try:     vhash = hash(root)
+            finally: HashingCode = false
             if root.kind in {Block, Inline}:
                 for tok in root.a:
                     vhash = vhash !& int(tok.ln)

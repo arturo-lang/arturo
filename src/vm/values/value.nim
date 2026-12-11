@@ -366,16 +366,15 @@ func newType*(t: ValueKind): Value {.inline.} =
     when defined(NANBOX): inlineType(t)
     else: ValueRef(kind: Type, tpKind: BuiltinType, t: t)
 
-proc newUserType*(tid: string, proto: Prototype = nil): Value {.inline.} =
-    setType(tid, proto)
-    ValueRef(kind: Type, tpKind: UserType, t: Object, tid: tid)
+proc newUserType*(tid: string, scope: uint32 = 0): Value {.inline.} =
+    ValueRef(kind: Type, tpKind: UserType, t: Object, tid: tid, tscope: scope)
 
-proc newType*(t: string): Value {.inline.} =
+proc newType*(t: string, scope: uint32 = 0): Value {.inline.} =
     ## create Type value from string
     try:
         newType(parseEnum[ValueKind](t.capitalizeAscii()))
     except ValueError:
-        newUserType(t)
+        newUserType(t, scope)
 
 func newChar*(c: Rune): Value {.inline.} =
     ## create Char value from Rune
@@ -1081,7 +1080,7 @@ proc copyValue*(v: Value): Value {.inline.} =
             if likely(v.tpKind==BuiltinType):
                 result = newType(v.t)
             else:
-                result = newUserType(v.tid)#TypeExtension(v.ts.content[], copyValue(v.ts.inherits))
+                result = newUserType(v.tid, v.tscope)#TypeExtension(v.ts.content[], copyValue(v.ts.inherits))
                 #result.ts.name = v.ts.name
         of Char:            result = newChar(v.c)
 
@@ -1282,7 +1281,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             if x.tpKind==BuiltinType:
                 return x.t == y.t
             else:
-                return x.tid == y.tid
+                return sameUserType(x, y)
         of Char: return x.c == y.c
         of Symbol,
            SymbolLiteral: return x.m == y.m
@@ -1356,7 +1355,12 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.tpKind)
             result = result !& cast[Hash](ord(v.t))
             if v.tpKind == UserType:
-                result = result !& hash(v.tid)
+                {.cast(noSideEffect).}:
+                    # the type itself: it may go by another name, where it's been imported
+                    # (while, in code, what matters is where the name is looked up)
+                    let proto = (if HashingCode: nil else: getType(v))
+                    if proto.isNil: result = result !& hash(v.tid) !& int(v.tscope)
+                    else: result = result !& hash(proto.name) !& int(proto.scope)
         of Char         : result = result !& cast[Hash](ord(v.c))
         of String       : result = result !& hash(v.s)
         
