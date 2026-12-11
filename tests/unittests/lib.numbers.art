@@ -819,3 +819,19 @@ do [
     passed
 
 ]
+
+topic « sum - quantities
+do [
+
+    parts: @[1`m 50`cm 2`m]
+    ensure -> 3.5`m = sum parts
+    ensure -> "3.5 m" = to :string sum parts
+    ensure -> 1`m = parts\0
+    ensure -> 5`kg = sum @[5`kg]
+    ensure -> 30.5`USD = sum @[10`USD 20.5`USD]
+    ensure -> throws? [sum @[1`m 2`s]]
+    ensure -> 0 = sum []
+    ensure -> 6 = sum [1 2 3]
+    passed
+
+]

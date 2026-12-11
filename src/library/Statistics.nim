@@ -49,16 +49,25 @@ proc defineModule*(moduleName: string) =
             "collection"    : {Block,Range}
         },
         attrs       = NoAttrs,
-        returns     = {Floating},
+        returns     = {Floating,Quantity},
         example     = """
             print average [2 4 5 6 7 2 3]
             ; 4.142857142857143
+
+            print average @[1`m 3`m]
+            ; 2 m
         """:
             #=======================================================
             var res = F0.copyValue
             if xKind == Block:
-                for num in x.a:
-                    res += num
+                var start = 0
+                # (a quantity can be added only to another one,
+                # so we cannot start from a plain 0)
+                if x.a.len > 0 and x.a[0].kind == Quantity:
+                    res = x.a[0].copyValue
+                    start = 1
+                for i in start..x.a.high:
+                    res += x.a[i]
 
                 res //= newFloating(x.a.len)
             else:

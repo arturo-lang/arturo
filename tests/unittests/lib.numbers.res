@@ -133,3 +133,6 @@
 
 >> sqrt.integer - around 2^62
 [+] passed!
+
+>> sum - quantities
+[+] passed!
