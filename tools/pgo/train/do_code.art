@@ -1,0 +1,2 @@
+code: {a: 3 b: [1 2 "three"] f: function [x y]-> x + y if a > 5 -> a: f a 1}
+loop 1..50000 'i [ do code ]
