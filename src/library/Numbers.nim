@@ -1347,10 +1347,11 @@ proc defineModule*(moduleName: string) =
             "collection"    : {Block,Range}
         },
         attrs       = NoAttrs,
-        returns     = {Integer,Floating,Rational},
+        returns     = {Integer,Floating,Rational,Quantity},
         example     = """
             print sum [3 4]           ; 7
             print sum [1 2 4 6]       ; 13
+            print sum @[1`m 50`cm]    ; 1.5 m
             ..........
             print sum 1..10           ; 55
         """:
@@ -1361,6 +1362,11 @@ proc defineModule*(moduleName: string) =
                     sum += item
             else:
                 var i = 0
+                # (a quantity can be added only to another one,
+                # so we cannot start from a plain 0)
+                if x.a.len > 0 and x.a[0].kind == Quantity:
+                    sum = x.a[0].copyValue
+                    i = 1
                 while i<x.a.len:
                     sum += x.a[i]
                     i += 1
