@@ -722,6 +722,23 @@ func fitsInCurlies(s: string): bool =
 
     return true
 
+func quoted(s: string): string =
+    # the string as a `".."` literal, in a way that it can be
+    # read back intact: between `|`s, the parser doesn't process
+    # any escape sequences - so, there, we have to write it as it is
+    if '|' notin s: return escape(s)
+
+    result = "\""
+    var inCode = false
+    for c in s:
+        if c == '|': inCode = not inCode
+        elif inCode and (c == '"' or c < ' ' or c == '\127'):
+            # this one cannot be written as it is: so, escape everything -
+            # an escaped `|` doesn't start any code
+            return escape(s).replace("|", "\\x7C")
+        result &= (if inCode: $c else: escape($c, "", ""))
+    result &= "\""
+
 var
     # the blocks, dictionaries & objects we are currently generating code for,
     # so that we can spot a value that contains itself
@@ -812,7 +829,7 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                 # it would close the safe string too early, or -
                 # since safe strings read newlines as the platform's
                 # line ending - it wouldn't be read back as it was
-                result &= escape(v.s)
+                result &= quoted(v.s)
             else:
                 if (countLines(v.s)>1 or v.s.contains("\"")) and fitsInCurlies(v.s):
                     var splitl = join(toSeq(splitLines(v.s)),"\n" & repeat(INDENT,level+1))
@@ -822,13 +839,13 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                     #  right now, it also escape Unicode values and that may not be what we need
                     #  on the other hand, perhaps it shouldn't even be used for that type of things(?)
                     #  labels: vm,values,open discussion
-                    result &= escape(v.s)
+                    result &= quoted(v.s)
         of Word         : result &= v.s
         of Literal      : result &= "'" & v.s
         of Label        : 
             # e.g. `"content length": 1`
             if safeStrings and not isIdentifier(v.s):
-                result &= escape(v.s) & ":"
+                result &= quoted(v.s) & ":"
             else:
                 result &= v.s & ":"
         of Attribute         : result &= "." & v.s
@@ -906,9 +923,9 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                     # under `safeStrings`, quote keys so dicts with non-identifier
                     # keys (e.g. `content-length`) can round-trip through the parser
                     let keyStr =
-                        if safeStrings:         "\"" & k & "\""
+                        if safeStrings:         quoted(k)
                         elif isIdentifier(k):   k
-                        else:                   escape(k)
+                        else:                   quoted(k)
                     if pretty:
                         for i in 0..childLevel-1: result &= INDENT
                         result &= keyStr & ":"
