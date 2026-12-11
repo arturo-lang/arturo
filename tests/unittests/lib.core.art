@@ -9,3 +9,36 @@ do [
     passed
 
 ]
+
+
+topic "express - strings can be read back"
+do [
+
+    bs: "\\"
+    q: "\""
+    strings: @[
+        "plain" "" "|" "||" "a|b" "|a|b|c"
+        "x |a" ++ bs ++ "b| y"
+        "x |a" ++ bs ++ bs ++ "b| " ++ bs
+        "a" ++ bs ++ "b |c| d" ++ bs ++ "e"
+        "a|b" ++ bs
+        " |x ++ " ++ q ++ "y" ++ q ++ "| " ++ bs
+        " |" ++ q ++ " "
+        "|a\nb| \n\t\r"
+        " one |two\tthree| "
+        "café |né| ∅"
+    ]
+
+    loop strings 's [
+        ensure -> s = do express s
+        ensure -> s = do express.safe s
+        ensure -> s = first do express @[s]
+
+        d: #[]
+        d\[s]: s
+        ensure -> d = do express d
+        ensure -> d = do express.safe d
+    ]
+    passed
+
+]

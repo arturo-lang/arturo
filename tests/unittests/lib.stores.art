@@ -69,3 +69,15 @@ run {
 }
 print before = read "teststore"
 cleanUp
+
+
+topic "strings are saved as they are, no matter how many times"
+loop 1..3 'i [
+    run {
+        d: store "teststore"
+        unless key? d 'path -> d\path: {C:\new|user\name|\docs}
+        d\times: (key? d 'times)? -> d\times + 1 -> 1
+        print [d\times d\path]
+    }
+]
+cleanUp
