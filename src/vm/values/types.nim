@@ -721,6 +721,7 @@ const
 var
     TypeScopes*: seq[TypeScope] = @[TypeScope()]    # the first one: the entry script's
     FileTypeScopes*: Table[string,uint32]           # by path: anything else belongs to the entry script
+    RenamedTypes: bool                              # is there any type known by another name? (see: `import.as`)
     HashingCode*: bool                              # are we hashing a block, to look for its translation?
 
     # the names of all the methods there are, in any type or module
@@ -907,6 +908,7 @@ template `in`*(z: ValueKind, typeset: untyped): untyped {.dirty.} =
 proc addType*(scope: uint32, name: string, proto: Prototype, passedOn = false) =
     ## Make given type known by that name, in given scope
     TypeScopes[scope].names[name] = proto
+    if scope != proto.scope and name != proto.name: RenamedTypes = true
     if passedOn: TypeScopes[scope].passedOn.incl(name)
     else: TypeScopes[scope].passedOn.excl(name)
 
@@ -935,8 +937,11 @@ proc sameType*(x, y: Prototype): bool {.inline.} =
 
 func sameUserType*(x, y: Value): bool =
     ## Do both names stand for the same type?
-    if x.tid == y.tid and x.tscope == y.tscope: return true
+    let sameName = x.tid == y.tid
+    if sameName and x.tscope == y.tscope: return true
     {.cast(noSideEffect).}:
+        # (different names are different types, unless we've renamed any)
+        if not sameName and not RenamedTypes: return false
         let xproto = getType(x)
         let yproto = getType(y)
         return xproto == yproto and not xproto.isNil
