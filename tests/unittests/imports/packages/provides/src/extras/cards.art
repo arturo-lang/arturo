@@ -1,0 +1,3 @@
+import ./"../checks.art"!
+
+addCheck 'visa {/^4[0-9]{15}$/}

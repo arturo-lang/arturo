@@ -35,5 +35,12 @@ requires (newer): true
 requires (older): true 
 needs (nothing): false 
 needs (unknown feature): true 
+true
+true
+false
+part (not provided): true 
+part (just a file in there): true 
+part (its file is missing): true 
+part (package without any): true 
 get URL-friendly version
 slug "Hello World"      ; => hello-world
