@@ -668,3 +668,22 @@ makeWallet: function [n][
 first: (makeWallet 1)!
 second: (makeWallet 2)!
 print [first\note? first\note  first\note? second\note  second\note? first\note]
+
+; the params of a function win over any function with the same name - with an arrow block as well
+incr: function [size]-> size + 1
+total: function [first last]-> first + last
+twice: $[size]-> size * 2
+typed: function [size :integer].memoize -> size * 3
+nested: function [size]-> map [1 2] 'x -> x + size
+print [incr 2  total 1 5  twice 4  typed 4  nested 4]
+
+; ...or with a block given to an iterator
+print map [1 2] 'size -> size + 1
+print select [1 2 3] 'first -> first > 1
+print map [1 2 3 4] [first last]-> first + last
+[1 2 3] | map 'size -> size + 1 | print
+
+; ...while, outside of it, the function is still there
+print [size [1 2 3]  last [5 6 7]]
+shadow: function [incr]-> incr + 1
+print [shadow 5  incr 5]
