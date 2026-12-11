@@ -132,7 +132,7 @@ proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDi
                 else: Syms.getOrDefault(name)
             if not existing.isNil:
                 # the very same value (e.g. imported again): nothing to do
-                if system.`==`(existing, v):
+                if system.`==`(existing, v) or existing == v:
                     continue
                 # what the same file had set, before it changed: not a clash
                 if previous.isNil or not system.`==`(existing, previous.getOrDefault(k)):
