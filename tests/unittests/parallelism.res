@@ -35,6 +35,9 @@
 >> cancel
 [+] passed!
 
+>> cancel — execute.async: the command itself, not just its shell
+[+] passed!
+
 >> pause from main pumps the fiber scheduler
 [+] passed!
 
