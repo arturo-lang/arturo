@@ -119,6 +119,26 @@ importing: function [][ import.only: [title] relative "imports/text.art" ]
 calling: module [ importing  go: method.public [][ 1 ] ]!
 print ["title set?" set? 'title]
 
+; whatever the file sets is there, even if we already had it
+limit: 5
+print keys import.lean relative "imports/values.art"
+import relative "imports/values.art"
+import relative "imports/values.art"
+print keys import.lean relative "imports/values.art"
+limits: module [
+    import relative "imports/values.art"
+    go: method.public [][ \limit + \tripled 4 ]
+]!
+print limits\go
+limit: 6
+print ["values (a different one):" throws? [ import relative "imports/values.art" ]]
+
+; in a block: only names & paths
+print ["import (not a name):" throws? [ import [1 2] ]]
+print ["import.only (not a name):" throws? [ import.only: [1 2] relative "imports/values.art" ]]
+severalAtOnce: import.lean @[relative "imports/values.art" relative "imports/greeting.art"]
+print size severalAtOnce
+
 ; packages' requirements: Arturo versions (.requires)
 ; & features (.needs) - if unmet, it's an error
 print ["requires (met):" throws? [ import relative "imports/packages/met" ]]

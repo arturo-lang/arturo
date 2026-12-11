@@ -180,7 +180,7 @@ proc setSymbols(syms: ValueDict, force: bool, newNames: Value, previous: ValueDi
                 else: Syms.getOrDefault(name)
             if not existing.isNil:
                 # the very same value (e.g. imported again): nothing to do
-                if system.`==`(existing, v):
+                if system.`==`(existing, v) or existing == v:
                     continue
                 # what the same file had set, before it changed: not a clash
                 if previous.isNil or not system.`==`(existing, previous.getOrDefault(k)):
@@ -1188,6 +1188,7 @@ proc defineModule*(moduleName: string) =
                 if xKind in {String, Literal}:
                     pkgs.add(x.s)
                 else:
+                    requireValueBlock(x, {String, Literal, Word})
                     pkgs = x.a.map((p)=>p.s)
 
                 let multiple = pkgs.len > 1
@@ -1199,6 +1200,7 @@ proc defineModule*(moduleName: string) =
                     branch = aBranch.s
 
                 if checkAttr("only"):
+                    requireAttrValueBlock("only", aOnly, {String, Literal, Word})
                     importOnly = aOnly.a.map((w) =>  w.s)
 
                 let verboseBefore = VerbosePackager
@@ -1251,7 +1253,7 @@ proc defineModule*(moduleName: string) =
 
                 VerbosePackager = verboseBefore
 
-                if multiple:
+                if multiple and lean:
                     push(newBlock(ret))
 
     # TOOD(Core\let) Update thrown errors
