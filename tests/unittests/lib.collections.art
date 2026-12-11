@@ -1927,6 +1927,12 @@ do [
     ensure -> "Artoro" = a
     passed
 
+    a: "Arturo"
+    ensure -> throws? [set a 1 5]
+    ensure -> throws? [a\1: 5]
+    ensure -> "Arturo" = a
+    passed
+
 ]
 
 topic "set - :binary"
@@ -3371,6 +3377,9 @@ do [
     a: (unique.id "art-")
     ensure -> prefix? a "art-"
     ensure -> 4 < size a
+    passed
+
+    ensure -> throws? [unique.id [1 2 1]]
     passed
 
 ]
