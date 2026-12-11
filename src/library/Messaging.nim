@@ -277,6 +277,9 @@ proc defineModule*(moduleName: string) =
 
             ; send a message to the server
             send socket "Hello Socket World"
+
+            ; any other value is sent as code
+            send socket #[name: "John" age: 34]
             ..........
             ; send a value through a channel
             Jobs: channel 'jobs
@@ -288,9 +291,20 @@ proc defineModule*(moduleName: string) =
                         coopWait chanSend(x.chn, y)
                 else:
                     let asChunk = hadAttr("chunk")
-                    let message =
-                        if asChunk: y.s
-                        else: y.s & "\r\L"
+                    var message: string
+                    case yKind:
+                        of String, Word, Literal:
+                            message = y.s
+                        of Binary:
+                            message = newString(y.n.len)
+                            if y.n.len > 0: copyMem(addr message[0], unsafeAddr y.n[0], y.n.len)
+                        else:
+                            # any other value is sent as code
+                            # (in a single line: that's what `receive` reads)
+                            message = codify(y)
+                            if message.contains('\n'):
+                                message = codify(y, safeStrings=true)
+                    if not asChunk: message &= "\r\L"
                     coopWait x.sock.socket.send(message)
 
         builtin "unplug",
