@@ -123,6 +123,9 @@ jobs:
                                         'ubuntu-latest'  }}
                                                                    
         strategy:
+            # one failed job (e.g. no available runner) shouldn't cancel the rest:
+            # this way, only that one has to be re-run
+            fail-fast: false
             matrix:
                 include: 
                     - {os: linux,   arch: amd64,    ui: true}

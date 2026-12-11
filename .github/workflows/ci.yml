@@ -27,6 +27,9 @@ jobs:
                                         'ubuntu-latest'  }}
                                                                    
         strategy:
+            # one failed job (e.g. no available runner) shouldn't cancel the rest:
+            # this way, only that one has to be re-run
+            fail-fast: false
             matrix:
                 # pull requests: just one build for each of the main platforms (+ web),
                 # the whole lot runs once they get merged into master
