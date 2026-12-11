@@ -238,3 +238,22 @@ print is? :square to :polygon [1 2]
 
 area: function [s :shape][ s\x * s\y ]
 print area sqr
+
+; `compare`: what matters is the sign of the result
+define :entry [
+    init: method [s][ this\s: s ]
+    compare: method [that][ (size this\s) - size that\s ]
+    string: method [][ this\s ]
+]
+entries: map ["abcde" "a" "abc"] 's -> to :entry @[s]
+print sort entries
+print sort.descending entries
+print [entries\0 > entries\1 entries\0 < entries\1 entries\1 < entries\2 entries\1 = entries\2 entries\1 = to :entry ["b"]]
+print [compare entries\0 entries\1 compare entries\1 entries\2]
+
+define :weight [
+    init: method [w][ this\w: w ]
+    compare: method [that][ this\w - that\w ]
+    string: method [][ to :string this\w ]
+]
+print sort map @[2.75 0.5 2.25 2^70] 'w -> to :weight @[w]

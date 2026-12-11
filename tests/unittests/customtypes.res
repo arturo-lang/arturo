@@ -57,3 +57,9 @@ true
 true true true false false false 
 false
 2
+
+a abc abcde 
+abcde abc a 
+true false true false true 
+1 -1 
+0.5 2.25 2.75 1180591620717411303424 
