@@ -1062,6 +1062,10 @@ proc defineModule*(moduleName: string) =
                 import "somepackage"                ; the same works if we have a folder that
                                                     ; is actually structured like a package
                 ..........
+                import "somepackage/extras"         ; import an optional part of a package:
+                                                    ; one its `info.art` says it provides, e.g.
+                                                    ;     provides: #[extras: {src/extras}]
+                ..........
                 d: import.lean "dummy"              ; importing a package as a dictionary
                                                     ; for better namespace isolation
 

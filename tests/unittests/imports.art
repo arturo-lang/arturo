@@ -130,6 +130,18 @@ print ["requires (older):" throws? [ import relative "imports/packages/older" ]]
 print ["needs (nothing):" throws? [ import relative "imports/packages/noFeatures" ]]
 print ["needs (unknown feature):" throws? [ import relative "imports/packages/unknownFeature" ]]
 
+; optional parts of a package (.provides): they can use the main one
+; - and it's the very same one, if we import it too
+import relative "imports/packages/provides"!
+print valid? 'email "a@b.c"
+import relative "imports/packages/provides/cards"!
+print valid? 'visa "4111111111111111"
+print valid? 'visa "1234"
+print ["part (not provided):" throws? [ import relative "imports/packages/provides/extras" ]]
+print ["part (just a file in there):" throws? [ import relative "imports/packages/provides/checks" ]]
+print ["part (its file is missing):" throws? [ import relative "imports/packages/provides/missing" ]]
+print ["part (package without any):" throws? [ import relative "imports/packages/met/extras" ]]
+
 ; what we import keeps its documentation
 import.only: [slug] .as: #[urlFriendly: 'slug] relative "imports/text.art"!
 slugInfo: info.get 'urlFriendly

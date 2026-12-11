@@ -66,12 +66,13 @@ const
 
     RepoFolder          = PackageFolder / "repos"
     RepoPackage         = RepoFolder / "{repo}@{owner}"
-    RepoPackageUrl      = "{pkg}" / "archive" / "{branch}.zip"
+    RepoPackageUrl      = "{repoUrl}" / "archive" / "{branch}.zip"
 
     # Warnings
     MalformedDepends    = "Malformed .depends field"
     MalformedRequires   = "Malformed .requires field"
     MalformedNeeds      = "Malformed .needs field"
+    MalformedProvides   = "Malformed .provides field"
 
 #=======================================
 # Global Variables
@@ -180,6 +181,18 @@ proc hasNeeds(item: ValueDict): Option[ValueArray] {.inline.} =
     if (item.hasKey("needs") and item["needs"].kind == Block):
         return some(item["needs"].a)
 
+proc hasProvided(item: ValueDict): Option[ValueDict] {.inline.} =
+    ## Check if there is a .provides field in the spec
+    ## (the optional parts that can be imported on their own,
+    ## e.g. `#[cards: {src/extras/cards}]`)
+    ## and return its content if it's properly set
+
+    if item.hasKey("provides"):
+        if item["provides"].kind == Dictionary:
+            return some(item["provides"].d)
+        else:
+            ShowWarning MalformedProvides
+
 proc verifyRequirements(pkg: string, spec: ValueDict) =
     ## Verify that the current Arturo build meets the
     ## package's requirements - if not, it's an error:
@@ -260,6 +273,34 @@ proc getEntryPointFromSourceFolder*(folder: string): Option[string] =
 
     if allOk:
         return some(entryPoint)
+
+proc splitPart(pkg: string): (string, string) =
+    ## Split `package/part` into the package's name (or path)
+    ## and the part of it we want - an empty one, if there isn't any
+    ## (with a dot in there, it's a file: e.g. `folder/file.art`)
+
+    let slash = pkg.rfind({'/', '\\'})
+    if slash > 0 and slash < pkg.high and '.' notin pkg[slash..^1]:
+        return (pkg[0..<slash], pkg[slash+1..^1])
+
+    return (pkg, "")
+
+proc getPartFromSourceFolder(folder: string, pkg: string, part: string): Option[string] =
+    ## Get the file for given part of a package,
+    ## as set by the 'provides' field in its info.art
+
+    var provided = newOrderedTable[string,Value]()
+    if (let infoPath = folder / "info.art"; infoPath.fileExists()):
+        if (let parts = execDictionary(doParse(infoPath, isFile=true)).hasProvided(); parts.isSome):
+            provided = parts.get()
+
+    if provided.hasKey(part) and provided[part].kind in {String,Literal}:
+        result = some(folder / provided[part].s)
+        if not result.get().endsWith(".art"):
+            result = some(result.get() & ".art")
+    else:
+        WillShowError()
+        Error_PackagePartNotFound(pkg, part, toSeq(provided.keys))
 
 proc getAllLocalPackages(): seq[(string,string)] =
     ## Get a list of all the packages - name & path -
@@ -530,6 +571,14 @@ proc processLocalFolder(folderPath: string): Option[string] =
             ShowMessage "Loading from local folder"
             ShowSuccess()
 
+proc processLocalFolderPart(path: string): Option[string] =
+    ## Check if it's a part of a valid package folder
+    ## and return its filepath
+
+    let (folder, part) = path.splitPart()
+    if part != "" and processLocalFolder(folder).isSome:
+        return getPartFromSourceFolder(folder, folder, part)
+
 proc processRemoteRepo(pkg: string, branch: string = "main", latest: bool = false): Option[string] =
     ## Check remote github repo with an Arturo
     ## package in it and clone it locally
@@ -538,15 +587,18 @@ proc processRemoteRepo(pkg: string, branch: string = "main", latest: bool = fals
 
         ShowMessage "Fetching repository"
 
-        var matches: array[2, string]
-        if not pkg.match(re"https://github.com/([\w\-]+)/([\w\-]+)", matches):
+        # (`https://github.com/owner/repo` or `https://github.com/owner/repo/part`)
+        var matches: array[4, string]
+        if not pkg.match(re"^(https://github\.com/([\w\-]+)/([\w\-]+)[\w\-\.]*)(?:/([\w\-]+))?/?$", matches):
             WillShowError()
             Error_PackageRepoNotCorrect(pkg)
 
         ShowSuccess()
 
-        let owner = matches[0]
-        let repo = matches[1]
+        let repoUrl = matches[0]
+        let owner = matches[1]
+        let repo = matches[2]
+        let part = matches[3]
 
         let repoFolder = RepoPackage.fmt
 
@@ -557,11 +609,13 @@ proc processRemoteRepo(pkg: string, branch: string = "main", latest: bool = fals
             except Exception as e:
                 WillShowError()
                 if e.msg.contains("404"):
-                    Error_PackageRepoNotFound(pkg)
+                    Error_PackageRepoNotFound(repoUrl)
                 else:
                     Error_PackageUnknownError(pkg)
 
-        return getEntryPointFromSourceFolder(repoFolder)
+        result = getEntryPointFromSourceFolder(repoFolder)
+        if part != "":
+            result = getPartFromSourceFolder(repoFolder, repoUrl, part)
 
 proc processLocalPackage(pkg: string, verspec: VersionSpec, latest: bool = false): Option[string] =
     ## Check for local package installed in our home folder
@@ -808,15 +862,28 @@ proc getEntryForPackage*(
         # maybe it's a folder with a "package" in it?
         if (result = processLocalFolder(pkg); result.isSome):
             return
+
+        # or a part of one? (`folder/part`)
+        if (result = processLocalFolderPart(pkg); result.isSome):
+            return
     
     # maybe it's a github repository url?
     if (result = processRemoteRepo(pkg, branch, latest); result.isSome):
         return
 
     # maybe it's a package we already have locally?
-    if (result = processLocalPackage(pkg, verspec, latest); result.isSome):
-        return
+    let (name, part) = pkg.splitPart()
+    if name.startsWith(".") or name.contains({'/', '\\'}):
+        # just a path to something that isn't there
+        return none(string)
+
+    result = processLocalPackage(name, verspec, latest)
     
     # maybe it's a remote package we should fetch?
-    if (result = processRemotePackage(pkg, verspec); result.isSome):
-        return
+    if result.isNone:
+        result = processRemotePackage(name, verspec)
+
+    # do we want just a part of it?
+    if result.isSome and part != "":
+        if (let localPackage = lookupLocalPackageVersion(name, verspec); localPackage.isSome):
+            return getPartFromSourceFolder(localPackage.get().loc, name, part)
