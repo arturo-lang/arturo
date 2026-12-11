@@ -546,6 +546,39 @@ do [
 ]
 
 
+topic "socket — send any type of value"
+do [
+
+    srv: listen 19507
+    values: @[
+        123  neg 1.5  'c'  null
+        [1 "a"]
+        #[name: "John" quote: {say "hi"} lines: "one\ntwo"]
+    ]
+    s: do.async [
+        client: accept srv
+        send client 123
+        loop values 'v -> send client v
+        send client to :binary [65 66]
+        send.chunk client to :binary [67 68]
+        send client ""
+        unplug client
+    ]
+    pause 50
+    c: plug.to: "127.0.0.1" 19507
+    ensure -> "123" = receive c
+    loop values 'v ->
+        ensure -> v = do receive c
+    ensure -> "AB" = receive c
+    ensure -> "CD" = receive c
+    unplug c
+    wait s
+    unplug srv
+    passed
+
+]
+
+
 topic "socket — receive.async with .timeout"
 do [
 

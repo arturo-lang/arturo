@@ -116,6 +116,9 @@
 >> socket — listen / accept / receive / send round-trip
 [+] passed!
 
+>> socket — send any type of value
+[+] passed!
+
 >> socket — receive.async with .timeout
 [+] passed!
 
