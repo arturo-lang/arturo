@@ -721,6 +721,7 @@ const
 var
     TypeScopes*: seq[TypeScope] = @[TypeScope()]    # the first one: the entry script's
     FileTypeScopes*: Table[string,uint32]           # by path: anything else belongs to the entry script
+    HashingCode*: bool                              # are we hashing a block, to look for its translation?
 
     # the names of all the methods there are, in any type or module
     MethodNames*: HashSet[string]
@@ -938,7 +939,7 @@ func sameUserType*(x, y: Value): bool =
     {.cast(noSideEffect).}:
         let xproto = getType(x)
         let yproto = getType(y)
-        return xproto == yproto and (not xproto.isNil or x.tid == y.tid)
+        return xproto == yproto and not xproto.isNil
 
 proc newTypeScope*(parent: uint32, file: string = ""): uint32 =
     TypeScopes.add(TypeScope(parent: parent, file: file))

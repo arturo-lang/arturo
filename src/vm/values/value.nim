@@ -1355,10 +1355,12 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.tpKind)
             result = result !& cast[Hash](ord(v.t))
             if v.tpKind == UserType:
-                # (it may go by another name, where it's been imported)
                 {.cast(noSideEffect).}:
-                    let proto = getType(v)
-                    result = result !& hash(if proto.isNil: v.tid else: proto.name)
+                    # the type itself: it may go by another name, where it's been imported
+                    # (while, in code, what matters is where the name is looked up)
+                    let proto = (if HashingCode: nil else: getType(v))
+                    if proto.isNil: result = result !& hash(v.tid) !& int(v.tscope)
+                    else: result = result !& hash(proto.name) !& int(proto.scope)
         of Char         : result = result !& cast[Hash](ord(v.c))
         of String       : result = result !& hash(v.s)
         
