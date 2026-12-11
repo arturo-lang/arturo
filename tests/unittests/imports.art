@@ -169,11 +169,11 @@ print ["type (already there):" throws? [ import relative "imports/types/points.a
 import.as: #[coords: :point] relative "imports/types/points.art"!
 print ["places:" place? newPlace  is? :point newPlace  is? :coords newPlace]
 print ["points:" point? newPoint  is? :point newPoint  is? :coords newPoint]
-print ["not mixed up:" place? newPoint  point? newPlace  point? to :coords [5 6]!]
+print ["not mixed up:" place? newPoint  point? newPlace  point? to :coords [5 6]]
 print ["type of:" (type newPoint) = :coords  (type newPoint) = :point]
 
 define :spot is :coords [z :integer]
-print ["subtype:" point? to :spot [1 2 3]!  place? to :spot [1 2 3]!]
+print ["subtype:" point? to :spot [1 2 3]!  place? to :spot [1 2 3]]
 
 ; importing it again is fine
 print ["type (imported again):" throws? [ import relative "imports/types/places.art" ]]
@@ -199,7 +199,7 @@ define :point [ours]
 print ["ours:" is? :point to :point [1]!  is? :point newPlace  place? newPlace  trip? newTrip]
 print ["type (already there, ours):" throws? [ import relative "imports/types/points.art" ]]
 asDictionary: import.lean relative "imports/types/points.art"!
-print ["type (lean):" is? :point to :point [1]!]
+print ["type (lean):" is? :point to :point [1]]
 import.force relative "imports/types/points.art"!
 print ["type (forced):" is? :point newPoint]
 

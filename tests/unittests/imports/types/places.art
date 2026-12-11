@@ -2,6 +2,6 @@
 define :point [name :string]
 
 export module [
-    newPlace: method.public [][ to :point ["Athens"]! ]
+    newPlace: method.public [][ to :point ["Athens"] ]
     place?: method.public [v][ is? :point v ]
-]!
+]

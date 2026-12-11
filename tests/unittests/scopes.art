@@ -357,13 +357,13 @@ calc: module [
     double: method.public [x][ 2 * x ]
 ]
 
-print ["export (size is a builtin):" throws? [ export calc! ]]
+print ["export (size is a builtin):" throws? [ export calc ]]
 print ["nothing exported:" set? 'double]
 
 export.as: #[calcSize: 'size] calc!
 print [calcSize 1 double 3 size [1 2 3]]
 
-print ["export (renamed, but double exists):" throws? [ export.as: #[other: 'size] calc! ]]
+print ["export (renamed, but double exists):" throws? [ export.as: #[other: 'size] calc ]]
 print ["other set?" set? 'other]
 
 export #[alpha: 1 beta: 2]
@@ -622,25 +622,25 @@ wallet: module [
     define :coin [value :integer currency :string]
     define :rareCoin is :coin [year :integer]
 
-    coin: method.public [][ to :coin [1 "EUR"]! ]
-    rareCoin: method.public [][ to :rareCoin [2 "GRD" 1912]! ]
+    coin: method.public [][ to :coin [1 "EUR"] ]
+    rareCoin: method.public [][ to :rareCoin [2 "GRD" 1912] ]
     coin?: method.public [v][ is? :coin v ]
     worth: method.public [c :coin][ c\value ]
 ]!
 print [wallet\coin? wallet\coin  wallet\coin? wallet\rareCoin  wallet\worth wallet\rareCoin]
 print [is? :coin wallet\coin  wallet\coin? to :coin [1]!  is? :coin to :coin [1]!  defined? :rareCoin]
-print throws? [ wallet\worth to :coin [1]! ]
+print throws? [ wallet\worth to :coin [1] ]
 
 ; ...each with its own
 purse: module [
     define :coin [value]
-    coin: method.public [][ to :coin [3]! ]
+    coin: method.public [][ to :coin [3] ]
     coin?: method.public [v][ is? :coin v ]
 ]!
 print [purse\coin? purse\coin  purse\coin? wallet\coin  wallet\coin? purse\coin]
 
 ; ...even if their code is exactly the same
-one: module [ define :p [x]  mk: method.public [][ to :p [1]! ]  ok?: method.public [v][ is? :p v ] ]!  two: module [ define :p [x :integer]  mk: method.public [][ to :p [1]! ]  ok?: method.public [v][ is? :p v ] ]!
+one: module [ define :p [x]  mk: method.public [][ to :p [1] ]  ok?: method.public [v][ is? :p v ] ]!  two: module [ define :p [x :integer]  mk: method.public [][ to :p [1] ]  ok?: method.public [v][ is? :p v ] ]!
 print [one\ok? one\mk  one\ok? two\mk  two\ok? one\mk  two\ok? two\mk]
 
 ; ...or that of the one it's in
@@ -648,7 +648,7 @@ bank: module [
     define :account [owner]
     vault: module [
         define :key [code]
-        open: method.public [][ @[to :key [1]!  to :account ["us"]!] ]
+        open: method.public [][ @[to :key [1]!  to :account ["us"]] ]
         ok?: method.public [v][ @[is? :key v\0  is? :account v\1] ]
     ]!
     open: method.public [][ \vault\open ]
@@ -661,9 +661,9 @@ print [bank\ok? bank\open  bank\sees? bank\open]
 makeWallet: function [n][
     module [
         define :note [value]
-        note: method.public [][ to :note [5]! ]
+        note: method.public [][ to :note [5] ]
         note?: method.public [v][ is? :note v ]
-    ]!
+    ]
 ]
 first: (makeWallet 1)!
 second: (makeWallet 2)!
