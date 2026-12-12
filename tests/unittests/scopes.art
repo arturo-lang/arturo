@@ -1,5 +1,5 @@
 ; TODO(Tests\scopes) verify & update related unit tests
-;  tests need to be verified + add more for `with` and `.import` (if it stays in)
+;  tests need to be verified + add more for `with`
 ;  labels: easy, unit-test
 
 ; NORMAL FUNCTION CALL
@@ -687,3 +687,35 @@ print map [1 2 3 4] [first last]-> first + last
 print [size [1 2 3]  last [5 6 7]]
 shadow: function [incr]-> incr + 1
 print [shadow 5  incr 5]
+
+; `.import`: a function keeps the values it was given, when it was made
+; - even after the function that made it is gone (and whether its body
+; sets anything or not)
+adder: function [amount][ function.import:[amount] [x][ x + amount ] ]
+storer: function [amount][ function.import:[amount] [x][ y: x + amount
+    y ] ]
+add5: adder 5!
+add7: adder 7!
+store5: storer 5!
+print [add5 10  add7 10  store5 10  set? 'amount]
+
+; - as it was then, not as it is now
+step: 5
+next: function.import:[step] [x][ x + step ]!
+step: 100
+print [next 1  step]
+
+; - a param by the same name still wins
+same: function.import:[step] [step][ step * 2 ]!
+print same 3
+
+; - explicitly inline, from a module, or through `map`
+inlined: function.import:[step] [x].inline [ x + step ]!
+makers: module [ adder: method.public [n][ function.import:[n] [x][ x + n ] ] ]!
+add3: makers\adder 3!
+print [inlined 1  add3 10  map [1 2] => add5]
+
+; - functions too
+wrapped: function [fn][ function.import:[fn] [x][ 1 + call 'fn @[x] ] ]
+plusOne: wrapped $[x][x * 2]!
+print plusOne 5
