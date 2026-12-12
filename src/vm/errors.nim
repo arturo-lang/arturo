@@ -787,6 +787,16 @@ func Error_NewlineInQuotedString*() =
                 newline (`\n`)
         """ ~~ @[], "For multiline strings, you could use either: curly blocks `{..}` or triple `-` templates"
 
+func Error_EmptyCharacter*() =
+    panic:
+        toError SyntaxErr, """
+            Cannot parse:
+                Char
+
+            Missing:
+                character, between the quotes (`''`)
+        """ ~~ @[], "For an empty string, use `\"\"`"
+
 func Error_InvalidNumberLiteral*(kind: string, digit: char) =
     var problem = "Unexpected"
     var what = "invalid digit (`" & $(digit) & "`)"
