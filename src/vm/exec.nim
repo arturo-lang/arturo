@@ -637,6 +637,18 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
     let shadowsAt = InlineShadows.len
 
     setInlineParams(fun.params, fun.paramIds)
+
+    if not fun.imports.isNil:
+        # what it was given, when it was made (see: `.import`) -
+        # kept aside & put back, just like its params
+        # (& a param by the same name still wins)
+        for k, v in pairs(fun.imports.d):
+            if k notin fun.params:
+                let id = symId(k)
+                let prev = Syms.getById(id)
+                SetSymById(id, v)
+                shadowParam(id, prev)
+
     inc InlineCalls
 
     try:
