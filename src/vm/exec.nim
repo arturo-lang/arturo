@@ -701,6 +701,17 @@ proc execMethod*(meth: Value) =
         # its params are kept aside, and whatever else gets set
         # while it runs - e.g. by a block passed to it - stays set
         setInlineParams(meth.mparams, meth.mparamIds)
+
+        if not meth.mimports.isNil:
+            # (kept aside & put back, just like its params - see:
+            # `execFunctionInline`: a param by the same name still wins)
+            for k, v in pairs(meth.mimports.d):
+                if k notin meth.mparams:
+                    let id = symId(k)
+                    let prev = Syms.getById(id)
+                    SetSymById(id, v)
+                    shadowParam(id, prev)
+
         inc InlineCalls
         if meth.mmain.scoped:
             ScopedFrame = ScopeSerial
@@ -708,6 +719,10 @@ proc execMethod*(meth: Value) =
         pushScopeFrame()
         if meth.mmain.scoped:
             ScopedFrame = ScopeStack[^1].serial
+
+        if not meth.mimports.isNil:
+            for k,v in pairs(meth.mimports.d):
+                SetSym(k, v)
 
         setParams(meth.mparams, meth.mparamIds)
 
@@ -734,7 +749,7 @@ proc execMethod*(meth: Value) =
             unshadowParams(shadowsAt)
         else:
             var frame = popScopeFrame()
-            restoreScopeFrame(frame)
+            restoreScopeFrame(frame, meth.mexports)
             releaseScopeFrame(frame)
 
         when not defined(WEB):

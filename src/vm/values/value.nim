@@ -615,7 +615,7 @@ func newFunction*(params: seq[string], main: Value, imports: Value = nil, export
         )
     )
 
-func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPublic: bool = false, isInline: bool = false, injectThis: static bool = true): Value {.inline.} =
+func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPublic: bool = false, isInline: bool = false, imports: Value = nil, exports: Value = nil, injectThis: static bool = true): Value {.inline.} =
     ValueRef(
         kind: Method,
         info: nil,
@@ -623,6 +623,8 @@ func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPu
             marity: int8(params.len) + (when injectThis: 1 else: 0),
             mparams: (when injectThis: "this" & params else: params),
             mmain: main,
+            mimports: imports,
+            mexports: exports,
             mbcode: nil,
             mdistinct: isDistinct,
             mpublic: isPublic,
@@ -776,7 +778,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
 #  could we possibly "merge" it with `newFunctionFromDefinition` or 
 #  at least create e.g. a template?
 #  labels: values, enhancement, cleanup
-func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil, isInline: bool = false): Value {.inline.} =
+func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil, isInline: bool = false, imports: Value = nil, exports: Value = nil): Value {.inline.} =
     ## create Method value with given parameters,
     ## generate type checkers, and process info if necessary
 
@@ -843,14 +845,14 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
         var mainBody: ValueArray = main.a
         mainBody.insert(body)
 
-        result = newMethod(args,newBlock(mainBody),isDistinct,isPublic,isInline)
+        result = newMethod(args,newBlock(mainBody),isDistinct,isPublic,isInline,imports,exports)
     else:
         if params.len > 0:
             for arg in params:
                 argTypes[arg.s] = {Any}
         else:
             argTypes[""] = {Nothing}
-        result = newMethod(params.map((w)=>w.s),main,isDistinct,isPublic,isInline)
+        result = newMethod(params.map((w)=>w.s),main,isDistinct,isPublic,isInline,imports,exports)
 
     result.info = ValueInfo(kind: Method)
 
@@ -1141,7 +1143,7 @@ proc copyValue*(v: Value): Value {.inline.} =
                     result = newBuiltin(v.info.descr, v.info.module, 0, v.arity, v.info.args, v.info.attrs, v.info.returns, "", v.op, v.action)
                 result.funcType.namesParams = v.funcType.namesParams
         of Method:
-            result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, v.minline, injectThis=false)
+            result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, v.minline, v.mimports, v.mexports, injectThis=false)
             if not v.info.isNil:
                 result.info = ValueInfo()
                 result.info[] = v.info[]
@@ -1443,6 +1445,12 @@ func hash*(v: Value): Hash {.inline.} =
         of Method       :
             result = result !& hash(v.mparams)
             result = result !& hash(v.mmain)
+            if not v.mimports.isNil:
+                result = result !& hash(v.mimports)
+
+            if not v.mexports.isNil:
+                result = result !& hash(v.mexports)
+
             result = result !& hash(v.mdistinct)
             result = result !& hash(v.mpublic)
             result = result !& hash(v.minline)

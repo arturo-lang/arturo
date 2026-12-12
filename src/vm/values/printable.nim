@@ -979,6 +979,12 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
             result &= "method "
             # `this` is injected automatically, when the method gets created
             result &= codify(newWordBlock(v.mparams.filter((prm) => prm != "this")), safeStrings=safeStrings)
+            if not v.mimports.isNil:
+                result &= ".import:"
+                result &= codify(newWordBlock(toSeq(keys(v.mimports.d))), safeStrings=safeStrings)
+            if not v.mexports.isNil:
+                result &= ".export:"
+                result &= codify(newWordBlock(v.mexports.a.map((w)=>w.s)), safeStrings=safeStrings)
 
             if not pretty:
                 result &= " "

@@ -719,3 +719,51 @@ print [inlined 1  add3 10  map [1 2] => add5]
 wrapped: function [fn][ function.import:[fn] [x][ 1 + call 'fn @[x] ] ]
 plusOne: wrapped $[x][x * 2]!
 print plusOne 5
+
+; METHODS: `.import` & `.export` - the same as for functions
+
+; - a method keeps the values it was given, when it was made
+salute: "hello"
+define :greeter [
+    say: method.import:[salute] [name][ ~"|salute|, |name|" ]
+    shout: method.inline.import:[salute] [name][ upper ~"|salute|, |name|" ]
+]
+greeter: to :greeter []!
+salute: "bye"
+print [greeter\say "Ada"  greeter\shout "Ada"  salute]
+
+; - a param by the same name still wins
+define :echoer [ echo: method.import:[salute] [salute][ salute ] ]
+echoer: to :echoer []!
+print echoer\echo "param"
+
+; - made by a function - magic methods too, and a dictionary
+; that all objects of the type share
+recordOf: function [kind fields][
+    tally: #[made: 0]
+    define kind #[
+        init: method.import:[fields tally] [values :block][
+            loop.with:'i fields 'field -> this\[field]: get values i
+            tally\made: tally\made + 1
+        ]
+        string: method.import:[fields] [][
+            join.with:" " map fields 'field -> ~"|field|=|get this field|"
+        ]
+        made: method.import:[tally] [][ tally\made ]
+    ]
+]
+recordOf :point2d [x y]
+first2d: to :point2d [[1 2]]!
+second2d: to :point2d [[3 4]]!
+print [first2d second2d second2d\made]
+
+; - `.export`: what it leaves set, after it's done
+define :tidier [
+    tidy: method.export:[tidied] [][
+        tidied: true
+        dropped: true
+    ]
+]
+tidier: to :tidier []!
+tidier\tidy
+print [tidied set? 'dropped]

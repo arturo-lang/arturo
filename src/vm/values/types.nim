@@ -281,6 +281,8 @@ type
         mparams*    : seq[string]
         mparamIds*  : seq[int32]    # their symbol ids, resolved on first call
         mmain*      : Value
+        mimports*   : Value         # symbols captured when it's made (`.import`)
+        mexports*   : Value         # symbols it leaves set (`.export`)
         mbcode*     : Value
         mpathCode*  : Translation   # same, when it has paths to check (see: `isUpToDate`)
         mdistinct*  : bool
@@ -841,6 +843,8 @@ makeAccessor(methType, marity)
 makeAccessor(methType, mparams)
 makeAccessor(methType, mparamIds)
 makeAccessor(methType, mmain)
+makeAccessor(methType, mimports)
+makeAccessor(methType, mexports)
 makeAccessor(methType, mbcode)
 makeAccessor(methType, mpathCode)
 makeAccessor(methType, mdistinct)
