@@ -1382,7 +1382,9 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "distinct"  : ({Logical},"shouldn't be treated as a magic method"),
             "public"    : ({Logical},"make method public (relevant only in modules!)"),
-            "inline"    : ({Logical},"execute method without scope (what blocks passed to it set, stays set)")
+            "inline"    : ({Logical},"execute method without scope (what blocks passed to it set, stays set)"),
+            "import"    : ({Block},"import/embed given list of symbols from current environment"),
+            "export"    : ({Block},"export given symbols to parent")
         },
         returns     = {Method},
         example     = """
@@ -1441,6 +1443,19 @@ proc defineModule*(moduleName: string) =
             let isDistinct = hadAttr("distinct")
             let isPublic = hadAttr("public")
             let isInline = hadAttr("inline")
+
+            var imports: Value = nil
+            if checkAttr("import"):
+                var ret = initOrderedTable[string,Value]()
+                for item in aImport.a:
+                    requireAttrValue("import", item, {Word, Literal})
+                    ret[item.s] = FetchSym(item.s)
+                imports = newDictionary(ret)
+
+            var exports: Value = nil
+            if checkAttr("export"):
+                requireAttrValueBlock("export", aExport, {Word, Literal})
+                exports = aExport
             
             let argBlock =
                 if xKind == Block: 
@@ -1454,7 +1469,7 @@ proc defineModule*(moduleName: string) =
                 new(inPath)
                 inPath[] = currentF.path
 
-            push(newMethodFromDefinition(argBlock, y, isDistinct, isPublic, inPath, isInline))
+            push(newMethodFromDefinition(argBlock, y, isDistinct, isPublic, inPath, isInline, imports, exports))
 
     builtin "module",
         alias       = unaliased,
