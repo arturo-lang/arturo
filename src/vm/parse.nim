@@ -1099,6 +1099,8 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                     else:
                         p.bufpos = p.bufpos - 1
                         parseString(p, stopper=Tick)
+                        if Empty(p.value):
+                            Error_EmptyCharacter()
                         AddToken newChar(p.value)
                 else:
                     if p.buf[p.bufpos] == Backslash:
