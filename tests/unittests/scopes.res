@@ -156,3 +156,7 @@ true true true
 6
 101 13 [6 7] 
 11
+hello, Ada HELLO, ADA bye 
+param
+x=1 y=2 x=3 y=4 2 
+true false 
