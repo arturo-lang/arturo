@@ -133,6 +133,16 @@ __printFList: function [sorted, ftype][
     ]
 ]
 
+__collected: function [since][
+    ; take everything on the stack above `since` (the newest one first)
+    result: []
+    while [since < size stack] [
+        value: unstack 1
+        'result ++ @[var 'value]
+    ]
+    result
+]
+
 __printResult: function [result, time][
     ; the result (if any) & how long it took, at the far right
     ms: scalar time
@@ -276,7 +286,7 @@ loop ["help" "lookup"] 'k [
 ; anything not defined by now (or by the loop below) is user-defined
 
 __internal: #[]
-loop (keys symbols) ++ ["__internal" "__userSymbols" "__got" "__command" "__inp" "__err" "__stackSize" "__time" "__result" "__userCompletions" "__prompt" "__promptColor"] 'k ->
+loop (keys symbols) ++ ["__internal" "__userSymbols" "__got" "__left" "__entry" "__kept" "__command" "__inp" "__err" "__stackSize" "__time" "__result" "__userCompletions" "__prompt" "__promptColor"] 'k ->
     __internal\[k]: true
 
 ; the user's own startup file, if any
@@ -359,14 +369,19 @@ while [true] [
 
     __inp: do __command
 
+    __left: []
     __err: try.verbose [
-        __stackSize: size stack
-        __time: benchmark.get [__err: try.verbose to :block __inp]
+        ; `try` leaves nothing of what it ran on the stack: so what this
+        ; entry leaves (and only that - not any older leftovers) is
+        ; collected at the end of it
+        __entry: [__stackSize: size stack]
+        __entry: (__entry ++ to :block __inp) ++ [__left: __collected __stackSize]
+        __time: benchmark.get [__err: try.verbose __entry]
 
         __result: ""
-        if Repl\results? [
-            ; (only what this entry left - not any older leftovers)
-            if __stackSize < size stack -> __got: unstack 1
+        if and? [Repl\results?] [not? empty? __left] [
+            __got: first __left
+            __left: drop __left
             unless null? __got [
                 (Repl\inspect?)? [
                     ; in detail, with the type of everything in it
@@ -380,9 +395,13 @@ while [true] [
         ]
 
         __printResult __result __time
+    ]
 
-        ; don't let leftover values pile up
-        if and? [Repl\cleanStack?] [0 < size stack] ->
-            discard unstack size stack
+    ; whatever else this entry left stays on the stack (as it would in a script)
+    ; - unless leftover values shouldn't pile up
+    (Repl\cleanStack?)? [
+        if 0 < size stack -> discard unstack size stack
+    ][
+        loop reverse __left '__kept -> var '__kept
     ]
 ]
