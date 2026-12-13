@@ -40,7 +40,7 @@ when not defined(WEB):
 
 import helpers/strings
 
-import vm/values/custom/[vbinary]
+import vm/values/custom/[vbinary, vsymbol]
 
 import vm/values/comparison
 import vm/values/operators
@@ -462,6 +462,8 @@ proc execScopedModule*(blk: Value, exporting: seq[string] = @[]): ValueDict =
     # right in there, even if we already had the very same value
     var ownLabels: HashSet[string]
     for item in blk.a:
+        # (whatever comes after `::` is a block of its own)
+        if item.kind == Symbol and item.m == doublecolon: break
         if item.kind == Label: ownLabels.incl(item.s)
 
     result = 

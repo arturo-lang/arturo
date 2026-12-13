@@ -66,4 +66,5 @@ type (lean): true
 type (forced): true 
 in a module: [true false] true 
 get URL-friendly version
-slug "Hello World"      ; => hello-world
+slug "Hello World"      ; => hello-world 
+module with `::`: outer outer ours 
