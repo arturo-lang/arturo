@@ -19,6 +19,9 @@ when defined(WEB):
 else:
     import helpers/bignums as BignumsHelper
 
+when not defined(WEB):
+    import vm/[errors, faults]
+
 import vm/stack
 import vm/values/types
 import vm/values/value
@@ -47,6 +50,20 @@ proc `==`*(x: ValueArray, y: ValueArray): bool {.inline.} =
     for i,child in x:
         if not (child==y[i]): return false
     return true
+
+proc sameItems(a, b: ValueArray): bool =
+    ## Check if given blocks have the same contents
+    if a.len != b.len: return false
+
+    for i in 0..a.high:
+        let x {.cursor.} = a[i]
+        let y {.cursor.} = b[i]
+        # (the most common case: without even calling `==`)
+        if x.kind == Integer and bothNormalIntegers(x, y):
+            if x.i != y.i: return false
+        elif not (x == y):
+            return false
+    true
 
 when not defined(WEB):
     template toBig(v: untyped): untyped = v
@@ -137,7 +154,7 @@ proc `==`*(x: Value, y: Value): bool =
         of Version:   
             return x.version == y.version
         of Type:   
-            return x.tpKind == y.tpKind and ((x.tpKind == BuiltinType and x.t == y.t) or (x.tpKind == UserType and x.tid == y.tid))
+            return x.tpKind == y.tpKind and ((x.tpKind == BuiltinType and x.t == y.t) or (x.tpKind == UserType and sameUserType(x, y)))
         of Char:   
             return x.c == y.c
         of String, Word, Label, Literal, Attribute, AttributeLabel:
@@ -151,19 +168,16 @@ proc `==`*(x: Value, y: Value): bool =
         of Binary:
             return x.n == y.n
         of Bytecode:
-            return x.trans[] == y.trans[]
+            return x.trans.constants == y.trans.constants and x.trans.instructions == y.trans.instructions
         of Inline, Block:
-            if x.a.len != y.a.len: 
-                return false
-            for i, child in x.a:
-                if child != y.a[i]: 
-                    return false
-            return true
+            when not defined(WEB): checkNesting()
+            return sameItems(x.a, y.a)
         of Module:
             return x.singleton == y.singleton
         of Range:   
             return x.rng == y.rng
         of Dictionary:
+            when not defined(WEB): checkNesting()
             if x.d.len != y.d.len: 
                 return false
             for k, v in pairs(x.d):
@@ -177,11 +191,12 @@ proc `==`*(x: Value, y: Value): bool =
         of Object:
             if x.magic.fetch(CompareM):
                 mgk(@[x,y]) 
-                return stack.pop().i == 0
+                return stack.pop() == I0
             elif x.magic.fetch(EqualQM):
                 mgk(@[x,y])
                 return isTrue(stack.pop())
             else:
+                when not defined(WEB): checkNesting()
                 if x.o.len != y.o.len: return false
                 if x.proto != y.proto: return false
                 for k,v in pairs(x.o):
@@ -207,7 +222,8 @@ proc `==`*(x: Value, y: Value): bool =
             when not defined(WEB):
                 if x.dbKind==SqliteDatabase: 
                     return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
-                #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
+                elif x.dbKind==PostgresDatabase:
+                    return x.pgdb == y.pgdb
         of Date:
             return x.eobj[] == y.eobj[]
         of Event:
@@ -344,7 +360,7 @@ proc `<`*(x: Value, y: Value): bool {.inline.}=
         of Object:
             if x.magic.fetch(CompareM):
                 mgk(@[x, y]) 
-                return stack.pop().i == -1
+                return stack.pop() < I0
             elif x.magic.fetch(LessQM):
                 mgk(@[x, y])
                 return isTrue(stack.pop())
@@ -428,7 +444,7 @@ proc `>`*(x: Value, y: Value): bool {.inline.}=
         of Object:
             if x.magic.fetch(CompareM):
                 mgk(@[x,y]) 
-                return stack.pop().i == 1
+                return stack.pop() > I0
             elif x.magic.fetch(GreaterQM):
                 mgk(@[x,y])
                 return isTrue(stack.pop())

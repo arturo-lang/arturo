@@ -35,6 +35,9 @@
 >> cancel
 [+] passed!
 
+>> cancel — execute.async: the command itself, not just its shell
+[+] passed!
+
 >> pause from main pumps the fiber scheduler
 [+] passed!
 
@@ -50,7 +53,7 @@
 [+] passed!
 [+] passed!
 
->> map.async — fan-out parallel map
+>> map.parallel — fan-out parallel map
 [+] passed!
 
 >> map.parallel — order preserved
@@ -60,7 +63,7 @@
 [+] passed!
 [+] passed!
 
->> loop.async — fan-out side-effect loop
+>> loop.parallel — fan-out side-effect loop
 [+] passed!
 
 >> select.parallel — order preserved
@@ -114,6 +117,9 @@
 >> socket — listen / accept / receive / send round-trip
 [+] passed!
 
+>> socket — send any type of value
+[+] passed!
+
 >> socket — receive.async with .timeout
 [+] passed!
 
@@ -129,7 +135,7 @@
 >> channel — cross-process dict payload fidelity
 [+] passed!
 
->> socket — connect.async parallel fan-out
+>> socket — plug.async parallel fan-out
 [+] passed!
 
 >> fibers — interleaved writes to the same symbols

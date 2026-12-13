@@ -1,0 +1,2 @@
+f: function [x][ x + 1 ]
+loop 1..10 'i [ f.bar i ]

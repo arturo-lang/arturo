@@ -108,6 +108,11 @@ var
     PipeParent : Node
     CanStore   : bool
 
+    # paths compiled as plain lookups, as what they led to
+    # was not a function or a method - at that moment
+    TrackedPaths* : seq[TrackedPath]
+    TrackPaths* : bool     # (no need to, if the code won't be used again)
+
     # the params of the function whose body we're processing:
     # whatever they hold, they're not to be bound to a fixed builtin
     # opcode, since the very same compiled body is used for every call
@@ -549,11 +554,10 @@ proc processBlock*(
                     else:
                         BuiltinCall
 
-        var v: Value =
-            if callType == OtherCall: 
-                newWord(name)
-            else:
-                nil
+        # (builtin calls don't need it to be called, but
+        # it's how we know which function was given any
+        # attributes that it didn't use - see: `opClearA`)
+        let v: Value = newWord(name)
 
         result = newCallNode(callType, ar, v, op)
 
@@ -618,36 +622,36 @@ proc processBlock*(
         else:
             target.rewindCallBranches(optimize=true)
 
+    proc rememberPath(path: ValueArray, args: int8 = NotACall) =
+        ## The very same compiled code may run again, with the path's
+        ## root being something else (e.g. a function's param)
+        if not TrackPaths or path[0].kind != Word: return
+        # (`this` always is an object of the same type)
+        if args == NotACall and path[0].s == "this": return
+        for part in path:
+            if part.kind notin {Word, Literal, String, Integer}: return
+        for known in TrackedPaths:
+            if known.path == path: return
+        TrackedPaths.add(newTrackedPath(path, args))
+
     proc addPath(target: var Node, val: Value, isLabel: static bool=false) =
         when not isLabel:
-            if (let actualMethod = CheckCallablePath(val.p); (not actualMethod.isNil) and actualMethod.kind in {Function,Method}):
-                var methodInvocation: Node
-                var ar: int8
-                var limitArity: int8
-                CanStore = false
-                if actualMethod.kind == Method:
-                    ar = actualMethod.marity
-                    limitArity = 2
-                    methodInvocation = newCallNode(BuiltinCall, ar + 1, nil, opInvokeM)
-                    methodInvocation.addChild(newConstant(actualMethod))
-                    var owner = FetchPathSym(val.p[0..^2])
-                    if owner.kind == Module:
-                        # the method runs on the module's object
-                        owner = owner.singleton
-                    methodInvocation.addChild(newConstant(owner))
-                else:
-                    ar = actualMethod.arity
-                    limitArity = 1
-                    methodInvocation = newCallNode(BuiltinCall, ar + 1, nil, opInvokeF)
-                    methodInvocation.addChild(newConstant(actualMethod))
+            if (let args = argsTaken(CheckCallablePath(val.p)); args != NotACall):
+                # (the path is followed when it's time to call it,
+                # since it may be a different object every time)
+                var invocation = newCallNode(BuiltinCall, args + 1, nil, opInvoke)
+                invocation.addChild(newConstant(val))
 
-                if ar >= limitArity:
-                    target.addChild(methodInvocation)
+                if args > 0:
+                    target.addChild(invocation)
                     target.rollThrough()
                 else:
-                    target.addTerminal(methodInvocation)
-               
+                    target.addTerminal(invocation)
+
+                rememberPath(val.p, args)
                 return
+
+            rememberPath(val.p)
 
         let basePath {.cursor.} = val.p[0]
 
@@ -767,9 +771,54 @@ proc processBlock*(
 
         target.addTerminals(subNode.children)
 
+    proc getBlockParams(call: Node): seq[string] =
+        ## the names of the params, for the block we are about to
+        ## give to this call - e.g. `x`, in `map 1..10 'x -> ...`
+        ##
+        ## whether it takes any, is something only the function itself 
+        ## knows (see: `namesParams`)
+        if call.kind notin {OtherCall, BuiltinCall} or call.params != call.arity - 1 or
+           call.value.isNil or call.value.kind != Word or call.value.s in TmpArities: return
+
+        let fn {.cursor.} = Syms.getOrDefault(call.value.s, nil)
+        if fn.isNil or fn.kind != Function or fn.fnKind != BuiltinFunction or 
+           not fn.funcType.namesParams: return
+
+        proc addNames(names: var seq[string], v: Value) =
+            if v.isNil: return
+            if v.kind == Literal: names.add(v.s)
+            elif v.kind == Block:
+                for item in v.a:
+                    if item.kind in {Word, Literal}: names.add(item.s)
+
+        var params {.cursor.}: Node = nil
+        for child in call.children:
+            if child.kind == AttributeNode:
+                # one more name, e.g. `loop.with:'i`
+                if child.children.len > 0 and (let v = child.children[0].value; 
+                   not v.isNil and v.kind == Literal):
+                    result.add(v.s)
+            else:
+                params = child
+
+        if not params.isNil and params.kind == ConstantValue:
+            result.addNames(params.value)
+
     proc addArrowBlock(target: var Node, val: Value) =
+        # inside the block, its params are just values -
+        # even if there is a function with the same name
+        var shadowed: seq[(string, int8)]
+        for param in target.getBlockParams():
+            shadowed.add((param, TmpArities.getOrDefault(param, -2)))
+            TmpArities[param] = -1
+
         var subNode = newRootNode()
         i = subNode.processBlock(val, start=i+1, asDictionary=false, processingArrow=true)
+
+        for j in countdown(shadowed.high, 0):
+            let (param, arity) = shadowed[j]
+            if arity == -2: TmpArities.del(param)
+            else: TmpArities[param] = arity
 
         let poppedArrowBlock = newCodeBlock(ArrowBlock.pop())
         when processingArrow:
@@ -932,7 +981,12 @@ proc processBlock*(
                             inc(i)
 
                         let doMagic = newCallNode(BuiltinCall, 1, nil, opExec)
-                        doMagic.addChild(newConstant(newCodeBlock(subblock)))
+                        # (in a dictionary - or a module, or a type - the rest
+                        # still goes in there: it's given as an Inline)
+                        if asDictionary:
+                            doMagic.addChild(newConstant(newCodeInline(subblock)))
+                        else:
+                            doMagic.addChild(newConstant(newCodeBlock(subblock)))
                         
                         current.addChild(doMagic)
 

@@ -22,7 +22,7 @@ print take a 2
 print drop a 2
 print append [1 2] 3
 print remove [1 2 3 2] 2
-print range 1 10 .step: 3
+print range.step: 3 1 10
 print @1..5
 print permutate [1 2 3]
 print combine.by:2 [1 2 3]

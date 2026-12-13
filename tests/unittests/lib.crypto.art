@@ -5,6 +5,8 @@ print decode "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
 print encode "Numquam fugiens respexeris"
 print digest "Hello world"
 print digest.sha "Hello world"
+print digest.sha256 "Hello world"
+print digest.sha512 "Hello world"
 print hash "Hello world"
 print hash "Hello world"
 print hash "hello world"
@@ -21,6 +23,7 @@ do [
     crc 'b\b
 
     ensure -> a = b\b
+    ensure -> "55BC801D" = crc to :binary [1 2 3]
     passed
 
 ]
@@ -126,6 +129,40 @@ do [
     digest 'b\b
 
     ensure -> a = b\b
+    passed
+
+]
+
+topic « encrypt & decrypt
+do [
+    key: to :binary @0..31
+    str: "attack at dawn"
+    bin: to :binary [0 1 2 255]
+
+    ensure -> str = to :string decrypt encrypt str key key
+    ensure -> bin = decrypt encrypt bin key key
+    ensure -> str = to :string decrypt encrypt str "my password" "my password"
+    ensure -> (encrypt str key) <> encrypt str key
+    ensure -> 29 = size encrypt "" key
+    ensure -> 45 = size encrypt "" "my password"
+
+    ; made elsewhere (Python's cryptography)
+    fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+    fromPassword: to :binary [1 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 147 211 105 105 226 6 9 78 4 132 252 179 39 138 220 137]
+    ensure -> str = to :string decrypt fromKey key
+    ensure -> str = to :string decrypt fromPassword "my password"
+
+    tampered: new fromKey
+    tampered\20: (tampered\20 + 1) % 256
+    ensure -> error? try [decrypt tampered key]
+
+    unknown: new fromKey
+    unknown\0: 2
+    ensure -> error? try [decrypt unknown key]
+    ensure -> error? try [decrypt fromKey repeat to :binary [0] 32]
+    ensure -> error? try [decrypt fromPassword "wrong password"]
+    ensure -> error? try [decrypt to :binary [1 2 3] key]
+    ensure -> error? try [encrypt str to :binary [1 2 3]]
     passed
 
 ]

@@ -1,0 +1,2 @@
+
+loop 1..50000 'i [ r: module [ plus: method.public [x][ x + 1 ] ]! ]

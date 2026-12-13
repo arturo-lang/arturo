@@ -69,7 +69,7 @@ if (timeout > 0 && !getEnv('ARTURO_JS_CHILD')) {
 }
 
 function runScript() {
-    // as with `arturo --no-color`, we don't want colors
+    // as with `arturo --colorless`, we don't want colors
     // in the output (Web builds always emit them, for now)
     // and errors go to the same output as everything else
     const ansi = /\x1b\[[0-9;]*m/g;

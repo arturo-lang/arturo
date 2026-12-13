@@ -6,7 +6,7 @@
 ;   cancel / finished? / failed?,
 ;   error propagation as :error,
 ;   :event + on / emit / off / on.once + task callbacks,
-;   fan-out iterators: map.async, loop.async, map.parallel,
+;   fan-out iterators: map.parallel, loop.parallel,
 ;   every?.parallel, some?.parallel, select.parallel.
 
 topic: $[topic :string] -> print ~"\n>> |topic|"
@@ -161,6 +161,24 @@ do [
 ]
 
 
+topic "cancel — execute.async: the command itself, not just its shell"
+do [
+
+    ; (on Windows, there is no shell in between)
+    marker: path\temp ++ "arturo-cancelled.txt"
+    if exists? marker -> delete marker
+    if sys\os <> 'windows [
+        t: execute.async ~{(sleep 1; echo "still here" > "|marker|"); true}
+        pause 300
+        cancel t
+        pause 1200
+    ]
+    ensure -> not? exists? marker
+    passed
+
+]
+
+
 topic "pause from main pumps the fiber scheduler"
 do [
 
@@ -220,10 +238,10 @@ do [
 ]
 
 
-topic "map.async — fan-out parallel map"
+topic "map.parallel — fan-out parallel map"
 do [
 
-    ensure -> [1 4 9 16 25] = map.async 1..5 'x [x * x]
+    ensure -> [1 4 9 16 25] = map.parallel 1..5 'x [x * x]
     drain
     passed
 
@@ -260,11 +278,11 @@ do [
 ]
 
 
-topic "loop.async — fan-out side-effect loop"
+topic "loop.parallel — fan-out side-effect loop"
 do [
 
     acc: []
-    loop.async 1..4 'x [ 'acc ++ x * x ]
+    loop.parallel 1..4 'x [ 'acc ++ x * x ]
     drain
     ensure -> [1 4 9 16] = sort acc
     passed
@@ -524,9 +542,42 @@ do [
         unplug client
     ]
     pause 50
-    c: connect.to: "127.0.0.1" 19500
+    c: plug.to: "127.0.0.1" 19500
     send c "hello "
     ensure -> "hello back" = receive c
+    unplug c
+    wait s
+    unplug srv
+    passed
+
+]
+
+
+topic "socket — send any type of value"
+do [
+
+    srv: listen 19507
+    values: @[
+        123  neg 1.5  'c'  null
+        [1 "a"]
+        #[name: "John" quote: {say "hi"} lines: "one\ntwo"]
+    ]
+    s: do.async [
+        client: accept srv
+        send client 123
+        loop values 'v -> send client v
+        send client to :binary [65 66]
+        send.chunk client to :binary [67 68]
+        send client ""
+        unplug client
+    ]
+    pause 50
+    c: plug.to: "127.0.0.1" 19507
+    ensure -> "123" = receive c
+    loop values 'v ->
+        ensure -> v = do receive c
+    ensure -> "AB" = receive c
+    ensure -> "CD" = receive c
     unplug c
     wait s
     unplug srv
@@ -545,7 +596,7 @@ do [
         unplug client
     ]
     pause 50
-    c: connect.to: "127.0.0.1" 19501
+    c: plug.to: "127.0.0.1" 19501
     t: receive.async c
     r: wait.timeout: 100 t
     ensure -> :error = type r
@@ -674,7 +725,7 @@ do [
 ]
 
 
-topic "socket — connect.async parallel fan-out"
+topic "socket — plug.async parallel fan-out"
 do [
 
     servers: map [19502 19503 19504] 'p [
@@ -687,7 +738,7 @@ do [
         ]
     ]
     pause 50
-    tasks: map [19502 19503 19504] 'p -> connect.async.to: "127.0.0.1" p
+    tasks: map [19502 19503 19504] 'p -> plug.async.to: "127.0.0.1" p
     socks: wait.all tasks
     ensure -> 3 = size socks
     loop socks 's [

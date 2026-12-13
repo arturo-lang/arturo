@@ -12,12 +12,13 @@
 # Libraries
 #=======================================
 
-import std/[deques, tables, times, unicode, setutils]
+import std/[deques, sets, setutils, tables, times, unicode]
 
 when not defined(WEB):
     import std/asyncfutures, std/osproc
 
     import extras/db_connector/db_sqlite as sqlite
+    import helpers/processes
 
 when defined(WEB):
     import std/jsbigints
@@ -56,9 +57,17 @@ type
         serial*: uint64
         entries*: seq[ScopeEntry]
 
+    TrackedPath* = ref object
+        rootId*     : int32
+        path*       : ValueArray
+        args*       : int8              # how many arguments it takes - or NotACall, if it's a plain lookup
+        protos*     : seq[Prototype]    # types of objects - as its root - it's still a plain lookup for
+
     Translation* = ref object
         constants*: ValueArray
         instructions*: VBinary
+        trackedPaths*: seq[TrackedPath]     # paths compiled as calls, or plain lookups (see: `isUpToDate`)
+        checkedAt*: int                 # what `MethodNamesCount` was, when none of them could be one
 
     IntArray*   = seq[int]
 
@@ -145,7 +154,7 @@ type
 
     DatabaseKind* = enum
         SqliteDatabase
-        MysqlDatabase
+        PostgresDatabase
 
     PrecedenceKind* = enum
         InfixPrecedence
@@ -162,6 +171,19 @@ type
         inherits*       : Value
         fields*         : ValueDict
         super*          : ValueDict
+        packed*         : bool          # laid out without padding (as a native struct)
+        scope*          : uint32        # the scope it was defined in (see: `TypeScope`)
+
+    TypeScope* = object
+        ## The types known by name in a file: its own, and those
+        ## of the files it imports. Any other name is looked up in
+        ## the file that imported it - up to the entry script
+        ##
+        ## The same goes for a module (& the file it's in)
+        parent*         : uint32
+        file*           : string
+        names*          : OrderedTable[string,Prototype]
+        passedOn*       : HashSet[string]   # names that just came from some other package
 
     MagicMethodInternal* = 
         proc (values: ValueArray)
@@ -244,9 +266,14 @@ type
                 exports*    : Value
                 memoize*    : bool
                 inline*     : bool
+                scope*      : uint64        # for functions created by scoped code: the frame
+                                            # of the method it belongs to (see: `ScopedFrame`)
                 bcode*      : Value
+                pathCode*   : Translation   # same, when it has paths to check (see: `isUpToDate`)
             of BuiltinFunction:
                 op*         : OpCode
+                namesParams*: bool          # takes the names of the params, right before 
+                                            # the block they are for (e.g. `map`)
                 action*     : BuiltinAction
 
     VMethod* = ref object
@@ -254,7 +281,10 @@ type
         mparams*    : seq[string]
         mparamIds*  : seq[int32]    # their symbol ids, resolved on first call
         mmain*      : Value
+        mimports*   : Value         # symbols captured when it's made (`.import`)
+        mexports*   : Value         # symbols it leaves set (`.export`)
         mbcode*     : Value
+        mpathCode*  : Translation   # same, when it has paths to check (see: `isUpToDate`)
         mdistinct*  : bool
         mpublic*    : bool
         minline*    : bool          # run without a scope of its own
@@ -334,7 +364,9 @@ type
             of Type:
                 t*  : ValueKind
                 case tpKind*: TypeKind:
-                    of UserType:    tid* : string
+                    of UserType:
+                        tid*    : string
+                        tscope* : uint32    # where its name is looked up
                     of BuiltinType: discard
             of Char:        c*  : Rune
             of String,
@@ -368,6 +400,7 @@ type
                    a*       : ValueArray
                    data*    : Value
                    cachedTrans* : Translation   # set only on read-only (constant) blocks
+                   typeScope*   : uint32        # that of its own types, for the body of a module
             of Module:
                 singleton*  : Value
             of Range:
@@ -388,8 +421,9 @@ type
                     of SqliteDatabase:
                         when not defined(WEB):
                             sqlitedb*: sqlite.DbConn
-                    of MysqlDatabase: discard
-                    #mysqldb*: mysql.DbConn
+                    of PostgresDatabase:
+                        when not defined(WEB):
+                            pgdb*: pointer      # PGconn* (libpq, loaded on first use)
             of Socket:
                 when not defined(WEB):
                     sock*: VSocket
@@ -613,6 +647,12 @@ when defined(NANBOX):
         ## (a built-in Type has no name of its own: "", as when reading it from a ValueRef)
         if isRef(v): heapObj(v).tid else: ""
 
+    proc tscope*(v: NanBoxedValue): uint32 {.nbInline.} =
+        if isRef(v) and heapObj(v).tpKind == UserType: heapObj(v).tscope else: 0'u32
+
+    proc `tscope=`*(v: NanBoxedValue, x: uint32) {.nbInline.} =
+        if isRef(v) and heapObj(v).tpKind == UserType: heapObj(v).tscope = x
+
     proc c*(v: NanBoxedValue): Rune {.nbInline.} =
         if isRef(v): heapObj(v).c
         else: Rune(cast[int32](uint32(v.bits and 0xFFFF_FFFF'u64)))
@@ -665,24 +705,33 @@ when defined(NANBOX):
                 template `name`(v: NanBoxedValue): untyped = heapObj(v).`n`
 
     refFields(bi, z, rat, version, s, sid, p, m, rx, u, q, err, errKind,
-              l, e, eobj, n, a, data, cachedTrans, singleton, rng, d, proto, o, magic,
+              l, e, eobj, n, a, data, cachedTrans, typeScope, singleton, rng, d, proto, o, magic,
               sto, funcType, methType, dbKind, trans, tsk, evt)
-    when not defined(WEB): refFields(sqlitedb, sock, chn, pt)
+    when not defined(WEB): refFields(sqlitedb, pgdb, sock, chn, pt)
 
 #=======================================
 # Constants
 #=======================================
 
 let 
-    NoPrototypeFound* = Prototype(name: "prototype-error")
     NoMagicMethod*: MagicMethodInternal = nil
+
+const
+    NotACall* = -1i8
 
 #=======================================
 # Variables
 #=======================================
 
 var
-    TypeLookup*: OrderedTable[string,Prototype]
+    TypeScopes*: seq[TypeScope] = @[TypeScope()]    # the first one: the entry script's
+    FileTypeScopes*: Table[string,uint32]           # by path: anything else belongs to the entry script
+    RenamedTypes: bool                              # is there any type known by another name? (see: `import.as`)
+    HashingCode*: bool                              # are we hashing a block, to look for its translation?
+
+    # the names of all the methods there are, in any type or module
+    MethodNames*: HashSet[string]
+    MethodNamesCount*: int = 1
 
 #=======================================
 # Compile-Time Warnings
@@ -782,7 +831,9 @@ makeAccessor(funcType, imports)
 makeAccessor(funcType, exports)
 makeAccessor(funcType, memoize)
 makeAccessor(funcType, bcode)
+makeAccessor(funcType, pathCode)
 makeAccessor(funcType, inline)
+makeAccessor(funcType, scope)
 makeAccessor(funcType, action)
 makeAccessor(funcType, op)
 
@@ -792,7 +843,10 @@ makeAccessor(methType, marity)
 makeAccessor(methType, mparams)
 makeAccessor(methType, mparamIds)
 makeAccessor(methType, mmain)
+makeAccessor(methType, mimports)
+makeAccessor(methType, mexports)
 makeAccessor(methType, mbcode)
+makeAccessor(methType, mpathCode)
 makeAccessor(methType, mdistinct)
 makeAccessor(methType, mpublic)
 makeAccessor(methType, minline)
@@ -858,19 +912,58 @@ template `in`*(z: ValueKind, typeset: untyped): untyped {.dirty.} =
 # Methods
 #=======================================
 
-proc setType*(tid: string, proto: Prototype = nil) {.inline.} =
-    if proto.isNil:
-        discard TypeLookup.hasKeyOrPut(tid, nil)
-    else:
-        TypeLookup[tid] = proto
+proc addType*(scope: uint32, name: string, proto: Prototype, passedOn = false) =
+    ## Make given type known by that name, in given scope
+    TypeScopes[scope].names[name] = proto
+    if scope != proto.scope and name != proto.name: RenamedTypes = true
+    if passedOn: TypeScopes[scope].passedOn.incl(name)
+    else: TypeScopes[scope].passedOn.excl(name)
 
-proc getType*(tid: string, safe: static bool = false): Prototype {.inline.} =
-    when safe:
-        return TypeLookup.getOrDefault(tid, NoPrototypeFound)
-    else:
-        return TypeLookup[tid]
+proc isPassedOn*(scope: uint32, name: string): bool =
+    name in TypeScopes[scope].passedOn
+
+proc setType*(scope: uint32, tid: string, proto: Prototype) {.inline.} =
+    proto.scope = scope
+    addType(scope, tid, proto)
+
+proc getType*(tid: string, scope: uint32 = 0): Prototype =
+    ## Get type by name, as seen from given scope
+    ## (or nil, if there isn't any)
+    var current = scope
+    while true:
+        result = TypeScopes[current].names.getOrDefault(tid, nil)
+        if current == 0 or not result.isNil: return
+        current = TypeScopes[current].parent
+
+proc getType*(v: Value): Prototype {.inline.} =
+    getType(v.tid, v.tscope)
+
+proc sameType*(x, y: Prototype): bool {.inline.} =
+    ## Is it the same type? (even if it has been redefined since)
+    x == y or (x.scope == y.scope and x.name == y.name)
+
+func sameUserType*(x, y: Value): bool =
+    ## Do both names stand for the same type?
+    let sameName = x.tid == y.tid
+    if sameName and x.tscope == y.tscope: return true
+    {.cast(noSideEffect).}:
+        # (different names are different types, unless we've renamed any)
+        if not sameName and not RenamedTypes: return false
+        let xproto = getType(x)
+        let yproto = getType(y)
+        return xproto == yproto and not xproto.isNil
+
+proc newTypeScope*(parent: uint32, file: string = ""): uint32 =
+    TypeScopes.add(TypeScope(parent: parent, file: file))
+    uint32(TypeScopes.high)
+
+proc typeScopeOf*(path: string): uint32 {.inline.} =
+    FileTypeScopes.getOrDefault(path, 0)
 
 proc newPrototype*(name: string, content: ValueDict, inherits: Value, fields: ValueDict = newOrderedTable[string,Value](), super: ValueDict = newOrderedTable[string,Value]()): Prototype {.inline.} =
+    for k,v in content:
+        if v.kind == Method and not MethodNames.containsOrIncl(k):
+            inc MethodNamesCount
     Prototype(name: name, content: content, inherits: inherits, fields: fields, super: super)
 
 when not defined(WEB):
@@ -882,7 +975,7 @@ when not defined(WEB):
             return
         tsk.state = taskCancelled
         if not tsk.process.isNil and tsk.process.running:
-            tsk.process.terminate()
+            tsk.process.terminateAll()
         if not tsk.cancelHandle.isNil:
             try: tsk.cancelHandle()
             except CatchableError: discard

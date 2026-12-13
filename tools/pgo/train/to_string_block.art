@@ -1,0 +1,2 @@
+a: [1 "two" [3.5 [4 5]]]
+loop 1..200000 'i [ r: to :string a ]

@@ -189,3 +189,78 @@ define :pnt [
     init: constructor [x y]
 ]
 loop to :pnt [1 2] [k v] -> print [k v]
+
+; an object's own `set` can set its fields directly
+define :tracked [
+    init: method [][ this\changes: 0 ]
+    set: method [field, value][
+        this\last: field
+        set.field this field value
+    ]
+]
+trk: to :tracked []
+trk\color: "red"
+print [trk\last trk\color]
+trk\size: 5
+print [trk\last trk\size]
+
+; deriving with just fields: the parent's fields come first
+define :animal [name age]
+define :dog is :animal [breed]
+define :puppy is :dog [toy]
+print to :dog ["Rex" 3 "lab"]
+print to :puppy ["Rex" 1 "lab" "ball"]
+
+define :typedAnimal [name :string age :integer]
+define :typedDog is :typedAnimal [breed :string]
+print to :typedDog ["Rex" 3 "lab"]
+print error? try [to :typedDog [1 3 "lab"]]
+print error? try [to :typedDog ["Rex" 3 4]]
+
+; (the parent's constructor still does its thing)
+define :human [
+    init: method [name, age][
+        this\name: name
+        this\born: 2000 - age
+    ]
+]
+define :employee is :human [company]
+print to :employee ["John" 20 "Acme"]
+
+; only custom types can be the base of another
+define :worker :employee
+print to :worker ["Jane" 30 "Acme"]
+print throws? [define :number :integer]
+print throws? [define :number is :integer [x]]
+print throws? [to :number [1]]
+
+; `is?` knows about all the ancestors
+define :shape [x]
+define :polygon is :shape [y]
+define :square is :polygon [z]
+define :unrelated [x]
+sqr: to :square [1 2 3]
+print map [:shape :polygon :square :unrelated :undefinedType :integer] 't -> is? t sqr
+print is? :square to :polygon [1 2]
+
+area: function [s :shape][ s\x * s\y ]
+print area sqr
+
+; `compare`: what matters is the sign of the result
+define :entry [
+    init: method [s][ this\s: s ]
+    compare: method [that][ (size this\s) - size that\s ]
+    string: method [][ this\s ]
+]
+entries: map ["abcde" "a" "abc"] 's -> to :entry @[s]
+print sort entries
+print sort.descending entries
+print [entries\0 > entries\1 entries\0 < entries\1 entries\1 < entries\2 entries\1 = entries\2 entries\1 = to :entry ["b"]]
+print [compare entries\0 entries\1 compare entries\1 entries\2]
+
+define :weight [
+    init: method [w][ this\w: w ]
+    compare: method [that][ this\w - that\w ]
+    string: method [][ to :string this\w ]
+]
+print sort map @[2.75 0.5 2.25 2^70] 'w -> to :weight @[w]

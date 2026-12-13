@@ -1,0 +1,2 @@
+m: module [ init: method [][ this\total: 0 ] add: method.public [x][ \total: x + \total ] ]!
+loop 1..200000 'i [ m\add i ]

@@ -140,7 +140,7 @@ func `[]`*(rng: VRange, idx: HSlice, returnValue: bool): VRange =
             start:      start,
             stop:       stop,
             step:       rng.step,
-            infinite:   rng.infinite,
+            infinite:   false,
             numeric:    rng.numeric,
             forward:    rng.forward
         )
@@ -176,7 +176,7 @@ proc contains*(rng: VRange, v: Value): bool {.inline.} =
             else:
                 false
     else: 
-        forwardOrBackwardContains(rng, ord(v.c))
+        v.kind == Char and forwardOrBackwardContains(rng, ord(v.c))
 
 func min*(rng: VRange): (int,Value) {.inline.} =
     if rng.forward: 

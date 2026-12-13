@@ -1,0 +1,5 @@
+entry: {src/checks}
+provides: #[
+    cards: {src/extras/cards}
+    missing: {src/extras/missing}
+]

@@ -16,7 +16,7 @@ import extras/libyaml
 
 import helpers/[jsonobject, objects]
 
-import vm/errors
+import vm/[errors, faults]
 import vm/values/[printable, value]
 
 #=======================================
@@ -268,6 +268,7 @@ template emitMapping(w: YamlWriter, pairs: untyped, flow: bool): bool =
 proc emitValue(w: YamlWriter, val: Value, flow: bool): bool =
     # numbers & containers directly (e.g. so that big integers stay
     # integers), everything else exactly the way it'd be in JSON
+    checkNesting()
     case val.kind
         of Integer:
             result = w.yamlEmitScalar($(val), yamlPlain) == 1

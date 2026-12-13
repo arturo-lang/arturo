@@ -111,3 +111,52 @@ true
 false
 true
 false
+15 25 35 
+201
+[x:1 y:2 z:3]
+[one double two inner five] [three four] 
+false false false 
+11
+BOB
+42 1 false false 
+2
+true
+2
+1
+2  2  2  1
+[a:2]
+4! none 
+1 1  3 1  1
+10 11 
+11
+1
+1  3  0 false 
+0 a  1 b  0
+a 1  b 2  0
+[11 21 31] [2 4 6] [1 3 5] 41 [3 2 1] true false 3 1 0 
+1  2  0
+3 none 0 
+[2 3]  [2 3]  0
+true true 2 
+false false true false 
+true
+true false false 
+true false false true 
+[true true] [false true] 
+true true true 
+3 6 8 12 [5 6] 
+2 3 
+2 3 
+3 7 
+2 3 4 
+3 7 
+6 6 
+15 17 15 false 
+6 100 
+6
+101 13 [6 7] 
+11
+hello, Ada HELLO, ADA bye 
+param
+x=1 y=2 x=3 y=4 2 
+true false 

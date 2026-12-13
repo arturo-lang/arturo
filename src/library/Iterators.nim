@@ -75,6 +75,22 @@ template setIterSym(id: int32, v: Value) =
     ## Set an iteration variable, by symbol id
     Syms.setById(id, v)
 
+proc inScope(body: Value): Value =
+    ## `.scoped`: for the loop itself, it's just a body like any other
+    newBlock(@[newWord("do"), newAttribute("scoped"), body])
+
+template evalIteratorBodyIfNeeded() {.dirty.} =
+    ## Whenever what we have cannot simply be used for all iterations:
+    ## process the body - unless it just has paths that have to be
+    ## checked every time, and they still are what they were
+    if not preevaledHasPaths or not preevaled.isUpToDate():
+        (preevaled, preevaledReusable) =
+            if unlikely(inOwnScope): evalIteratorBody(inScope(z), y, withIndex)
+            else: evalIteratorBody(z, y, withIndex)
+        preevaledHasPaths = preevaledReusable and preevaled.trackedPaths.len > 0
+        if preevaledHasPaths:
+            preevaledReusable = false
+
 template iteratorLoop(justLiteral: bool, forever: bool, before: untyped, body: untyped) {.dirty.} =
     var keepGoing {.inject, used.}: bool = true
     when forever:
@@ -149,7 +165,8 @@ template iterateRangeWithLiteral(
                 jr += step
 
             if unlikely(preevaled.isNil or not preevaledReusable):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+                evalIteratorBodyIfNeeded()
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -184,7 +201,8 @@ template iterateBlockWithLiteral(
                 setIterSym(iterLitId, blk[indx])
 
             if unlikely(preevaled.isNil or not preevaledReusable):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+                evalIteratorBodyIfNeeded()
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -263,7 +281,8 @@ template iterateRangeWithParams(
                     setIterSym(iterPrmIds[ip], res)
 
             if unlikely(preevaled.isNil or not preevaledReusable):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+                evalIteratorBodyIfNeeded()
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -334,7 +353,8 @@ template iterateBlockWithParams(
                     setIterSym(iterPrmIds[ip], res)
 
             if unlikely(preevaled.isNil or not preevaledReusable):
-                (preevaled, preevaledReusable) = evalIteratorBody(z, y, withIndex)
+                evalIteratorBodyIfNeeded()
+            let blockStop {.inject, used.} = SP
             execUnscoped(preevaled)
             doAction
     finally:
@@ -363,7 +383,7 @@ proc evalIteratorBody(body: Value, params: Value, withIndex: Value): (Translatio
     if body.kind == Bytecode:
         return (body.trans, true)
 
-    if not body.cachedTrans.isNil:
+    if not body.cachedTrans.isNil and body.cachedTrans.isUpToDate():
         return (body.cachedTrans, true)
 
     var hidden: seq[(string, Value)]
@@ -390,9 +410,15 @@ proc evalIteratorBody(body: Value, params: Value, withIndex: Value): (Translatio
             Syms[name] = sym
 
 template prepareIteration(doesAcceptLiterals=true) {.dirty.} =
+    var inOwnScope {.used.} = false
     let withIndex: Value = 
-        if checkAttr("with"):
-            aWith
+        if unlikely(Attrs.len > 0):
+            if checkAttr("with"):
+                inOwnScope = hadAttr("scoped")
+                aWith
+            else:
+                inOwnScope = hadAttr("scoped")
+                nil
         else: 
             nil
     let hasIndex = not withIndex.isNil
@@ -402,6 +428,7 @@ template prepareIteration(doesAcceptLiterals=true) {.dirty.} =
     # set (e.g. `x\method` can then be recognized as a method call)
     var preevaled {.used.}: Translation = nil
     var preevaledReusable {.used.} = true
+    var preevaledHasPaths {.used.} = false
     var iterable{.cursor.} = x
 
     when doesAcceptLiterals:
@@ -558,6 +585,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
     let pBody = z.a
     let pCap =
         if aParallel.kind == Integer:
+            requireNormalInteger(aParallel)
             if aParallel.i < 1:
                 Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
@@ -592,6 +620,7 @@ template parallelIterateBlock(withCap:bool, withCounter:bool, act: untyped) {.di
         when withCap:
             captured = blo[pDrain]
         let preSP = SP
+        let blockStop {.inject, used.} = preSP
         push(pSlot)
         # Aliases so sync `act` can reference indx/keepGoing.
         let indx {.inject, used.} = pDrain
@@ -616,6 +645,7 @@ template parallelShortCircuit(answerOnHit: Value, defaultAnswer: Value, hitWhen:
     let pBody = z.a
     let pCap =
         if aParallel.kind == Integer:
+            requireNormalInteger(aParallel)
             if aParallel.i < 1:
                 Error_InvalidValue(currentBuiltinName, ".parallel:", Dumper(aParallel), "a positive :integer")
             aParallel.i
@@ -792,7 +822,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"          : ({Literal}, "use given index"),
             "descending"    : ({Logical}, "sort in descending order"),
-            "parallel"      : ({Logical,Integer}, "extract sort keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"      : ({Logical,Integer}, "extract sort keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"        : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -812,7 +843,7 @@ proc defineModule*(moduleName: string) =
             doIterate({AcceptsLit, WithCap}, false, newBlock()):
                 var unsorted: seq[(ValueArray,Value)]
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
 
                 when captured is ValueArray:
                     unsorted.add((captured, popped))
@@ -849,7 +880,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"  : ({Literal},"use given index"),
-            "value" : ({Logical},"also include condition values")
+            "value" : ({Logical},"also include condition values"),
+            "scoped": ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -874,7 +906,7 @@ proc defineModule*(moduleName: string) =
                 var state: Value = VNULL # important
                 var currentSet: ValueArray
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if popped != state:
                     if len(currentSet)>0:
                         if showValue: res.add(newBlock(@[state, newBlock(currentSet)]))
@@ -902,7 +934,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"  : ({Literal},"use given index"),
-            "value" : ({Logical},"also include condition values")
+            "value" : ({Logical},"also include condition values"),
+            "scoped": ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -934,7 +967,7 @@ proc defineModule*(moduleName: string) =
                 var res: ValueArray
                 var sets = initOrderedTable[Value,ValueArray]()
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
 
                 discard sets.hasKeyOrPut(popped, @[])
                 sets[popped].add(captured)
@@ -960,7 +993,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "after"     : ({Logical},"start collecting after given condition becomes true")
+            "after"     : ({Logical},"start collecting after given condition becomes true"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -982,7 +1016,7 @@ proc defineModule*(moduleName: string) =
                     var stoppedAt = -1
                     var res: ValueArray
                 do:
-                    if isTrue(stack.pop()):
+                    if isTrue(popResult(blockStop)):
                         stoppedAt = indx
                         keepGoing = false
                         break
@@ -995,7 +1029,7 @@ proc defineModule*(moduleName: string) =
                 doIterate({AcceptsLit, WithCap}, false, newBlock()):
                     var res: ValueArray
                 do:
-                    if isTrue(stack.pop()):
+                    if isTrue(popResult(blockStop)):
                         res.add(captured)
                     else:
                         keepGoing = false
@@ -1015,7 +1049,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Integer},
         example     = """
@@ -1030,7 +1065,7 @@ proc defineModule*(moduleName: string) =
             doIterate(set[IterCap]({}), false, I0.copyValue):
                 var cntr = 0
             do:
-                if isTrue(stack.pop()):
+                if isTrue(popResult(blockStop)):
                     cntr += 1
             do:
                 push(newInteger(cntr))
@@ -1049,7 +1084,8 @@ proc defineModule*(moduleName: string) =
             "with"      : ({Literal},"use given index"),
             "first"     : ({Logical,Integer},"only filter first element/s"),
             "last"      : ({Logical,Integer},"only filter last element/s"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Any,Nothing},
         example     = """
@@ -1094,14 +1130,18 @@ proc defineModule*(moduleName: string) =
             let onlyFirst =
                 if checkAttr("first"):
                     if isTrue(aFirst): elemLimit = 1
-                    else: elemLimit = aFirst.i
+                    else:
+                        requireNormalInteger(aFirst)
+                        elemLimit = aFirst.i
                     true
                 else: false
 
             let onlyLast =
                 if checkAttr("last"):
                     if isTrue(aLast): elemLimit = 1
-                    else: elemLimit = aLast.i
+                    else:
+                        requireNormalInteger(aLast)
+                        elemLimit = aLast.i
                     true
                 else: false
 
@@ -1112,7 +1152,7 @@ proc defineModule*(moduleName: string) =
                 var res: ValueArray
                 if onlyLast: reverseSrc()
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if isFalse(popped):
                     res.add(captured)
                 else:
@@ -1151,7 +1191,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"  : ({Literal},"use given index"),
             "seed"  : ({Any},"use specific seed value"),
-            "right" : ({Logical},"perform right folding")
+            "right" : ({Logical},"perform right folding"),
+            "scoped": ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Null,Nothing},
         example     = """
@@ -1219,7 +1260,7 @@ proc defineModule*(moduleName: string) =
                         of Block       : newBlock()
                         else           : I0
             do:
-                res = stack.pop()
+                res = popResult(blockStop)
             do:
                 pushResult(res)
 
@@ -1235,7 +1276,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"compute keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"compute keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Dictionary,Nothing},
         example     = """
@@ -1257,7 +1299,7 @@ proc defineModule*(moduleName: string) =
             doIterate({AcceptsLit, WithCap}, false, newDictionary()):
                 var res = initOrderedTable[string,Value]()
             do:
-                let popped = $(stack.pop())
+                let popped = $(popResult(blockStop))
                 discard res.hasKeyOrPut(popped, newBlock())
                 res[popped].a.add(captured)
             do:
@@ -1276,7 +1318,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"      : ({Literal},"use given index"),
             "forever"   : ({Logical},"cycle through collection infinitely"),
-            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Nothing},
         example     = """
@@ -1319,6 +1362,16 @@ proc defineModule*(moduleName: string) =
             ; 1 => one
             ; 2 => two
             ..........
+            total: 0
+            loop.scoped 1..3 'x [         ; nothing in there gets out
+                total: total + x
+                print total
+            ]
+            ; 1
+            ; 2
+            ; 3
+            print total                   ; 0
+            ..........
             loop.forever [1 2 3] => print
             ; 1 2 3 1 2 3 1 2 3 ...
         """:
@@ -1355,7 +1408,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"run each item in its own cooperative fiber; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1398,7 +1452,7 @@ proc defineModule*(moduleName: string) =
                 # & the source may be infinite: so, its size is only a hint
                 var res: ValueArray = newSeqOfCap[Value](if sourceLen == InfiniteRange: 0 else: sourceLen)
             do:
-                res.add(stack.pop())
+                res.add(popResult(blockStop))
             do:
                 pushResult(newBlock(res))
 
@@ -1415,7 +1469,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"      : ({Literal},"use given index"),
             "value"     : ({Logical},"also include predicate values"),
-            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1435,7 +1490,7 @@ proc defineModule*(moduleName: string) =
                 var selected: ValueArray
                 var maxVal: Value = VNULL
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if selected.len == 0 or popped > maxVal:
                     maxVal = popped
                     when captured is Value:
@@ -1467,7 +1522,8 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "with"      : ({Literal},"use given index"),
             "value"     : ({Logical},"also include predicate values"),
-            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"extract keys concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Nothing},
         example     = """
@@ -1487,7 +1543,7 @@ proc defineModule*(moduleName: string) =
                 var selected: ValueArray
                 var minVal: Value = VNULL
             do:
-                let popped = stack.pop()
+                let popped = popResult(blockStop)
                 if selected.len == 0 or popped < minVal:
                     minVal = popped
                     when captured is Value:
@@ -1533,7 +1589,8 @@ proc defineModule*(moduleName: string) =
             "first"     : ({Logical,Integer},"only return first element/s"),
             "last"      : ({Logical,Integer},"only return last element/s"),
             "n"         : ({Integer},"only return n-th element"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Block,Any,Nothing},
         example     = """
@@ -1578,20 +1635,25 @@ proc defineModule*(moduleName: string) =
             let onlyFirst =
                 if checkAttr("first"):
                     if isTrue(aFirst): elemLimit = 1
-                    else: elemLimit = aFirst.i
+                    else:
+                        requireNormalInteger(aFirst)
+                        elemLimit = aFirst.i
                     true
                 else: false
 
             let onlyLast =
                 if checkAttr("last"):
                     if isTrue(aLast): elemLimit = 1
-                    else: elemLimit = aLast.i
+                    else:
+                        requireNormalInteger(aLast)
+                        elemLimit = aLast.i
                     true
                 else: false
 
             var nth = -1
             let onlyN =
                 if checkAttr("n"):
+                    requireNormalInteger(aN)
                     nth = aN.i
                     true
                 else: false
@@ -1602,7 +1664,7 @@ proc defineModule*(moduleName: string) =
                 var res: ValueArray
                 if onlyLast: reverseSrc()
             do:
-                if isTrue(stack.pop()):
+                if isTrue(popResult(blockStop)):
                     if likely(not onlyN):
                         res.add(captured)
 
@@ -1645,7 +1707,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `false` decides and cancels the rest. integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `false` decides and cancels the rest. integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Logical},
         example     = """
@@ -1680,7 +1743,7 @@ proc defineModule*(moduleName: string) =
             doIterate(set[IterCap]({}), false, VTRUE):
                 discard
             do:
-                if isFalse(stack.pop()):
+                if isFalse(popResult(blockStop)):
                     push(VFALSE)
                     return
             do:
@@ -1698,7 +1761,8 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "with"      : ({Literal},"use given index"),
-            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `true` decides and cancels the rest. integer caps the number of in-flight fibers")
+            "parallel"  : ({Logical,Integer},"evaluate the predicate concurrently; first `true` decides and cancels the rest. integer caps the number of in-flight fibers"),
+            "scoped"    : ({Logical},"whatever the block sets stays in there - every time, from scratch")
         },
         returns     = {Logical},
         example     = """
@@ -1736,7 +1800,7 @@ proc defineModule*(moduleName: string) =
             doIterate(set[IterCap]({}), false, VFALSE):
                 discard
             do:
-                if isTrue(stack.pop()):
+                if isTrue(popResult(blockStop)):
                     push(VTRUE)
                     return
             do:

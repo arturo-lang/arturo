@@ -159,3 +159,106 @@ dashes: module.with: ['-'] banner!
 
 print stars\rule "Hi"
 print dashes\rule "Hi"
+
+; the very same path may be a field now and a method call later
+define :namedM [
+    init: method [n][ this\n: n ]
+    name: method [][ ~"method |this\n|" ]
+]
+define :namedF [ init: method [n][ this\name: ~"field |n|" ] ]
+named: @[#[name: "key 1"] to :namedM [2] to :namedF [3] to :namedM [4] #[name: "key 5"]]
+
+getName: function [o][
+    x: o\name
+    x
+]
+loop named 'o -> print getName o
+loop named 'o [
+    x: o\name
+    print x
+]
+loop named 'o -> print ~"|o\name|"
+loop named 'o -> print render.template {<||= o\name ||>}
+
+; the same code, calling methods of different objects
+define :square [
+    init: method [s][ this\s: s ]
+    area: method [][ \s * \s ]
+    plus: method [n][ n + \area ]
+]
+define :rectangle [
+    init: method [a b][ this\a: a  this\b: b ]
+    area: method [][ \a * \b ]
+    plus: method [n m][ n + m + \area ]
+]
+shapes: @[to :square [2]! to :rectangle [2 3]! to :square [4]! #[area: 99]]
+loop shapes 'shape [
+    result: shape\area
+    prints [result ""]
+]
+print ""
+areaOf: function [shape][ shape\area ]
+print map shapes 'shape -> areaOf shape
+
+; ...that take a different number of arguments
+addOne: function [shape][ shape\plus 1 ]
+addTwo: function [shape][ shape\plus 1 2 ]
+print [addOne shapes\0 addTwo shapes\1 addOne shapes\2]
+twice: function [shape args][
+    if args = 1 -> return shape\plus 1
+    shape\plus 1 2
+]
+print [twice shapes\0 1 twice shapes\2 1]
+
+; ...or are replaced, while it's running
+current: shapes\0
+do [
+    was: current\area
+    current: shapes\1
+    now: current\area
+    current: #[area: "just a field"]
+    print [was now current\area]
+]
+
+; the same, for functions in a dictionary
+operations: #[
+    next: $[x][ x + 1 ]
+    add: $[x y][ x + y ]
+    limit: 3
+]
+loop 1..3 'i [
+    step: operations\next i
+    sum: operations\add step i
+    prints [step sum operations\limit ""]
+]
+print ""
+operations\next: $[x][ x + 100 ]
+bump: function [x][ operations\next x ]
+print bump 1
+operations\next: $[x][ x + 200 ]
+print bump 1
+
+; ...with each of them remembering its own results
+remembering: #[
+    one: function.memoize [x][ x + 1 ]
+    two: function.memoize [x][ x + 2 ]
+]
+print [remembering\one 1 remembering\two 1 remembering\one 1]
+
+; calling oneself, through a path
+define :branch [
+    init: method [value children][
+        this\value: value
+        this\children: children
+    ]
+    total: method [][
+        sum: \value
+        loop \children 'child [
+            its: child\total
+            sum: sum + its
+        ]
+        sum
+    ]
+]
+tree: to :branch @[1 @[to :branch [2 []]! to :branch @[3 @[to :branch [4 []]!]]!]]!
+print tree\total

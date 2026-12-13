@@ -13,7 +13,7 @@
 #=======================================
 when not defined(WEB):
     import cpuinfo, nativesockets
-    import parseopt, sequtils, strutils, sugar
+    import parseopt, strutils, sugar
 
     import extras/gmp
     import extras/mpfr

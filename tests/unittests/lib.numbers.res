@@ -8,6 +8,7 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> clamp
 
@@ -89,14 +90,24 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> gcd / lcm - empty :block
+[+] passed!
+
+>> lcm - big & negative results
 [+] passed!
 
 >> odd? / even?
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
+
+>> random
+[+] passed!
+
+>> random.secure
 [+] passed!
 
 >> round
@@ -119,3 +130,9 @@
 -11/10
 -15432/125
 -1/100000
+
+>> sqrt.integer - around 2^62
+[+] passed!
+
+>> sum - quantities
+[+] passed!

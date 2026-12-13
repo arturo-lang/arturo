@@ -3,6 +3,6 @@ loop sort select list relative "cmdline" 'loc -> contains? loc ".txt" 'test [
     print repeat "-" 70
     print [" test:" extract.filename test]
     print repeat "-" 70
-    execute.directly ~{|sys\binary| --no-color |inputArgs|}
+    execute.directly ~{|sys\binary| --colorless |inputArgs|}
     print ""
 ]

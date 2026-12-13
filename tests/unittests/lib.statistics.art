@@ -17,3 +17,11 @@ print median @[25, 20, 30, 30, 20, 24, 24, 30, 31, 54, 14, 26]; 25.5 --> null
 print median @[25, 20, 30, 30, 20, 24, 24, 30, 31, 54, 14]; 25
 print median @[25, 20, 30, 30, 20, 24, 24, 30, 31, 54]; 27.5
 print median @[25, 20, 30, 30, 20, 24, 24, 30, 31]; 25
+
+; average of quantities
+distances: @[1`m 3`m 50`cm]
+print average distances
+print average @[10`USD 15`USD]
+print average @[5`kg]
+print distances
+print throws? [average @[1`m 2`s]]

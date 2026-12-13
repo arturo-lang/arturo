@@ -1,0 +1,2 @@
+d: #[a: 1 b: "two" c: [3 4]]
+loop 1..100000 'i [ r: express d ]

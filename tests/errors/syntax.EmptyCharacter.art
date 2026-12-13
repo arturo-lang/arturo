@@ -1,0 +1,4 @@
+letter: 'a'
+nothing: ''
+
+print [letter nothing]

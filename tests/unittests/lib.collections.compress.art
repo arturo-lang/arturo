@@ -1,0 +1,16 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic « compress & decompress
+do [
+    str: "Hello Hello Hello Hello"
+    bin: repeat to :binary [1 2 3] 1000
+
+    print compress str
+    ensure -> str = to :string decompress compress str
+    ensure -> bin = decompress compress bin
+    ensure -> (size compress bin) < size bin
+    ensure -> error? try [decompress to :binary [1 2 3 4]]
+    passed
+
+]

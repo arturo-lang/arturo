@@ -71,7 +71,7 @@ import nre/private/util
 import std/tables
 from std/strutils import `%`
 import std/options
-from std/unicode import runeLenAt
+from std/unicode import runeLenAt, validateUtf8
 
 when defined(nimPreviewSlimSystem):
   import std/assertions
@@ -83,6 +83,13 @@ type
     pattern*: string
     pcreObj: ptr pcre.Pcre  ## not nil
     pcreExtra: ptr pcre.ExtraData  ## nil
+
+    # (Arturo: the same pattern, for matching characters instead of bytes -
+    # compiled only when we first come across a non-ASCII string)
+    utfObj: ptr pcre.Pcre
+    utfExtra: ptr pcre.ExtraData
+    utfTried: bool
+    flags: int
 
     captureNameToId: Table[string, int]
 
@@ -232,6 +239,10 @@ when defined(gcDestructors):
       pcre.free_substring(cast[cstring](pattern.pcreObj))
       if pattern.pcreExtra != nil:
         pcre.free_study(pattern.pcreExtra)
+      if pattern.utfObj != nil:
+        pcre.free_substring(cast[cstring](pattern.utfObj))
+      if pattern.utfExtra != nil:
+        pcre.free_study(pattern.utfExtra)
       `=destroy`(pattern.captureNameToId)
   else:
     proc `=destroy`(pattern: var RegexDesc) =
@@ -239,6 +250,10 @@ when defined(gcDestructors):
       pcre.free_substring(cast[cstring](pattern.pcreObj))
       if pattern.pcreExtra != nil:
         pcre.free_study(pattern.pcreExtra)
+      if pattern.utfObj != nil:
+        pcre.free_substring(cast[cstring](pattern.utfObj))
+      if pattern.utfExtra != nil:
+        pcre.free_study(pattern.utfExtra)
       `=destroy`(pattern.captureNameToId)
 else:
   proc destroyRegex(pattern: Regex) =
@@ -246,6 +261,10 @@ else:
     pcre.free_substring(cast[cstring](pattern.pcreObj))
     if pattern.pcreExtra != nil:
       pcre.free_study(pattern.pcreExtra)
+    if pattern.utfObj != nil:
+      pcre.free_substring(cast[cstring](pattern.utfObj))
+    if pattern.utfExtra != nil:
+      pcre.free_study(pattern.utfExtra)
     `=destroy`(pattern.captureNameToId)
 
 proc getinfo[T](pattern: Regex, opt: cint): T =
@@ -282,6 +301,7 @@ proc initRegex(pattern: string, flags: int, study = true): Regex =
   else:
     new(result, destroyRegex)
   result.pattern = pattern
+  result.flags = flags
 
   var errorMsg: cstring = ""
   var errOffset: cint = 0
@@ -305,6 +325,46 @@ proc initRegex(pattern: string, flags: int, study = true): Regex =
       raise StudyError(msg: $errorMsg)
 
   result.captureNameToId = result.getNameToNumberTable()
+
+proc options(pattern: Regex): culong =
+  getinfo[culong](pattern, pcre.INFO_OPTIONS)
+
+proc isAscii(str: string): bool =
+  var i = 0
+  while i + 8 <= str.len:
+    var chunk: uint64
+    copyMem(addr chunk, unsafeAddr str[i], 8)
+    if (chunk and 0x8080808080808080'u64) != 0: return false
+    i += 8
+  while i < str.len:
+    if str[i] >= '\x80': return false
+    i += 1
+  true
+
+proc byCharacter(pattern: Regex, str: string, start, endpos: int): bool =
+  ## Should we match given string character by character?
+  ##
+  ## PCRE normally goes byte by byte, so `.` would be just a part of `é`.
+  ## For ASCII - or for anything that's not valid UTF-8 - bytes are fine
+  if str.isAscii() or (pattern.options and culong(pcre.UTF8)) != 0: return false
+
+  if not pattern.utfTried:
+    pattern.utfTried = true
+    var errorMsg: cstring = ""
+    var errOffset: cint = 0
+    pattern.utfObj = pcre.compile(cstring(pattern.pattern), cint(pattern.flags or pcre.UTF8),
+                                  addr errorMsg, addr errOffset, nil)
+    if pattern.utfObj != nil and pattern.pcreExtra != nil:
+      var hasJit: cint = 0
+      discard pcre.config(pcre.CONFIG_JIT, addr hasJit)
+      pattern.utfExtra = pcre.study(pattern.utfObj,
+        (if hasJit == 1: cint(pcre.STUDY_JIT_COMPILE) else: cint(0)), addr errorMsg)
+
+  template boundary(i: int): bool =
+    i <= 0 or i >= str.len or (uint8(str[i]) and 0xC0) != 0x80
+
+  pattern.utfObj != nil and boundary(start) and
+    (endpos == int.high or boundary(endpos+1)) and str.validateUtf8() == -1
 
 proc captureCount*(pattern: Regex): int =
   return getinfo[cint](pattern, pcre.INFO_CAPTURECOUNT)
@@ -507,7 +567,7 @@ proc re*(pattern: string): Regex =
   let (pattern, flags, study) = extractOptions(pattern)
   initRegex(pattern, flags, study)
 
-proc matchImpl(str: string, pattern: Regex, start, endpos: int, flags: int): Option[RegexMatch] =
+proc matchImpl(str: string, pattern: Regex, start, endpos: int, flags: int, byChar: bool): Option[RegexMatch] =
   var myResult = RegexMatch(pattern: pattern, str: str)
   # See PCRE man pages.
   # 2x capture count to make room for start-end pairs
@@ -521,12 +581,13 @@ proc matchImpl(str: string, pattern: Regex, start, endpos: int, flags: int): Opt
   let strlen = if endpos == int.high: str.len else: endpos+1
   doAssert(strlen <= str.len)  # don't want buffer overflows
 
-  let execRet = pcre.exec(pattern.pcreObj,
-                          pattern.pcreExtra,
+  let execRet = pcre.exec((if byChar: pattern.utfObj else: pattern.pcreObj),
+                          (if byChar: pattern.utfExtra else: pattern.pcreExtra),
                           cstring(str),
                           cint(strlen),
                           cint(start),
-                          cint(flags),
+                          # (by character: we have already validated it)
+                          cint(if byChar: flags or pcre.NO_UTF8_CHECK else: flags),
                           cast[ptr cint](addr myResult.pcreMatchBounds[0]),
                           cint(vecsize))
   if execRet >= 0:
@@ -561,7 +622,7 @@ proc match*(str: string, pattern: Regex, start = 0, endpos = int.high): Option[R
     assert 0 in "abc".match(re"(\w)").get.captureBounds
     assert "abc".match(re"").get.captureBounds[-1] == 0 .. -1
     assert "abc".match(re"abc").get.captureBounds[-1] == 0 .. 2
-  return str.matchImpl(pattern, start, endpos, pcre.ANCHORED)
+  return str.matchImpl(pattern, start, endpos, pcre.ANCHORED, pattern.byCharacter(str, start, endpos))
 
 iterator findIter*(str: string, pattern: Regex, start = 0, endpos = int.high): RegexMatch =
   ## Works the same as `find(...)<#find,string,Regex,int>`_, but finds every
@@ -577,7 +638,8 @@ iterator findIter*(str: string, pattern: Regex, start = 0, endpos = int.high): R
   ## -  `proc findAll(...)` returns a `seq[string]`
   # see pcredemo for explanation => https://www.pcre.org/original/doc/html/pcredemo.html
   let matchesCrLf = pattern.matchesCrLf()
-  let unicode = uint32(getinfo[culong](pattern, pcre.INFO_OPTIONS) and
+  let byChar = pattern.byCharacter(str, start, endpos)
+  let unicode = byChar or uint32(getinfo[culong](pattern, pcre.INFO_OPTIONS) and
     pcre.UTF8) > 0u32
   let strlen = if endpos == int.high: str.len else: endpos+1
   var offset = start
@@ -593,7 +655,7 @@ iterator findIter*(str: string, pattern: Regex, start = 0, endpos = int.high): R
        match.get.matchBounds.a > match.get.matchBounds.b:
       # 0-len match
       flags = pcre.NOTEMPTY_ATSTART
-    match = str.matchImpl(pattern, offset, endpos, flags or noCheck)
+    match = str.matchImpl(pattern, offset, endpos, flags or noCheck, byChar)
     if unicode: noCheck = pcre.NO_UTF8_CHECK
 
     if match.isNone:
@@ -629,7 +691,7 @@ proc find*(str: string, pattern: Regex, start = 0, endpos = int.high): Option[Re
   ## `endpos`
   ## :   The maximum index for a match; `int.high` means the end of the
   ##     string, otherwise it’s an inclusive upper bound.
-  return str.matchImpl(pattern, start, endpos, 0)
+  return str.matchImpl(pattern, start, endpos, 0, pattern.byCharacter(str, start, endpos))
 
 proc findAll*(str: string, pattern: Regex, start = 0, endpos = int.high): seq[string] =
   result = @[]

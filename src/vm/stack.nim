@@ -97,6 +97,12 @@ template dropUntil*(stop: int) =
     if SP > stop:
         SP = stop
 
+template popResult*(stop: int): Value =
+    ## pop what the block that just ran gave us - ``stop`` being
+    ## where the stack was before it - or null, if it was nothing
+    ## (e.g. because it's empty)
+    (if likely(SP > stop): stack.pop() else: VNULL)
+
 template peek*(pos: int): Value =
     ## return last ``pos`` value from the stack, 
     ## without popping it
@@ -196,7 +202,7 @@ template checkAttr*(name: untyped, doValidate=true): untyped =
 template hadAttr*(attr: string): bool = 
     ## check if attribute ``attr`` exists in the attributes table
     ## and pop it, if it does
-    (not popAttr(attr).isNil)
+    (Attrs.len > 0 and not popAttr(attr).isNil)
 
 proc getAttrsDict*(): Value =
     ## get the attributes table as a Dictionary value

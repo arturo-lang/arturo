@@ -20,7 +20,6 @@ when not defined(WEB):
     import net except Socket
 
     import extras/db_connector/db_sqlite as sqlite
-    #import db_mysql as mysql
 
 when defined(WEB):
     import helpers/jsbignums
@@ -29,6 +28,7 @@ else:
 
 when not defined(WEB):
     import vm/errors
+    import vm/faults
 
 import vm/opcodes
 
@@ -366,16 +366,15 @@ func newType*(t: ValueKind): Value {.inline.} =
     when defined(NANBOX): inlineType(t)
     else: ValueRef(kind: Type, tpKind: BuiltinType, t: t)
 
-proc newUserType*(tid: string, proto: Prototype = nil): Value {.inline.} =
-    setType(tid, proto)
-    ValueRef(kind: Type, tpKind: UserType, t: Object, tid: tid)
+proc newUserType*(tid: string, scope: uint32 = 0): Value {.inline.} =
+    ValueRef(kind: Type, tpKind: UserType, t: Object, tid: tid, tscope: scope)
 
-proc newType*(t: string): Value {.inline.} =
+proc newType*(t: string, scope: uint32 = 0): Value {.inline.} =
     ## create Type value from string
     try:
         newType(parseEnum[ValueKind](t.capitalizeAscii()))
     except ValueError:
-        newUserType(t)
+        newUserType(t, scope)
 
 func newChar*(c: Rune): Value {.inline.} =
     ## create Char value from Rune
@@ -616,7 +615,7 @@ func newFunction*(params: seq[string], main: Value, imports: Value = nil, export
         )
     )
 
-func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPublic: bool = false, isInline: bool = false, injectThis: static bool = true): Value {.inline.} =
+func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPublic: bool = false, isInline: bool = false, imports: Value = nil, exports: Value = nil, injectThis: static bool = true): Value {.inline.} =
     ValueRef(
         kind: Method,
         info: nil,
@@ -624,6 +623,8 @@ func newMethod*(params: seq[string], main: Value, isDistinct: bool = false, isPu
             marity: int8(params.len) + (when injectThis: 1 else: 0),
             mparams: (when injectThis: "this" & params else: params),
             mmain: main,
+            mimports: imports,
+            mexports: exports,
             mbcode: nil,
             mdistinct: isDistinct,
             mpublic: isPublic,
@@ -777,7 +778,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
 #  could we possibly "merge" it with `newFunctionFromDefinition` or 
 #  at least create e.g. a template?
 #  labels: values, enhancement, cleanup
-func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil, isInline: bool = false): Value {.inline.} =
+func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool = false, isPublic: bool = false, inPath: ref string = nil, isInline: bool = false, imports: Value = nil, exports: Value = nil): Value {.inline.} =
     ## create Method value with given parameters,
     ## generate type checkers, and process info if necessary
 
@@ -844,14 +845,14 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
         var mainBody: ValueArray = main.a
         mainBody.insert(body)
 
-        result = newMethod(args,newBlock(mainBody),isDistinct,isPublic,isInline)
+        result = newMethod(args,newBlock(mainBody),isDistinct,isPublic,isInline,imports,exports)
     else:
         if params.len > 0:
             for arg in params:
                 argTypes[arg.s] = {Any}
         else:
             argTypes[""] = {Nothing}
-        result = newMethod(params.map((w)=>w.s),main,isDistinct,isPublic,isInline)
+        result = newMethod(params.map((w)=>w.s),main,isDistinct,isPublic,isInline,imports,exports)
 
     result.info = ValueInfo(kind: Method)
 
@@ -926,12 +927,14 @@ when not defined(WEB):
         ## create Database value from DbConn
         ValueRef(kind: Database, dbKind: SqliteDatabase, sqlitedb: db)
 
+    proc newPostgresDatabase*(db: pointer): Value {.inline.} =
+        ## create Database value from a PGconn*
+        ValueRef(kind: Database, dbKind: PostgresDatabase, pgdb: db)
+
     proc newSocket*(sock: VSocket): Value {.inline.} =
         ## create Socket value from Socket
         ValueRef(kind: Socket, sock: sock)
 
-# proc newDatabase*(db: mysql.DbConn): Value {.inline.} =
-#     ValueRef(kind: Database, dbKind: MysqlDatabase, mysqldb: db)
 
 func newBytecode*(t: sink Translation): Value {.inline.} =
     ## create Bytecode value from Translation
@@ -1079,7 +1082,7 @@ proc copyValue*(v: Value): Value {.inline.} =
             if likely(v.tpKind==BuiltinType):
                 result = newType(v.t)
             else:
-                result = newUserType(v.tid)#TypeExtension(v.ts.content[], copyValue(v.ts.inherits))
+                result = newUserType(v.tid, v.tscope)#TypeExtension(v.ts.content[], copyValue(v.ts.inherits))
                 #result.ts.name = v.ts.name
         of Char:            result = newChar(v.c)
 
@@ -1107,6 +1110,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Binary:          result = newBinary(v.n)
         of Inline:          result = newInline(v.a)
         of Block:       
+            when not defined(WEB): checkNesting()
             if v.data.isNil: 
                 result = newBlock(v.a.map((vv)=>copyValue(vv)))
             else:
@@ -1117,6 +1121,7 @@ proc copyValue*(v: Value): Value {.inline.} =
             result = newRange(v.rng.start, v.rng.stop, v.rng.step, v.rng.infinite, v.rng.numeric, v.rng.forward)
 
         of Dictionary:      
+            when not defined(WEB): checkNesting()
             let dcopy = newOrderedTable[string,Value]()
             for key,val in v.d:
                 dcopy[key] = copyValue(val)
@@ -1127,6 +1132,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Function:    
             if v.fnKind == UserFunction:
                 result = newFunction(v.params, v.main, v.imports, v.exports, v.memoize, v.inline)
+                result.scope = v.scope
                 if not v.info.isNil:
                     result.info = ValueInfo()
                     result.info[] = v.info[]
@@ -1135,8 +1141,9 @@ proc copyValue*(v: Value): Value {.inline.} =
                     result = newBuiltin(v.info.descr, v.info.module, v.info.line, v.arity, v.info.args, v.info.attrs, v.info.returns, v.info.example, v.op, v.action)
                 else:
                     result = newBuiltin(v.info.descr, v.info.module, 0, v.arity, v.info.args, v.info.attrs, v.info.returns, "", v.op, v.action)
+                result.funcType.namesParams = v.funcType.namesParams
         of Method:
-            result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, v.minline, injectThis=false)
+            result = newMethod(v.mparams, v.mmain, v.mdistinct, v.mpublic, v.minline, v.mimports, v.mexports, injectThis=false)
             if not v.info.isNil:
                 result.info = ValueInfo()
                 result.info[] = v.info[]
@@ -1144,7 +1151,7 @@ proc copyValue*(v: Value): Value {.inline.} =
         of Database:    
             when not defined(WEB):
                 if v.dbKind == SqliteDatabase: result = newDatabase(v.sqlitedb)
-                #elif v.dbKind == MysqlDatabase: result = newDatabase(v.mysqldb)
+                elif v.dbKind == PostgresDatabase: result = newPostgresDatabase(v.pgdb)
 
         of Socket:
             when not defined(WEB):
@@ -1277,7 +1284,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             if x.tpKind==BuiltinType:
                 return x.t == y.t
             else:
-                return x.tid == y.tid
+                return sameUserType(x, y)
         of Char: return x.c == y.c
         of Symbol,
            SymbolLiteral: return x.m == y.m
@@ -1314,7 +1321,7 @@ func consideredEqual*(x: Value, y: Value): bool {.inline.} =
             if x.dbKind != y.dbKind: return false
             when not defined(WEB):
                 if x.dbKind==SqliteDatabase: return cast[uint](x.sqlitedb) == cast[uint](y.sqlitedb)
-                #elif x.dbKind==MysqlDatabase: return cast[uint](x.mysqldb) == cast[uint](y.mysqldb)
+                elif x.dbKind==PostgresDatabase: return x.pgdb == y.pgdb
         of Date:
             return x.eobj == y.eobj
         else:
@@ -1351,7 +1358,12 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.tpKind)
             result = result !& cast[Hash](ord(v.t))
             if v.tpKind == UserType:
-                result = result !& hash(v.tid)
+                {.cast(noSideEffect).}:
+                    # the type itself: it may go by another name, where it's been imported
+                    # (while, in code, what matters is where the name is looked up)
+                    let proto = (if HashingCode: nil else: getType(v))
+                    if proto.isNil: result = result !& hash(v.tid) !& int(v.tscope)
+                    else: result = result !& hash(proto.name) !& int(proto.scope)
         of Char         : result = result !& cast[Hash](ord(v.c))
         of String       : result = result !& hash(v.s)
         
@@ -1388,6 +1400,7 @@ func hash*(v: Value): Hash {.inline.} =
 
         of Inline,
            Block        :
+            when not defined(WEB): checkNesting()
             result = 1
             for i in v.a:
                 result = result !& hash(i)
@@ -1399,11 +1412,13 @@ func hash*(v: Value): Hash {.inline.} =
             result = result !& hash(v.rng[])
 
         of Dictionary   : 
+            when not defined(WEB): checkNesting()
             for k,val in pairs(v.d):
                 result = result !& hash(k)
                 result = result !& hash(val)
 
         of Object       :
+            when not defined(WEB): checkNesting()
             for k,val in pairs(v.o):
                 result = result !& hash(k)
                 result = result !& hash(val)
@@ -1430,6 +1445,12 @@ func hash*(v: Value): Hash {.inline.} =
         of Method       :
             result = result !& hash(v.mparams)
             result = result !& hash(v.mmain)
+            if not v.mimports.isNil:
+                result = result !& hash(v.mimports)
+
+            if not v.mexports.isNil:
+                result = result !& hash(v.mexports)
+
             result = result !& hash(v.mdistinct)
             result = result !& hash(v.mpublic)
             result = result !& hash(v.minline)
@@ -1437,7 +1458,7 @@ func hash*(v: Value): Hash {.inline.} =
         of Database:
             when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = result !& cast[Hash](cast[uint](v.sqlitedb))
-                #elif v.dbKind==MysqlDatabase: result = cast[Hash](cast[uint](v.mysqldb))
+                elif v.dbKind==PostgresDatabase: result = result !& cast[Hash](cast[uint](v.pgdb))
 
         of Socket:
             when not defined(WEB):

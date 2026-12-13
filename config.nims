@@ -37,9 +37,6 @@ proc configMimalloc() =
     switch "define", mimallocStatic
     switch "define", mimallocIncludePath
 
-    if get("cc") in @["gcc", "clang", "icc", "icl"]:
-        --passC:"-ftls-model=initial-exec -fno-builtin-malloc"
-
     "stdlib".patchFile("malloc"):
         "src"/"extras"/"mimalloc"
  
@@ -107,6 +104,11 @@ proc configSSL() =
     --define:useOpenssl3
     "stdlib".patchFile("ssl_certs"):
         "src"/"extras"/"tls"/"ssl_certs"
+
+    if defined(gcc):
+        # Nim declares SSL_read & SSL_write twice, with a different type for
+        # the size: whichever one we use, gcc complains about the other
+        --passL:"-Wno-lto-type-mismatch"
 
 proc configPlatform() =
     if hostOS == "macosx":

@@ -31,12 +31,16 @@
 # Libraries
 #=======================================
 
-import std/[dynlib, strutils, tables]
+import std/[dynlib, os, sequtils, strutils, tables]
 
 import extras/libffi
 
+import helpers/csources
 import helpers/natives
 import helpers/objects
+
+when defined(BUNDLE):
+    import vm/bundle/resources
 
 import vm/[errors, exec, globals, opcodes, stack]
 import vm/values/[comparison, value, printable]
@@ -108,6 +112,7 @@ type
         address*    : pointer
         sig*        : NativeSignature
         owner*      : RootRef           # whatever the address belongs to (when it's a :pointer we were given)
+        free*       : pointer           # the C function that frees what we get from this one (if any)
 
     # memory we allocated ourselves
     # (freed along with the last :pointer value referring to it)
@@ -115,6 +120,14 @@ type
         address     : pointer
 
     NativeMemory = ref NativeMemoryObj
+
+    # something given to us by a library, along with the function
+    # that frees it (called with the last :pointer referring to it)
+    NativeHandleObj = object of RootObj
+        address     : pointer
+        free        : proc (p: pointer) {.cdecl, raises: [].}
+
+    NativeHandle = ref NativeHandleObj
 
     # a C function pointer, calling an Arturo function
     NativeCallbackObj = object of RootObj
@@ -169,6 +182,10 @@ proc `=destroy`(m: NativeMemoryObj) =
     if not m.address.isNil:
         dealloc(m.address)
 
+proc `=destroy`(h: NativeHandleObj) =
+    if not h.address.isNil:
+        h.free(h.address)
+
 proc `=destroy`(cb: NativeCallbackObj) =
     if not cb.closure.isNil:
         ffi_closure_free(cb.closure)
@@ -200,6 +217,16 @@ else:
 
 template at(p: pointer, offset: int): pointer =
     cast[pointer](cast[int](p) + offset)
+
+proc load[T](src: pointer): T {.inline.} =
+    # read a `T` from any address
+    # (e.g. a field of a packed struct: not necessarily aligned)
+    copyMem(addr result, src, sizeof(T))
+
+proc store[T](dest: pointer, v: T) {.inline.} =
+    # write a `T` to any address
+    var x = v
+    copyMem(dest, addr x, sizeof(T))
 
 func alignedTo(n: int, align: int): int {.inline.} =
     (n + align - 1) and not (align - 1)
@@ -289,6 +316,9 @@ proc nativeTypeOf*(tp: Value): NativeType
 proc structNativeType(tid: string, proto: Prototype): NativeType =
     result = NativeType(kind: nkStruct, name: tid, proto: proto)
 
+    # (packed: no padding at all - every field right after the previous one)
+    let packed = proto.packed
+
     var offset = 0
     var align = 1
 
@@ -301,10 +331,11 @@ proc structNativeType(tid: string, proto: Prototype): NativeType =
         if ft.kind in {nkVoid, nkArray, nkCallback}:
             Error_InvalidNativeType(tid, "Field `" & fieldName & "` cannot be of type " & describe(ft))
 
-        offset = alignedTo(offset, ft.align)
+        if not packed:
+            offset = alignedTo(offset, ft.align)
+            align = max(align, ft.align)
         result.fields.add(NativeField(name: fieldName, t: ft, offset: offset))
         offset += ft.size
-        align = max(align, ft.align)
 
     if result.fields.len == 0:
         Error_InvalidNativeType(tid, "A type used as a C struct must have typed fields, e.g.: `define :" & tid & " [x :i32 y :i32]`")
@@ -387,8 +418,8 @@ proc nativeTypeOf*(tp: Value): NativeType =
         NativeTypes[tid] = result
         return
 
-    let proto = getType(tid, safe=true)
-    if proto == NoPrototypeFound or proto.isNil:
+    let proto = getType(tp)
+    if proto.isNil:
         Error_InvalidNativeType(tid, "Not a native type, nor a type defined with `define`")
 
     # structs are cached, as long as their
@@ -402,6 +433,19 @@ proc nativeTypeOf*(tp: Value): NativeType =
 #=======================================
 # Signatures
 #=======================================
+
+proc packedInside(t: NativeType): bool =
+    ## is there a packed struct in it, stored inline?
+    ## (libffi only knows how C lays out structs normally,
+    ## so these cannot be passed or returned by value)
+    case t.kind:
+        of nkStruct:
+            if t.proto.packed: return true
+            for f in t.fields:
+                if packedInside(f.t): return true
+            false
+        of nkFixed: packedInside(t.elem)
+        else: false
 
 proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
     ## parse a parameter block (`[x :i32 'y :f64 ...]`)
@@ -432,6 +476,8 @@ proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
         let t = nativeTypeOf(items[i+1])
         if t.kind == nkVoid:
             Error_InvalidNativeDeclaration(name, "Parameter `" & item.s & "` cannot be :nothing")
+        if item.kind != Literal and t.kind == nkStruct and packedInside(t):
+            Error_InvalidNativeDeclaration(name, "Parameter `" & item.s & "` is a packed struct: pass it by reference, e.g. `'" & item.s & " :" & t.name & "`")
 
         result.params.add(NativeParam(name: item.s, t: t, byRef: item.kind == Literal))
         i += 2
@@ -442,6 +488,8 @@ proc parseSignature*(params: Value, ret: Value, name: string): NativeSignature =
     result.ret = nativeTypeOf(ret)
     if result.ret.kind in {nkArray, nkFixed, nkCallback, nkBinary}:
         Error_InvalidNativeDeclaration(name, "Cannot return " & describe(result.ret) & " - use :pointer instead")
+    if result.ret.kind == nkStruct and packedInside(result.ret):
+        Error_InvalidNativeDeclaration(name, "Cannot return a packed struct - use :pointer instead")
 
 proc paramFfiType(p: NativeParam): ptr FfiType {.inline.} =
     # (a fixed array is always passed as a pointer, like in C)
@@ -479,35 +527,35 @@ proc prepare(sig: NativeSignature, extra: seq[ptr FfiType] = @[]) =
 
 proc readNumber(src: pointer, n: NativeNumber): Value =
     case n:
-        of nnI8     : newInteger(int(cast[ptr int8](src)[]))
-        of nnI16    : newInteger(int(cast[ptr int16](src)[]))
-        of nnI32    : newInteger(int(cast[ptr int32](src)[]))
-        of nnI64    : newInteger(int(cast[ptr int64](src)[]))
-        of nnU8     : newInteger(int(cast[ptr uint8](src)[]))
-        of nnU16    : newInteger(int(cast[ptr uint16](src)[]))
-        of nnU32    : newInteger(int(cast[ptr uint32](src)[]))
+        of nnI8     : newInteger(int(load[int8](src)))
+        of nnI16    : newInteger(int(load[int16](src)))
+        of nnI32    : newInteger(int(load[int32](src)))
+        of nnI64    : newInteger(int(load[int64](src)))
+        of nnU8     : newInteger(int(load[uint8](src)))
+        of nnU16    : newInteger(int(load[uint16](src)))
+        of nnU32    : newInteger(int(load[uint32](src)))
         of nnU64    :
-            let u = cast[ptr uint64](src)[]
+            let u = load[uint64](src)
             if u > uint64(high(int)): newInteger($u)
             else: newInteger(int(u))
-        of nnF32    : newFloating(float(cast[ptr float32](src)[]))
-        of nnF64    : newFloating(cast[ptr float64](src)[])
+        of nnF32    : newFloating(float(load[float32](src)))
+        of nnF64    : newFloating(load[float64](src))
 
 proc readNative*(src: pointer, t: NativeType): Value =
     ## read a value of native type `t`, stored at `src`
     case t.kind:
         of nkVoid       : VNULL
         of nkNumber     : readNumber(src, t.num)
-        of nkBool       : newLogical(cast[ptr uint8](src)[] != 0)
+        of nkBool       : newLogical(load[uint8](src) != 0)
         of nkString     :
-            let s = cast[ptr cstring](src)[]
+            let s = load[cstring](src)
             if s.isNil: VNULL
             else: newString($s)
         of nkPointer,
            nkBinary,
            nkArray,
            nkCallback   :
-            let p = cast[ptr pointer](src)[]
+            let p = load[pointer](src)
             if p.isNil: VNULL
             else: newPointer(p)
         of nkStruct     :
@@ -528,10 +576,10 @@ proc readNative*(src: pointer, t: NativeType): Value =
 
 proc writeNumber(dest: pointer, n: NativeNumber, bits: uint64) {.inline.} =
     case n:
-        of nnI8, nnU8   : cast[ptr uint8](dest)[] = uint8(bits and 0xFF)
-        of nnI16, nnU16 : cast[ptr uint16](dest)[] = uint16(bits and 0xFFFF)
-        of nnI32, nnU32 : cast[ptr uint32](dest)[] = uint32(bits and 0xFFFF_FFFF'u64)
-        of nnI64, nnU64 : cast[ptr uint64](dest)[] = bits
+        of nnI8, nnU8   : store[uint8](dest, uint8(bits and 0xFF))
+        of nnI16, nnU16 : store[uint16](dest, uint16(bits and 0xFFFF))
+        of nnI32, nnU32 : store[uint32](dest, uint32(bits and 0xFFFF_FFFF'u64))
+        of nnI64, nnU64 : store[uint64](dest, bits)
         else            : discard
 
 proc newCallback(sig: NativeSignature, fun: Value): NativeCallback
@@ -554,8 +602,8 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
         of nkNumber:
             if t.num in NativeFloats:
                 if v.kind notin {Integer, Floating, Rational}: wrong()
-                if t.num == nnF32: cast[ptr float32](dest)[] = float32(toFloat(v))
-                else: cast[ptr float64](dest)[] = toFloat(v)
+                if t.num == nnF32: store[float32](dest, float32(toFloat(v)))
+                else: store[float64](dest, toFloat(v))
             else:
                 var bits: uint64
                 if v.kind notin {Integer, Char}: wrong()
@@ -565,39 +613,39 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
 
         of nkBool:
             if v.kind != Logical or (v != VTRUE and v != VFALSE): wrong()
-            cast[ptr uint8](dest)[] = (if v == VTRUE: 1'u8 else: 0'u8)
+            store[uint8](dest, (if v == VTRUE: 1'u8 else: 0'u8))
 
         of nkString:
             case v.kind:
-                of Null     : cast[ptr pointer](dest)[] = nil
+                of Null     : store[pointer](dest, nil)
                 of String   :
                     let buf = ctx.allocIn(v.s.len + 1)
                     if v.s.len > 0: copyMem(buf, unsafeAddr v.s[0], v.s.len)
-                    cast[ptr pointer](dest)[] = buf
+                    store[pointer](dest, buf)
                 else        : wrong()
 
         of nkPointer:
             case v.kind:
-                of Null     : cast[ptr pointer](dest)[] = nil
-                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
-                of Binary   : cast[ptr pointer](dest)[] = (if v.n.len > 0: addr v.n[0] else: nil)
+                of Null     : store[pointer](dest, nil)
+                of Pointer  : store[pointer](dest, v.pt.address)
+                of Binary   : store[pointer](dest, (if v.n.len > 0: addr v.n[0] else: nil))
                 of String   :
                     let buf = ctx.allocIn(v.s.len + 1)
                     if v.s.len > 0: copyMem(buf, unsafeAddr v.s[0], v.s.len)
-                    cast[ptr pointer](dest)[] = buf
+                    store[pointer](dest, buf)
                 else        : wrong()
 
         of nkBinary:
             case v.kind:
-                of Null     : cast[ptr pointer](dest)[] = nil
-                of Binary   : cast[ptr pointer](dest)[] = (if v.n.len > 0: addr v.n[0] else: nil)
-                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                of Null     : store[pointer](dest, nil)
+                of Binary   : store[pointer](dest, (if v.n.len > 0: addr v.n[0] else: nil))
+                of Pointer  : store[pointer](dest, v.pt.address)
                 else        : wrong()
 
         of nkStruct:
             case v.kind:
                 of Object:
-                    if v.proto.name != t.name: wrong()
+                    if not sameType(v.proto, t.proto): wrong()
                     for f in t.fields:
                         writeNative(v.o.getOrDefault(f.name, VNULL), f.t, at(dest, f.offset), ctx, (if param.len == 0: f.name else: param & "\\" & f.name))
                 of Dictionary:
@@ -614,15 +662,15 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
 
         of nkArray:
             case v.kind:
-                of Null     : cast[ptr pointer](dest)[] = nil
-                of Binary   : cast[ptr pointer](dest)[] = (if v.n.len > 0: addr v.n[0] else: nil)
-                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                of Null     : store[pointer](dest, nil)
+                of Binary   : store[pointer](dest, (if v.n.len > 0: addr v.n[0] else: nil))
+                of Pointer  : store[pointer](dest, v.pt.address)
                 of Block    :
                     let elemSize = alignedTo(t.elem.size, t.elem.align)
                     let buf = ctx.allocIn(elemSize * v.a.len)
                     for i, item in v.a:
                         writeNative(item, t.elem, at(buf, i * elemSize), ctx, param & "\\" & $i)
-                    cast[ptr pointer](dest)[] = buf
+                    store[pointer](dest, buf)
                 else        : wrong()
 
         of nkFixed:
@@ -642,14 +690,14 @@ proc writeNative(v: Value, t: NativeType, dest: pointer, ctx: var CallContext, p
 
         of nkCallback:
             case v.kind:
-                of Null     : cast[ptr pointer](dest)[] = nil
-                of Pointer  : cast[ptr pointer](dest)[] = v.pt.address
+                of Null     : store[pointer](dest, nil)
+                of Pointer  : store[pointer](dest, v.pt.address)
                 of Function :
                     if v.arity != t.sig.params.len:
                         wrong("The function must take " & $t.sig.params.len & " arguments")
                     let cb = newCallback(t.sig, v)
                     ctx.callbacks.add(cb)
-                    cast[ptr pointer](dest)[] = cb.code
+                    store[pointer](dest, cb.code)
                 else        : wrong()
 
 #=======================================
@@ -769,7 +817,29 @@ proc libraryCandidates(name: string): seq[string] =
 proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
     ## load the first library found
     ## (every library loaded stays loaded)
+    var notCompiled = ""
     for name in names:
+        when defined(BUNDLE):
+            if (let library = getBundledLibrary(name); library != ""):
+                if not NativeLibraries.hasKey(library):
+                    let handle = loadLib(library)
+                    if handle.isNil: continue
+                    NativeLibraries[library] = handle
+                return (name, NativeLibraries[library])
+
+        if name.isCSource():
+            # our own C code: the library is made from it
+            if not fileExists(name): continue
+            let library = getCompiledLibrary(name)
+            if library == "":
+                notCompiled = name
+                continue
+            if not NativeLibraries.hasKey(library):
+                let handle = loadLib(library)
+                if handle.isNil: continue
+                NativeLibraries[library] = handle
+            return (absolutePath(name), NativeLibraries[library])
+
         for candidate in libraryCandidates(name):
             if (let handle = NativeLibraries.getOrDefault(candidate, nil); not handle.isNil):
                 return (candidate, handle)
@@ -778,6 +848,8 @@ proc loadNativeLibrary*(names: seq[string]): (string, LibHandle) =
                 NativeLibraries[candidate] = handle
                 return (candidate, handle)
 
+    if notCompiled != "":
+        Error_NoCompilerFound(notCompiled)
     Error_LibraryNotLoaded(names.join(", "))
 
 proc nativeSymbol*(lib: (string, LibHandle), symbol: string): pointer =
@@ -789,8 +861,12 @@ proc importNativeLibrary*(names: seq[string]) =
     ## load given library (the first one found) 
     ## & look into it for every `foreign` function from now on
     let lib = loadNativeLibrary(names)
-    for searched in SearchedLibraries:
+    for searched in SearchedLibraries.mitems:
         if searched[1] == lib[1]:
+            return
+        # (a C file that has changed since: the new one takes its place)
+        if searched[0] == lib[0]:
+            searched = lib
             return
     SearchedLibraries.add(lib)
 
@@ -916,7 +992,17 @@ proc prepareArgument(ctx: var CallContext, p: NativeParam, v: Value, slot: point
             writeNative(v, t, target, ctx, p.name)
             cast[ptr pointer](slot)[] = target
 
-proc performWritebacks(ctx: var CallContext) =
+proc owned(p: Value, free: pointer): Value =
+    ## given :pointer, freed with given C function (if there's
+    ## one) along with the last value referring to it
+    if free.isNil or p.kind != Pointer:
+        return p
+    newPointer(p.pt.address, 0, NativeHandle(
+        address: p.pt.address,
+        free: cast[proc (p: pointer) {.cdecl, raises: [].}](free)
+    ))
+
+proc performWritebacks(ctx: var CallContext, free: pointer = nil) =
     for wb in ctx.writebacks:
         if wb.count >= 0:
             let elemSize = alignedTo(wb.t.size, wb.t.align)
@@ -926,10 +1012,20 @@ proc performWritebacks(ctx: var CallContext) =
             storeTarget(wb.target, newBlock(items))
         else:
             let got = readNative(wb.address, wb.t)
-            if wb.t.kind == nkStruct and not wb.current.isNil and wb.current.kind == Object and wb.current.proto.name == wb.t.name:
+            if wb.t.kind == nkStruct and not wb.current.isNil and wb.current.kind == Object and sameType(wb.current.proto, wb.t.proto):
                 # update the existing object, in place
                 for f in wb.t.fields:
                     wb.current.o[f.name] = got.o[f.name]
+            elif wb.t.kind == nkPointer and not free.isNil:
+                let same =
+                    got.kind == Pointer and
+                    not wb.current.isNil and wb.current.kind == Pointer and
+                    not wb.current.pt.owner.isNil and
+                    wb.current.pt.address == got.pt.address
+
+                # (if it's still the same one, it has an owner already)
+                if not same:
+                    storeTarget(wb.target, owned(got, free))
             else:
                 storeTarget(wb.target, got)
 
@@ -991,10 +1087,13 @@ proc callNative*(nf: NativeFunction) =
             raise e
 
         # the results
-        ctx.performWritebacks()
-
-        if sig.ret.kind != nkVoid:
-            push(readNative(ret, sig.ret))
+        if sig.ret.kind == nkPointer:
+            ctx.performWritebacks()
+            push(owned(readNative(ret, sig.ret), nf.free))
+        else:
+            ctx.performWritebacks(nf.free)
+            if sig.ret.kind != nkVoid:
+                push(readNative(ret, sig.ret))
 
     finally:
         ctx.freeAll()
@@ -1012,7 +1111,8 @@ proc allocateNative*(size: int): Value =
     newPointer(mem.address, size, mem)
 
 proc releaseNative*(p: Value) =
-    ## free native memory (or a callback) right away
+    ## free native memory (or a callback, or whatever
+    ## a `foreign.free:` function gave us) right away
     if p.pt.owner.isNil:
         Error_InvalidPointerOperation("This :pointer doesn't point to memory we allocated (or a callback we created)")
     if p.pt.owner of NativeMemory:
@@ -1020,6 +1120,12 @@ proc releaseNative*(p: Value) =
         if not mem.address.isNil:
             dealloc(mem.address)
             mem.address = nil
+    elif p.pt.owner of NativeHandle:
+        let handle = NativeHandle(p.pt.owner)
+        if not handle.address.isNil:
+            let address = handle.address
+            handle.address = nil
+            handle.free(address)
     elif p.pt.owner of NativeCallback:
         let cb = NativeCallback(p.pt.owner)
         if not cb.closure.isNil:
@@ -1106,10 +1212,36 @@ proc bytesTypeOf(tp: Value, isArray: var bool): NativeType =
     if not plainBytes(result):
         Error_InvalidNativeType(result.name, "Only numbers, logicals & structs of them can be stored in a :binary")
 
-proc readBinary*(tp: Value, b: Value, count: int): Value =
+proc swapBytes(p: pointer, t: NativeType) =
+    ## reverse the byte order of every number
+    ## in the value of type `t` at `p` (in place)
+    case t.kind:
+        of nkNumber:
+            let bytes = cast[ptr UncheckedArray[byte]](p)
+            for i in 0..<(t.size div 2):
+                swap(bytes[i], bytes[t.size - 1 - i])
+        of nkStruct:
+            for f in t.fields:
+                swapBytes(at(p, f.offset), f.t)
+        of nkFixed:
+            let elemSize = alignedTo(t.elem.size, t.elem.align)
+            for i in 0..<t.count:
+                swapBytes(at(p, i * elemSize), t.elem)
+        else:
+            discard
+
+proc readSwapped(src: pointer, t: NativeType): Value =
+    ## read a value of type `t` from `src`,
+    ## in the opposite byte order
+    var bytes = newSeq[byte](t.size)
+    copyMem(addr bytes[0], src, t.size)
+    swapBytes(addr bytes[0], t)
+    readNative(addr bytes[0], t)
+
+proc readBinary*(tp: Value, b: Value, count: int, swapped = false): Value =
     ## read a value of given type, from the bytes of :binary `b`
-    ## (native byte order) - used by `to` (e.g. `to :u32 b`,
-    ## `to :header b`, `to [:i16] b`, `to.size: 3 [:i16] b`)
+    ## (native byte order, unless `swapped`) - used by `to` (e.g.
+    ## `to :u32 b`, `to :header b`, `to [:i16] b`, `to.size: 3 [:i16] b`)
     var isArray: bool
     let t = bytesTypeOf(tp, isArray)
     let available = b.n.len
@@ -1125,16 +1257,18 @@ proc readBinary*(tp: Value, b: Value, count: int): Value =
 
         var items = newSeqOfCap[Value](n)
         for i in 0..<n:
-            items.add(readNative(addr b.n[i * t.size], t))
+            if swapped: items.add(readSwapped(addr b.n[i * t.size], t))
+            else: items.add(readNative(addr b.n[i * t.size], t))
         return newBlock(items)
     else:
         if t.size > available:
             Error_NotEnoughBytes(":" & t.name, t.size, available)
+        if swapped: return readSwapped(addr b.n[0], t)
         return readNative(addr b.n[0], t)
 
-proc writeBinary*(tp: Value, v: Value): Value =
+proc writeBinary*(tp: Value, v: Value, swapped = false): Value =
     ## get the bytes of value `v`, stored as given type
-    ## (native byte order) - used by `to` (e.g.
+    ## (native byte order, unless `swapped`) - used by `to` (e.g.
     ## `to.as: :u32 :binary 1000`, `to.as: [:i16] :binary [1 2]`)
     var isArray: bool
     let t = bytesTypeOf(tp, isArray)
@@ -1147,9 +1281,11 @@ proc writeBinary*(tp: Value, v: Value): Value =
         res = newSeq[byte](v.a.len * t.size)
         for i, item in v.a:
             writeNative(item, t, addr res[i * t.size], ctx, "item " & $i)
+            if swapped: swapBytes(addr res[i * t.size], t)
     else:
         res = newSeq[byte](t.size)
         writeNative(v, t, addr res[0], ctx, "")
+        if swapped: swapBytes(addr res[0], t)
 
     newBinary(res)
 
@@ -1211,26 +1347,40 @@ proc nativeBuiltin*(nf: NativeFunction): Value =
         proc () = callNative(nf)
     )
 
-proc foreignFunction*(symbol: string, params: Value, ret: Value, fromLibrary: seq[string]): Value =
+proc checkFreeable(sig: NativeSignature, symbol: string) =
+    ## there must be exactly one thing to be freed: the :pointer
+    ## returned or - if there isn't one - the one written to a `'param`
+    if sig.ret.kind == nkPointer:
+        return
+    if sig.params.countIt(it.byRef and it.t.kind == nkPointer) != 1:
+        Error_InvalidNativeDeclaration(symbol, "With `.free:`, the function must either return a `:pointer`, or have exactly one `'param :pointer`")
+
+proc foreignFunction*(symbol: string, params: Value, ret: Value, fromLibrary: seq[string], freeSymbol = ""): Value =
     ## create an Arturo function, calling given C function:
     ## from the given library, or wherever we find it
     let sig = parseSignature(params, ret, symbol)
 
+    if freeSymbol != "":
+        checkFreeable(sig, symbol)
+
     var library: string
-    var address: pointer
+    var address, free: pointer
     if fromLibrary.len > 0:
         let lib = loadNativeLibrary(fromLibrary)
         library = lib[0]
         address = nativeSymbol(lib, symbol)
+        if freeSymbol != "": free = nativeSymbol(lib, freeSymbol)
     else:
         (library, address) = searchSymbol(symbol)
+        if freeSymbol != "": free = searchSymbol(freeSymbol)[1]
 
     nativeBuiltin(NativeFunction(
         name: symbol,
         symbol: symbol,
         library: library,
         address: address,
-        sig: sig
+        sig: sig,
+        free: free
     ))
 
 proc foreignPointer*(fp: Value, params: Value, ret: Value): Value =

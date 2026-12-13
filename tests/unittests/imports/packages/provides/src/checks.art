@@ -1,0 +1,11 @@
+export module [
+    checks: #[email: {/^[^@ ]+@[^@ ]+$/}]
+
+    addCheck: method.public [name :literal rule :regex][
+        \checks\[name]: rule
+    ]
+
+    valid?: method.public [kind :literal str :string][
+        match? str \checks\[kind]
+    ]
+]!

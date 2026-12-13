@@ -1,13 +1,32 @@
 name: "PR Labeler"
-on: [pull_request_target]
+
+# GitHub blocks `pull_request_target` in public repos by default (since
+# December 2026), and with `pull_request`, PRs from forks can't be labeled:
+# so, this one follows the CI, which runs for (practically) every PR
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [requested]
 
 jobs:
   triage:
+    if: github.event.workflow_run.event == 'pull_request'
     permissions:
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
+    - name: Find the pull request
+      id: pr
+      run: |
+        number="$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$HEAD" --jq '.[0].number // empty')"
+        echo "number=$number" >> "$GITHUB_OUTPUT"
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+
     - uses: actions/labeler@v6
+      if: steps.pr.outputs.number != ''
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
+        pr-number: ${{ steps.pr.outputs.number }}

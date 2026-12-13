@@ -1,2 +1,2 @@
-got: execute "arturo --no-color filenotthere.art"
+got: execute "arturo --colorless filenotthere.art"
 print got

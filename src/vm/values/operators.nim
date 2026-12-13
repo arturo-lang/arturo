@@ -1052,13 +1052,25 @@ proc `/=`*(x: var Value, y: Value) =
         else:
             objectOperationOrNothing("div", DivM, inplace=true)
 
+proc floatingDiv[T, U](x: T, y: U): float =
+    ## divide two integers - at least one of them being big -
+    ## and get a floating-point number
+    when defined(WEB):
+        toFloat(x) / toFloat(y)
+    else:
+        let dividend = when T is int: newInt(x) else: x
+        let divisor = when U is int: newInt(y) else: y
+        toCDouble(newFloat(dividend) / divisor)
+
 proc `//`*(x: Value, y: Value): Value =
     ## divide (floating-point division) given values and return the result
     
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   return normalIntegerFDiv(x.i, y.i)
-        of Integer    || BigInteger     :   return newInteger(x.i // notZero(y.bi))
+        of Integer    || BigInteger     :   return newFloating(floatingDiv(toBig(x.i), notZero(y.bi)))
+        of BigInteger || Integer        :   return newFloating(floatingDiv(x.bi, toBig(notZero(y.i))))
+        of BigInteger || BigInteger     :   return newFloating(floatingDiv(x.bi, notZero(y.bi)))
         of Integer    || Floating       :   return newFloating(float(x.i) / notZero(y.f))
         of BigInteger || Floating       :   return newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   return newRational(x.i / notZero(y.rat))
@@ -1091,7 +1103,9 @@ proc `//=`*(x: var Value, y: Value) =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   normalIntegerFDivI(x, y.i)
-        of Integer    || BigInteger     :   x = newInteger(x.i // notZero(y.bi))
+        of Integer    || BigInteger     :   x = newFloating(floatingDiv(toBig(x.i), notZero(y.bi)))
+        of BigInteger || Integer        :   x = newFloating(floatingDiv(x.bi, toBig(notZero(y.i))))
+        of BigInteger || BigInteger     :   x = newFloating(floatingDiv(x.bi, notZero(y.bi)))
         of Integer    || Floating       :   x = newFloating(float(x.i) / notZero(y.f))
         of BigInteger || Floating       :   x = newFloating(x.bi / notZero(y.f))
         of Integer    || Rational       :   x = newRational(x.i / notZero(y.rat))
@@ -1228,7 +1242,9 @@ proc `^`*(x: Value, y: Value): Value =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   return normalIntegerPow(x.i, y.i)
-        of BigInteger || Integer        :   return newInteger(pow(x.bi, culong(y.i)))
+        of BigInteger || Integer        :   
+            if y.i < 0: return newFloating(pow(x.bi, float(y.i)))
+            return newInteger(pow(x.bi, culong(y.i)))
         of Integer    || Floating       :   return newFloating(pow(float(x.i), y.f))
         of BigInteger || Floating       :   return newFloating(pow(x.bi, y.f))
         of Integer    || Rational       :   return newRational(pow(float(x.i), toFloat(y.rat)))
@@ -1262,7 +1278,9 @@ proc `^=`*(x: var Value, y: Value) =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   normalIntegerPowI(x, y.i)
-        of BigInteger || Integer        :   powI(x.bi, culong(y.i))
+        of BigInteger || Integer        :   
+            if y.i < 0: x = newFloating(pow(x.bi, float(y.i)))
+            else: powI(x.bi, culong(y.i))
         of Integer    || Floating       :   x = newFloating(pow(float(x.i), y.f))
         of BigInteger || Floating       :   x = newFloating(pow(x.bi, y.f))
         of Integer    || Rational       :   x = newRational(pow(float(x.i), toFloat(y.rat)))
@@ -1423,13 +1441,17 @@ proc `!!=`*(x: var Value) =
         else:
             discard invalidOperation("not")
 
+template nonNegativeShift(op: string, y: Value) =
+    if unlikely(y.i < 0):
+        Error_InvalidValue(op, "", Dumper(y), "a non-negative :integer")
+
 proc `<<`*(x: Value, y: Value): Value =
     ## perform binary left-shift between given values and return the result
 
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   return normalIntegerShl(x.i, y.i)
-        of BigInteger || Integer        :   return newInteger(x.bi shl culong(y.i))
+        of BigInteger || Integer        :   nonNegativeShift("shl", y); return newInteger(x.bi shl culong(y.i))
         else:
             return invalidOperation("shl")
 
@@ -1442,7 +1464,7 @@ proc `<<=`*(x: var Value, y: Value) =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   normalIntegerShlI(x, y.i)
-        of BigInteger || Integer        :   shlI(x.bi, culong(y.i))
+        of BigInteger || Integer        :   nonNegativeShift("shl", y); shlI(x.bi, culong(y.i))
         else:
             discard invalidOperation("shl")
     
@@ -1452,7 +1474,7 @@ proc `>>`*(x: Value, y: Value): Value =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   return normalIntegerShr(x.i, y.i)
-        of BigInteger || Integer        :   return newInteger(x.bi shr culong(y.i))
+        of BigInteger || Integer        :   nonNegativeShift("shr", y); return newInteger(x.bi shr culong(y.i))
         else:
             return invalidOperation("shr")
 
@@ -1465,6 +1487,6 @@ proc `>>=`*(x: var Value, y: Value) =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   normalIntegerShrI(x, y.i)
-        of BigInteger || Integer        :   shrI(x.bi, culong(y.i))
+        of BigInteger || Integer        :   nonNegativeShift("shr", y); shrI(x.bi, culong(y.i))
         else:
             discard invalidOperation("shl")

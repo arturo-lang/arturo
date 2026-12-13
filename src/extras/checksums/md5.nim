@@ -238,10 +238,10 @@ proc toMD5*(s: string): MD5Digest =
 proc `$`*(d: MD5Digest): string =
   ## Converts a `MD5Digest` value into its string representation.
   const digits = "0123456789abcdef"
-  result = ""
+  result = newString(32)
   for i in 0..15:
-    add(result, digits[(d[i].int shr 4) and 0xF])
-    add(result, digits[d[i].int and 0xF])
+    result[2*i] = digits[(d[i].int shr 4) and 0xF]
+    result[2*i+1] = digits[d[i].int and 0xF]
 
 proc getMD5*(s: string): string =
   ## Computes an MD5 value of `s` and returns its string representation.

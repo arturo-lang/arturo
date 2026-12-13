@@ -26,8 +26,7 @@ when not defined(WEB):
     import vm/faults
 
 import helpers/jsonobject
-when not defined(WEB):
-    import helpers/stores
+import helpers/stores
 
 import vm/[
     bundle/resources,
@@ -93,6 +92,7 @@ libraryModule "Files"
 libraryModule "Io"
 libraryModule "Iterators"
 libraryModule "Logic"
+libraryModule "Messaging"
 libraryModule "Native"
 libraryModule "Net"
 libraryModule "Numbers"
@@ -100,7 +100,6 @@ libraryModule "Paths"
 libraryModule "Quantities"
 libraryModule "Reflection"
 libraryModule "Sets"
-libraryModule "Streams"
 libraryModule "Statistics"
 libraryModule "Strings"
 libraryModule "System"
@@ -210,8 +209,7 @@ template handleVMErrors(blk: untyped): untyped =
         let e = getCurrentException()   
         showError(toVError(e))
 
-        when not defined(WEB):
-            savePendingStores()
+        savePendingStores()
 
         try:
             let code = parseInt($(e.name))
@@ -297,6 +295,8 @@ else:
 
             # print whatever is left (e.g. from `prints`)
             flushPending()
+
+            savePendingStores()
 
             var ret: Value = VNULL
 

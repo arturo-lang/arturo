@@ -16,12 +16,14 @@
 
 import os, strutils, tables
 
-import extras/db_connector/db_sqlite as sqlite
-import helpers/database
+when not defined(WEB):
+    import extras/db_connector/db_sqlite as sqlite
+    import helpers/database
 
-import vm/bundle/uses
+    import vm/bundle/uses
 
-import helpers/io
+    import helpers/io
+
 import helpers/jsonobject
 
 import vm/values/[printable, value]
@@ -35,7 +37,78 @@ const
     # stores are only ever created through Databases' `store`
     # (but for the config one, which is a native store):
     # a bundle without it doesn't need SQLite at all
-    SqliteStores = bundleUses("Databases")
+    # (and Web builds have no SQLite whatsoever)
+    SqliteStores = when defined(WEB): false
+                   else: bundleUses("Databases")
+
+#=======================================
+# Web storage
+#=======================================
+
+when defined(WEB):
+    # In Web builds, each store is a single localStorage entry
+    # (`arturo:store:<path>`) holding exactly what the desktop
+    # version would write to its file.
+    #
+    # Node.js has no localStorage (not without a flag, at least),
+    # so there we just use files - as the desktop version does
+    {.emit:
+    """
+    var arturoStoreStorage = (function () {
+        var isNode = (typeof Deno === 'undefined') && (typeof process !== 'undefined') && !!(process.versions && process.versions.node);
+        var fs = null;
+        var local = null;
+        if (isNode) {
+            try {
+                fs = (typeof process.getBuiltinModule === 'function')
+                    ? process.getBuiltinModule('fs')
+                    : require('fs');
+            } catch (_) {}
+        } else {
+            try { if (typeof localStorage !== 'undefined' && localStorage) local = localStorage; } catch (_) {}
+        }
+        var key = function (path) { return 'arturo:store:' + path; };
+        return {
+            available: function () { return !!(fs || local); },
+            exists: function (path) {
+                if (fs) return fs.existsSync(path);
+                return local.getItem(key(path)) !== null;
+            },
+            read: function (path) {
+                if (fs) return fs.readFileSync(path, 'utf8');
+                var got = local.getItem(key(path));
+                return got === null ? '' : got;
+            },
+            write: function (path, contents) {
+                try {
+                    if (fs) {
+                        var at = path.lastIndexOf('/');
+                        if (at > 0) fs.mkdirSync(path.slice(0, at), { recursive: true });
+                        fs.writeFileSync(path, contents);
+                    } else {
+                        local.setItem(key(path), contents);
+                    }
+                    return null;
+                } catch (e) {
+                    return String((e && e.message) || e);
+                }
+            }
+        };
+    })();
+    """.}
+
+    proc webStorageAvailable(): bool {.importjs: "arturoStoreStorage.available()".}
+    proc webStorageExists(path: cstring): bool {.importjs: "arturoStoreStorage.exists(#)".}
+    proc webStorageRead(path: cstring): cstring {.importjs: "arturoStoreStorage.read(#)".}
+    proc webStorageWrite(path: cstring, contents: cstring): cstring {.importjs: "arturoStoreStorage.write(#, #)".}
+
+    proc readStore(path: string): string =
+        $(webStorageRead(path.cstring))
+
+    proc writeStore(path: string, contents: string) =
+        let failed = webStorageWrite(path.cstring, contents.cstring)
+        if not failed.isNil:
+            Error_DatabaseFailed("store", $(failed))
 
 #=======================================
 # Helpers
@@ -50,8 +123,9 @@ proc checkStorePath*(
     var actualPath: string = path
     var actualKind: StoreKind = kind
 
-    if global:
-        actualPath = getHomeDir().joinPath(".arturo").joinPath("stores").joinPath(actualPath)
+    when not defined(WEB):
+        if global:
+            actualPath = getHomeDir().joinPath(".arturo").joinPath("stores").joinPath(actualPath)
 
     var (_, _, ext) = splitFile(actualPath)
 
@@ -80,7 +154,10 @@ proc checkStorePath*(
                 else:
                     discard
 
-    let existing = actualPath.fileExists()
+    when defined(WEB):
+        let existing = webStorageExists(actualPath.cstring)
+    else:
+        let existing = actualPath.fileExists()
 
     return (existing, actualPath, actualKind)
 
@@ -90,8 +167,12 @@ func canStoreKey*(storeKind: StoreKind, valueKind: ValueKind): bool {.inline.} =
     return valueKind in {Integer, Floating, String, Logical, Block, Dictionary, Null}
 
 proc writeIfChanged(path: string, contents: string) =
-    if not (path.fileExists() and readFile(path) == contents):
-        writeToFile(path, contents)
+    when defined(WEB):
+        if not (webStorageExists(path.cstring) and readStore(path) == contents):
+            writeStore(path, contents)
+    else:
+        if not (path.fileExists() and readFile(path) == contents):
+            writeToFile(path, contents)
 
 #=======================================
 # Templates
@@ -146,9 +227,15 @@ proc loadStore*(store: VStore, justCreated=false) =
     else:
         case store.kind:
             of NativeStore:
-                store.data = execDictionary(doParse(store.path, isFile=true))
+                when defined(WEB):
+                    store.data = execDictionary(doParse(readStore(store.path), isFile=false))
+                else:
+                    store.data = execDictionary(doParse(store.path, isFile=true))
             of JsonStore:
-                store.data = valueFromJson(readFile(store.path)).d
+                when defined(WEB):
+                    store.data = valueFromJson(readStore(store.path)).d
+                else:
+                    store.data = valueFromJson(readFile(store.path)).d
             of SqliteStore:
                 store.data = newOrderedTable[string, Value]()
                 when SqliteStores:
@@ -158,28 +245,34 @@ proc loadStore*(store: VStore, justCreated=false) =
                 discard
 
 proc createEmptyStoreOnDisk*(store: VStore) =
-    case store.kind:
-        of NativeStore:
-            # create path's directory if not exists
-            let dir = splitFile(store.path).dir
-            if not dir.dirExists():
-                createDir(dir)
-            writeToFile(store.path, "")
-        of JsonStore:
-            let dir = splitFile(store.path).dir
-            if not dir.dirExists():
-                createDir(dir)
-            writeToFile(store.path, "{}")
-        of SqliteStore:
-            when SqliteStores:
-                discard store.db.execManySqliteDb(@[
-                    "DROP TABLE IF EXISTS store;",
-                    "CREATE TABLE store (key TEXT, kind TEXT, value JSON NOT NULL);",
-                    "CREATE UNIQUE INDEX IF NOT EXISTS store_index ON store(key);",
-                    "CREATE INDEX IF NOT EXISTS store_kind_index ON store(kind);"
-                ])
-        else:
-            discard
+    when defined(WEB):
+        case store.kind:
+            of NativeStore: writeStore(store.path, "")
+            of JsonStore:   writeStore(store.path, "{}")
+            else:           discard
+    else:
+        case store.kind:
+            of NativeStore:
+                # create path's directory if not exists
+                let dir = splitFile(store.path).dir
+                if not dir.dirExists():
+                    createDir(dir)
+                writeToFile(store.path, "")
+            of JsonStore:
+                let dir = splitFile(store.path).dir
+                if not dir.dirExists():
+                    createDir(dir)
+                writeToFile(store.path, "{}")
+            of SqliteStore:
+                when SqliteStores:
+                    discard store.db.execManySqliteDb(@[
+                        "DROP TABLE IF EXISTS store;",
+                        "CREATE TABLE store (key TEXT, kind TEXT, value JSON NOT NULL);",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS store_index ON store(key);",
+                        "CREATE INDEX IF NOT EXISTS store_kind_index ON store(kind);"
+                    ])
+            else:
+                discard
 
 proc getStoreKey*(store: VStore, key: string, unsafe: static bool=false): Value =
     ensureStoreIsLoaded(store)
@@ -214,6 +307,19 @@ proc setStoreKey*(store: VStore, key: string, value: Value) =
 # Initialization
 #=======================================
 
+when defined(WEB):
+    # stores are saved when a script is done running, but
+    # a page may still change them afterwards (e.g. via events):
+    # so, in browsers, we also save them when the page is left
+    proc onPageHide(cb: proc()) {.importjs: "((typeof window !== 'undefined' && typeof window.addEventListener === 'function') && window.addEventListener('pagehide', #))".}
+
+    var hookedPageHide = false
+
+    proc hookPageHide() =
+        if not hookedPageHide:
+            hookedPageHide = true
+            onPageHide(proc() = savePendingStores())
+
 proc initStore*(
     path: string, 
     doLoad: bool,
@@ -224,7 +330,15 @@ proc initStore*(
     autosave: bool = false, 
     kind: StoreKind = UndefinedStore
 ): VStore =
+    when defined(WEB):
+        if not webStorageAvailable():
+            Error_UnsupportedFeature("store", "this environment (no localStorage)")
+
     let (storeExists, storePath, storeKind) = checkStorePath(path, forceExtension, global, kind)
+
+    when defined(WEB):
+        if storeKind == SqliteStore:
+            Error_UnsupportedFeature("SQLite stores", "Web builds")
 
     result = VStore(
         path        : storePath,
@@ -251,3 +365,6 @@ proc initStore*(
     # autosaved stores too: in-place changes
     # can only be saved at the end
     Stores.add(result)
+
+    when defined(WEB):
+        hookPageHide()

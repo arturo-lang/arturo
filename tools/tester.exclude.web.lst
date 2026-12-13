@@ -6,6 +6,7 @@ error.positions
 events.pending
 imports
 lib.files
+lib.collections.compress
 lib.native
 lib.stores
 lib.stores.inplace
@@ -15,6 +16,7 @@ runtime.FileNotFound.1
 runtime.FileNotFound.2
 lib.arithmetic
 lib.crypto
+lib.databases
 sorting
 assertion.AssertionFailed.1
 assertion.AssertionFailed.2
@@ -48,6 +50,7 @@ runtime.UnitExponentOutOfRange.2
 runtime.WrongArgumentType.1
 runtime.WrongArgumentType.2
 runtime.WrongArgumentType.3
+syntax.EmptyCharacter
 syntax.InvalidNumberLiteral
 syntax.MissingClosingBracket
 syntax.NewlineInQuotedString
@@ -115,3 +118,4 @@ net.tls
 lib.system.cd
 runtime.DirectoryNotFound
 bytecode
+attributes

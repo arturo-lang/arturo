@@ -15,8 +15,10 @@ import algorithm, hashes, sequtils, strutils, tables, unicode
 import helpers/sets
 
 import vm/[checks, globals]
+when not defined(WEB):
+    import vm/[errors, faults]
 import vm/values/comparison
-import vm/values/value
+import vm/values/[printable, value]
 import vm/values/custom/vbinary
 
 #=======================================
@@ -43,6 +45,8 @@ proc sortedByKey*(arr: ValueArray, key: string, order: SortOrder): ValueArray =
     for p in keyed: result.add(p[1])
 
 proc flattened*(v: Value,once = false,level = 0): Value =
+    when not defined(WEB): checkNesting()
+
     result = newBlock()
 
     for item in v.a:
@@ -104,12 +108,19 @@ func removeByIndex*(str: string, index: int): string =
         runes.delete(index)
     return $runes
 
+proc keyOf(what: Value): string =
+    ## the dictionary key given value corresponds to
+    ## (just like with `get` & `set`)
+    if what.kind in {String, Word, Literal}: what.s
+    else: $(what)
+
 proc removeFirst*(dict: ValueDict, what: Value, key: bool): ValueDict =
+    let name = if key: keyOf(what) else: ""
     result = initOrderedTable[string,Value]()
     var searching = true
     for k,v in pairs(dict):
         if key:
-            if searching and k==what.s:
+            if searching and k==name:
                 searching = false
             else:
                 result[k] = v
@@ -120,10 +131,11 @@ proc removeFirst*(dict: ValueDict, what: Value, key: bool): ValueDict =
                 result[k] = v
 
 proc removeAll*(dict: ValueDict, what: Value, key: bool): ValueDict =
+    let name = if key: keyOf(what) else: ""
     result = initOrderedTable[string,Value]()
     for k,v in pairs(dict):
         if key:
-            if k!=what.s:
+            if k!=name:
                 result[k] = v
         else:
             if v!=what:
@@ -257,6 +269,8 @@ proc prependInPlace*(s: var Value, t: Value) {.inline.} =
 
 
 proc inNestedBlock*(container: ValueArray, target: Value): bool =
+    when not defined(WEB): checkNesting()
+
     for element in container:
         if element == target:
             return true

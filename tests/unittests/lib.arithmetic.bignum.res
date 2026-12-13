@@ -69,3 +69,19 @@ false
 true false false 
 -1
 1
+true
+true
+true
+true
+true
+true
+true
+1e+20
+false
+1
+1 2 
+2.0
+1.152921504606847e+18
+8.470329472543003e-22
+4.0
+true

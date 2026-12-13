@@ -101,6 +101,43 @@ proc valueKind*(v: Value, withBigInfo: static bool = false): string {.inline.} =
             if v.kind==Integer and v.iKind==BigInteger:
                 result &= " (big)"
 
+var
+    # the blocks, dictionaries & objects we are currently printing,
+    # so that we can spot a value that contains itself
+    Printing {.threadvar.}: seq[uint]
+
+proc containerId(v: Value): uint {.inline.} =
+    ## What identifies a value that contains others
+    ## (0, for anything else)
+    case v.kind:
+        of Inline, Block    : cast[uint](v)
+        of Dictionary       : cast[uint](v.d)
+        of Object           : cast[uint](v.o)
+        else                : 0'u
+
+proc donePrinting(container: uint) {.inline.} =
+    # (normally, it's the last one)
+    if Printing[^1] == container: Printing.setLen(Printing.len - 1)
+    else: Printing.delete(Printing.find(container))
+
+proc `$`*(v: Value): string {.inline.}
+
+proc addPrinted(s: var string, v: Value) =
+    ## Add given value to a string,
+    ## without another one in between, if possible
+    if v.kind == String: s.add(v.s)
+    elif v.kind == Integer and v.iKind == NormalInteger: s.addInt(v.i)
+    else: s.add($(v))
+
+template whilePrinting(v: Value, action: untyped) =
+    let container = containerId(v)
+    if container in Printing: return "[...]"
+    Printing.add(container)
+    try:
+        action
+    finally:
+        donePrinting(container)
+
 proc `$`*(v: Value): string {.inline.} =
     case v.kind:
         of Null         : return "null"
@@ -163,7 +200,13 @@ proc `$`*(v: Value): string {.inline.} =
             # for i,child in v.a:
             #     result &= $(child) & " "
             # result &= "]"
-            result = "[" & v.a.map((child) => $(child)).join(" ") & "]"
+            whilePrinting(v):
+                result = newStringOfCap(8 * v.a.len + 2)
+                result.add('[')
+                for i, child in v.a:
+                    if i > 0: result.add(' ')
+                    result.addPrinted(child)
+                result.add(']')
 
         of Module   :
             result = "<module>" & "(" & fmt("{cast[uint](v):#X}") & ")"
@@ -171,29 +214,37 @@ proc `$`*(v: Value): string {.inline.} =
             result = $(v.rng)
 
         of Dictionary   :
-            var items: seq[string]
-            for key,value in v.d:
-                items.add(key  & ":" & $(value))
-
-            result = "[" & items.join(" ") & "]"
+            whilePrinting(v):
+                result = newStringOfCap(16 * v.d.len + 2)
+                result.add('[')
+                for key,value in v.d:
+                    if result.len > 1: result.add(' ')
+                    result.add(key)
+                    result.add(':')
+                    result.addPrinted(value)
+                result.add(']')
 
         of Object:
-            if v.magic.fetch(ToStringM):
-                mgk(@[v])
-                let res = stack.pop()
-                if res.kind == String:
-                    return res.s
-                elif res.kind != Object:
-                    return $(res)
-                # if `string` returned an Object, there's nothing
-                # sensible to stringify it with (it could even be
-                # `this` itself), so fall back to the default
+            whilePrinting(v):
+                if v.magic.fetch(ToStringM):
+                    mgk(@[v])
+                    let res = stack.pop()
+                    if res.kind == String:
+                        return res.s
+                    elif res.kind != Object:
+                        return $(res)
+                    # if `string` returned an Object, there's nothing
+                    # sensible to stringify it with (it could even be
+                    # `this` itself), so fall back to the default
 
-            var items: seq[string]
-            for key,value in v.o.objectPairs:
-                items.add(key  & ":" & $(value))
-
-            result = "[" & items.join(" ") & "]"
+                result = newStringOfCap(32)
+                result.add('[')
+                for key,value in v.o.objectPairs:
+                    if result.len > 1: result.add(' ')
+                    result.add(key)
+                    result.add(':')
+                    result.addPrinted(value)
+                result.add(']')
 
         of Store:
             ensureStoreIsLoaded(v.sto)
@@ -220,7 +271,7 @@ proc `$`*(v: Value): string {.inline.} =
         of Database:
             when not defined(WEB):
                 if v.dbKind==SqliteDatabase: result = fmt("<database>({cast[uint](v.sqlitedb):#X})")
-                #elif v.dbKind==MysqlDatabase: result = fmt("[mysql db] {cast[uint](v.mysqldb):#X}")
+                elif v.dbKind==PostgresDatabase: result = fmt("<database>({cast[uint](v.pgdb):#X})")
         
         of Socket:
             when not defined(WEB):
@@ -254,6 +305,16 @@ template stdoutWrite(sss: string): untyped =
     else: target[] &= sss
 
 proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepend="", inline: bool=false, compact: bool=false, indexed: bool=false, target: ref string = nil) {.exportc.} =
+
+    let container = containerId(v)
+    if container != 0:
+        if container in Printing:
+            stdoutWrite "[...]"
+            return
+        Printing.add(container)
+
+    defer:
+        if container != 0: donePrinting(container)
 
     let typeSuffix = proc (v: Value): string =
         if compact: ""
@@ -529,8 +590,8 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             when not defined(WEB):
                 if v.dbKind==SqliteDatabase:
                     dumpPrimitive(fmt("[sqlite] {cast[uint](v.sqlitedb):#X}"), v)
-                #elif v.dbKind==MysqlDatabase:
-                #    dumpPrimitive(fmt("[mysql] {cast[uint](v.mysqldb):#X}"), v)
+                elif v.dbKind==PostgresDatabase:
+                    dumpPrimitive(fmt("[postgres] {cast[uint](v.pgdb):#X}"), v)
 
         of Socket       :
             when not defined(WEB):
@@ -565,10 +626,10 @@ proc dump*(v: Value, level: int=0, isLast: bool=false, muted: bool=false, prepen
             while j < v.trans.instructions.len:
                 let op = OpCode(v.trans.instructions[j])
                 instrs.add(newWord(stringify((OpCode(op)))))
-                if op in {opPush, opStore, opDStore, opCall, opLoad, opCallS, opLoadS, opStorl, opAttr, opEol, opJmpIf, opJmpIfNot, opJmpIfEq, opJmpIfNe, opJmpIfGt, opJmpIfGe, opJmpIfLt, opJmpIfLe, opGoto, opGoup}:
+                if op in {opPush, opStore, opDStore, opCall, opLoad, opCallS, opLoadS, opStorl, opAttr, opClearA, opEol, opJmpIf, opJmpIfNot, opJmpIfEq, opJmpIfNe, opJmpIfGt, opJmpIfGe, opJmpIfLt, opJmpIfLe, opGoto, opGoup}:
                     j += 1
                     instrs.add(newInteger(int(v.trans.instructions[j])))
-                elif op in {opPushX, opStoreX, opDStoreX, opCallX, opLoadX, opCallSX, opLoadSX, opStorlX, opEolX, opJmpIfX, opJmpIfNotX, opJmpIfEqX, opJmpIfNeX, opJmpIfGtX, opJmpIfGeX, opJmpIfLtX, opJmpIfLeX, opGotoX, opGoupX}:
+                elif op in {opPushX, opStoreX, opDStoreX, opCallX, opLoadX, opCallSX, opLoadSX, opStorlX, opAttrX, opClearAX, opEolX, opJmpIfX, opJmpIfNotX, opJmpIfEqX, opJmpIfNeX, opJmpIfGtX, opJmpIfGeX, opJmpIfLtX, opJmpIfLeX, opGotoX, opGoupX}:
                     j += 2
                     instrs.add(newInteger(int(uint16(v.trans.instructions[j-1]) shl 8 + byte(v.trans.instructions[j]))))
                 elif op == opEolY:
@@ -661,6 +722,23 @@ func fitsInCurlies(s: string): bool =
 
     return true
 
+func quoted(s: string): string =
+    # the string as a `".."` literal, in a way that it can be
+    # read back intact: between `|`s, the parser doesn't process
+    # any escape sequences - so, there, we have to write it as it is
+    if '|' notin s: return escape(s)
+
+    result = "\""
+    var inCode = false
+    for c in s:
+        if c == '|': inCode = not inCode
+        elif inCode and (c == '"' or c < ' ' or c == '\127'):
+            # this one cannot be written as it is: so, escape everything -
+            # an escaped `|` doesn't start any code
+            return escape(s).replace("|", "\\x7C")
+        result &= (if inCode: $c else: escape($c, "", ""))
+    result &= "\""
+
 var
     # the blocks, dictionaries & objects we are currently generating code for,
     # so that we can spot a value that contains itself
@@ -678,12 +756,7 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
     let isEmpty = (v.kind in {Inline, Block} and v.a.len==0) or (v.kind==Dictionary and v.d.len==0)
     let multiline = pretty and not unwrap and not isEmpty
 
-    let container =
-        case v.kind:
-            of Inline, Block    : cast[uint](v)
-            of Dictionary       : cast[uint](v.d)
-            of Object           : cast[uint](v.o)
-            else                : 0'u
+    let container = containerId(v)
 
     if container != 0:
         if container in Codifying:
@@ -756,9 +829,7 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                 # it would close the safe string too early, or -
                 # since safe strings read newlines as the platform's
                 # line ending - it wouldn't be read back as it was
-                # A literal pipe enters interpolation mode in quoted strings
-                # and can prevent a later escaped quote from being decoded.
-                result &= escape(v.s).replace("|", "\\x7C")
+                result &= quoted(v.s)
             else:
                 if (countLines(v.s)>1 or v.s.contains("\"")) and fitsInCurlies(v.s):
                     var splitl = join(toSeq(splitLines(v.s)),"\n" & repeat(INDENT,level+1))
@@ -768,13 +839,13 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                     #  right now, it also escape Unicode values and that may not be what we need
                     #  on the other hand, perhaps it shouldn't even be used for that type of things(?)
                     #  labels: vm,values,open discussion
-                    result &= escape(v.s)
+                    result &= quoted(v.s)
         of Word         : result &= v.s
         of Literal      : result &= "'" & v.s
         of Label        : 
             # e.g. `"content length": 1`
             if safeStrings and not isIdentifier(v.s):
-                result &= escape(v.s) & ":"
+                result &= quoted(v.s) & ":"
             else:
                 result &= v.s & ":"
         of Attribute         : result &= "." & v.s
@@ -852,9 +923,9 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
                     # under `safeStrings`, quote keys so dicts with non-identifier
                     # keys (e.g. `content-length`) can round-trip through the parser
                     let keyStr =
-                        if safeStrings:         "\"" & k & "\""
+                        if safeStrings:         quoted(k)
                         elif isIdentifier(k):   k
-                        else:                   escape(k)
+                        else:                   quoted(k)
                     if pretty:
                         for i in 0..childLevel-1: result &= INDENT
                         result &= keyStr & ":"
@@ -908,6 +979,12 @@ proc codify*(v: Value, pretty = false, unwrapped = false, level: int=0, isLast: 
             result &= "method "
             # `this` is injected automatically, when the method gets created
             result &= codify(newWordBlock(v.mparams.filter((prm) => prm != "this")), safeStrings=safeStrings)
+            if not v.mimports.isNil:
+                result &= ".import:"
+                result &= codify(newWordBlock(toSeq(keys(v.mimports.d))), safeStrings=safeStrings)
+            if not v.mexports.isNil:
+                result &= ".export:"
+                result &= codify(newWordBlock(v.mexports.a.map((w)=>w.s)), safeStrings=safeStrings)
 
             if not pretty:
                 result &= " "

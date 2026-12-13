@@ -15,7 +15,7 @@
 # Libraries
 #=======================================
 
-import std/json, sequtils, sugar
+import std/[json, math], sequtils, sugar
 import tables, unicode
 
 import helpers/objects
@@ -24,6 +24,8 @@ when defined(WEB):
     import jsffi, strutils
 
 import vm/errors
+when not defined(WEB):
+    import vm/faults
 import vm/values/[printable, value]
 import vm/values/custom/[vregex, verror]
 
@@ -36,6 +38,7 @@ import vm/values/custom/[vregex, verror]
 #  labels: helpers, enhancement, unit-test
 
 proc generateJsonNode*(n: Value): JsonNode =
+    when not defined(WEB): checkNesting()
     case n.kind
         of Null         : result = newJNull()
         of Logical      : result = newJBool(if isTrue(n): true else: false)
@@ -46,7 +49,12 @@ proc generateJsonNode*(n: Value): JsonNode =
                 # a raw number - i.e. as many digits as it takes
                 # (that's what std/json parses big integers into, too)
                 result = parseJson($(n))
-        of Floating     : result = newJFloat(n.f)
+        of Floating     :
+            # there's no infinity or NaN in JSON
+            if n.f.classify in {fcInf, fcNegInf, fcNan}:
+                result = newJNull()
+            else:
+                result = newJFloat(n.f)
         of Version      : result = newJString($(n))
         of Type         : result = newJString($(n.t))
         of Char         : result = newJString($(n.c))
@@ -65,7 +73,7 @@ proc generateJsonNode*(n: Value): JsonNode =
         of Symbol,
            SymbolLiteral: result = newJString($(n.m))
         of Unit         : result = newJString($(n.u))
-        of Quantity     : result = newJString($(n.q))
+        of Quantity     : result = newJString($(n))
         of Error        : result = newJString($(n.err))
         of ErrorKind    : result = newJString($(n.errKind))
         of Regex        : result = newJString($(n.rx))
@@ -162,7 +170,7 @@ when defined(WEB):
             of Symbol,
                SymbolLiteral: result = toJs($(n.m))
             of Unit         : result = toJs($(n.u))
-            of Quantity     : result = toJs($(n.q))
+            of Quantity     : result = toJs($(n))
             of Regex        : result = toJs($(n.rx))
             of Color        : result = toJs($(n))
             of Date         : result = toJs($(n))

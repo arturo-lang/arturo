@@ -3,10 +3,10 @@
 # Programming Language + Bytecode VM compiler
 # (c) 2019-2026 Yanis Zafirópulos
 #
-# @file: library/Streams.nim
+# @file: library/Messaging.nim
 #=======================================================
 
-## The main Streams module
+## The main Messaging module
 ## (part of the standard library)
 
 #=======================================
@@ -74,6 +74,7 @@ proc defineModule*(moduleName: string) =
                 #=======================================================
                 var cap = 0
                 if checkAttr("bounded"):
+                    requireNormalInteger(aBounded)
                     cap = aBounded.i
                 elif hadAttr("unbounded"):
                     cap = -1
@@ -112,7 +113,7 @@ proc defineModule*(moduleName: string) =
                 let socket = initSocket(client, proto=x.sock.protocol, address=address, port=port)
                 push newSocket(socket)
 
-        builtin "connect",
+        builtin "plug",
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
@@ -128,16 +129,16 @@ proc defineModule*(moduleName: string) =
             returns     = {Socket,Task},
             example     = """
             ; connect to local server on port 18966
-            server: connect 18966
+            server: plug 18966
             ..........
             ; "connect" to a udp server on port 12345
-            server: connect.udp 12345
+            server: plug.udp 12345
             ..........
             ; connect to a remote server on port 18966
-            server: connect.to:"123.456.789.123" 18966
+            server: plug.to:"123.456.789.123" 18966
             ..........
             ; parallel connect to many hosts
-            tasks: map hosts 'h -> connect.async.to: h 80
+            tasks: map hosts 'h -> plug.async.to: h 80
             sockets: wait.all tasks
             """:
                 #=======================================================
@@ -152,6 +153,7 @@ proc defineModule*(moduleName: string) =
                     if checkAttr("to"): aTo.s
                     else:               "0.0.0.0"
 
+                requireNormalInteger(x)
                 let port = Port(x.i)
 
                 let sock: AsyncSocket =
@@ -194,6 +196,7 @@ proc defineModule*(moduleName: string) =
                     else:     newAsyncSocket(protocol=IPPROTO_TCP)
                 sock.setSockOpt(OptReuseAddr, true)
 
+                requireNormalInteger(x)
                 sock.bindAddr(Port(x.i))
                 sock.listen()
 
@@ -240,10 +243,12 @@ proc defineModule*(moduleName: string) =
 
                 var size = MaxLineLength
                 if checkAttr("size"):
+                    requireNormalInteger(aSize)
                     size = aSize.i
 
                 var timeout = -1
                 if checkAttr("timeout"):
+                    requireNormalInteger(aTimeout)
                     timeout = aTimeout.i
 
                 let explicitAsync = hadAttr("async")
@@ -268,10 +273,13 @@ proc defineModule*(moduleName: string) =
             returns     = {Nothing},
             example     = """
             ; connect to a local server on port 256
-            socket: connect.to:"localhost" 256
+            socket: plug.to:"localhost" 256
 
             ; send a message to the server
             send socket "Hello Socket World"
+
+            ; any other value is sent as code
+            send socket #[name: "John" age: 34]
             ..........
             ; send a value through a channel
             Jobs: channel 'jobs
@@ -283,9 +291,20 @@ proc defineModule*(moduleName: string) =
                         coopWait chanSend(x.chn, y)
                 else:
                     let asChunk = hadAttr("chunk")
-                    let message =
-                        if asChunk: y.s
-                        else: y.s & "\r\L"
+                    var message: string
+                    case yKind:
+                        of String, Word, Literal:
+                            message = y.s
+                        of Binary:
+                            message = newString(y.n.len)
+                            if y.n.len > 0: copyMem(addr message[0], unsafeAddr y.n[0], y.n.len)
+                        else:
+                            # any other value is sent as code
+                            # (in a single line: that's what `receive` reads)
+                            message = codify(y)
+                            if message.contains('\n'):
+                                message = codify(y, safeStrings=true)
+                    if not asChunk: message &= "\r\L"
                     coopWait x.sock.socket.send(message)
 
         builtin "unplug",
@@ -300,7 +319,7 @@ proc defineModule*(moduleName: string) =
             returns     = {Nothing},
             example     = """
             ; connect to a local server on port 256
-            socket: connect.to:"localhost" 256
+            socket: plug.to:"localhost" 256
 
             ; send a message to the server
             send socket "Hello Socket World"
@@ -337,7 +356,7 @@ proc defineModule*(moduleName: string) =
             returns     = {Logical},
             example     = """
             ; connect to a local server on port 256
-            socket: connect.to:"localhost" 256
+            socket: plug.to:"localhost" 256
 
             ; send a message to the server
             ; and check if it was successful

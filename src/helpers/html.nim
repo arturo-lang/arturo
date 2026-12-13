@@ -23,6 +23,8 @@
 import extras/htmlparser
 import strtabs, tables, xmltree
 
+import helpers/xml
+
 import vm/values/value
 
 #=======================================
@@ -61,7 +63,7 @@ proc parseHtmlNode(node: XmlNode): Value =
                     attrsDict.d[k] = newString(v)
             result.d["attrs"] = attrsDict
             var children = newBlock()
-            for sub in items(node):
+            for sub in mergedText(node):
                 children.a.add(parseHtmlNode(sub))
             result.d["children"] = children
         of xnText, xnVerbatimText:

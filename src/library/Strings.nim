@@ -23,13 +23,16 @@ when not defined(WEB):
     import re except Regex
     import extras/nre except Regex, toSeq
 
-import std/editdistance, json, os
+    import extras/encodings
+
+import base64, std/editdistance, json, os, uri
 import sequtils, strutils, sugar
 import unicode, std/wordwrap, xmltree
 
 import helpers/charsets
 import helpers/objects
 import helpers/strings
+import helpers/url
 
 when not defined(WEB):
     import helpers/html as htmlHelper
@@ -41,7 +44,7 @@ import vm/[eval, exec]
 
 import vm/parse
 
-import vm/values/custom/[vrange]
+import vm/values/custom/[verror, vrange]
 
 #=======================================
 # Variables
@@ -68,7 +71,7 @@ proc evalInterpolated(code: string, scoped: bool): string =
     # if it comes from scoped code, compiled as such)
     let key = if scoped: "\0" & code else: code
     var evaled = interpolatedStore.getOrDefault(key, nil)
-    if evaled.isNil:
+    if evaled.isNil or not evaled.isUpToDate():
         let parsed = doParse(code, isFile=false)
         if scoped: markAsScopedCode(parsed)
         let (translation, canStore) = doEvalAndCheckSafety(parsed)
@@ -166,6 +169,109 @@ proc defineModule*(moduleName: string) =
                     InPlaced.c = InPlaced.c.toUpper()
                     commitInPlaceAny()
 
+    builtin "decode",
+        alias       = unaliased, 
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "decode given value (default: base-64)",
+        args        = {
+            "value" : {String,Literal, PathLiteral}
+        },
+        attrs       = {
+            "url"   : ({Logical},"decode URL based on RFC3986")
+        },
+        returns     = {String,Nothing},
+        example     = """
+            print decode "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
+            ; Numquam fugiens respexeris
+            ..........
+            print decode.url "http%3A%2F%2Ffoo+bar%2F"
+            ; http://foo bar/
+        """:
+            #=======================================================
+            if (hadAttr("url")):
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    InPlaced.s = InPlaced.s.decodeUrl()
+                else:
+                    push(newString(x.s.decodeUrl()))
+            else:
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    InPlaced.s = InPlaced.s.decode()
+                else:
+                    push(newString(x.s.decode()))
+
+    builtin "encode",
+        alias       = unaliased, 
+        op          = opNop,
+        rule        = PrefixPrecedence,
+        description = "encode given value (default: base-64)",
+        args        = {
+            "value" : {String,Literal, PathLiteral}
+        },
+        attrs       = {
+            "url"       : ({Logical},"encode URL based on RFC3986"),
+            "spaces"    : ({Logical},"also encode spaces"),
+            "slashes"   : ({Logical},"also encode slashes"),
+            "from"      : ({String},"source character encoding (default: CP1252)"),
+            "to"        : ({String},"target character encoding (default: UTF-8)")
+        },
+        returns     = {String,Nothing},
+        example     = """
+            print encode "Numquam fugiens respexeris"
+            ; TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=
+            ..........
+            print encode.url "http://foo bar/"
+            ; http%3A%2F%2Ffoo+bar%2F
+        """:
+            #=======================================================
+            if (hadAttr("url")):
+                let spaces = (hadAttr("spaces"))
+                let slashes = (hadAttr("slashes"))
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    InPlaced.s = InPlaced.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)
+                else:
+                    push(newString(x.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)))
+
+            elif checkAttr("from"):
+                when not defined(WEB):
+                    var src = aFrom.s
+                    var dest = "UTF-8"
+                    if checkAttr("to"):
+                        dest = aTo.s
+
+                    if xKind in {Literal, PathLiteral}:
+                        ensureInPlaceAny()
+                        InPlaced.s = convert(InPlaced.s, srcEncoding=src, destEncoding=dest)
+                    else:
+                        push(newString(convert(x.s, srcEncoding=src, destEncoding=dest)))
+                else:
+                    if xKind==String:
+                        push(newString(x.s))
+
+            elif checkAttr("to"):
+                when not defined(WEB):
+                    var src = "CP1252"
+                    var dest = aTo.s
+
+                    if xKind in {Literal, PathLiteral}:
+                        ensureInPlaceAny()
+                        InPlaced.s = convert(InPlaced.s, srcEncoding=src, destEncoding=dest)
+                    else:
+                        push(newString(convert(x.s, srcEncoding=src, destEncoding=dest)))
+                else:
+                    if xKind==String:
+                        push(newString(x.s))
+
+            else:
+                if xKind in {Literal, PathLiteral}:
+                    ensureInPlaceAny()
+                    InPlaced.s = InPlaced.s.encode()
+                else:
+                    push(newString(x.s.encode()))
+
     builtin "escape",
         alias       = unaliased, 
         op          = opNop,
@@ -262,6 +368,7 @@ proc defineModule*(moduleName: string) =
             var padding = " "
 
             if checkAttr("n"):
+                requireNormalInteger(aN)
                 count = aN.i
 
             if checkAttr("with"):
@@ -445,8 +552,6 @@ proc defineModule*(moduleName: string) =
                     InPlaced.c = InPlaced.c.toLower()
                     commitInPlaceAny()
 
-    # TODO(Strings\match) add support for Char values as the value-to-match
-    #  labels: library, enhancement
     builtin "match",
         alias       = unaliased, 
         op          = opNop,
@@ -637,6 +742,7 @@ proc defineModule*(moduleName: string) =
             var padding = " "
 
             if checkAttr("n"):
+                requireNormalInteger(aN)
                 count = aN.i
 
             if checkAttr("with"):
@@ -675,6 +781,7 @@ proc defineModule*(moduleName: string) =
             ; => 00123
         """:
             #=======================================================
+            requireNormalInteger(y)
             var padding = ' '.Rune
             if checkAttr("with"):
                 padding = aWith.c
@@ -743,7 +850,7 @@ proc defineModule*(moduleName: string) =
 
                     let key = if scoped: "\0" & res else: res
                     evaled = templateStore.getOrDefault(key, nil)
-                    if evaled.isNil:
+                    if evaled.isNil or not evaled.isUpToDate():
                         # make necessary substitutions
                         res = "««" & res.replace("<||=","<|| to :string ").multiReplace(
                             ("||>","««"),
@@ -753,8 +860,9 @@ proc defineModule*(moduleName: string) =
                         # parse string template
                         let parsed = doParse(res, isFile=false)
                         if scoped: markAsScopedCode(parsed)
-                        evaled = doEval(parsed)
-                        templateStore[key] = evaled
+                        let (translation, canStore) = doEvalAndCheckSafety(parsed)
+                        evaled = translation
+                        if canStore: templateStore[key] = evaled
 
                     # execute/reduce ('array') the resulting block
                     let stop = SP
@@ -918,6 +1026,8 @@ proc defineModule*(moduleName: string) =
             ; the green wolf flew over the lazy cat
         """:
             #=======================================================
+            for replacement in y.d.values:
+                requireValue(replacement, {String})
             let replacements = (toSeq(y.d.pairs)).map((w) => (w[0], w[1].s))
 
             if xKind==String:
@@ -956,6 +1066,7 @@ proc defineModule*(moduleName: string) =
             ; => "Lorem ipsum dolor sit amet,---"
         """: 
             #=======================================================
+            requireNormalInteger(y)
             var with = "..."
             if checkAttr("with"):
                 with = aWith.s
@@ -1011,7 +1122,7 @@ proc defineModule*(moduleName: string) =
                     else:
                         result = s
                 else:
-                    result = strutils.unescape(s, prefix="", suffix="")
+                    result = unescaped(s)
 
             if xKind in {Literal, PathLiteral}:
                 ensureInPlaceAny()
@@ -1083,6 +1194,7 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             var cutoff = 80
             if checkAttr("at"):
+                requireNormalInteger(aAt)
                 cutoff = aAt.i
             
             if xKind in {Literal, PathLiteral}:
@@ -1226,13 +1338,19 @@ proc defineModule*(moduleName: string) =
             numeric? "123xxy"           ; => false
         """:
             #=======================================================
-            var res: Value
-            if likely(xKind==String):
-                res = doParse(x.s.strip(leading=true,trailing=false,{'-'}), isFile=false)
-            else:
-                res = doParse($(x.c), isFile=false)
+            let str =
+                if likely(xKind==String): x.s.strip(leading=true,trailing=false,{'-'})
+                else: $(x.c)
 
-            push(newLogical(res.a.len==1 and res.a[0].kind in {Integer,Floating,Rational}))
+            let isNumeric =
+                try:
+                    let res = doParse(str, isFile=false)
+                    res.a.len==1 and res.a[0].kind in {Integer,Floating,Rational}
+                except VError:
+                    # not even valid code (e.g. an unmatched parenthesis)
+                    false
+
+            push(newLogical(isNumeric))
 
     builtin "prefix?",
         alias       = unaliased, 

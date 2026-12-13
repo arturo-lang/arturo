@@ -8,3 +8,58 @@ do [
     passed
 
 ]
+
+topic "to :string - with a type"
+do [
+
+    define :someType [x]
+
+    ensure -> "integer" = to :string :integer
+    ensure -> "someType" = to :string :someType
+    ensure -> "i32" = to :string :i32
+    passed
+
+]
+
+topic "to :integer - with a :floating beyond 64 bits"
+do [
+
+    ensure -> 100000000000000000000 = to :integer 1e20
+    ensure -> (neg 100000000000000000000) = to :integer neg 1e20
+    ensure -> 2 = to :integer 2.7
+    ensure -> throws? [to :integer infinite]
+    passed
+
+]
+
+topic "to :char - with numbers"
+do [
+
+    ensure -> 'λ' = to :char 955
+    ensure -> 'λ' = to :char 955.0
+    ensure -> throws? [to :char neg 1]
+    ensure -> throws? [to :char 1114112]
+    ensure -> throws? [to :char 99999999999999999999]
+    passed
+
+]
+
+topic "to :date & :logical - with a big integer"
+do [
+
+    ensure -> throws? [to :date 99999999999999999999]
+    ensure -> to :logical 99999999999999999999
+    passed
+
+]
+
+topic "to :color - components from 0 to 255"
+do [
+
+    ensure -> "#FF000A" = to :string to :color [255 0 10]
+    ensure -> throws? [to :color [300 0 0]]
+    ensure -> throws? [to :color @[neg 1 0 0]]
+    ensure -> throws? [to :color [0 0 0 300]]
+    passed
+
+]

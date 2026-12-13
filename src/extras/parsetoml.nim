@@ -478,20 +478,12 @@ proc parseArray(state: var ParserState): seq[TomlValueRef] =
 
       state.pushBackChar(nextChar)
     else:
-      let oldState = state # Saved for error messages
       var newValue: TomlValueRef
       if nextChar != '{':
         state.pushBackChar(nextChar)
         newValue = parseValue(state)
       else:
         newValue = parseInlineTable(state)
-
-      if len(result) > 0:
-        # Check that the type of newValue is compatible with the
-        # previous ones
-        if newValue.kind != result[low(result)].kind:
-          raise(newTomlError(oldState,
-                             "array members with incompatible types"))
 
       result.add(newValue)
 
@@ -534,6 +526,25 @@ template parseStrictNum(state: var ParserState,
                     msg: string): int =
   parseStrictNum(state, minVal, maxVal, (count..count), msg)
 
+proc parseSubsecond(state: var ParserState): int =
+  # The fractional part of the seconds, in nanoseconds
+  var parsedChars = 0
+  while true:
+    let nextChar = state.getNextChar()
+    if nextChar notin strutils.Digits:
+      state.pushBackChar(nextChar)
+      break
+    # (anything more precise is just truncated)
+    if parsedChars < 9:
+      result = result * 10 + charToInt(nextChar, base10)
+    parsedChars += 1
+
+  if parsedChars == 0:
+    raise(newTomlError(state, "fractional part of the seconds empty"))
+
+  for _ in parsedChars ..< 9:
+    result *= 10
+
 proc parseTimePart(state: var ParserState, val: var TomlTime) =
   var
     nextChar: char
@@ -556,7 +567,7 @@ proc parseTimePart(state: var ParserState, val: var TomlTime) =
 
   nextChar = state.getNextChar()
   if nextChar == '.':
-    val.subsecond = parseInt(state, base10, LeadingChar.AllowZero).int
+    val.subsecond = parseSubsecond(state)
   else:
     state.pushBackChar(nextChar)
 
@@ -604,8 +615,16 @@ proc parseDateTimePart(state: var ParserState,
     return false
   else:
     nextChar = state.getNextChar()
-    if nextChar notin {'t', 'T', ' '}:
-      raise(newTomlError(state, "\"T\", \"t\", or space expected after the day number"))
+    if nextChar == ' ':
+      # it may be followed by the time, or by anything else (e.g. a comment)
+      let afterSpace = state.getNextChar()
+      state.pushBackChar(afterSpace)
+      if afterSpace notin strutils.Digits:
+        return false
+    elif nextChar notin {'t', 'T'}:
+      # just a date
+      state.pushBackChar(nextChar)
+      return false
 
     # Parse the hour
     dateTime.time.hour = parseStrictNum(state, minVal = 0, maxVal = 23, count = 2,
@@ -634,7 +653,7 @@ proc parseDateTimePart(state: var ParserState,
 
     nextChar = state.getNextChar()
     if nextChar == '.':
-      dateTime.time.subsecond = parseInt(state, base10, LeadingChar.AllowZero).int
+      dateTime.time.subsecond = parseSubsecond(state)
     else:
       state.pushBackChar(nextChar)
 
@@ -670,12 +689,8 @@ proc parseDateTimePart(state: var ParserState,
       dateTime.zoneMinuteShift =
         parseStrictNum(state, minVal = 0, maxVal = 59, count = 2,
                                "number out of range for shift minutes")
-    else:
-      if curLine == state.line:
-        raise(newTomlError(state, "unexpected character " & escape($nextChar) &
-                           " instead of the time zone"))
-      else: # shift is automatically initialized to false
-        state.pushBackChar(nextChar)
+    else: # shift is automatically initialized to false
+      state.pushBackChar(nextChar)
 
     return true
 
@@ -1293,7 +1308,7 @@ func `$`*(val: TomlTime): string =
   ## Converts the TOML time object into the ISO format read by the parser
   result = ($val.hour).align(2, '0') & ":" &
     ($val.minute).align(2, '0') & ":" & ($val.second).align(2, '0') &
-    (if val.subsecond > 0: ("." & $val.subsecond) else: "")
+    (if val.subsecond > 0: ("." & align($val.subsecond, 9, '0')) else: "")
 
 func `$`*(val: TomlDateTime): string =
   ## Converts the TOML date-time object into the ISO format read by the parser

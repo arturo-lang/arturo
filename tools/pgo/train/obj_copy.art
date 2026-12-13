@@ -1,0 +1,2 @@
+define :pt [ init: method [x][ this\x: x ] ] o: to :pt [[1 "two" [3 4]]]!
+loop 1..300000 'i [ r: new o ]

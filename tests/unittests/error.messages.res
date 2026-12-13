@@ -52,3 +52,12 @@
 
 >> failing file operations
 [+] passed!
+
+>> invalid input is a regular error
+[+] passed!
+
+>> blocks with nothing in them
+[+] passed!
+
+>> indices & limits
+[+] passed!

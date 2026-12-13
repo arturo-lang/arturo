@@ -1,0 +1,2 @@
+define :pt [ init: method [x][ this\x: x ] plus: method [n][ n + this\x ] ] o: to :pt [1]!
+loop 1..200000 'i [ r: o\plus i ]
