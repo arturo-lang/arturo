@@ -1,8 +1,7 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 
-test "returns a tuple" [
+test.async "returns a tuple" [
     expected: [[a b c] [a b c]] 
     actual: decouple [[a a] [b b] [c c]]
 
@@ -10,14 +9,14 @@ test "returns a tuple" [
     assert -> 2 = size actual
 ]
 
-test "keeps the order" [
+test.async "keeps the order" [
     expected: [["one" "two" "three"] [1 2 3]]
     actual: decouple [["one" 1] ["two" 2] ["three" 3]] 
 
     assert -> expected = actual
 ]
 
-test "inplace-equivalence" [
+test.async "inplace-equivalence" [
     value: [["one" 1] ["two" 2] ["three" 3]]
 
     [reference inplaced]: 

@@ -1,4 +1,0 @@
-runner: relative "../../unitt/src/app.art"
-ensure.that: "Check out Unitt v4 beside the Arturo checkout." -> exists? runner
-code: execute.code.directly.args: @[runner "--failed-only"] "arturo"
-if not? zero? code -> panic.unstyled.code: code ""

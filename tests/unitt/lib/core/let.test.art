@@ -1,9 +1,7 @@
-import relative {../../../../../unitt/src/unitt.art}!
-
 
 suite "Allowed Operations" [
 
-    test "multiple assignment to a single value when this is not a :block" [
+    test.async "multiple assignment to a single value when this is not a :block" [
         value: 5
         [a b c]: value
 
@@ -12,7 +10,7 @@ suite "Allowed Operations" [
         assert -> c = value
     ]
 
-    test "unpacked value always returns a :block" [
+    test.async "unpacked value always returns a :block" [
         value: [1]
         [[unpacker]]: value
 
@@ -20,7 +18,7 @@ suite "Allowed Operations" [
         assert -> unpacker = value
     ]
 
-    test "let can unpack values when the unpacker is on middle" [
+    test.async "let can unpack values when the unpacker is on middle" [
         [a [b] c]: [1 2 3 4 5]
 
         assert -> a = 1
@@ -28,7 +26,7 @@ suite "Allowed Operations" [
         assert -> c = 5
     ]
 
-    test "let can unpack values when the unpacker is on the left" [
+    test.async "let can unpack values when the unpacker is on the left" [
         [[a] b c]: [1 2 3 4 5]
 
         assert -> a = [1 2 3]
@@ -36,7 +34,7 @@ suite "Allowed Operations" [
         assert -> c = 5
     ]
 
-    test "let can unpack values when the unpacker is on the right" [
+    test.async "let can unpack values when the unpacker is on the right" [
         [a b [c]]: [1 2 3 4 5]
 
         assert -> a = 1
@@ -44,7 +42,7 @@ suite "Allowed Operations" [
         assert -> c = [3 4 5]
     ]
     
-    test "let can skip values to be unpacked if the unpacker is empty" [
+    test.async "let can skip values to be unpacked if the unpacker is empty" [
         [a [] c]: [1 2 3 4 5]
 
         assert -> a = 1
@@ -55,20 +53,20 @@ suite "Allowed Operations" [
 
 suite "Unallowed Operations" [
 
-    test "let can't unpack non- :block s" [
+    test.async "let can't unpack non- :block s" [
         assert -> throws? [
             value: 1
             [[unpacker]]: value
         ]
     ]
 
-    test "let can't unpack more than once" [
+    test.async "let can't unpack more than once" [
         assert -> throws? [
             [[a] [b]]: [1 2 3 4]
         ]
     ]
 
-    test "let can't assign to unknown types" [
+    test.async "let can't assign to unknown types" [
         assert -> throws? [
             [*b]: [1 2 3 4]
         ]
@@ -78,13 +76,13 @@ suite "Unallowed Operations" [
         ]
     ]
 
-    test "let can't assign when values are missing" [
+    test.async "let can't assign when values are missing" [
         assert -> throws? [
             [a b c]: [1 2]
         ]
     ]
 
-    test "let can't assign when values are missing" [
+    test.async "let can't assign when values are missing" [
         assert -> throws? [
             [a b c]: [1 2]
         ]

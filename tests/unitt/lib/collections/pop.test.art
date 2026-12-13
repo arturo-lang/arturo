@@ -1,9 +1,8 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 suite "pop" [
 
-    test "removes final block element" [
+    test.async "removes final block element" [
         blk: [0 1 2 3 4 5]
         value: pop 'blk
 
@@ -11,7 +10,7 @@ suite "pop" [
         assert -> 5 = value
     ]
 
-    test "removes multiple block elements" [
+    test.async "removes multiple block elements" [
         blk: [0 1 2 3 4]
         value: pop.n: 2 'blk
 
@@ -19,7 +18,7 @@ suite "pop" [
         assert -> [3 4] = value
     ]
 
-    test "removes final char from string" [
+    test.async "removes final char from string" [
         str: "Arturoo"
         value: pop 'str
 
@@ -27,7 +26,7 @@ suite "pop" [
         assert -> 'o' = value
     ]
 
-    test "removes multiple chars from string" [
+    test.async "removes multiple chars from string" [
         str: "Arturo"
         value: pop.n: 3 'str
 
@@ -35,7 +34,7 @@ suite "pop" [
         assert -> "uro" = value
     ]
 
-    test "supports in-place" [
+    test.async "supports in-place" [
         blk: [0 1 2 3 4]
         a: new blk
         b: #[b: new blk]

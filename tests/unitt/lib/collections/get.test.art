@@ -1,10 +1,9 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 
 suite "get" [
 
-    test "indexes strings" [
+    test.async "indexes strings" [
         s: "Arturo"
         i: 0
         assert -> 'r' = get s 1
@@ -30,7 +29,7 @@ suite "get" [
 
 suite "get - date" [
 
-    test "returns the correct month and day" [
+    test.async "returns the correct month and day" [
         d: to :date .format: "MMM dd" "Jan 15"
         assert -> 1 = d\month
         assert -> 15 = d\day
@@ -40,7 +39,7 @@ suite "get - date" [
 
 suite "get - binary" [
 
-    test "reads numeric bytes" [
+    test.async "reads numeric bytes" [
         bi: to :binary 65000
         assert -> 0xE8 = get bi 1
     ]
@@ -49,7 +48,7 @@ suite "get - binary" [
 
 suite "get - dictionary" [
 
-    test "retrieves values through symbols and strings" [
+    test.async "retrieves values through symbols and strings" [
         user: #[
             name: "John"
             surname: "Doe"
@@ -66,7 +65,7 @@ suite "get - dictionary" [
 
 suite "get - object" [
 
-    test "matches property accessors" [
+    test.async "matches property accessors" [
         define :person [
             init: method [name, surname][
                 this\name: capitalize name
@@ -111,7 +110,7 @@ suite "get - object" [
 
 suite "get - block and ranges" [
 
-    test "indexes blocks and range sequences" [
+    test.async "indexes blocks and range sequences" [
         block: ["zero" "one" "two"]
         assert -> "zero" = get block 0
         assert -> "zero" = block\0
@@ -121,7 +120,7 @@ suite "get - block and ranges" [
         assert -> "two" = block\2
     ]
 
-    test "gets values from ranges" [
+    test.async "gets values from ranges" [
         assert -> 1 = get range 0 10 1
         assert -> 5 = get 5..10 0
     ]
@@ -130,7 +129,7 @@ suite "get - block and ranges" [
 
 suite "get - bytecode" [
 
-    test "provides metadata members" [
+    test.async "provides metadata members" [
         bt: to.intrepid :bytecode [print "hello"]
         assert -> ["hello"] = bt\data
         assert -> [32 189 224] = bt\code
@@ -146,7 +145,7 @@ suite "get - bytecode" [
 
 suite "get - complex" [
 
-    test "exposes real and imaginary parts" [
+    test.async "exposes real and imaginary parts" [
         a: to :complex [1 2]
         assert -> 1 = a\re
         assert -> 2 = a\im

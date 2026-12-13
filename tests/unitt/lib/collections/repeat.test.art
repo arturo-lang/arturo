@@ -1,38 +1,37 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 suite "repeat" [
 
-    test "repeats :string" [
+    test.async "repeats :string" [
         assert -> "hellohellohello" = repeat "hello" 3
     ]
 
-    test "repeats :block" [
+    test.async "repeats :block" [
         assert -> [5 5 5] = repeat 5 3
     ]
 
-    test "preserves the :block internal structure" [
+    test.async "preserves the :block internal structure" [
         assert -> [[1 2 3] [1 2 3] [1 2 3]] = repeat [[1 2 3]] 3
     ]
 
-    test "is empty when repeating 0 times" [
+    test.async "is empty when repeating 0 times" [
         assert -> "" = repeat "hello" 0
         assert -> [] = repeat [] 0
     ]
 
-    test "repeats :string in-place" [
+    test.async "repeats :string in-place" [
         str: "hi"
         repeat 'str 4
         assert -> "hihihihi" = str
     ]
 
-    test "repeats :block in-place" [
+    test.async "repeats :block in-place" [
         blk: [A B]
         repeat 'blk 3
         assert -> [A B A B A B] = blk
     ]
 
-    test "repeats nested :block in-place" [
+    test.async "repeats nested :block in-place" [
         example: #[value: [1 2]]
         repeat 'example\value 2
         expects.be: 'equal? [

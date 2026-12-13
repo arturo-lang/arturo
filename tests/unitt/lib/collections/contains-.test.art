@@ -1,26 +1,24 @@
-import relative {../../../../../unitt/src/unitt.art}!
-
 
 suite "contains? for :string types" [
 
-    test ":string may contain :string" [
+    test.async ":string may contain :string" [
         assert -> contains? "Arturo" "Art"
         assert -> not? contains? "Arturo" "Ops!"
     ]
 
-    test ":string may contain :char" [
+    test.async ":string may contain :char" [
         assert -> contains? "Arturo" 'A'
         assert -> contains? "Arturo" 't'
         assert -> not? contains? "Arturo" 'i'
     ]
 
-    test ":string may contain :literal" [
+    test.async ":string may contain :literal" [
         assert -> contains? "Arturo" 'Art
         assert -> contains? "Arturo" 't
         assert -> not? contains? "Arturo" 'i
     ]
 
-    test ":string may contain :regex" [
+    test.async ":string may contain :regex" [
         assert -> contains? "Arturo" {/[Art]/}
         assert -> not? contains? "Arturo" {/[i]/}
     ]
@@ -29,7 +27,7 @@ suite "contains? for :string types" [
 
 suite "contains? for :range types" [
 
-    test ":range may contain :integer" [
+    test.async ":range may contain :integer" [
         assert -> contains? 1..10 1
         assert -> contains? 1..10 5
         assert -> contains? 1..10 7
@@ -37,7 +35,7 @@ suite "contains? for :range types" [
         assert -> not? contains? 1..10 0
     ]
 
-    test ":range may contain :floating" [
+    test.async ":range may contain :floating" [
         assert -> contains? 1..10 1.0
         assert -> contains? 1..10 5.0
         assert -> contains? 1..10 7.0
@@ -45,7 +43,7 @@ suite "contains? for :range types" [
         assert -> not? contains? 1..10 0.0
     ]
 
-    test ":range is a discrete interval" [
+    test.async ":range is a discrete interval" [
         assert -> not? contains? 1..10 5.5
         assert -> not? contains? (range.step: 2 1 10) 2
     ]
@@ -54,7 +52,7 @@ suite "contains? for :range types" [
 
 suite "contains? for :block types" [
 
-    test ":block may contain :any" [
+    test.async ":block may contain :any" [
         sample: @[1 "Example" 'example [] #[]]
         
         assert -> contains? sample 1
@@ -65,7 +63,7 @@ suite "contains? for :block types" [
         assert -> not? contains? sample "Hmm"
     ]
 
-    test "contains?.deep can find it into nested :blocks" [
+    test.async "contains?.deep can find it into nested :blocks" [
         assert -> contains?.deep [1 2 3 [4 5] 6 7] 3
         assert -> contains?.deep [1 2 3 [4 5] 6 7] 4
         assert -> contains?.deep [1 2 3 [4 5] 6 7] 5
@@ -76,7 +74,7 @@ suite "contains? for :block types" [
         assert -> not? contains? [1 2 3 [4 5] 6 7] 5
     ]
     
-    test "contains?.deep can't find :dictionary's values into nested :blocks" [
+    test.async "contains?.deep can't find :dictionary's values into nested :blocks" [
         assert -> not? contains?.deep @[#[name: "Joe"]] "Joe" 
     ]
 
@@ -98,7 +96,7 @@ suite "contains? for :dictionary types" [
         ]
     ]
 
-    test ":dictionary may contain :any" [
+    test.async ":dictionary may contain :any" [
         
         assert -> contains? sample "John"
         assert -> contains? sample "Doe"
@@ -109,12 +107,12 @@ suite "contains? for :dictionary types" [
         assert -> not? contains? sample "Jane"
     ]
 
-    test "contains?.deep can find it into nested :dictionary" [
+    test.async "contains?.deep can find it into nested :dictionary" [
         assert -> contains?.deep sample "Joe"
         assert -> contains?.deep sample "Jane"
     ]
     
-    test "contains?.deep can't find :block's values into nested :dictionary" [
+    test.async "contains?.deep can't find :block's values into nested :dictionary" [
         assert -> not? contains?.deep sample (to :word "Arturo")
     ]
 
@@ -126,19 +124,19 @@ suite "test .at attribute" [
     blk: [1 2 3 4 5 6]
     dict: #[name: "Joe" surname: "Doe"]
 
-    test.prop "element at 0 must be equal to first" [
+    test.async.prop "element at 0 must be equal to first" [
         assert -> contains?.at: 0 str first str
         assert -> contains?.at: 0 blk first blk
         assert -> contains?.at: 0 dict "Joe"
     ]
 
-    test.prop "element at high must be equal to last" [
+    test.async.prop "element at high must be equal to last" [
         assert -> contains?.at: (dec size str) str (last str)
         assert -> contains?.at: (dec size blk) blk (last blk)
         assert -> contains?.at: 1 dict "Doe"
     ]
 
-    test.prop "element at x must be equal to get x" [
+    test.async.prop "element at x must be equal to get x" [
         do.times: 5 [
             index: (random 0 100) % (dec size str)
             assert -> contains?.at: index str (str\[index])
@@ -148,7 +146,7 @@ suite "test .at attribute" [
         ]
     ]
 
-    test "index out of bounds: it's just not there" [
+    test.async "index out of bounds: it's just not there" [
         assert -> not? contains?.at: 2 [0 1] 0
         assert -> not? contains?.at: neg 1 blk (last blk)
         assert -> not? contains?.at: neg 1 str (last str)

@@ -1,5 +1,3 @@
-import relative {../../../../../unitt/src/unitt.art}!
-
 describe "Unitt async file fixtures" [
     lifetime.each.scratch []
     directories: new []

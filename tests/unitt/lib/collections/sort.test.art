@@ -1,17 +1,16 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 suite "sort" [
 
-    test "sorts :block" [
+    test.async "sorts :block" [
         assert -> [1 2 3 4 5] = sort [5 2 3 1 4]
     ]
 
-    test "sorts :string" [ 
+    test.async "sorts :string" [
         assert -> ["arturo" "c" "nim"] = sort ["c" "nim" "arturo"]
     ]
 
-    test "sorts :dictionary by values" [
+    test.async "sorts :dictionary by values" [
         example: #[ langc: "C" art: "Arturo" nim: "Nim" coffee: "CoffeeScript" ]
         expected: (#[art: "Arturo" coffee: "CoffeeScript" langc: "C" nim: "Nim" ])
 
@@ -21,28 +20,28 @@ suite "sort" [
 
 suite "sort.descending" [
 
-    test "sorts :block in descending order" [
+    test.async "sorts :block in descending order" [
         assert -> [5 4 3 2 1] = sort.descending [5 2 3 1 4]
     ]
 
-    test "sorts [:string] in descending order" [ 
+    test.async "sorts [:string] in descending order" [
         assert -> ["nim" "c" "arturo"] = sort.descending ["c" "nim" "arturo"]
     ]
 
-    test "also sorts :block in-place" [
+    test.async "also sorts :block in-place" [
         arr: [5 2 3 1 4]
         sort.descending 'arr
         assert -> [5 4 3 2 1] = arr
     ]
 
-    test "sorts :dictionary by values in descending order" [
+    test.async "sorts :dictionary by values in descending order" [
         example: #[ langc: "C" art: "Arturo" nim: "Nim" coffee: "CoffeeScript" ]
         expected: (#[nim: "Nim" langc: "C" coffee: "CoffeeScript" art: "Arturo" ])
 
         assert -> expected = sort.descending example
     ]
 
-    test "sorts :dictionary by values in descending order" [
+    test.async "sorts :dictionary by values in descending order" [
         example: #[ langc: "C" art: "Arturo" nim: "Nim" coffee: "CoffeeScript" ]
         expected: (#[nim: "Nim" langc: "C" coffee: "CoffeeScript" art: "Arturo" ])
 
@@ -53,15 +52,15 @@ suite "sort.descending" [
 
 suite "sort with encoding" [
 
-    test "puts special characters last when no encoding defined" [
+    test.async "puts special characters last when no encoding defined" [
         assert -> ["abaco" "barco" "ábaco"] = sort ["ábaco" "abaco" "barco"]
     ]
 
-    test "spanish encoding sorts special characters correctly" [
+    test.async "spanish encoding sorts special characters correctly" [
         assert -> ["abaco" "ábaco" "barco"] = sort.as: 'es ["abaco" "ábaco" "barco"]
     ]
 
-    test "also sorts in-place" [
+    test.async "also sorts in-place" [
         arr: ["ábaco" "abaco" "barco"]
         sort.as: 'es 'arr
         assert -> ["abaco" "ábaco" "barco"] = arr
@@ -71,17 +70,17 @@ suite "sort with encoding" [
 suite "sort case sensitive" [
     example: ["apple" "Apple" "banana" "cherry" "Date"]
 
-    test "is case in-sensitive by default" [
+    test.async "is case in-sensitive by default" [
         expected: ["apple" "Apple" "banana" "cherry" "Date"]
         assert -> expected = sort example
     ]
 
-    test "Upcase takes precedence for case sensitive sorting" [
+    test.async "Upcase takes precedence for case sensitive sorting" [
         expected: ["Apple" "Date" "apple" "banana" "cherry"]
         assert -> expected = sort.sensitive example
     ]
 
-    test "also sorts in-place with case sensitivity" [
+    test.async "also sorts in-place with case sensitivity" [
         example: new example
         sort.sensitive 'example
         assert -> ["Apple" "Date" "apple" "banana" "cherry"] = example
@@ -90,7 +89,7 @@ suite "sort case sensitive" [
 
 suite "sorts with all options" [
 
-    test "sorts :blocks with all options combined" [
+    test.async "sorts :blocks with all options combined" [
         arr: ["ábaco" "barco" "Barco" "abaco"]
         expected: ["barco" "ábaco" "abaco" "Barco"]
 
@@ -101,14 +100,14 @@ suite "sorts with all options" [
 
 suite "sort :dictionary by value" [
 
-    test "sorts by its value" [
+    test.async "sorts by its value" [
         dict: #[ b: 2 a: 1 d: 4 c: 3 ]
         expected: (#[ a: 1 b: 2 c: 3 d: 4 ])
 
         assert -> expected = sort.values dict
     ]
 
-    test "also sorts :dictionary by its value in-place" [
+    test.async "also sorts :dictionary by its value in-place" [
         dict: #[ b: 2 a: 1 d: 4 c: 3 ]
         expected: (#[ a: 1 b: 2 c: 3 d: 4 ])
 
@@ -116,14 +115,14 @@ suite "sort :dictionary by value" [
         assert -> expected = dict
     ]
 
-    test "sorts :dictionary by its value in descending order" [
+    test.async "sorts :dictionary by its value in descending order" [
         dict: #[ b: 2 a: 1 d: 4 c: 3 ]
         expected: (#[ d: 4 c: 3 b: 2 a: 1 ])
 
         assert -> expected = sort.values.descending dict
     ]
 
-    test "also sorts :dictionary by its value in descending order in-place" [
+    test.async "also sorts :dictionary by its value in descending order in-place" [
         dict: #[ b: 2 a: 1 d: 4 c: 3 ]
         expected: (#[ d: 4 c: 3 b: 2 a: 1 ])
 
@@ -131,14 +130,14 @@ suite "sort :dictionary by value" [
         assert -> expected = dict
     ]
 
-    test "supports case sensitive value sorting" [
+    test.async "supports case sensitive value sorting" [
         dict: #[ key1: "apple" key2: "Apple" key3: "banana" key4: "cherry" key5: "Date" ]
         expected: (#[ key2: "Apple" key5: "Date" key1: "apple" key3: "banana" key4: "cherry" ])
 
         assert -> expected = sort.sensitive.values dict
     ]
 
-    test "also supports case sensitive value sorting in-place" [
+    test.async "also supports case sensitive value sorting in-place" [
         dict: #[ key1: "apple" key2: "Apple" key3: "banana" key4: "cherry" key5: "Date" ]
         expected: (#[ key2: "Apple" key5: "Date" key1: "apple" key3: "banana" key4: "cherry" ])
 
@@ -146,14 +145,14 @@ suite "sort :dictionary by value" [
         assert -> expected = dict
     ]
 
-    test "supports case sensitive value sorting in descending order" [
+    test.async "supports case sensitive value sorting in descending order" [
         dict: #[ key1: "apple" key2: "Apple" key3: "banana" key4: "cherry" key5: "Date" ]
         expected: (#[ key4: "cherry" key3: "banana" key1: "apple" key5: "Date" key2: "Apple" ])
 
         assert -> expected = sort.sensitive.descending.values dict
     ]
 
-    test "also supports case sensitive value sorting in descending order in-place" [
+    test.async "also supports case sensitive value sorting in descending order in-place" [
         dict: #[ key1: "apple" key2: "Apple" key3: "banana" key4: "cherry" key5: "Date" ]
         expected: (#[ key4: "cherry" key3: "banana" key1: "apple" key5: "Date" key2: "Apple" ])
 
@@ -161,14 +160,14 @@ suite "sort :dictionary by value" [
         assert -> expected = dict
     ]
 
-    test "supports encoding when sorting by values" [
+    test.async "supports encoding when sorting by values" [
         dict: #[ key1: "abaco" key2: "ábaco" key3: "barco" ]
         expected: (#[ key1: "abaco" key2: "ábaco" key3: "barco" ])
 
         assert -> expected = sort.values.as: 'es dict
     ]
 
-    test "also supports encoding when sorting by values in-place" [
+    test.async "also supports encoding when sorting by values in-place" [
         dict: #[ key1: "abaco" key2: "ábaco" key3: "barco" ]
         expected: (#[ key1: "abaco" key2: "ábaco" key3: "barco" ])
 
@@ -176,14 +175,14 @@ suite "sort :dictionary by value" [
         assert -> expected = dict
     ]
 
-    test "supports encoding when sorting by values in descending order" [
+    test.async "supports encoding when sorting by values in descending order" [
         dict: #[ key1: "abaco" key2: "ábaco" key3: "barco" ]
         expected: (#[ key3: "barco" key2: "ábaco" key1: "abaco" ])
 
         assert -> expected = sort.values.descending.as: 'es dict
     ]
 
-    test "also supports encoding when sorting by values in descending order in-place" [
+    test.async "also supports encoding when sorting by values in descending order in-place" [
         dict: #[ key1: "abaco" key2: "ábaco" key3: "barco" ]
         expected: (#[ key3: "barco" key2: "ábaco" key1: "abaco" ])
 
@@ -192,7 +191,7 @@ suite "sort :dictionary by value" [
 
     ]
 
-    test "path literal dictionaries stay synchronized when sorting by values" [
+    test.async "path literal dictionaries stay synchronized when sorting by values" [
         dict: #[ name: "John" surname: "Doe" age: 35 income: 5000]
         a: new dict
         b: #[b: new dict]
@@ -201,7 +200,7 @@ suite "sort :dictionary by value" [
         assert -> a = b\b
     ]
 
-    test "sorts values using all supported options together" [
+    test.async "sorts values using all supported options together" [
         dict: #[ key1: "abaco" key2: "ábaco" key3: "barco" key4: "Barco" ]
         expected: (#[ key2: "ábaco" key3: "barco" key4: "Barco" key1: "abaco" ])
 

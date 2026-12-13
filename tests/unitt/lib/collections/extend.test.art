@@ -1,22 +1,21 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 
 suite "extend" [
 
-    test "adds new entries to dictionaries" [
+    test.async "adds new entries to dictionaries" [
         person: #[ name: "john" surname: "doe" ]
         assert -> (#[ name: "john" surname: "doe" age: 35 ])
             = extend person #[ age: 35 ]
     ]
 
-    test "in-place references are updated by extend" [
+    test.async "in-place references are updated by extend" [
         person: #[ name: "john" surname: "doe" ]
         extend 'person #[ age: 35 ]
         assert -> (#[ name: "john" surname: "doe" age: 35 ]) = person
     ]
 
-    test "in-place references for path also works" [
+    test.async "in-place references for path also works" [
         person: #[ name: "john" surname: "doe" ]
         a: new person
         b: #[b: new person]

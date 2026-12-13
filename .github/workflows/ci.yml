@@ -175,11 +175,13 @@ jobs:
                         exit 1
                     fi
 
-                    git clone --depth 1 --branch v4 https://github.com/RickBarretto/unitt.git ../unitt
-                    git -C ../unitt rev-parse HEAD
-                    if ! arturo tools/unitt-tester.art; then
-                        exit 1
-                    fi
+                    arturo -p install climax 0.1.0
+                    arturo -p install progressive 0.0.3
+                    git clone --depth 1 --branch v4.0.0-rc.1 https://github.com/RickBarretto/unitt.git .unitt-v4
+                    # Work around the reporter name collision with Arturo's render builtin.
+                    sed -i.bak 's/^render: method.public/renderReport: method.public/' .unitt-v4/src/api/terminal.art
+                    sed -i.bak 's/terminalView\\render /terminalView\\renderReport /' .unitt-v4/src/unitt.art
+                    arturo .unitt-v4/src/app.art --output failures
                 fi
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'

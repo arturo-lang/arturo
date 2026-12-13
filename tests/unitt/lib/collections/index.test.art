@@ -1,15 +1,14 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 
 suite "index" [
 
-    test "locates substrings inside strings" [
+    test.async "locates substrings inside strings" [
         assert -> 0 = index "Arturo" "Art"
         assert -> 3 = index "Arturo" "uro"
     ]
 
-    test "allows maps to map values back to keys" [
+    test.async "allows maps to map values back to keys" [
         user: #[
             name: "John"
             surname: "Doe"
@@ -18,14 +17,14 @@ suite "index" [
         assert -> "surname" = index user "Doe"
     ]
 
-    test "works on blocks" [
+    test.async "works on blocks" [
         a: ["zero" "one" "two"]
         assert -> 0 = index a "zero"
         assert -> 1 = index a "one"
         assert -> 2 = index a "two"
     ]
 
-    test "finds numbers inside ranges" [
+    test.async "finds numbers inside ranges" [
         assert -> 1 = index range 0 10 1
         assert -> 0 = index 5..10 5
     ]

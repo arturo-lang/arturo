@@ -1,21 +1,20 @@
-import relative {../../../../../unitt/src/unitt.art}!
 import relative {../../commons/functions}!
 
 suite "set - string" [
 
-    test "updates characters by index" [
+    test.async "updates characters by index" [
         str: "Aaturo"
         set str 1 'r'
         assert -> "Arturo" = str
     ]
 
-    test "supports multi-step assignment" [
+    test.async "supports multi-step assignment" [
         str: "Aaturo"
         str: "Arturo"
         assert -> "Arturo" = str
     ]
 
-    test "allows bracket indexing" [
+    test.async "allows bracket indexing" [
         str: "Aaturo"
         str\1: 'r'
         assert -> "Arturo" = str
@@ -27,13 +26,13 @@ suite "set - string" [
 
 suite "set - binary" [
 
-    test "writes bytes via set" [
+    test.async "writes bytes via set" [
         bi: to :binary 65000
         set bi 0 1
         assert -> "01 E8" = ~"|bi|"
     ]
 
-    test "writes bytes via literal indexing" [
+    test.async "writes bytes via literal indexing" [
         bi: to :binary 65000
         bi\0: 1
         assert -> "01 E8" = ~"|bi|"
@@ -43,7 +42,7 @@ suite "set - binary" [
 
 suite "set - dictionary" [
 
-    test "updates property keys" [
+    test.async "updates property keys" [
         user: #[]
         set user 'name "John"
         assert -> "John" = user\name
@@ -55,7 +54,7 @@ suite "set - dictionary" [
         assert -> 36 = get user 'age
     ]
 
-    test "supports string key updates and bracket syntax" [
+    test.async "supports string key updates and bracket syntax" [
         user: #[]
         set user "name" "Jane"
         assert -> "Jane" = user\name
@@ -71,7 +70,7 @@ suite "set - dictionary" [
 
 suite "set - object" [
 
-    test "mutates object fields" [
+    test.async "mutates object fields" [
         define :person [name, surname]
         user: to :person ["some" "name"]
 
@@ -85,7 +84,7 @@ suite "set - object" [
         assert -> 36 = get user 'age
     ]
 
-    test "supports string keys and bracket access" [
+    test.async "supports string keys and bracket access" [
         define :person [name, surname]
         user: to :person ["some" "name"]
 
@@ -135,7 +134,7 @@ suite "set - store" [
 
 suite "set - block" [
 
-    test "updates block entries" [
+    test.async "updates block entries" [
         a: ["zero" "one" "two"]
         set a 0 "0"
         assert -> "0" = a\0
