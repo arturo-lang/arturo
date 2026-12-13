@@ -419,13 +419,21 @@ proc lookupLocalPackageVersion(pkg: string, version: VersionSpec): Option[Versio
 
         # Go through them and return the one - if any -
         # that matches the version specification we are looking for
+        # (a pre-release, only if we asked for one - or if there's
+        # nothing else that would do)
+        var preRelease = none(VersionLocation)
         for found in localVersions:
             if version.min:
                 if (found.ver > version.ver or found.ver == version.ver):
+                    if found.ver.prerelease != "" and version.ver.prerelease == "":
+                        if preRelease.isNone: preRelease = some(found)
+                        continue
                     return some(found)
             else:
                 if found.ver == version.ver:
                     return some(found)
+
+        return preRelease
 
 proc downloadPackageSourceInto*(url: string, target: string) =
     ## Download url containing a package source, unzip it
