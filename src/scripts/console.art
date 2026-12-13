@@ -276,7 +276,7 @@ loop ["help" "lookup"] 'k [
 ; anything not defined by now (or by the loop below) is user-defined
 
 __internal: #[]
-loop (keys symbols) ++ ["__internal" "__userSymbols" "__got" "__command" "__inp" "__err" "__stackSize" "__time" "__result" "__userCompletions" "__prompt" "__promptColor"] 'k ->
+loop (keys symbols) ++ ["__internal" "__userSymbols" "__got" "__command" "__inp" "__err" "__time" "__result" "__userCompletions" "__prompt" "__promptColor"] 'k ->
     __internal\[k]: true
 
 ; the user's own startup file, if any
@@ -360,13 +360,12 @@ while [true] [
     __inp: do __command
 
     __err: try.verbose [
-        __stackSize: size stack
-        __time: benchmark.get [__err: try.verbose to :block __inp]
+        __time: benchmark.get [__got: try.verbose to :block __inp]
 
         __result: ""
         if Repl\results? [
-            ; (only what this entry left - not any older leftovers)
-            if __stackSize < size stack -> __got: unstack 1
+            ; (an error has already been shown)
+            if error? __got -> __got: null
             unless null? __got [
                 (Repl\inspect?)? [
                     ; in detail, with the type of everything in it
