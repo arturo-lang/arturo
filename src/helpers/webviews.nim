@@ -196,7 +196,7 @@ when defined(UI):
 
             var res = 0
             var callKind: WebviewCallKind
-            var returned: cstring = "{}"
+            var returned = "{}"
 
             case mode:
                 of "call"   : callKind = FunctionCall
@@ -208,9 +208,9 @@ when defined(UI):
 
 
             if callKind != UnrecognizedCall:
-                returned = jsonFromValue(mainCallHandler(callKind, value), pretty=false).cstring
+                returned = jsonFromValue(mainCallHandler(callKind, value), pretty=false)
 
-            discard webview_return(mainWebview, cast[cstring](seq), res.cint, returned)
+            discard webview_return(mainWebview, cast[cstring](seq), res.cint, returned.cstring)
 
         mainWebview = result
         mainCallHandler = callHandler
