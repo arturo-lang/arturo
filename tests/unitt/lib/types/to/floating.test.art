@@ -1,15 +1,19 @@
 describe "to :floating" [
-    it.async "rejects :block" [
-        problem: try [to :floating [1 2]]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["complex" (to :complex [1 2])]
+            @["null" null]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :floating input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
     it "from :char" []
-    it.async "rejects :complex" [
-        problem: try [to :floating (to :complex [1 2])]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
 
     it.async "from :floating" [
         expects -> equal? (1.0) (to :floating 1.0)
@@ -28,11 +32,6 @@ describe "to :floating" [
         expects -> equal? (0.0) (to :floating false)
         expects -> equal? (null) (to :floating maybe)
     ]
-    it.async "rejects :null" [
-        problem: try [to :floating null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
 
     it.async "from :quantity" [
         expects -> equal? (1.0) (to :floating 1`m)
@@ -50,15 +49,5 @@ describe "to :floating" [
         expects -> equal? (1.0) (to :floating "1.0")
         expects -> equal? (0.0) (to :floating "0.0")
         expects -> equal? (neg 1.0) (to :floating "-1.0")
-    ]
-    it.async "rejects :type" [
-        problem: try [to :floating :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :floating 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 ]
