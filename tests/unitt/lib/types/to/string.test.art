@@ -91,7 +91,9 @@ describe "to :string" [
         expects -> equal? ("(.*)") (to :string {/(.*)/})
     ]
 
-    it "from :string" []
+    it.async "from :string" [
+        expects -> (to :string "hello") = "hello"
+    ]
 
     it.async ":string => :symbol" [
         ; Unable to parse here?
