@@ -21,6 +21,10 @@ describe "to :complex" [
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
-    it "from :complex" []
+
+    it.async "from :complex" [
+        original: to :complex [1 2]
+        expects -> (to :complex original) = original
+    ]
 
 ]
