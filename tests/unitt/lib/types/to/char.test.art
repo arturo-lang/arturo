@@ -24,7 +24,10 @@ describe "to :char" [
         expects -> error\kind = conversionError
     ]
 
-    it "from :char" []
+    it.async "from :char" [
+        expects -> (to :char 'λ') = 'λ'
+    ]
+
     it.async.cases: #[
         args: [sourceType input]
         rows: @[
