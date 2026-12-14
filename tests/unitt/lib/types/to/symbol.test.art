@@ -1,13 +1,44 @@
 describe "to :symbol" [
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
-    it "from :floating" []
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
+    it.async "rejects :block" [
+        problem: try [to :symbol [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :symbol 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :symbol (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :floating" [
+        problem: try [to :symbol 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :integer" [
+        problem: try [to :symbol 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :logical" [
+        problem: try [to :symbol true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :symbol null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :rational" [
+        problem: try [to :symbol 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async ":string => :symbol" [
         ; Unable to parse here?
@@ -116,8 +147,15 @@ describe "to :symbol" [
         expects -> equal? first [⊼] to :symbol "⊼"
         expects -> equal? first [¬] to :symbol "¬"
     ]
-    
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :symbol :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :symbol 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
