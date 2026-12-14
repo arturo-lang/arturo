@@ -128,3 +128,12 @@ describe "to :symbol" [
     ]
 
 ]
+
+describe "to :symbol identity" [
+    it.async "preserves a :symbol value" [
+        original: first [+]
+        converted: to :symbol original
+        expects -> (type converted) = :symbol
+        expects -> converted = original
+    ]
+]
