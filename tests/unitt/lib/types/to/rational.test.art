@@ -6,13 +6,19 @@ describe "to :rational" [
         expects -> equal? (2:1) (to :rational [10 5])
         expects -> equal? ((neg 1:1)) (to :rational (@[neg 1 1]))
     ]
-    it.async "rejects :char" [
-        problem: try [to :rational 'x']
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :complex" [
-        problem: try [to :rational (to :complex [1 2])]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["logical" true]
+            @["null" null]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :rational input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
@@ -28,16 +34,6 @@ describe "to :rational" [
         expects -> equal? (0:1) (to :rational 0)
         expects -> equal? (neg 1:1) (to :rational (neg 1))
     ]
-    it.async "rejects :logical" [
-        problem: try [to :rational true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :rational null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
 
     it.async "from :quantity" [
         expects -> equal? (1:1) (to :rational 1`m)
@@ -46,20 +42,5 @@ describe "to :rational" [
     ]
 
     it "from :rational" []
-    it.async "rejects :string" [
-        problem: try [to :rational "example"]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :type" [
-        problem: try [to :rational :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :rational 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
 
 ]
