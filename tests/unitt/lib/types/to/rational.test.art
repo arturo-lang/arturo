@@ -41,6 +41,8 @@ describe "to :rational" [
         expects -> equal? (neg 1:1) (to :rational (neg 1`m))
     ]
 
-    it "from :rational" []
+    it.async "from :rational" [
+        expects -> (to :rational 1:2) = 1:2
+    ]
 
 ]
