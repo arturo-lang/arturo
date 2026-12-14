@@ -15,10 +15,15 @@ describe "to :binary" [
         expects -> (to :binary [0 127 255]) = to :binary "\x00\x7F\xFF"
     ]
 
-    it.async "from :char" [
-        expects -> equal? (to :binary 75) (to :binary 'K')
-        expects -> equal? (to :binary "ø") (to :binary 'ø')
-        expects -> equal? (to :binary "😄") (to :binary '😄')
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @['K' (to :binary 75)]
+            @['ø' (to :binary "ø")]
+            @['😄' (to :binary "😄")]
+        ]
+    ] "from :char" [
+        expects -> equal? expected (to :binary input)
     ]
 
     it.async.cases: #[
