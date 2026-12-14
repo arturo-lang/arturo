@@ -215,3 +215,13 @@ import.only: [slug] .as: #[urlFriendly: 'slug] relative "imports/text.art"!
 slugInfo: info.get 'urlFriendly
 print slugInfo\description
 print slugInfo\example
+
+; a module defined with `::` sets nothing but the module itself
+; (not even what's already there - and named like its methods)
+salute: function [] -> "ours"
+outerModule: module [
+    import relative "imports/colonModule.art"!
+    render: method.public [] -> "outer"
+    salute: method.public [] -> "outer"
+]!
+print ["module with `::`:" outerModule\render outerModule\salute salute]

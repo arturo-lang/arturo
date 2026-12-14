@@ -228,9 +228,16 @@ jobs:
                   "$COMMIT_SHA" \
                   "$COMMIT_SHORT"
                 
+                # (the codename names a release series:
+                # only its first one carries it in its title)
+                TITLE="Arturo ${{ needs.Validate.outputs.version }}"
+                case "${{ needs.Validate.outputs.version }}" in
+                    *.*.0|*.*.0-*) TITLE="$TITLE $CODENAME" ;;
+                esac
+
                 # Create release
                 gh release create "${{ needs.Validate.outputs.tag_name }}" \
-                  --title "Arturo ${{ needs.Validate.outputs.version }} ${CODENAME}" \
+                  --title "$TITLE" \
                   --notes-file release-notes.md \
                   ${{ needs.Validate.outputs.prerelease == 'true' && '--prerelease' || '' }} \
                   ./assets/*

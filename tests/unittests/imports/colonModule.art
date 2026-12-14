@@ -1,0 +1,4 @@
+colonModule: module ::
+
+render: method.public [] -> "inner"
+salute: method.public [] -> "inner"
