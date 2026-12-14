@@ -1,13 +1,5 @@
 describe "to :attribute" [
 
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
-    it "from :floating" []
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
 
     it.async ":string => :attribute" [
         expects -> equal? 
@@ -15,7 +7,19 @@ describe "to :attribute" [
             to :attribute "example"
     ]
     
-    it "from :type" []
-    it "from :version" []
 
+    it.async.cases: #[
+        args: [source]
+        rows: @[
+            @[[1 2]] @['x'] @[to :complex [1 2]] @[1.5] @[42]
+            @[true] @[null] @[1:2] @[:integer] @[1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        expects -> throws? [to :attribute source]
+    ]
+
+    it.async "preserves an existing value" [
+        original: first [.example]
+        expects -> (to :attribute original) = original
+    ]
 ]
