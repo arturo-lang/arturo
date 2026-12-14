@@ -6,8 +6,11 @@ describe "to :binary" [
         expects -> equal? (to :binary "ø") (to :binary 'ø')
         expects -> equal? (to :binary "😄") (to :binary '😄')
     ]
-
-    it "from :complex" []
+    it.async "rejects :complex" [
+        problem: try [to :binary (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
     it "from :floating" []
 
     it.async "from :integer" [
@@ -16,12 +19,31 @@ describe "to :binary" [
         expects -> equal? (to :binary 1) (to :binary 1)
         expects -> equal? (to :binary neg 1) (to :binary (neg 1))
     ]
-    
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
+    it.async "rejects :logical" [
+        problem: try [to :binary true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :binary null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :rational" [
+        problem: try [to :binary 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
     it "from :string" [] ; there is no way to test it...
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :binary :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :binary 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
