@@ -1,0 +1,44 @@
+describe "string literals" [
+    it.async "parses a quoted string" [
+        value: "Hello world"
+        expects -> value = "Hello world"
+    ]
+
+    it.async "parses a single-line angle string" [
+        value: « Hello world
+        expects -> value = "Hello world"
+    ]
+
+    it.async "removes common indentation from a brace string" [
+        value: {
+            Hello 
+            world
+        }
+        expects -> (replace value "\r\n" "\n") = "Hello \nworld"
+    ]
+
+    it.async "preserves whitespace in a verbatim brace string" [
+        value: {:
+    Hello
+    world
+:}
+        expects -> (replace value "\r\n" "\n") = "\n    Hello\n    world\n"
+    ]
+
+    it.async "parses a markdown string" [
+        value: {!md
+            # Hello world!
+        }
+        expects -> value = "# Hello world!"
+    ]
+
+    it.async "preserves whitespace in a multiline angle string" [
+        value: ««
+This
+    is
+        a very
+    safe
+string»»
+        expects -> (replace value "\r\n" "\n") = "\nThis\n    is\n        a very\n    safe\nstring"
+    ]
+]
