@@ -1,3 +1,25 @@
+describe "average of numbers" [
+    it.async.cases: #[
+        args: [values expected]
+        rows: [
+            [[7] 7.0]
+            [[1 2.5 4] 2.5]
+            [[2 2 2] 2.0]
+        ]
+    ] "averages single, negative, mixed and repeated values" [
+        expects -> (average values) = expected
+    ]
+
+    it.async "averages negative and positive numbers" [
+        expects -> (average @[neg 4 4]) = 0.0
+        expects -> (average @[neg 5 neg 1 neg 3]) = neg 3
+    ]
+
+    it.async "averages a range" [
+        expects -> (average 1..5) = 3.0
+    ]
+]
+
 describe "average of quantities" [
     it.async "converts compatible units without changing the input" [
         distances: @[1`m 3`m 50`cm]
