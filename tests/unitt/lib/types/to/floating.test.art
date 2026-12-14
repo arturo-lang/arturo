@@ -13,7 +13,10 @@ describe "to :floating" [
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
-    it "from :char" []
+
+    it.async "from :char" [
+        expects -> (to :floating 'x') = 120.0
+    ]
 
     it.async "from :floating" [
         expects -> equal? (1.0) (to :floating 1.0)
