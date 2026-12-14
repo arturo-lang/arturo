@@ -19,7 +19,9 @@ describe "to :char" [
             @[[1 2]] @[true] @[null] @[1:2] @[1.2.3] @[:integer]
         ]
     ] "rejects unsupported source types" [
-        expects -> throws? [to :char input]
+        error: try [to :char input]
+        expects -> error? error
+        expects -> error\kind = conversionError
     ]
 
     it "from :char" []
