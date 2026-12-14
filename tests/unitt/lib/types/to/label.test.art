@@ -1,41 +1,20 @@
 describe "to :label" [
-    it.async "rejects :block" [
-        problem: try [to :label [1 2]]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :char" [
-        problem: try [to :label 'x']
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :complex" [
-        problem: try [to :label (to :complex [1 2])]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :floating" [
-        problem: try [to :label 1.5]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :integer" [
-        problem: try [to :label 42]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :logical" [
-        problem: try [to :label true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :label null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :rational" [
-        problem: try [to :label 1:2]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :label input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
@@ -44,16 +23,6 @@ describe "to :label" [
         expects -> equal? 
             first [example:] 
             to :label "example"
-    ]
-    it.async "rejects :type" [
-        problem: try [to :label :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :label 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 
 ]
