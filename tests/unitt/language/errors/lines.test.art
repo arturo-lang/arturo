@@ -8,7 +8,7 @@ describe "error line numbers" [
             ["after-try" 5] ["identical-blocks" 9] ["code-string" 3]
         ]
     ] "reports the source line" [
-        fixture: join.path @[path\current "tests/unittests/errorpositions" ~"lines-|name|.art"]
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture" ~"lines-|name|.art"]
         result: execute.code ~{"|sys\binary|" --colorless "|fixture|"}
         expects -> result\code <> 0
         expects -> contains? result\output ~"Line: |line|"
