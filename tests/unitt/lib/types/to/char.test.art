@@ -39,20 +39,35 @@ describe "to :char" [
         expects -> problem\kind = conversionError
     ]
 
-    it.async "from :floating" [
-        expects -> equal? ('K') (to :char 75.0)
-        expects -> equal? ('2') (to :char 50.0)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[75.0 'K']
+            @[50.0 '2']
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :char input)
     ]
 
-    it.async "from :integer" [
-        expects -> equal? ('K') (to :char 75)
-        expects -> equal? ('Ϩ') (to :char 1000)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[75 'K']
+            @[1000 'Ϩ']
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :char input)
     ]
 
     
-    it.async "from :string" [
-        expects -> equal? ('K') (to :char "K")
-        expects -> equal? ('Ϩ') (to :char "Ϩ")
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["K" 'K']
+            @["Ϩ" 'Ϩ']
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :char input)
     ]
 
 
