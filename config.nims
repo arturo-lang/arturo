@@ -42,6 +42,10 @@ proc configMimalloc() =
  
 
 proc configPCRE() =
+    # -d:SYSTEM_PCRE: the system's PCRE, instead of the vendored one
+    if defined(SYSTEM_PCRE):
+        --passL:"-lpcre"
+
     if defined(windows):
         --dynlibOverride:pcre64
     else:

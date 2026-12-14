@@ -12,7 +12,7 @@
 # Compilation & Linking
 #=======================================
 
-when not defined(WEB):
+when not (defined(WEB) or defined(SYSTEM_PCRE)):
     # the vendored PCRE (see extras/pcre)
     import extras/libpcre
 
