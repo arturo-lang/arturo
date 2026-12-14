@@ -1,6 +1,9 @@
 describe "to :block" [
     
-    it "from :block" []
+    it.async "from :block" [
+        expects -> (to :block [1 2]) = [1 2]
+    ]
+
     it.async.cases: #[
         args: [sourceType input]
         rows: @[
