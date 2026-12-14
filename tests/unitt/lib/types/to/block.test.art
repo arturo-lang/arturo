@@ -1,23 +1,41 @@
 describe "to :block" [
     
     it "from :block" []
-    it "from :char" []
+    it.async "rejects :char" [
+        problem: try [to :block 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
     
     it.async "from :complex" [
         expects -> equal? ([1.0 5.0]) (to :block (to :complex [1 5]))
     ]
-
-    it "from :floating" []
+    it.async "rejects :floating" [
+        problem: try [to :block 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async ":inline => :block" [
         expects -> equal? 
             [hello, world] 
             to :block first [(hello, world)]
     ]
-
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
+    it.async "rejects :integer" [
+        problem: try [to :block 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :logical" [
+        problem: try [to :block true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :block null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
     
     it.async "from :range" [
         ; TODO: should this be the same as @
@@ -37,8 +55,15 @@ describe "to :block" [
         ; Parses it as an arturo code
         expects -> equal? ([a 1 1.5]) (to :block "a 1 1.5")
     ]
-
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :block :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :block 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
