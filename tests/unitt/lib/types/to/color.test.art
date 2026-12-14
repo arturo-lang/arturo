@@ -25,6 +25,39 @@ describe "to :color" [
         expects -> equal? #white to :color .hsl [180 0.0 1.0]
         expects -> equal? #white to :color .hsl [180 0.0 1.0 1.0]
     ]
+
+    it.async.cases: #[
+        args: [components expected]
+        rows: [
+            [[0 1.0 0.5] "#FF0000"]
+            [[120 1.0 0.5] "#00FF00"]
+            [[240 1.0 0.5] "#0000FF"]
+            [[0 0.0 0.0] "#000000"]
+            [[120 1.0 0.5 0.0] "#00FF0000"]
+        ]
+    ] "converts HSL colors and alpha" [
+        expects -> (to :string to.hsl :color components) = expected
+    ]
+
+    it.async.cases: #[
+        args: [components expected]
+        rows: [
+            [[0 1.0 1.0] "#FF0000"]
+            [[120 1.0 1.0] "#00FF00"]
+            [[240 1.0 1.0] "#0000FF"]
+            [[0 0.0 0.0] "#000000"]
+            [[0 1.0 1.0 0.0] "#FF000000"]
+        ]
+    ] "converts HSV colors and alpha" [
+        expects -> (to :string to.hsv :color components) = expected
+    ]
+
+    it.async "rejects malformed HSL and HSV components" [
+        expects -> throws? [to.hsl :color [0 1.0]]
+        expects -> throws? [to.hsv :color [0 1.0]]
+        expects -> throws? [to.hsl :color [0 1 0.5]]
+        expects -> throws? [to.hsv :color [0 1 1.0]]
+    ]
     it.async.cases: #[
         args: [sourceType input]
         rows: @[
