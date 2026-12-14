@@ -1,0 +1,50 @@
+describe "attribute propagation" [
+    it.async "does not leak unused attributes to later calls" [
+        ignores: function [x][x]
+        seen: function [x][attrs]
+        ignores.foo 1
+        expects -> empty? seen 0
+        loop 1..3 'i [ignores.foo i]
+        expects -> empty? seen 0
+        split.words.every:2 "a b c"
+        expects -> empty? seen 0
+    ]
+    it.async "passes attributes through wrappers" [
+        seen: function [x][attrs]
+        wrapper: function [x][seen x]
+        expects -> ["foo"] = keys wrapper.foo 1
+        wrapperWithOwn: function [x][seen.bar x]
+        expects -> ["bar" "foo"] = sort keys wrapperWithOwn.foo 1
+        expects -> empty? seen 0
+    ]
+    it.async "reports unused user and builtin attributes" [
+        user: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/unused-user.art"}
+        expects -> contains? user "ignores"
+        expects -> contains? user ".bar"
+        expects -> contains? user "done"
+        builtin: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/unused-builtin.art"}
+        expects -> contains? builtin ".lins"
+        expects -> contains? builtin "did you mean .lines?"
+    ]
+    it.async "reports an unused attribute once in a loop" [
+        output: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/unused-loop.art"}
+        expects -> 1 = size match output "ignores"
+    ]
+    it.async "accepts declared options and suggests close spellings" [
+        option: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/unused-option.art"}
+        expects -> not? contains? option "ignores"
+        typo: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/unused-typo.art"}
+        expects -> contains? typo ".mul"
+        expects -> contains? typo "did you mean .mult?"
+    ]
+    it.async "warns about misspelled module options" [
+        output: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/unused-module.art"}
+        expects -> contains? output "did you mean .loud?"
+    ]
+    it.async "warns about duplicate and trailing attributes" [
+        duplicate: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/duplicate.art"}
+        expects -> contains? duplicate "split gets .every twice"
+        trailing: execute ~{"|sys\binary|" --colorless "tests/unittests/attributes/trailing.art"}
+        expects -> contains? trailing ".foo is after the last argument"
+    ]
+]
