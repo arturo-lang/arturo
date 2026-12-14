@@ -1,0 +1,61 @@
+describe "function documentation" [
+    it.async "calls an undocumented function" [
+        f: function [x][x + 2]
+        expects -> (f 10) = 12
+    ]
+
+    it.async "reads a function description and return type" [
+        g: function [y][
+            ;; description: « does something
+            ;; returns: :integer
+            y + 3
+        ]
+        details: info.get 'g
+        expects -> details\description = "does something"
+        expects -> details\returns = [:integer]
+    ]
+
+    it.async "reads arguments, options and return types" [
+        h: function [z :integer w :integer :floating][
+            ;; description: "does something"
+            ;; options: [
+            ;;      doSomething: :integer "does something with extra argument"
+            ;;      withoutAnythingElse: "does something without anything else"
+            ;; ]
+            ;; returns: :integer :floating
+            ;; example: { h 10 20 }
+            z + w
+        ]
+        details: info.get 'h
+        expects -> details\args = #[z: [:integer] w: [:integer :floating]]
+        expects -> details\description = "does something"
+        expects -> details\attrs = #[doSomething: #[types: [:integer] description: "does something with extra argument"] withoutAnythingElse: #[types: [:logical] description: "does something without anything else"]]
+        expects -> details\returns = [:integer :floating]
+    ]
+
+    it.async "reads documented and undocumented module methods" [
+        m: module [
+            k: method.public [x :integer][
+                ;; description: « multiply by ten
+                ;; options: [
+                ;;     twice: :logical « ...two times
+                ;; ]
+                ;; returns: :integer
+                x * 10
+            ]
+            undocumented: method.public [x][x]
+        ]
+    
+        export m!
+
+        documented: info.get 'k
+        expects -> documented\description = "multiply by ten"
+        expects -> documented\attrs = #[twice: #[types: [:logical] description: "...two times"]]
+        expects -> documented\returns = [:integer]
+        expects -> (k 2) = 20
+
+        missing: info.get 'undocumented
+        expects -> not? key? missing 'description
+        expects -> missing\returns = [:any]
+    ]
+]
