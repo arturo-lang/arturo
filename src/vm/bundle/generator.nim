@@ -493,6 +493,11 @@ proc addImplicit(syms: var seq[string]) =
     #  but it's not currently handled.
     #  we should probably add it as an implicit symbol no matter what(?)
     #  labels: bundler,bug
+    if syms.contains("webview"):
+        # (its window object comes from an internal script:
+        # src/library/internal/Ui/window.art - so, whatever it uses)
+        syms.add(@["define", "method", "case", "get", "set", "switch"])
+
     if syms.contains("define"):
         # (& the code it generates: e.g. with `define :point [x y]`,
         # a constructor doing `this\x: x` - i.e. set - & a compare
