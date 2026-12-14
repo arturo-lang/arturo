@@ -559,10 +559,25 @@ proc readNative*(src: pointer, t: NativeType): Value =
             if p.isNil: VNULL
             else: newPointer(p)
         of nkStruct     :
+            # (a NULL pointer is `null` - which the field's own type
+            # wouldn't take, when the object is made: so, the field
+            # gets a value of that type first, and `null` right after)
             var values: ValueArray
+            var nulls: seq[string]
             for f in t.fields:
-                values.add(readNative(at(src, f.offset), f.t))
-            generateNewObject(t.proto, values)
+                let v = readNative(at(src, f.offset), f.t)
+                if v.kind == Null and f.t.kind in {nkString, nkPointer, nkBinary}:
+                    nulls.add(f.name)
+                    values.add(case f.t.kind:
+                        of nkString     : newString("")
+                        of nkBinary     : newBinary()
+                        else            : newPointer(nil))
+                else:
+                    values.add(v)
+            let res = generateNewObject(t.proto, values)
+            for name in nulls:
+                res.o[name] = VNULL
+            res
         of nkFixed      :
             let elemSize = alignedTo(t.elem.size, t.elem.align)
             var items = newSeqOfCap[Value](t.count)
