@@ -21,47 +21,76 @@ describe "to :integer" [
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
-    it.async "from :char" [
-        expects -> equal? (75) (to :integer 'K')
-        expects -> equal? (1000) (to :integer 'Ϩ')
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @['K' 75]
+            @['Ϩ' 1000]
+        ]
+    ] "from :char" [
+        expects -> equal? expected (to :integer input)
     ]
 
-    it.async "from :floating" [
-        expects -> equal? (1) (to :integer 1.0)
-        expects -> equal? (0) (to :integer 0.0)
-        expects -> equal? ((neg 1)) (to :integer (neg 1.0))
-
-        expects -> equal? (1) (to :integer 1.1)
-        expects -> equal? (1) (to :integer 1.5)
-        expects -> equal? (1) (to :integer 1.9)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1.0 1]
+            @[0.0 0]
+            @[(neg 1.0) (neg 1)]
+            @[1.1 1]
+            @[1.5 1]
+            @[1.9 1]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :integer input)
     ]
 
-    it.async "from :integer" [
-        expects -> equal? (1) (to :integer 1)
-        expects -> equal? (0) (to :integer 0)
-        expects -> equal? ((neg 1)) (to :integer (neg 1))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1 1]
+            @[0 0]
+            @[(neg 1) (neg 1)]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :integer input)
     ]
 
-    it.async "from :logical" [
-        expects -> equal? (1) (to :integer true)
-        expects -> equal? (0) (to :integer false)
-        expects -> equal? (null) (to :integer maybe)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true 1]
+            @[false 0]
+            @[maybe null]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :integer input)
     ]
 
     it.async "from :null" [
         expects -> equal? (0) (to :integer null)
     ]
 
-    it.async "from :rational" [
-        expects -> equal? (1) (to :integer 1:1)
-        expects -> equal? (0) (to :integer 0:1)
-        expects -> equal? (neg 1) (to :integer (neg 1:1))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:1 1]
+            @[0:1 0]
+            @[(neg 1:1) (neg 1)]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :integer input)
     ]
 
-    it.async "from :string" [
-        expects -> equal? (1) (to :integer "1")
-        expects -> equal? (0) (to :integer "0")
-        expects -> equal? (neg 1) (to :integer "-1")
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["1" 1]
+            @["0" 0]
+            @["-1" (neg 1)]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :integer input)
     ]
 
 ]
