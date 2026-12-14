@@ -5,28 +5,22 @@ describe "to :word" [
         ; expects -> equal? first [example] to :word first [.example]
         ; expects -> equal? first [example] to :word first [.example:]
     ]
-    it.async "rejects :block" [
-        problem: try [to :word [1 2]]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :char" [
-        problem: try [to :word 'x']
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :complex" [
-        problem: try [to :word (to :complex [1 2])]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :floating" [
-        problem: try [to :word 1.5]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :integer" [
-        problem: try [to :word 42]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :word input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
@@ -36,36 +30,11 @@ describe "to :word" [
             first [example]
             to :word 'example
     ]
-    it.async "rejects :logical" [
-        problem: try [to :word true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :word null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :rational" [
-        problem: try [to :word 1:2]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
     
     it.async ":string => :word" [
         expects -> equal? 
             first [example] 
             to :word "example"
-    ]
-    it.async "rejects :type" [
-        problem: try [to :word :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :word 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 
     it.async ":word => :word" [
