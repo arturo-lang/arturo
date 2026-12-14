@@ -1,3 +1,14 @@
+describe "to :binary with native attributes" [
+    it.async "writes a native integer in either byte order" [
+        expects -> (to.big.as: :u32 :binary 1000) = to :binary [0 0 3 232]
+        expects -> (to.little.as: :u32 :binary 1000) = to :binary [232 3 0 0]
+    ]
+
+    it.async "rejects a value outside the native type's range" [
+        expects -> throws? [to.as: :u8 :binary 256]
+    ]
+]
+
 describe "to :binary" [
 
     it.async "from :block" [
