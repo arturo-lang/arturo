@@ -15,33 +15,53 @@ describe "to :logical" [
         expects -> problem\kind = conversionError
     ]
 
-    it.async "from :floating" [
-        expects -> equal? (false) (to :logical 0.0)
-        expects -> equal? (true) (to :logical 1.0)
-        expects -> equal? (true) (to :logical (neg 1.0))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0.0 false]
+            @[1.0 true]
+            @[(neg 1.0) true]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :logical input)
     ]
 
-    it.async "from :integer" [
-        expects -> equal? (false) (to :logical 0)
-        expects -> equal? (true) (to :logical 1)
-        expects -> equal? (true) (to :logical (neg 1))
-        expects -> equal? (true) (to :logical (random 1 1000))
-        expects -> equal? (true) (to :logical (random neg 1000 neg 1))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0 false]
+            @[1 true]
+            @[(neg 1) true]
+            @[(random 1 1000) true]
+            @[(random neg 1000 neg 1) true]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :logical input)
     ]
 
-    it.async "from :logical" [
-        expects -> equal? (true) (to :logical true)
-        expects -> equal? (false) (to :logical false)
-        expects -> equal? (maybe) (to :logical maybe)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true true]
+            @[false false]
+            @[maybe maybe]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :logical input)
     ]
 
     it.async "from :null" [
         expects -> equal? (false) (to :logical null)
     ]
 
-    it.async "from :string" [
-        expects -> equal? (true) (to :logical "true")
-        expects -> equal? (false) (to :logical "false")
-        expects -> equal? (maybe) (to :logical "maybe")
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["true" true]
+            @["false" false]
+            @["maybe" maybe]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :logical input)
     ]
 ]
