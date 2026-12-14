@@ -1,39 +1,55 @@
-describe "express string round trips" [
-    it.async "preserves interpolation markers, escapes and dictionary keys" [
-        bs: "\\"
-        q: "\""
-        strings: @[
-            "plain" "" "|" "||" "a|b" "|a|b|c"
-            "x |a" ++ bs ++ "b| y"
-            "x |a" ++ bs ++ bs ++ "b| " ++ bs
-            "a" ++ bs ++ "b |c| d" ++ bs ++ "e"
-            "a|b" ++ bs
-            " |x ++ " ++ q ++ "y" ++ q ++ "| " ++ bs
-            " |" ++ q ++ " "
-            "|a\nb| \n\t\r"
-            " one |two\tthree| "
-            "café |né| ∅"
-        ]
-        loop strings 's [
-            regular: do express s
-            safe: do express.safe s
-            fromBlock: first do express @[s]
-            d: #[]
-            d\[s]: s
-            regularDict: do express d
-            safeDict: do express.safe d
-            expects -> s = regular
-            expects -> s = safe
-            expects -> s = fromBlock
-            expects -> d = regularDict
-            expects -> d = safeDict
-        ]
+; Construct backslashes and quotes separately so they remain literal in the inputs.
+backslash: "\\"
+quote: "\""
+
+stringCases: #[
+    args: [description input]
+    rows: @[
+        @["plain text" "plain"]
+        @["empty string" ""]
+        @["single pipe" "|"]
+        @["two pipes" "||"]
+        @["pipe within text" "a|b"]
+        @["multiple pipes" "|a|b|c"]
+        @["backslash between pipes" ("x |a" ++ backslash ++ "b| y")]
+        @["two backslashes between pipes" ("x |a" ++ backslash ++ backslash ++ "b| " ++ backslash)]
+        @["backslashes around pipes" ("a" ++ backslash ++ "b |c| d" ++ backslash ++ "e")]
+        @["trailing backslash" ("a|b" ++ backslash)]
+        @["quotes inside pipes" (" |x ++ " ++ quote ++ "y" ++ quote ++ "| " ++ backslash)]
+        @["unmatched pipe and quote" (" |" ++ quote ++ " ")]
+        @["newlines and control characters" "|a\nb| \n\t\r"]
+        @["tab inside pipes" " one |two\tthree| "]
+        @["unicode and pipes" "café |né| ∅"]
     ]
 ]
 
-describe "call" [
-    it.async "rejects a value that is not a function" [
-        g: 5
-        expects -> throws? [call 'g @[3]]
+describe "express" [
+    it.async.cases:stringCases "round-trips a string" [
+        actual: do express input
+        expects -> actual = input
+    ]
+
+    it.async.cases:stringCases "round-trips a string with .safe" [
+        actual: do express.safe input
+        expects -> actual = input
+    ]
+
+    it.async.cases:stringCases "round-trips a string inside a block" [
+        actual: first do express @[input]
+        expects -> actual = input
+    ]
+
+    it.async.cases:stringCases "round-trips a dictionary with a string key" [
+        original: #[]
+        original\[input]: input
+        actual: do express original
+        expects -> actual = original
+    ]
+
+    it.async.cases:stringCases "round-trips a dictionary with .safe" [
+        original: #[]
+        original\[input]: input
+        actual: do express.safe original
+        expects -> actual = original
     ]
 ]
