@@ -32,14 +32,24 @@ describe "to :string" [
         expects -> equal? ("[arturo language 12 3.0]") (to :string [arturo language 12 3.0])
     ]
 
-    it.async "from :char" [
-        expects -> equal? ("K") (to :string 'K')
-        expects -> equal? ("Ϩ") (to :string 'Ϩ')
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @['K' "K"]
+            @['Ϩ' "Ϩ"]
+        ]
+    ] "from :char" [
+        expects -> equal? expected (to :string input)
     ]
 
-    it.async "from :color" [
-        expects -> equal? ("#FFFFFF") (to :string #white)
-        expects -> equal? ("#0F2D57") (to :string (to :color [15 45 87]))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[#white "#FFFFFF"]
+            @[(to :color [15 45 87]) "#0F2D57"]
+        ]
+    ] "from :color" [
+        expects -> equal? expected (to :string input)
     ]
 
     it.async "from :complex" [
@@ -50,54 +60,84 @@ describe "to :string" [
         expects -> equal? ("[name:John]") (to :string (#[name: "John"]))
     ]
 
-    it.async "from :error" [
-        expects -> equal? ("Runtime Error") (to :string (try [throw "example"]))
-        expects -> equal? ("example") (to :string (get try [throw "example"] 'message))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(try [throw "example"]) "Runtime Error"]
+            @[(get try [throw "example"] 'message) "example"]
+        ]
+    ] "from :error" [
+        expects -> equal? expected (to :string input)
     ]
 
     it.async "from :errorKind" [
         expects -> equal? ("OutOfBounds") (to :string (to :errorKind "OutOfBounds"))
     ]   
 
-    it.async "from :floating" [
-        expects -> equal? ("1.0") (to :string 1.0)
-        expects -> equal? ("0.0") (to :string 0.0)
-        expects -> equal? ("-1.0") (to :string (neg 1.0))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1.0 "1.0"]
+            @[0.0 "0.0"]
+            @[(neg 1.0) "-1.0"]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :string input)
     ]
 
-    it.async "from :integer" [
-        expects -> equal? ("1") (to :string 1)
-        expects -> equal? ("0") (to :string 0)
-        expects -> equal? ("-1") (to :string (neg 1))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1 "1"]
+            @[0 "0"]
+            @[(neg 1) "-1"]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :string input)
     ]
 
     it.async "from :literal" [
         expects -> equal? ("example") (to :string 'example)
     ]
 
-    it.async "from :logical" [
-        expects -> equal? ("true") (to :string true)
-        expects -> equal? ("false") (to :string false)
-        expects -> equal? ("maybe") (to :string maybe)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true "true"]
+            @[false "false"]
+            @[maybe "maybe"]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :string input)
     ]
 
     it.async "from :null" [
         expects -> equal? ("null") (to :string null)
     ]
 
-    it.async "from :quantity" [
-        expects -> equal? ("1 m") (to :string 1`m)
-        expects -> equal? ("1 Ω") (to :string 1`ohm)
-        expects -> equal? ("1 cm²") (to :string 1`cm2)
-        expects -> equal? ("1 kg·m") (to :string 1`kg.m)
-        expects -> equal? ("1 kg/L") (to :string 1`kg/l)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1`m "1 m"]
+            @[1`ohm "1 Ω"]
+            @[1`cm2 "1 cm²"]
+            @[1`kg.m "1 kg·m"]
+            @[1`kg/l "1 kg/L"]
+        ]
+    ] "from :quantity" [
+        expects -> equal? expected (to :string input)
     ]
 
-    it.async "from :rational" [
-        expects -> equal? ("1/1") (to :string 1:1)
-        expects -> equal? ("0/1") (to :string 0:2)
-        expects -> equal? ("1/5") (to :string 2:10)
-        expects -> equal? ("-1/5") (to :string (neg 2:10))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:1 "1/1"]
+            @[0:2 "0/1"]
+            @[2:10 "1/5"]
+            @[(neg 2:10) "-1/5"]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :string input)
     ]
 
     it.async "from :regex" [
@@ -216,28 +256,43 @@ describe "to :string" [
         expects -> equal? "¬" to :string first [¬]
     ]
 
-    it.async "from :type" [
-        expects -> equal? ("integer") (to :string :integer)
-        expects -> equal? ("floating") (to :string :floating)
-        expects -> equal? ("logical") (to :string :logical)
-        expects -> equal? ("string") (to :string :string)
-        expects -> equal? ("complex") (to :string :complex)
-        expects -> equal? ("rational") (to :string :rational)
-        expects -> equal? ("version") (to :string :version)
-        expects -> equal? ("type") (to :string :type)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[:integer "integer"]
+            @[:floating "floating"]
+            @[:logical "logical"]
+            @[:string "string"]
+            @[:complex "complex"]
+            @[:rational "rational"]
+            @[:version "version"]
+            @[:type "type"]
+        ]
+    ] "from :type" [
+        expects -> equal? expected (to :string input)
     ]
 
-    it.async "from :unit" [
-        expects -> equal? ("m") (to :string `m)
-        expects -> equal? ("Ω") (to :string `ohm)
-        expects -> equal? ("cm²") (to :string `cm2)
-        expects -> equal? ("kg·m") (to :string `kg.m)
-        expects -> equal? ("kg/L") (to :string `kg/l)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[`m "m"]
+            @[`ohm "Ω"]
+            @[`cm2 "cm²"]
+            @[`kg.m "kg·m"]
+            @[`kg/l "kg/L"]
+        ]
+    ] "from :unit" [
+        expects -> equal? expected (to :string input)
     ]
 
-    it.async "from :version" [
-        expects -> equal? ("1.2.3") (to :string 1.2.3)
-        expects -> equal? ("1.2.3-pre") (to :string 1.2.3-pre)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(1.2.3) "1.2.3"]
+            @[(1.2.3-pre) "1.2.3-pre"]
+        ]
+    ] "from :version" [
+        expects -> equal? expected (to :string input)
     ]
 
     it.async ":word => :string" [
