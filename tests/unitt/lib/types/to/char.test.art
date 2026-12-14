@@ -25,8 +25,13 @@ describe "to :char" [
     ]
 
     it "from :char" []
-    it.async "rejects :complex" [
-        problem: try [to :char (to :complex [1 2])]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["complex" (to :complex [1 2])]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :char input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
