@@ -1,32 +1,34 @@
 describe "evaluated blocks" [
-    it.async "does not share evaluated dictionary values between blocks" [
-        define :n [edges]
+    it.async "creates a separate dictionary for each evaluated block" [
+        define :graphNode [edges]
 
-        a: to :n @[#[]]
-        b: to :n @[#[]]
-        a\edges\x: 1
+        firstNode: to :graphNode @[#[]]
+        secondNode: to :graphNode @[#[]]
+        firstNode\edges\x: 1
 
-        expects -> b\edges = #[]
-        expects -> a\edges = #[x:1]
+        expects -> firstNode\edges = #[x:1]
+        expects -> secondNode\edges = #[]
+    ]
 
-        f: function [d][ d\k: 1 ]
-        f do @[#[]]
+    it.async "creates a fresh dictionary after a function mutates one" [
+        addKey: function [dictionary][ dictionary\k: 1 ]
+        addKey do @[#[]]
         fresh: do @[#[]]
         expects -> fresh = #[]
     ]
 
-    it.async "does not merge distinct dictionaries inside evaluated blocks" [
-        d1: #[]
-        d2: #[]
-        blk: @[d1 d2]
-        res: @blk
-        res\0\z: 1
+    it.async "keeps distinct dictionaries when evaluating a block again" [
+        first: #[]
+        second: #[]
+        original: @[first second]
+        evaluated: @original
+        evaluated\0\z: 1
 
-        expects -> d2 = #[]
-        expects -> d1 = #[z:1]
+        expects -> first = #[z:1]
+        expects -> second = #[]
     ]
 
-    it.async "preserves self references in evaluated blocks" [
+    it.async "preserves links between nodes" [
         define :node [value prev next]
 
         n1: to :node @[1 null null]
@@ -37,8 +39,11 @@ describe "evaluated blocks" [
         expects -> n3\prev\prev\value = 1
         expects -> n3\prev\prev\next\value = 2
 
-        c: #[]
-        c\self: c
-        expects -> (size do @[c]) = 1
+    ]
+
+    it.async "preserves a self-referencing dictionary" [
+        dictionary: #[]
+        dictionary\self: dictionary
+        expects -> (size do @[dictionary]) = 1
     ]
 ]
