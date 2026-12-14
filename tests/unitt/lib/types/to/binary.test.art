@@ -1,11 +1,15 @@
 describe "to :binary" [
 
-    it "from :block" []
+    it.async "from :block" [
+        expects -> (to :binary [0 127 255]) = to :binary "\x00\x7F\xFF"
+    ]
+
     it.async "from :char" [
         expects -> equal? (to :binary 75) (to :binary 'K')
         expects -> equal? (to :binary "ø") (to :binary 'ø')
         expects -> equal? (to :binary "😄") (to :binary '😄')
     ]
+
     it.async.cases: #[
         args: [sourceType input]
         rows: @[
@@ -21,14 +25,19 @@ describe "to :binary" [
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
-    it "from :floating" []
+
+    it.async "from :floating" [
+        expects -> (to :binary 1.5) = to :binary [63 248 0 0 0 0 0 0]
+    ]
 
     it.async "from :integer" [
-        ; There is no such way of properly testing it right now?
-        expects -> equal? (to :binary 0) (to :binary 0)
-        expects -> equal? (to :binary 1) (to :binary 1)
-        expects -> equal? (to :binary neg 1) (to :binary (neg 1))
+        expects -> (to :binary 0) = to :binary [0]
+        expects -> (to :binary 1) = to :binary [1]
+        expects -> (to :binary neg 1) = to :binary [255 255 255 255 255 255 255 255]
     ]
-    it "from :string" [] ; there is no way to test it...
+
+    it.async "from :string" [
+        expects -> (to :binary "ABC") = to :binary [65 66 67]
+    ]
 
 ]
