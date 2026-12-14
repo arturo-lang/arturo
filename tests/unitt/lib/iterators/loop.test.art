@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "loop collection types" [
 
     it.async "loop over a range visits every element" [
         acc: []
@@ -24,6 +24,9 @@ describe "Allowed Operations" [
         expects -> equal? [1 2 3 4] acc
     ]
 
+]
+
+describe "loop iterator bindings" [
     it.async "loop with multi-param block consumes elements in pairs" [
         acc: []
         loop 1..6 [a b]['acc ++ @[@[a b]]]
@@ -67,6 +70,9 @@ describe "Allowed Operations" [
         expects -> (select [1 2 3 4] 'max [even? max]) = [2 4]
     ]
 
+]
+
+describe "loop collection edge cases" [
     it.async "skips empty strings and dictionaries" [
         visits: 0
         loop "" 'char -> inc 'visits
@@ -112,6 +118,9 @@ describe "Allowed Operations" [
         expects -> values = [3 1 4]
     ]
 
+]
+
+describe "loop attributes" [
     it.async "stops a forever loop when its body breaks" [
         visits: []
         loop.forever [1 2] 'item [
