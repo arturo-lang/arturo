@@ -1,12 +1,39 @@
 describe "to :unit" [
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
-    it "from :floating" []
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
+    it.async "rejects :block" [
+        problem: try [to :unit [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :unit 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :unit (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :floating" [
+        problem: try [to :unit 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :integer" [
+        problem: try [to :unit 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :logical" [
+        problem: try [to :unit true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :unit null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :quantity" [
         expects -> equal? (`m) (to :unit 1`m)
@@ -15,10 +42,25 @@ describe "to :unit" [
         expects -> equal? (`kg.m) (to :unit 1`kg.m)
         expects -> equal? (`kg/l) (to :unit 1`kg/l)
     ]
-    
-    it "from :rational" []
-    it "from :string" []
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :rational" [
+        problem: try [to :unit 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :string" [
+        problem: try [to :unit "example"]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :type" [
+        problem: try [to :unit :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :unit 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
