@@ -625,3 +625,12 @@ describe "to :color" [
     ]
 
 ]
+
+describe "to :color identity" [
+    it.async "preserves a :color value" [
+        original: #red
+        converted: to :color original
+        expects -> (type converted) = :color
+        expects -> converted = original
+    ]
+]
