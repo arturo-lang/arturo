@@ -169,11 +169,6 @@ when defined(UI):
         result = webview_create(debug.cint)
         discard webview_set_title(result, title=title.cstring)
         discard webview_set_size(result, width.cint, height.cint, if resizable: Constraints.Default else: Constraints.Fixed)
-        if content.isUrl():
-            discard webview_navigate(result, content.cstring)
-        else:
-            discard webview_set_html(result, content.cstring)
-
         discard webview_init(result,(
             (static readFile(parentDir(currentSourcePath()) & "/webviews.js")) & 
             "\n" & 
@@ -201,7 +196,7 @@ when defined(UI):
 
             var res = 0
             var callKind: WebviewCallKind
-            var returned: cstring = "{}"
+            var returned = "{}"
 
             case mode:
                 of "call"   : callKind = FunctionCall
@@ -213,13 +208,20 @@ when defined(UI):
 
 
             if callKind != UnrecognizedCall:
-                returned = jsonFromValue(mainCallHandler(callKind, value), pretty=false).cstring
+                returned = jsonFromValue(mainCallHandler(callKind, value), pretty=false)
 
-            discard webview_return(mainWebview, cast[cstring](seq), res.cint, returned)
+            discard webview_return(mainWebview, cast[cstring](seq), res.cint, returned.cstring)
 
         mainWebview = result
         mainCallHandler = callHandler
         discard result.webview_bind("callback", handler, cast[pointer](0))
+
+        # (only now: on Windows, a page that is already loading
+        # wouldn't get the above - not before it's reloaded)
+        if content.isUrl():
+            discard webview_navigate(result, content.cstring)
+        else:
+            discard webview_set_html(result, content.cstring)
 
     var pumpingScheduler {.global.} = false
 
