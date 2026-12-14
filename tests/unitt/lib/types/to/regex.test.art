@@ -24,3 +24,12 @@ describe "to :regex" [
     ]
 
 ]
+
+describe "to :regex identity" [
+    it.async "preserves a :regex value" [
+        original: to :regex "a+"
+        converted: to :regex original
+        expects -> (type converted) = :regex
+        expects -> converted = original
+    ]
+]
