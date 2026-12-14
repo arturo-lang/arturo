@@ -174,12 +174,24 @@ jobs:
                     if ! arturo tools/tester.art; then
                         exit 1
                     fi
-
-                    echo "$HOME/.arturo/bin" >> "$GITHUB_PATH"
-                    echo "$HOME/.arturo/packages/bin" >> "$GITHUB_PATH"
-                    arturo -p install unitt 4.0.0
-                    unitt
                 fi
+
+            - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+              name: Add Arturo package binaries to PATH
+              run: |
+                echo "$HOME/.arturo/bin" >> "$GITHUB_PATH"
+                echo "$HOME/.arturo/packages/bin" >> "$GITHUB_PATH"
+
+            - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+              name: Install Unitt
+              run: arturo -p install unitt 4.0.0
+
+            - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+              name: Run Unitt
+              timeout-minutes: 15
+              run: |
+                cd $GITHUB_WORKSPACE/arturo
+                unitt --output failures
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'
               name: Install Arturo nightly (for running the tester)
