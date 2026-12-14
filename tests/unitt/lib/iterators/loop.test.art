@@ -48,4 +48,33 @@ describe "Allowed Operations" [
         expects -> equal? [[0 "a"] [1 "b"] [2 "c"]] acc
     ]
 
+    it.async "visits block elements in order" [
+        acc: []
+        loop [1 2 3] 'x -> 'acc ++ x
+        expects -> acc = [1 2 3]
+    ]
+
+    it.async "allows iterator names that match functions" [
+        acc: []
+        loop [1 2] 'size -> 'acc ++ size
+        loop [3 4] 'chunk -> 'acc ++ chunk
+        loop [5 6] 'arg -> 'acc ++ arg
+        h: function [a b][a + b]
+        loop [7 8] 'h -> 'acc ++ h
+        expects -> acc = [1 2 3 4 5 6 7 8]
+        expects -> (h 1 2) = 3
+        expects -> (size [1 2 3]) = 3
+    ]
+
+    it.async "allows function names for index and destructured iterators" [
+        indices: []
+        loop.with:'size ["a" "b"] 'x -> 'indices ++ size
+        pairs: []
+        loop [[1 2] [3 4]] [first last] -> 'pairs ++ @[@[first last]]
+        expects -> indices = [0 1]
+        expects -> pairs = [[[1 2] [3 4]]]
+        expects -> (map [1 2] 'first [first + 1]) = [2 3]
+        expects -> (select [1 2 3 4] 'max [even? max]) = [2 4]
+    ]
+
 ]
