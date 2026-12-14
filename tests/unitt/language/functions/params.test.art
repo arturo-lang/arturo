@@ -1,28 +1,32 @@
 describe "functions passed as parameters" [
-    it.async "does not retain a function parameter between calls" [
-        f: function [op][ op 6 3 ]
+    it.async "uses the function passed on each call" [
+        apply: function [op][ op 6 3 ]
 
-        expects -> (f var 'add) = 9
-        expects -> (f var 'sub) = 3
-        expects -> (f var 'mul) = 18
-        expects -> (f function [a b][ a * 10 + b ]) = 78
-        expects -> (f var 'add) = 9
+        expects -> (apply var 'add) = 9
+        expects -> (apply var 'sub) = 3
+        expects -> (apply var 'mul) = 18
+        expects -> (apply function [a b][ a * 10 + b ]) = 78
+        expects -> (apply var 'add) = 9
+    ]
 
-        g: function [op x][
+    it.async "uses the new function after calculating a local argument" [
+        applyToNext: function [op x][
             y: x + 1
             op y 3
         ]
 
-        expects -> (g var 'mul 1) = 6
-        expects -> (g var 'sub 1) = (0 - 1)
-        expects -> (g var 'mul 1) = 6
+        expects -> (applyToNext var 'mul 1) = 6
+        expects -> (applyToNext var 'sub 1) = (0 - 1)
+        expects -> (applyToNext var 'mul 1) = 6
+    ]
 
+    it.async "uses the function passed to each method call" [
         define :calc [
             apply: method [op][ op 6 3 ]
         ]
-        c: to :calc []!
+        calculator: to :calc []!
 
-        expects -> (c\apply var 'add) = 9
-        expects -> (c\apply var 'sub) = 3
+        expects -> (calculator\apply var 'add) = 9
+        expects -> (calculator\apply var 'sub) = 3
     ]
 ]
