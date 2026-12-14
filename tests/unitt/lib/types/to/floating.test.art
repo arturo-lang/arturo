@@ -18,39 +18,69 @@ describe "to :floating" [
         expects -> (to :floating 'x') = 120.0
     ]
 
-    it.async "from :floating" [
-        expects -> equal? (1.0) (to :floating 1.0)
-        expects -> equal? (0.0) (to :floating 0.0)
-        expects -> equal? ((neg 1.0)) (to :floating (neg 1.0))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1.0 1.0]
+            @[0.0 0.0]
+            @[(neg 1.0) (neg 1.0)]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :floating input)
     ]
 
-    it.async "from :integer" [
-        expects -> equal? (1.0) (to :floating 1)
-        expects -> equal? (0.0) (to :floating 0)
-        expects -> equal? ((neg 1.0)) (to :floating (neg 1))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1 1.0]
+            @[0 0.0]
+            @[(neg 1) (neg 1.0)]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :floating input)
     ]
 
-    it.async "from :logical" [
-        expects -> equal? (1.0) (to :floating true)
-        expects -> equal? (0.0) (to :floating false)
-        expects -> equal? (null) (to :floating maybe)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true 1.0]
+            @[false 0.0]
+            @[maybe null]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :floating input)
     ]
 
-    it.async "from :quantity" [
-        expects -> equal? (1.0) (to :floating 1`m)
-        expects -> equal? (0.0) (to :floating 0`m)
-        expects -> equal? ((neg 1.0)) (to :floating (neg 1`m))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1`m 1.0]
+            @[0`m 0.0]
+            @[(neg 1`m) (neg 1.0)]
+        ]
+    ] "from :quantity" [
+        expects -> equal? expected (to :floating input)
     ]
 
-    it.async "from :rational" [
-        expects -> equal? (1.0) (to :floating 1:1)
-        expects -> equal? (0.0) (to :floating 0:1)
-        expects -> equal? (neg 1.0) (to :floating (neg 1:1))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:1 1.0]
+            @[0:1 0.0]
+            @[(neg 1:1) (neg 1.0)]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :floating input)
     ]
 
-    it.async "from :string" [
-        expects -> equal? (1.0) (to :floating "1.0")
-        expects -> equal? (0.0) (to :floating "0.0")
-        expects -> equal? (neg 1.0) (to :floating "-1.0")
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["1.0" 1.0]
+            @["0.0" 0.0]
+            @["-1.0" (neg 1.0)]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :floating input)
     ]
 ]
