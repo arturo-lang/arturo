@@ -191,16 +191,21 @@ jobs:
               name: Install Unitt
               run: arturo -p install unitt 4.0.0
 
-            - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+            - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt
               timeout-minutes: 15
               run: |
                 cd $GITHUB_WORKSPACE/arturo
-                if [ "${{ matrix.os }}" = "windows" ]; then
-                    unitt.bat --output failures
-                else
-                    unitt --output failures
-                fi
+                unitt --output failures
+
+            - if: env.arturoCanRun == 'true' && matrix.os == 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+              name: Run Unitt (Windows)
+              timeout-minutes: 15
+              shell: pwsh
+              working-directory: arturo
+              run: |
+                $env:PATH = "$env:USERPROFILE\.arturo\packages\bin;$env:PATH"
+                unitt --output failures
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'
               name: Install Arturo nightly (for running the tester)
