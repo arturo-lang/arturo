@@ -1,3 +1,16 @@
+describe "to :date with .format" [
+    it.async "parses a date using the supplied format" [
+        date: to.format:"dd/MM/yyyy" :date "22/03/2021"
+        expects -> (to.format:"dd/MM/yyyy" :string date) = "22/03/2021"
+    ]
+
+    it.async "rejects input that does not match the format" [
+        problem: try [to.format:"dd/MM/yyyy" :date "2021-03-22"]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+]
+
 describe "to :date and :logical boundaries" [
     it.async "handles a large integer as a date and a logical" [
         expects -> throws? [to :date 99999999999999999999]
