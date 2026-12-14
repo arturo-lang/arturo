@@ -53,3 +53,12 @@ describe "to :quantity" [
     ]
 
 ]
+
+describe "to :quantity identity" [
+    it.async "preserves a :quantity value" [
+        original: 1`m
+        converted: to :quantity original
+        expects -> (type converted) = :quantity
+        expects -> converted = original
+    ]
+]
