@@ -1,1640 +1,1700 @@
-import ./{to.helper.art}!
 
-for :attribute [
+describe "to :attribute" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    test.async ":string => :attribute" [
-        assert -> equal? 
+    it.async ":string => :attribute" [
+        expects -> equal? 
             first [.example] 
             to :attribute "example"
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :attributeLabel [
+describe "to :attributeLabel" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    test.async ":string => :attributeLabel" [
-        assert -> equal? 
+    it.async ":string => :attributeLabel" [
+        expects -> equal? 
             first [.example:] 
             to :attributeLabel "example"
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :binary [
+describe "to :binary" [
 
-    section :block []
-    section :char [
-        'K' ->> to :binary 75
-        'ø' ->> to :binary "ø"
-        '😄' ->> to :binary "😄"
+    it "from :block" []
+    it.async "from :char" [
+        expects -> equal? (to :binary 75) (to :binary 'K')
+        expects -> equal? (to :binary "ø") (to :binary 'ø')
+        expects -> equal? (to :binary "😄") (to :binary '😄')
     ]
 
-    section :complex []
-    section :floating []
+    it "from :complex" []
+    it "from :floating" []
 
-    section :integer [
+    it.async "from :integer" [
         ; There is no such way of properly testing it right now?
-        0 ->> to :binary 0           ; Should be 0b0000
-        1 ->> to :binary 1           ; Should be 0b0001
-        (neg 1) ->> to :binary neg 1 ; Should be 0b1111
+        expects -> equal? (to :binary 0) (to :binary 0)
+        expects -> equal? (to :binary 1) (to :binary 1)
+        expects -> equal? (to :binary neg 1) (to :binary (neg 1))
     ]
     
-    section :logical []
-    section :null []
-    section :rational []
-    section :string [] ; there is no way to test it...
-    section :type []
-    section :version []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" [] ; there is no way to test it...
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :block [
+describe "to :block" [
     
-    section :block []
-    section :char []
+    it "from :block" []
+    it "from :char" []
     
-    section :complex [
-        (to :complex [1 5]) ->> [1.0 5.0]    
+    it.async "from :complex" [
+        expects -> equal? ([1.0 5.0]) (to :block (to :complex [1 5]))
     ]
 
-    section :floating []
+    it "from :floating" []
 
-    test.async ":inline => :block" [
-        assert -> equal? 
+    it.async ":inline => :block" [
+        expects -> equal? 
             [hello, world] 
             to :block first [(hello, world)]
     ]
 
-    section :integer []
-    section :logical []
-    section :null []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
     
-    section :range [
+    it.async "from :range" [
         ; TODO: should this be the same as @
         ; or shoud it return [1 10] or [1 10 2]
-        (1..10) ->> [1 2 3 4 5 6 7 8 9 10]
-        (1.. .step: 2 10) ->> [1 3 5 7 9]
+        expects -> equal? ([1 2 3 4 5 6 7 8 9 10]) (to :block (1..10))
+        expects -> equal? ([1 3 5 7 9]) (to :block (1.. .step: 2 10))
     ]
 
-    section :rational [
-        1:2 ->> [1 2]
-        0:5 ->> [0 1]
-        2:10 ->> [1 5]
-        (neg 1:5) ->> @[neg 1 5]
+    it.async "from :rational" [
+        expects -> equal? ([1 2]) (to :block 1:2)
+        expects -> equal? ([0 1]) (to :block 0:5)
+        expects -> equal? ([1 5]) (to :block 2:10)
+        expects -> equal? (@[neg 1 5]) (to :block (neg 1:5))
     ]
 
-    section :string [
+    it.async "from :string" [
         ; Parses it as an arturo code
-        "a 1 1.5" ->> [a 1 1.5]
+        expects -> equal? ([a 1 1.5]) (to :block "a 1 1.5")
     ]
 
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :char [
+describe "to :char" [
 
-    section :block []
-    section :char []
-    section :complex []
-
-    section :floating [
-        75.0   ->> 'K'
-        50.0 ->> '2'
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[[1 2]] @[true] @[null] @[1:2] @[1.2.3] @[:integer]
+        ]
+    ] "rejects unsupported source types" [
+        expects -> throws? [to :char input]
     ]
 
-    section :integer [
-        75 ->> 'K'
-        1000 ->> 'Ϩ' ; supports UNICODE
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? ('K') (to :char 75.0)
+        expects -> equal? ('2') (to :char 50.0)
     ]
 
-    section :logical []
-    section :null []
-    section :rational []
+    it.async "from :integer" [
+        expects -> equal? ('K') (to :char 75)
+        expects -> equal? ('Ϩ') (to :char 1000)
+    ]
+
     
-    section :string [
-        "K" ->> 'K'
-        "Ϩ" ->> 'Ϩ'
+    it.async "from :string" [
+        expects -> equal? ('K') (to :char "K")
+        expects -> equal? ('Ϩ') (to :char "Ϩ")
     ]
 
-    section :type []
-    section :version []
 
 ]
 
-for :color [
+describe "to :color" [
 
-    section :block [
-        [255 255 255] ->> #white
-        [255 255 255 255] ->> #white
+    it.async "from :block" [
+        expects -> equal? (#white) (to :color [255 255 255])
+        expects -> equal? (#white) (to :color [255 255 255 255])
     ]
 
-    test.async ":block => :color (hsv)" [
-        assert -> equal? #white to :color .hsv [0 0.0 1.0]
-        assert -> equal? #white to :color .hsv [0 0.0 1.0 1.0]
-    ]
-    
-    test.async ":block => :color (hsl)" [
-        assert -> equal? #white to :color .hsl [180 0.0 1.0]
-        assert -> equal? #white to :color .hsl [180 0.0 1.0 1.0]
-    ]
-
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
-
-    section :string [
-        "acidGreen" ->> #acidGreen
-        "algaeGreen" ->> #algaeGreen
-        "aliceBlue" ->> #aliceBlue
-        "alienGray" ->> #alienGray
-        "alienGreen" ->> #alienGreen
-        "aloeVeraGreen" ->> #aloeVeraGreen
-        "antiqueBronze" ->> #antiqueBronze
-        "antiqueWhite" ->> #antiqueWhite
-        "aquamarine" ->> #aquamarine
-        "aquamarineStone" ->> #aquamarineStone
-        "armyBrown" ->> #armyBrown
-        "armyGreen" ->> #armyGreen
-        "ashGray" ->> #ashGray
-        "ashWhite" ->> #ashWhite
-        "avocadoGreen" ->> #avocadoGreen
-        "aztechPurple" ->> #aztechPurple
-        "azure" ->> #azure
-        "azureBlue" ->> #azureBlue
-        "babyBlue" ->> #babyBlue
-        "babyPink" ->> #babyPink
-        "bakersBrown" ->> #bakersBrown
-        "balloonBlue" ->> #balloonBlue
-        "bananaYellow" ->> #bananaYellow
-        "bashfulPink" ->> #bashfulPink
-        "basketBallOrange" ->> #basketBallOrange
-        "battleshipGray" ->> #battleshipGray
-        "beanRed" ->> #beanRed
-        "beer" ->> #beer
-        "beetleGreen" ->> #beetleGreen
-        "beeYellow" ->> #beeYellow
-        "beige" ->> #beige
-        "bisque" ->> #bisque
-        "black" ->> #black
-        "blackBean" ->> #blackBean
-        "blackCat" ->> #blackCat
-        "blackCow" ->> #blackCow
-        "blackEel" ->> #blackEel
-        "blanchedAlmond" ->> #blanchedAlmond
-        "blonde" ->> #blonde
-        "bloodNight" ->> #bloodNight
-        "bloodRed" ->> #bloodRed
-        "blossomPink" ->> #blossomPink
-        "blue" ->> #blue
-        "blueAngel" ->> #blueAngel
-        "blueberryBlue" ->> #blueberryBlue
-        "blueDiamond" ->> #blueDiamond
-        "blueDress" ->> #blueDress
-        "blueEyes" ->> #blueEyes
-        "blueGray" ->> #blueGray
-        "blueGreen" ->> #blueGreen
-        "blueHosta" ->> #blueHosta
-        "blueIvy" ->> #blueIvy
-        "blueJay" ->> #blueJay
-        "blueKoi" ->> #blueKoi
-        "blueLagoon" ->> #blueLagoon
-        "blueLotus" ->> #blueLotus
-        "blueMossGreen" ->> #blueMossGreen
-        "blueOrchid" ->> #blueOrchid
-        "blueRibbon" ->> #blueRibbon
-        "blueTurquoise" ->> #blueTurquoise
-        "blueViolet" ->> #blueViolet
-        "blueWhale" ->> #blueWhale
-        "blueZircon" ->> #blueZircon
-        "blush" ->> #blush
-        "blushPink" ->> #blushPink
-        "blushRed" ->> #blushRed
-        "boldYellow" ->> #boldYellow
-        "brass" ->> #brass
-        "brightBlue" ->> #brightBlue
-        "brightCyan" ->> #brightCyan
-        "brightGold" ->> #brightGold
-        "brightGreen" ->> #brightGreen
-        "brightLilac" ->> #brightLilac
-        "brightMaroon" ->> #brightMaroon
-        "brightNavyBlue" ->> #brightNavyBlue
-        "brightNeonPink" ->> #brightNeonPink
-        "brightOrange" ->> #brightOrange
-        "brightPurple" ->> #brightPurple
-        "brightTurquoise" ->> #brightTurquoise
-        "bronze" ->> #bronze
-        "brown" ->> #brown
-        "brownBear" ->> #brownBear
-        "brownSand" ->> #brownSand
-        "brownSugar" ->> #brownSugar
-        "bulletShell" ->> #bulletShell
-        "burgundy" ->> #burgundy
-        "burlyWood" ->> #burlyWood
-        "burntPink" ->> #burntPink
-        "butterflyBlue" ->> #butterflyBlue
-        "cadetBlue" ->> #cadetBlue
-        "cadillacPink" ->> #cadillacPink
-        "camelBrown" ->> #camelBrown
-        "camouflageGreen" ->> #camouflageGreen
-        "canaryBlue" ->> #canaryBlue
-        "canaryYellow" ->> #canaryYellow
-        "cantaloupe" ->> #cantaloupe
-        "caramel" ->> #caramel
-        "carbonGray" ->> #carbonGray
-        "carbonRed" ->> #carbonRed
-        "cardboardBrown" ->> #cardboardBrown
-        "carnationPink" ->> #carnationPink
-        "carrotOrange" ->> #carrotOrange
-        "celeste" ->> #celeste
-        "chameleonGreen" ->> #chameleonGreen
-        "champagne" ->> #champagne
-        "charcoal" ->> #charcoal
-        "charcoalBlue" ->> #charcoalBlue
-        "chartreuse" ->> #chartreuse
-        "cherryRed" ->> #cherryRed
-        "chestnut" ->> #chestnut
-        "chestnutRed" ->> #chestnutRed
-        "chilliPepper" ->> #chilliPepper
-        "chocolate" ->> #chocolate
-        "chocolateBrown" ->> #chocolateBrown
-        "cinnamon" ->> #cinnamon
-        "clemantisViolet" ->> #clemantisViolet
-        "cloudyGray" ->> #cloudyGray
-        "cloverGreen" ->> #cloverGreen
-        "cobaltBlue" ->> #cobaltBlue
-        "coffee" ->> #coffee
-        "columbiaBlue" ->> #columbiaBlue
-        "constructionConeOrange" ->> #constructionConeOrange
-        "cookieBrown" ->> #cookieBrown
-        "copper" ->> #copper
-        "copperRed" ->> #copperRed
-        "coral" ->> #coral
-        "coralBlue" ->> #coralBlue
-        "cornflowerBlue" ->> #cornflowerBlue
-        "cornsilk" ->> #cornsilk
-        "cornYellow" ->> #cornYellow
-        "cotton" ->> #cotton
-        "cottonCandy" ->> #cottonCandy
-        "cranberry" ->> #cranberry
-        "cream" ->> #cream
-        "crimson" ->> #crimson
-        "crimsonPurple" ->> #crimsonPurple
-        "crocusPurple" ->> #crocusPurple
-        "crystalBlue" ->> #crystalBlue
-        "cyan" ->> #cyan
-        "cyanOpaque" ->> #cyanOpaque
-        "darkBisque" ->> #darkBisque
-        "darkBlonde" ->> #darkBlonde
-        "darkBlue" ->> #darkBlue
-        "darkBlueGrey" ->> #darkBlueGrey
-        "darkBrown" ->> #darkBrown
-        "darkCarnationPink" ->> #darkCarnationPink
-        "darkCoffee" ->> #darkCoffee
-        "darkCyan" ->> #darkCyan
-        "darkForestGreen" ->> #darkForestGreen
-        "darkGoldenRod" ->> #darkGoldenRod
-        "darkGray" ->> #darkGray
-        "darkGray" ->> #darkGray
-        "darkGreen" ->> #darkGreen
-        "darkHotPink" ->> #darkHotPink
-        "darkKhaki" ->> #darkKhaki
-        "darkLimeGreen" ->> #darkLimeGreen
-        "darkMagenta" ->> #darkMagenta
-        "darkMint" ->> #darkMint
-        "darkMoccasin" ->> #darkMoccasin
-        "darkOliveGreen" ->> #darkOliveGreen
-        "darkOrange" ->> #darkOrange
-        "darkOrchid" ->> #darkOrchid
-        "darkPink" ->> #darkPink
-        "darkPurple" ->> #darkPurple
-        "darkRaspberry" ->> #darkRaspberry
-        "darkRed" ->> #darkRed
-        "darkSalmon" ->> #darkSalmon
-        "darkSeaGreen" ->> #darkSeaGreen
-        "darkSienna" ->> #darkSienna
-        "darkSlate" ->> #darkSlate
-        "darkSlateBlue" ->> #darkSlateBlue
-        "darkSlateGray" ->> #darkSlateGray
-        "darkTurquoise" ->> #darkTurquoise
-        "darkViolet" ->> #darkViolet
-        "darkYellow" ->> #darkYellow
-        "daySkyBlue" ->> #daySkyBlue
-        "deepEmeraldGreen" ->> #deepEmeraldGreen
-        "deepMauve" ->> #deepMauve
-        "deepPeach" ->> #deepPeach
-        "deepPeriwinkle" ->> #deepPeriwinkle
-        "deepPink" ->> #deepPink
-        "deepPurple" ->> #deepPurple
-        "deepRed" ->> #deepRed
-        "deepRose" ->> #deepRose
-        "deepSea" ->> #deepSea
-        "deepSeaBlue" ->> #deepSeaBlue
-        "deepSeaGreen" ->> #deepSeaGreen
-        "deepSkyBlue" ->> #deepSkyBlue
-        "deepTeal" ->> #deepTeal
-        "deepTurquoise" ->> #deepTurquoise
-        "deepYellow" ->> #deepYellow
-        "deerBrown" ->> #deerBrown
-        "denimBlue" ->> #denimBlue
-        "denimDarkBlue" ->> #denimDarkBlue
-        "desertSand" ->> #desertSand
-        "dimGray" ->> #dimGray
-        "dimorphothecaMagenta" ->> #dimorphothecaMagenta
-        "dinosaurGreen" ->> #dinosaurGreen
-        "dodgerBlue" ->> #dodgerBlue
-        "dollarBillGreen" ->> #dollarBillGreen
-        "donutPink" ->> #donutPink
-        "dragonGreen" ->> #dragonGreen
-        "dullGreenYellow" ->> #dullGreenYellow
-        "dullPurple" ->> #dullPurple
-        "dullSeaGreen" ->> #dullSeaGreen
-        "earthBlue" ->> #earthBlue
-        "earthGreen" ->> #earthGreen
-        "eggplant" ->> #eggplant
-        "eggShell" ->> #eggShell
-        "electricBlue" ->> #electricBlue
-        "emerald" ->> #emerald
-        "emeraldGreen" ->> #emeraldGreen
-        "fallForestGreen" ->> #fallForestGreen
-        "fallLeafBrown" ->> #fallLeafBrown
-        "fernGreen" ->> #fernGreen
-        "ferrariRed" ->> #ferrariRed
-        "fireBrick" ->> #fireBrick
-        "fireEngineRed" ->> #fireEngineRed
-        "flamingoPink" ->> #flamingoPink
-        "floralWhite" ->> #floralWhite
-        "forestGreen" ->> #forestGreen
-        "frenchLilac" ->> #frenchLilac
-        "frogGreen" ->> #frogGreen
-        "gainsboro" ->> #gainsboro
-        "ghostWhite" ->> #ghostWhite
-        "gingerBrown" ->> #gingerBrown
-        "glacialBlueIce" ->> #glacialBlueIce
-        "gold" ->> #gold
-        "goldenBlonde" ->> #goldenBlonde
-        "goldenBrown" ->> #goldenBrown
-        "goldenRod" ->> #goldenRod
-        "goldenSilk" ->> #goldenSilk
-        "goldenYellow" ->> #goldenYellow
-        "granite" ->> #granite
-        "grape" ->> #grape
-        "grapefruit" ->> #grapefruit
-        "gray" ->> #gray
-        "grayBrown" ->> #grayBrown
-        "grayCloud" ->> #grayCloud
-        "grayDolphin" ->> #grayDolphin
-        "grayGoose" ->> #grayGoose
-        "grayishTurquoise" ->> #grayishTurquoise
-        "grayWolf" ->> #grayWolf
-        "green" ->> #green
-        "greenApple" ->> #greenApple
-        "greenishBlue" ->> #greenishBlue
-        "greenOnion" ->> #greenOnion
-        "greenPeas" ->> #greenPeas
-        "greenPepper" ->> #greenPepper
-        "greenSnake" ->> #greenSnake
-        "greenThumb" ->> #greenThumb
-        "greenYellow" ->> #greenYellow
-        "gulfBlue" ->> #gulfBlue
-        "gunmetal" ->> #gunmetal
-        "halloweenOrange" ->> #halloweenOrange
-        "harvestGold" ->> #harvestGold
-        "hazel" ->> #hazel
-        "hazelGreen" ->> #hazelGreen
-        "heavenlyBlue" ->> #heavenlyBlue
-        "heliotropePurple" ->> #heliotropePurple
-        "honeyDew" ->> #honeyDew
-        "hotDeepPink" ->> #hotDeepPink
-        "hotPink" ->> #hotPink
-        "hummingbirdGreen" ->> #hummingbirdGreen
-        "iceberg" ->> #iceberg
-        "iguanaGreen" ->> #iguanaGreen
-        "indianRed" ->> #indianRed
-        "indianSaffron" ->> #indianSaffron
-        "indigo" ->> #indigo
-        "iridium" ->> #iridium
-        "ironGray" ->> #ironGray
-        "ivory" ->> #ivory
-        "jade" ->> #jade
-        "jadeGreen" ->> #jadeGreen
-        "jasminePurple" ->> #jasminePurple
-        "jeansBlue" ->> #jeansBlue
-        "jellyfish" ->> #jellyfish
-        "jetGray" ->> #jetGray
-        "jungleGreen" ->> #jungleGreen
-        "kellyGreen" ->> #kellyGreen
-        "khaki" ->> #khaki
-        "khakiRose" ->> #khakiRose
-        "lapisBlue" ->> #lapisBlue
-        "lavaRed" ->> #lavaRed
-        "lavender" ->> #lavender
-        "lavenderBlue" ->> #lavenderBlue
-        "lavenderBlush" ->> #lavenderBlush
-        "lavenderPinocchio" ->> #lavenderPinocchio
-        "lavenderPurple" ->> #lavenderPurple
-        "lawnGreen" ->> #lawnGreen
-        "lemonChiffon" ->> #lemonChiffon
-        "lightAquamarine" ->> #lightAquamarine
-        "lightBlack" ->> #lightBlack
-        "lightBlue" ->> #lightBlue
-        "lightBrown" ->> #lightBrown
-        "lightCopper" ->> #lightCopper
-        "lightCoral" ->> #lightCoral
-        "lightCyan" ->> #lightCyan
-        "lightDayBlue" ->> #lightDayBlue
-        "lightFrenchBeige" ->> #lightFrenchBeige
-        "lightGold" ->> #lightGold
-        "lightGoldenRodYellow" ->> #lightGoldenRodYellow
-        "lightGray" ->> #lightGray
-        "lightGreen" ->> #lightGreen
-        "lightJade" ->> #lightJade
-        "lightOrange" ->> #lightOrange
-        "lightPink" ->> #lightPink
-        "lightPurple" ->> #lightPurple
-        "lightPurpleBlue" ->> #lightPurpleBlue
-        "lightRed" ->> #lightRed
-        "lightRose" ->> #lightRose
-        "lightRoseGreen" ->> #lightRoseGreen
-        "lightSalmon" ->> #lightSalmon
-        "lightSalmonRose" ->> #lightSalmonRose
-        "lightSeaGreen" ->> #lightSeaGreen
-        "lightSkyBlue" ->> #lightSkyBlue
-        "lightSlate" ->> #lightSlate
-        "lightSlateBlue" ->> #lightSlateBlue
-        "lightSlateGray" ->> #lightSlateGray
-        "lightSteelBlue" ->> #lightSteelBlue
-        "lightWhite" ->> #lightWhite
-        "lightYellow" ->> #lightYellow
-        "lilac" ->> #lilac
-        "lime" ->> #lime
-        "limeGreen" ->> #limeGreen
-        "limeMintGreen" ->> #limeMintGreen
-        "linen" ->> #linen
-        "lipstickPink" ->> #lipstickPink
-        "lovelyPurple" ->> #lovelyPurple
-        "loveRed" ->> #loveRed
-        "macaroniAndCheese" ->> #macaroniAndCheese
-        "macawBlueGreen" ->> #macawBlueGreen
-        "magenta" ->> #magenta
-        "magicMint" ->> #magicMint
-        "mahogany" ->> #mahogany
-        "mangoOrange" ->> #mangoOrange
-        "marbleBlue" ->> #marbleBlue
-        "maroon" ->> #maroon
-        "mauve" ->> #mauve
-        "mauveTaupe" ->> #mauveTaupe
-        "mediumAquaMarine" ->> #mediumAquaMarine
-        "mediumBlue" ->> #mediumBlue
-        "mediumForestGreen" ->> #mediumForestGreen
-        "mediumOrchid" ->> #mediumOrchid
-        "mediumPurple" ->> #mediumPurple
-        "mediumSeaGreen" ->> #mediumSeaGreen
-        "mediumSlateBlue" ->> #mediumSlateBlue
-        "mediumSpringGreen" ->> #mediumSpringGreen
-        "mediumTeal" ->> #mediumTeal
-        "mediumTurquoise" ->> #mediumTurquoise
-        "mediumVioletRed" ->> #mediumVioletRed
-        "metallicGold" ->> #metallicGold
-        "metallicSilver" ->> #metallicSilver
-        "middayBlue" ->> #middayBlue
-        "midnight" ->> #midnight
-        "midnightBlue" ->> #midnightBlue
-        "milkChocolate" ->> #milkChocolate
-        "milkWhite" ->> #milkWhite
-        "mint" ->> #mint
-        "mintCream" ->> #mintCream
-        "mintGreen" ->> #mintGreen
-        "mistBlue" ->> #mistBlue
-        "mistyRose" ->> #mistyRose
-        "moccasin" ->> #moccasin
-        "mocha" ->> #mocha
-        "mustardYellow" ->> #mustardYellow
-        "navajoWhite" ->> #navajoWhite
-        "navy" ->> #navy
-        "nebulaGreen" ->> #nebulaGreen
-        "neonBlue" ->> #neonBlue
-        "neonGreen" ->> #neonGreen
-        "neonHotPink" ->> #neonHotPink
-        "neonOrange" ->> #neonOrange
-        "neonPink" ->> #neonPink
-        "neonPurple" ->> #neonPurple
-        "neonRed" ->> #neonRed
-        "neonYellow" ->> #neonYellow
-        "neonYellowGreen" ->> #neonYellowGreen
-        "newMidnightBlue" ->> #newMidnightBlue
-        "night" ->> #night
-        "nightBlue" ->> #nightBlue
-        "northernLightsBlue" ->> #northernLightsBlue
-        "oakBrown" ->> #oakBrown
-        "oceanBlue" ->> #oceanBlue
-        "offWhite" ->> #offWhite
-        "oil" ->> #oil
-        "oldBurgundy" ->> #oldBurgundy
-        "oldLace" ->> #oldLace
-        "olive" ->> #olive
-        "oliveDrab" ->> #oliveDrab
-        "oliveGreen" ->> #oliveGreen
-        "orange" ->> #orange
-        "orangeGold" ->> #orangeGold
-        "orangeRed" ->> #orangeRed
-        "orangeSalmon" ->> #orangeSalmon
-        "orangeYellow" ->> #orangeYellow
-        "orchid" ->> #orchid
-        "orchidPurple" ->> #orchidPurple
-        "organicBrown" ->> #organicBrown
-        "paleBlueLily" ->> #paleBlueLily
-        "paleGoldenRod" ->> #paleGoldenRod
-        "paleGreen" ->> #paleGreen
-        "paleLilac" ->> #paleLilac
-        "paleSilver" ->> #paleSilver
-        "paleTurquoise" ->> #paleTurquoise
-        "paleVioletRed" ->> #paleVioletRed
-        "papayaOrange" ->> #papayaOrange
-        "papayaWhip" ->> #papayaWhip
-        "parchment" ->> #parchment
-        "parrotGreen" ->> #parrotGreen
-        "pastelBlue" ->> #pastelBlue
-        "pastelGreen" ->> #pastelGreen
-        "pastelLightBlue" ->> #pastelLightBlue
-        "pastelOrange" ->> #pastelOrange
-        "pastelPink" ->> #pastelPink
-        "pastelPurple" ->> #pastelPurple
-        "pastelRed" ->> #pastelRed
-        "pastelViolet" ->> #pastelViolet
-        "pastelYellow" ->> #pastelYellow
-        "peach" ->> #peach
-        "peachPuff" ->> #peachPuff
-        "peaGreen" ->> #peaGreen
-        "pearl" ->> #pearl
-        "periwinkle" ->> #periwinkle
-        "periwinklePink" ->> #periwinklePink
-        "periwinklePurple" ->> #periwinklePurple
-        "peru" ->> #peru
-        "pigPink" ->> #pigPink
-        "pineGreen" ->> #pineGreen
-        "pink" ->> #pink
-        "pinkBrown" ->> #pinkBrown
-        "pinkBubbleGum" ->> #pinkBubbleGum
-        "pinkCoral" ->> #pinkCoral
-        "pinkCupcake" ->> #pinkCupcake
-        "pinkDaisy" ->> #pinkDaisy
-        "pinkLemonade" ->> #pinkLemonade
-        "pinkPlum" ->> #pinkPlum
-        "pinkRose" ->> #pinkRose
-        "pinkViolet" ->> #pinkViolet
-        "pistachioGreen" ->> #pistachioGreen
-        "platinum" ->> #platinum
-        "platinumGray" ->> #platinumGray
-        "platinumSilver" ->> #platinumSilver
-        "plum" ->> #plum
-        "plumPie" ->> #plumPie
-        "plumPurple" ->> #plumPurple
-        "plumVelvet" ->> #plumVelvet
-        "powderBlue" ->> #powderBlue
-        "puce" ->> #puce
-        "pumpkinOrange" ->> #pumpkinOrange
-        "purple" ->> #purple
-        "purpleAmethyst" ->> #purpleAmethyst
-        "purpleDaffodil" ->> #purpleDaffodil
-        "purpleDragon" ->> #purpleDragon
-        "purpleFlower" ->> #purpleFlower
-        "purpleHaze" ->> #purpleHaze
-        "purpleIris" ->> #purpleIris
-        "purpleJam" ->> #purpleJam
-        "purpleLily" ->> #purpleLily
-        "purpleMaroon" ->> #purpleMaroon
-        "purpleMimosa" ->> #purpleMimosa
-        "purpleMonster" ->> #purpleMonster
-        "purpleNavy" ->> #purpleNavy
-        "purplePink" ->> #purplePink
-        "purplePlum" ->> #purplePlum
-        "purpleSageBush" ->> #purpleSageBush
-        "purpleThistle" ->> #purpleThistle
-        "purpleViolet" ->> #purpleViolet
-        "raspberry" ->> #raspberry
-        "raspberryPurple" ->> #raspberryPurple
-        "ratGray" ->> #ratGray
-        "rebeccaPurple" ->> #rebeccaPurple
-        "red" ->> #red
-        "redBlood" ->> #redBlood
-        "redDirt" ->> #redDirt
-        "redFox" ->> #redFox
-        "rice" ->> #rice
-        "richLilac" ->> #richLilac
-        "robinEggBlue" ->> #robinEggBlue
-        "roguePink" ->> #roguePink
-        "romanSilver" ->> #romanSilver
-        "rose" ->> #rose
-        "roseDust" ->> #roseDust
-        "roseGold" ->> #roseGold
-        "roseRed" ->> #roseRed
-        "rosyBrown" ->> #rosyBrown
-        "rosyFinch" ->> #rosyFinch
-        "rosyPink" ->> #rosyPink
-        "royalBlue" ->> #royalBlue
-        "rubberDuckyYellow" ->> #rubberDuckyYellow
-        "rubyRed" ->> #rubyRed
-        "rust" ->> #rust
-        "saddleBrown" ->> #saddleBrown
-        "saffron" ->> #saffron
-        "saffronRed" ->> #saffronRed
-        "sage" ->> #sage
-        "sageGreen" ->> #sageGreen
-        "saladGreen" ->> #saladGreen
-        "salmon" ->> #salmon
-        "sand" ->> #sand
-        "sandstone" ->> #sandstone
-        "sandyBrown" ->> #sandyBrown
-        "sangria" ->> #sangria
-        "sapphireBlue" ->> #sapphireBlue
-        "scarlet" ->> #scarlet
-        "schoolBusYellow" ->> #schoolBusYellow
-        "seaBlue" ->> #seaBlue
-        "seafoamGreen" ->> #seafoamGreen
-        "seaGreen" ->> #seaGreen
-        "seaShell" ->> #seaShell
-        "seaTurtleGreen" ->> #seaTurtleGreen
-        "seaweedGreen" ->> #seaweedGreen
-        "sedona" ->> #sedona
-        "sepia" ->> #sepia
-        "sepiaBrown" ->> #sepiaBrown
-        "shamrockGreen" ->> #shamrockGreen
-        "shockingOrange" ->> #shockingOrange
-        "sienna" ->> #sienna
-        "silkBlue" ->> #silkBlue
-        "silver" ->> #silver
-        "silverPink" ->> #silverPink
-        "skyBlue" ->> #skyBlue
-        "skyBlueDress" ->> #skyBlueDress
-        "slateBlue" ->> #slateBlue
-        "slateBlueGrey" ->> #slateBlueGrey
-        "slateGraniteGray" ->> #slateGraniteGray
-        "slateGray" ->> #slateGray
-        "slimeGreen" ->> #slimeGreen
-        "smokeyGray" ->> #smokeyGray
-        "snow" ->> #snow
-        "softIvory" ->> #softIvory
-        "sonicSilver" ->> #sonicSilver
-        "springGreen" ->> #springGreen
-        "steelBlue" ->> #steelBlue
-        "stoplightGoGreen" ->> #stoplightGoGreen
-        "sunriseOrange" ->> #sunriseOrange
-        "sunYellow" ->> #sunYellow
-        "tan" ->> #tan
-        "tanBrown" ->> #tanBrown
-        "tangerine" ->> #tangerine
-        "taupe" ->> #taupe
-        "teaGreen" ->> #teaGreen
-        "teal" ->> #teal
-        "thistle" ->> #thistle
-        "tiffanyBlue" ->> #tiffanyBlue
-        "tigerOrange" ->> #tigerOrange
-        "tomato" ->> #tomato
-        "tomatoSauceRed" ->> #tomatoSauceRed
-        "tronBlue" ->> #tronBlue
-        "tulipPink" ->> #tulipPink
-        "turquoise" ->> #turquoise
-        "tyrianPurple" ->> #tyrianPurple
-        "unbleachedSilk" ->> #unbleachedSilk
-        "valentineRed" ->> #valentineRed
-        "vampireGray" ->> #vampireGray
-        "vanilla" ->> #vanilla
-        "velvetMaroon" ->> #velvetMaroon
-        "venomGreen" ->> #venomGreen
-        "violaPurple" ->> #violaPurple
-        "violet" ->> #violet
-        "violetRed" ->> #violetRed
-        "water" ->> #water
-        "watermelonPink" ->> #watermelonPink
-        "westernCharcoal" ->> #westernCharcoal
-        "wheat" ->> #wheat
-        "white" ->> #white
-        "whiteChocolate" ->> #whiteChocolate
-        "whiteSmoke" ->> #whiteSmoke
-        "windowsBlue" ->> #windowsBlue
-        "wineRed" ->> #wineRed
-        "wisteriaPurple" ->> #wisteriaPurple
-        "wood" ->> #wood
-        "yellow" ->> #yellow
-        "yellowGreen" ->> #yellowGreen
-        "yellowGreenGrosbeak" ->> #yellowGreenGrosbeak
-        "yellowLawnGreen" ->> #yellowLawnGreen
-        "zombieGreen" ->> #zombieGreen    
+    it.async ":block => :color (hsv)" [
+        expects -> equal? #white to :color .hsv [0 0.0 1.0]
+        expects -> equal? #white to :color .hsv [0 0.0 1.0 1.0]
     ]
     
-    section :type []
-    section :version []
+    it.async ":block => :color (hsl)" [
+        expects -> equal? #white to :color .hsl [180 0.0 1.0]
+        expects -> equal? #white to :color .hsl [180 0.0 1.0 1.0]
+    ]
+
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? (#acidGreen) (to :color "acidGreen")
+        expects -> equal? (#algaeGreen) (to :color "algaeGreen")
+        expects -> equal? (#aliceBlue) (to :color "aliceBlue")
+        expects -> equal? (#alienGray) (to :color "alienGray")
+        expects -> equal? (#alienGreen) (to :color "alienGreen")
+        expects -> equal? (#aloeVeraGreen) (to :color "aloeVeraGreen")
+        expects -> equal? (#antiqueBronze) (to :color "antiqueBronze")
+        expects -> equal? (#antiqueWhite) (to :color "antiqueWhite")
+        expects -> equal? (#aquamarine) (to :color "aquamarine")
+        expects -> equal? (#aquamarineStone) (to :color "aquamarineStone")
+        expects -> equal? (#armyBrown) (to :color "armyBrown")
+        expects -> equal? (#armyGreen) (to :color "armyGreen")
+        expects -> equal? (#ashGray) (to :color "ashGray")
+        expects -> equal? (#ashWhite) (to :color "ashWhite")
+        expects -> equal? (#avocadoGreen) (to :color "avocadoGreen")
+        expects -> equal? (#aztechPurple) (to :color "aztechPurple")
+        expects -> equal? (#azure) (to :color "azure")
+        expects -> equal? (#azureBlue) (to :color "azureBlue")
+        expects -> equal? (#babyBlue) (to :color "babyBlue")
+        expects -> equal? (#babyPink) (to :color "babyPink")
+        expects -> equal? (#bakersBrown) (to :color "bakersBrown")
+        expects -> equal? (#balloonBlue) (to :color "balloonBlue")
+        expects -> equal? (#bananaYellow) (to :color "bananaYellow")
+        expects -> equal? (#bashfulPink) (to :color "bashfulPink")
+        expects -> equal? (#basketBallOrange) (to :color "basketBallOrange")
+        expects -> equal? (#battleshipGray) (to :color "battleshipGray")
+        expects -> equal? (#beanRed) (to :color "beanRed")
+        expects -> equal? (#beer) (to :color "beer")
+        expects -> equal? (#beetleGreen) (to :color "beetleGreen")
+        expects -> equal? (#beeYellow) (to :color "beeYellow")
+        expects -> equal? (#beige) (to :color "beige")
+        expects -> equal? (#bisque) (to :color "bisque")
+        expects -> equal? (#black) (to :color "black")
+        expects -> equal? (#blackBean) (to :color "blackBean")
+        expects -> equal? (#blackCat) (to :color "blackCat")
+        expects -> equal? (#blackCow) (to :color "blackCow")
+        expects -> equal? (#blackEel) (to :color "blackEel")
+        expects -> equal? (#blanchedAlmond) (to :color "blanchedAlmond")
+        expects -> equal? (#blonde) (to :color "blonde")
+        expects -> equal? (#bloodNight) (to :color "bloodNight")
+        expects -> equal? (#bloodRed) (to :color "bloodRed")
+        expects -> equal? (#blossomPink) (to :color "blossomPink")
+        expects -> equal? (#blue) (to :color "blue")
+        expects -> equal? (#blueAngel) (to :color "blueAngel")
+        expects -> equal? (#blueberryBlue) (to :color "blueberryBlue")
+        expects -> equal? (#blueDiamond) (to :color "blueDiamond")
+        expects -> equal? (#blueDress) (to :color "blueDress")
+        expects -> equal? (#blueEyes) (to :color "blueEyes")
+        expects -> equal? (#blueGray) (to :color "blueGray")
+        expects -> equal? (#blueGreen) (to :color "blueGreen")
+        expects -> equal? (#blueHosta) (to :color "blueHosta")
+        expects -> equal? (#blueIvy) (to :color "blueIvy")
+        expects -> equal? (#blueJay) (to :color "blueJay")
+        expects -> equal? (#blueKoi) (to :color "blueKoi")
+        expects -> equal? (#blueLagoon) (to :color "blueLagoon")
+        expects -> equal? (#blueLotus) (to :color "blueLotus")
+        expects -> equal? (#blueMossGreen) (to :color "blueMossGreen")
+        expects -> equal? (#blueOrchid) (to :color "blueOrchid")
+        expects -> equal? (#blueRibbon) (to :color "blueRibbon")
+        expects -> equal? (#blueTurquoise) (to :color "blueTurquoise")
+        expects -> equal? (#blueViolet) (to :color "blueViolet")
+        expects -> equal? (#blueWhale) (to :color "blueWhale")
+        expects -> equal? (#blueZircon) (to :color "blueZircon")
+        expects -> equal? (#blush) (to :color "blush")
+        expects -> equal? (#blushPink) (to :color "blushPink")
+        expects -> equal? (#blushRed) (to :color "blushRed")
+        expects -> equal? (#boldYellow) (to :color "boldYellow")
+        expects -> equal? (#brass) (to :color "brass")
+        expects -> equal? (#brightBlue) (to :color "brightBlue")
+        expects -> equal? (#brightCyan) (to :color "brightCyan")
+        expects -> equal? (#brightGold) (to :color "brightGold")
+        expects -> equal? (#brightGreen) (to :color "brightGreen")
+        expects -> equal? (#brightLilac) (to :color "brightLilac")
+        expects -> equal? (#brightMaroon) (to :color "brightMaroon")
+        expects -> equal? (#brightNavyBlue) (to :color "brightNavyBlue")
+        expects -> equal? (#brightNeonPink) (to :color "brightNeonPink")
+        expects -> equal? (#brightOrange) (to :color "brightOrange")
+        expects -> equal? (#brightPurple) (to :color "brightPurple")
+        expects -> equal? (#brightTurquoise) (to :color "brightTurquoise")
+        expects -> equal? (#bronze) (to :color "bronze")
+        expects -> equal? (#brown) (to :color "brown")
+        expects -> equal? (#brownBear) (to :color "brownBear")
+        expects -> equal? (#brownSand) (to :color "brownSand")
+        expects -> equal? (#brownSugar) (to :color "brownSugar")
+        expects -> equal? (#bulletShell) (to :color "bulletShell")
+        expects -> equal? (#burgundy) (to :color "burgundy")
+        expects -> equal? (#burlyWood) (to :color "burlyWood")
+        expects -> equal? (#burntPink) (to :color "burntPink")
+        expects -> equal? (#butterflyBlue) (to :color "butterflyBlue")
+        expects -> equal? (#cadetBlue) (to :color "cadetBlue")
+        expects -> equal? (#cadillacPink) (to :color "cadillacPink")
+        expects -> equal? (#camelBrown) (to :color "camelBrown")
+        expects -> equal? (#camouflageGreen) (to :color "camouflageGreen")
+        expects -> equal? (#canaryBlue) (to :color "canaryBlue")
+        expects -> equal? (#canaryYellow) (to :color "canaryYellow")
+        expects -> equal? (#cantaloupe) (to :color "cantaloupe")
+        expects -> equal? (#caramel) (to :color "caramel")
+        expects -> equal? (#carbonGray) (to :color "carbonGray")
+        expects -> equal? (#carbonRed) (to :color "carbonRed")
+        expects -> equal? (#cardboardBrown) (to :color "cardboardBrown")
+        expects -> equal? (#carnationPink) (to :color "carnationPink")
+        expects -> equal? (#carrotOrange) (to :color "carrotOrange")
+        expects -> equal? (#celeste) (to :color "celeste")
+        expects -> equal? (#chameleonGreen) (to :color "chameleonGreen")
+        expects -> equal? (#champagne) (to :color "champagne")
+        expects -> equal? (#charcoal) (to :color "charcoal")
+        expects -> equal? (#charcoalBlue) (to :color "charcoalBlue")
+        expects -> equal? (#chartreuse) (to :color "chartreuse")
+        expects -> equal? (#cherryRed) (to :color "cherryRed")
+        expects -> equal? (#chestnut) (to :color "chestnut")
+        expects -> equal? (#chestnutRed) (to :color "chestnutRed")
+        expects -> equal? (#chilliPepper) (to :color "chilliPepper")
+        expects -> equal? (#chocolate) (to :color "chocolate")
+        expects -> equal? (#chocolateBrown) (to :color "chocolateBrown")
+        expects -> equal? (#cinnamon) (to :color "cinnamon")
+        expects -> equal? (#clemantisViolet) (to :color "clemantisViolet")
+        expects -> equal? (#cloudyGray) (to :color "cloudyGray")
+        expects -> equal? (#cloverGreen) (to :color "cloverGreen")
+        expects -> equal? (#cobaltBlue) (to :color "cobaltBlue")
+        expects -> equal? (#coffee) (to :color "coffee")
+        expects -> equal? (#columbiaBlue) (to :color "columbiaBlue")
+        expects -> equal? (#constructionConeOrange) (to :color "constructionConeOrange")
+        expects -> equal? (#cookieBrown) (to :color "cookieBrown")
+        expects -> equal? (#copper) (to :color "copper")
+        expects -> equal? (#copperRed) (to :color "copperRed")
+        expects -> equal? (#coral) (to :color "coral")
+        expects -> equal? (#coralBlue) (to :color "coralBlue")
+        expects -> equal? (#cornflowerBlue) (to :color "cornflowerBlue")
+        expects -> equal? (#cornsilk) (to :color "cornsilk")
+        expects -> equal? (#cornYellow) (to :color "cornYellow")
+        expects -> equal? (#cotton) (to :color "cotton")
+        expects -> equal? (#cottonCandy) (to :color "cottonCandy")
+        expects -> equal? (#cranberry) (to :color "cranberry")
+        expects -> equal? (#cream) (to :color "cream")
+        expects -> equal? (#crimson) (to :color "crimson")
+        expects -> equal? (#crimsonPurple) (to :color "crimsonPurple")
+        expects -> equal? (#crocusPurple) (to :color "crocusPurple")
+        expects -> equal? (#crystalBlue) (to :color "crystalBlue")
+        expects -> equal? (#cyan) (to :color "cyan")
+        expects -> equal? (#cyanOpaque) (to :color "cyanOpaque")
+        expects -> equal? (#darkBisque) (to :color "darkBisque")
+        expects -> equal? (#darkBlonde) (to :color "darkBlonde")
+        expects -> equal? (#darkBlue) (to :color "darkBlue")
+        expects -> equal? (#darkBlueGrey) (to :color "darkBlueGrey")
+        expects -> equal? (#darkBrown) (to :color "darkBrown")
+        expects -> equal? (#darkCarnationPink) (to :color "darkCarnationPink")
+        expects -> equal? (#darkCoffee) (to :color "darkCoffee")
+        expects -> equal? (#darkCyan) (to :color "darkCyan")
+        expects -> equal? (#darkForestGreen) (to :color "darkForestGreen")
+        expects -> equal? (#darkGoldenRod) (to :color "darkGoldenRod")
+        expects -> equal? (#darkGray) (to :color "darkGray")
+        expects -> equal? (#darkGray) (to :color "darkGray")
+        expects -> equal? (#darkGreen) (to :color "darkGreen")
+        expects -> equal? (#darkHotPink) (to :color "darkHotPink")
+        expects -> equal? (#darkKhaki) (to :color "darkKhaki")
+        expects -> equal? (#darkLimeGreen) (to :color "darkLimeGreen")
+        expects -> equal? (#darkMagenta) (to :color "darkMagenta")
+        expects -> equal? (#darkMint) (to :color "darkMint")
+        expects -> equal? (#darkMoccasin) (to :color "darkMoccasin")
+        expects -> equal? (#darkOliveGreen) (to :color "darkOliveGreen")
+        expects -> equal? (#darkOrange) (to :color "darkOrange")
+        expects -> equal? (#darkOrchid) (to :color "darkOrchid")
+        expects -> equal? (#darkPink) (to :color "darkPink")
+        expects -> equal? (#darkPurple) (to :color "darkPurple")
+        expects -> equal? (#darkRaspberry) (to :color "darkRaspberry")
+        expects -> equal? (#darkRed) (to :color "darkRed")
+        expects -> equal? (#darkSalmon) (to :color "darkSalmon")
+        expects -> equal? (#darkSeaGreen) (to :color "darkSeaGreen")
+        expects -> equal? (#darkSienna) (to :color "darkSienna")
+        expects -> equal? (#darkSlate) (to :color "darkSlate")
+        expects -> equal? (#darkSlateBlue) (to :color "darkSlateBlue")
+        expects -> equal? (#darkSlateGray) (to :color "darkSlateGray")
+        expects -> equal? (#darkTurquoise) (to :color "darkTurquoise")
+        expects -> equal? (#darkViolet) (to :color "darkViolet")
+        expects -> equal? (#darkYellow) (to :color "darkYellow")
+        expects -> equal? (#daySkyBlue) (to :color "daySkyBlue")
+        expects -> equal? (#deepEmeraldGreen) (to :color "deepEmeraldGreen")
+        expects -> equal? (#deepMauve) (to :color "deepMauve")
+        expects -> equal? (#deepPeach) (to :color "deepPeach")
+        expects -> equal? (#deepPeriwinkle) (to :color "deepPeriwinkle")
+        expects -> equal? (#deepPink) (to :color "deepPink")
+        expects -> equal? (#deepPurple) (to :color "deepPurple")
+        expects -> equal? (#deepRed) (to :color "deepRed")
+        expects -> equal? (#deepRose) (to :color "deepRose")
+        expects -> equal? (#deepSea) (to :color "deepSea")
+        expects -> equal? (#deepSeaBlue) (to :color "deepSeaBlue")
+        expects -> equal? (#deepSeaGreen) (to :color "deepSeaGreen")
+        expects -> equal? (#deepSkyBlue) (to :color "deepSkyBlue")
+        expects -> equal? (#deepTeal) (to :color "deepTeal")
+        expects -> equal? (#deepTurquoise) (to :color "deepTurquoise")
+        expects -> equal? (#deepYellow) (to :color "deepYellow")
+        expects -> equal? (#deerBrown) (to :color "deerBrown")
+        expects -> equal? (#denimBlue) (to :color "denimBlue")
+        expects -> equal? (#denimDarkBlue) (to :color "denimDarkBlue")
+        expects -> equal? (#desertSand) (to :color "desertSand")
+        expects -> equal? (#dimGray) (to :color "dimGray")
+        expects -> equal? (#dimorphothecaMagenta) (to :color "dimorphothecaMagenta")
+        expects -> equal? (#dinosaurGreen) (to :color "dinosaurGreen")
+        expects -> equal? (#dodgerBlue) (to :color "dodgerBlue")
+        expects -> equal? (#dollarBillGreen) (to :color "dollarBillGreen")
+        expects -> equal? (#donutPink) (to :color "donutPink")
+        expects -> equal? (#dragonGreen) (to :color "dragonGreen")
+        expects -> equal? (#dullGreenYellow) (to :color "dullGreenYellow")
+        expects -> equal? (#dullPurple) (to :color "dullPurple")
+        expects -> equal? (#dullSeaGreen) (to :color "dullSeaGreen")
+        expects -> equal? (#earthBlue) (to :color "earthBlue")
+        expects -> equal? (#earthGreen) (to :color "earthGreen")
+        expects -> equal? (#eggplant) (to :color "eggplant")
+        expects -> equal? (#eggShell) (to :color "eggShell")
+        expects -> equal? (#electricBlue) (to :color "electricBlue")
+        expects -> equal? (#emerald) (to :color "emerald")
+        expects -> equal? (#emeraldGreen) (to :color "emeraldGreen")
+        expects -> equal? (#fallForestGreen) (to :color "fallForestGreen")
+        expects -> equal? (#fallLeafBrown) (to :color "fallLeafBrown")
+        expects -> equal? (#fernGreen) (to :color "fernGreen")
+        expects -> equal? (#ferrariRed) (to :color "ferrariRed")
+        expects -> equal? (#fireBrick) (to :color "fireBrick")
+        expects -> equal? (#fireEngineRed) (to :color "fireEngineRed")
+        expects -> equal? (#flamingoPink) (to :color "flamingoPink")
+        expects -> equal? (#floralWhite) (to :color "floralWhite")
+        expects -> equal? (#forestGreen) (to :color "forestGreen")
+        expects -> equal? (#frenchLilac) (to :color "frenchLilac")
+        expects -> equal? (#frogGreen) (to :color "frogGreen")
+        expects -> equal? (#gainsboro) (to :color "gainsboro")
+        expects -> equal? (#ghostWhite) (to :color "ghostWhite")
+        expects -> equal? (#gingerBrown) (to :color "gingerBrown")
+        expects -> equal? (#glacialBlueIce) (to :color "glacialBlueIce")
+        expects -> equal? (#gold) (to :color "gold")
+        expects -> equal? (#goldenBlonde) (to :color "goldenBlonde")
+        expects -> equal? (#goldenBrown) (to :color "goldenBrown")
+        expects -> equal? (#goldenRod) (to :color "goldenRod")
+        expects -> equal? (#goldenSilk) (to :color "goldenSilk")
+        expects -> equal? (#goldenYellow) (to :color "goldenYellow")
+        expects -> equal? (#granite) (to :color "granite")
+        expects -> equal? (#grape) (to :color "grape")
+        expects -> equal? (#grapefruit) (to :color "grapefruit")
+        expects -> equal? (#gray) (to :color "gray")
+        expects -> equal? (#grayBrown) (to :color "grayBrown")
+        expects -> equal? (#grayCloud) (to :color "grayCloud")
+        expects -> equal? (#grayDolphin) (to :color "grayDolphin")
+        expects -> equal? (#grayGoose) (to :color "grayGoose")
+        expects -> equal? (#grayishTurquoise) (to :color "grayishTurquoise")
+        expects -> equal? (#grayWolf) (to :color "grayWolf")
+        expects -> equal? (#green) (to :color "green")
+        expects -> equal? (#greenApple) (to :color "greenApple")
+        expects -> equal? (#greenishBlue) (to :color "greenishBlue")
+        expects -> equal? (#greenOnion) (to :color "greenOnion")
+        expects -> equal? (#greenPeas) (to :color "greenPeas")
+        expects -> equal? (#greenPepper) (to :color "greenPepper")
+        expects -> equal? (#greenSnake) (to :color "greenSnake")
+        expects -> equal? (#greenThumb) (to :color "greenThumb")
+        expects -> equal? (#greenYellow) (to :color "greenYellow")
+        expects -> equal? (#gulfBlue) (to :color "gulfBlue")
+        expects -> equal? (#gunmetal) (to :color "gunmetal")
+        expects -> equal? (#halloweenOrange) (to :color "halloweenOrange")
+        expects -> equal? (#harvestGold) (to :color "harvestGold")
+        expects -> equal? (#hazel) (to :color "hazel")
+        expects -> equal? (#hazelGreen) (to :color "hazelGreen")
+        expects -> equal? (#heavenlyBlue) (to :color "heavenlyBlue")
+        expects -> equal? (#heliotropePurple) (to :color "heliotropePurple")
+        expects -> equal? (#honeyDew) (to :color "honeyDew")
+        expects -> equal? (#hotDeepPink) (to :color "hotDeepPink")
+        expects -> equal? (#hotPink) (to :color "hotPink")
+        expects -> equal? (#hummingbirdGreen) (to :color "hummingbirdGreen")
+        expects -> equal? (#iceberg) (to :color "iceberg")
+        expects -> equal? (#iguanaGreen) (to :color "iguanaGreen")
+        expects -> equal? (#indianRed) (to :color "indianRed")
+        expects -> equal? (#indianSaffron) (to :color "indianSaffron")
+        expects -> equal? (#indigo) (to :color "indigo")
+        expects -> equal? (#iridium) (to :color "iridium")
+        expects -> equal? (#ironGray) (to :color "ironGray")
+        expects -> equal? (#ivory) (to :color "ivory")
+        expects -> equal? (#jade) (to :color "jade")
+        expects -> equal? (#jadeGreen) (to :color "jadeGreen")
+        expects -> equal? (#jasminePurple) (to :color "jasminePurple")
+        expects -> equal? (#jeansBlue) (to :color "jeansBlue")
+        expects -> equal? (#jellyfish) (to :color "jellyfish")
+        expects -> equal? (#jetGray) (to :color "jetGray")
+        expects -> equal? (#jungleGreen) (to :color "jungleGreen")
+        expects -> equal? (#kellyGreen) (to :color "kellyGreen")
+        expects -> equal? (#khaki) (to :color "khaki")
+        expects -> equal? (#khakiRose) (to :color "khakiRose")
+        expects -> equal? (#lapisBlue) (to :color "lapisBlue")
+        expects -> equal? (#lavaRed) (to :color "lavaRed")
+        expects -> equal? (#lavender) (to :color "lavender")
+        expects -> equal? (#lavenderBlue) (to :color "lavenderBlue")
+        expects -> equal? (#lavenderBlush) (to :color "lavenderBlush")
+        expects -> equal? (#lavenderPinocchio) (to :color "lavenderPinocchio")
+        expects -> equal? (#lavenderPurple) (to :color "lavenderPurple")
+        expects -> equal? (#lawnGreen) (to :color "lawnGreen")
+        expects -> equal? (#lemonChiffon) (to :color "lemonChiffon")
+        expects -> equal? (#lightAquamarine) (to :color "lightAquamarine")
+        expects -> equal? (#lightBlack) (to :color "lightBlack")
+        expects -> equal? (#lightBlue) (to :color "lightBlue")
+        expects -> equal? (#lightBrown) (to :color "lightBrown")
+        expects -> equal? (#lightCopper) (to :color "lightCopper")
+        expects -> equal? (#lightCoral) (to :color "lightCoral")
+        expects -> equal? (#lightCyan) (to :color "lightCyan")
+        expects -> equal? (#lightDayBlue) (to :color "lightDayBlue")
+        expects -> equal? (#lightFrenchBeige) (to :color "lightFrenchBeige")
+        expects -> equal? (#lightGold) (to :color "lightGold")
+        expects -> equal? (#lightGoldenRodYellow) (to :color "lightGoldenRodYellow")
+        expects -> equal? (#lightGray) (to :color "lightGray")
+        expects -> equal? (#lightGreen) (to :color "lightGreen")
+        expects -> equal? (#lightJade) (to :color "lightJade")
+        expects -> equal? (#lightOrange) (to :color "lightOrange")
+        expects -> equal? (#lightPink) (to :color "lightPink")
+        expects -> equal? (#lightPurple) (to :color "lightPurple")
+        expects -> equal? (#lightPurpleBlue) (to :color "lightPurpleBlue")
+        expects -> equal? (#lightRed) (to :color "lightRed")
+        expects -> equal? (#lightRose) (to :color "lightRose")
+        expects -> equal? (#lightRoseGreen) (to :color "lightRoseGreen")
+        expects -> equal? (#lightSalmon) (to :color "lightSalmon")
+        expects -> equal? (#lightSalmonRose) (to :color "lightSalmonRose")
+        expects -> equal? (#lightSeaGreen) (to :color "lightSeaGreen")
+        expects -> equal? (#lightSkyBlue) (to :color "lightSkyBlue")
+        expects -> equal? (#lightSlate) (to :color "lightSlate")
+        expects -> equal? (#lightSlateBlue) (to :color "lightSlateBlue")
+        expects -> equal? (#lightSlateGray) (to :color "lightSlateGray")
+        expects -> equal? (#lightSteelBlue) (to :color "lightSteelBlue")
+        expects -> equal? (#lightWhite) (to :color "lightWhite")
+        expects -> equal? (#lightYellow) (to :color "lightYellow")
+        expects -> equal? (#lilac) (to :color "lilac")
+        expects -> equal? (#lime) (to :color "lime")
+        expects -> equal? (#limeGreen) (to :color "limeGreen")
+        expects -> equal? (#limeMintGreen) (to :color "limeMintGreen")
+        expects -> equal? (#linen) (to :color "linen")
+        expects -> equal? (#lipstickPink) (to :color "lipstickPink")
+        expects -> equal? (#lovelyPurple) (to :color "lovelyPurple")
+        expects -> equal? (#loveRed) (to :color "loveRed")
+        expects -> equal? (#macaroniAndCheese) (to :color "macaroniAndCheese")
+        expects -> equal? (#macawBlueGreen) (to :color "macawBlueGreen")
+        expects -> equal? (#magenta) (to :color "magenta")
+        expects -> equal? (#magicMint) (to :color "magicMint")
+        expects -> equal? (#mahogany) (to :color "mahogany")
+        expects -> equal? (#mangoOrange) (to :color "mangoOrange")
+        expects -> equal? (#marbleBlue) (to :color "marbleBlue")
+        expects -> equal? (#maroon) (to :color "maroon")
+        expects -> equal? (#mauve) (to :color "mauve")
+        expects -> equal? (#mauveTaupe) (to :color "mauveTaupe")
+        expects -> equal? (#mediumAquaMarine) (to :color "mediumAquaMarine")
+        expects -> equal? (#mediumBlue) (to :color "mediumBlue")
+        expects -> equal? (#mediumForestGreen) (to :color "mediumForestGreen")
+        expects -> equal? (#mediumOrchid) (to :color "mediumOrchid")
+        expects -> equal? (#mediumPurple) (to :color "mediumPurple")
+        expects -> equal? (#mediumSeaGreen) (to :color "mediumSeaGreen")
+        expects -> equal? (#mediumSlateBlue) (to :color "mediumSlateBlue")
+        expects -> equal? (#mediumSpringGreen) (to :color "mediumSpringGreen")
+        expects -> equal? (#mediumTeal) (to :color "mediumTeal")
+        expects -> equal? (#mediumTurquoise) (to :color "mediumTurquoise")
+        expects -> equal? (#mediumVioletRed) (to :color "mediumVioletRed")
+        expects -> equal? (#metallicGold) (to :color "metallicGold")
+        expects -> equal? (#metallicSilver) (to :color "metallicSilver")
+        expects -> equal? (#middayBlue) (to :color "middayBlue")
+        expects -> equal? (#midnight) (to :color "midnight")
+        expects -> equal? (#midnightBlue) (to :color "midnightBlue")
+        expects -> equal? (#milkChocolate) (to :color "milkChocolate")
+        expects -> equal? (#milkWhite) (to :color "milkWhite")
+        expects -> equal? (#mint) (to :color "mint")
+        expects -> equal? (#mintCream) (to :color "mintCream")
+        expects -> equal? (#mintGreen) (to :color "mintGreen")
+        expects -> equal? (#mistBlue) (to :color "mistBlue")
+        expects -> equal? (#mistyRose) (to :color "mistyRose")
+        expects -> equal? (#moccasin) (to :color "moccasin")
+        expects -> equal? (#mocha) (to :color "mocha")
+        expects -> equal? (#mustardYellow) (to :color "mustardYellow")
+        expects -> equal? (#navajoWhite) (to :color "navajoWhite")
+        expects -> equal? (#navy) (to :color "navy")
+        expects -> equal? (#nebulaGreen) (to :color "nebulaGreen")
+        expects -> equal? (#neonBlue) (to :color "neonBlue")
+        expects -> equal? (#neonGreen) (to :color "neonGreen")
+        expects -> equal? (#neonHotPink) (to :color "neonHotPink")
+        expects -> equal? (#neonOrange) (to :color "neonOrange")
+        expects -> equal? (#neonPink) (to :color "neonPink")
+        expects -> equal? (#neonPurple) (to :color "neonPurple")
+        expects -> equal? (#neonRed) (to :color "neonRed")
+        expects -> equal? (#neonYellow) (to :color "neonYellow")
+        expects -> equal? (#neonYellowGreen) (to :color "neonYellowGreen")
+        expects -> equal? (#newMidnightBlue) (to :color "newMidnightBlue")
+        expects -> equal? (#night) (to :color "night")
+        expects -> equal? (#nightBlue) (to :color "nightBlue")
+        expects -> equal? (#northernLightsBlue) (to :color "northernLightsBlue")
+        expects -> equal? (#oakBrown) (to :color "oakBrown")
+        expects -> equal? (#oceanBlue) (to :color "oceanBlue")
+        expects -> equal? (#offWhite) (to :color "offWhite")
+        expects -> equal? (#oil) (to :color "oil")
+        expects -> equal? (#oldBurgundy) (to :color "oldBurgundy")
+        expects -> equal? (#oldLace) (to :color "oldLace")
+        expects -> equal? (#olive) (to :color "olive")
+        expects -> equal? (#oliveDrab) (to :color "oliveDrab")
+        expects -> equal? (#oliveGreen) (to :color "oliveGreen")
+        expects -> equal? (#orange) (to :color "orange")
+        expects -> equal? (#orangeGold) (to :color "orangeGold")
+        expects -> equal? (#orangeRed) (to :color "orangeRed")
+        expects -> equal? (#orangeSalmon) (to :color "orangeSalmon")
+        expects -> equal? (#orangeYellow) (to :color "orangeYellow")
+        expects -> equal? (#orchid) (to :color "orchid")
+        expects -> equal? (#orchidPurple) (to :color "orchidPurple")
+        expects -> equal? (#organicBrown) (to :color "organicBrown")
+        expects -> equal? (#paleBlueLily) (to :color "paleBlueLily")
+        expects -> equal? (#paleGoldenRod) (to :color "paleGoldenRod")
+        expects -> equal? (#paleGreen) (to :color "paleGreen")
+        expects -> equal? (#paleLilac) (to :color "paleLilac")
+        expects -> equal? (#paleSilver) (to :color "paleSilver")
+        expects -> equal? (#paleTurquoise) (to :color "paleTurquoise")
+        expects -> equal? (#paleVioletRed) (to :color "paleVioletRed")
+        expects -> equal? (#papayaOrange) (to :color "papayaOrange")
+        expects -> equal? (#papayaWhip) (to :color "papayaWhip")
+        expects -> equal? (#parchment) (to :color "parchment")
+        expects -> equal? (#parrotGreen) (to :color "parrotGreen")
+        expects -> equal? (#pastelBlue) (to :color "pastelBlue")
+        expects -> equal? (#pastelGreen) (to :color "pastelGreen")
+        expects -> equal? (#pastelLightBlue) (to :color "pastelLightBlue")
+        expects -> equal? (#pastelOrange) (to :color "pastelOrange")
+        expects -> equal? (#pastelPink) (to :color "pastelPink")
+        expects -> equal? (#pastelPurple) (to :color "pastelPurple")
+        expects -> equal? (#pastelRed) (to :color "pastelRed")
+        expects -> equal? (#pastelViolet) (to :color "pastelViolet")
+        expects -> equal? (#pastelYellow) (to :color "pastelYellow")
+        expects -> equal? (#peach) (to :color "peach")
+        expects -> equal? (#peachPuff) (to :color "peachPuff")
+        expects -> equal? (#peaGreen) (to :color "peaGreen")
+        expects -> equal? (#pearl) (to :color "pearl")
+        expects -> equal? (#periwinkle) (to :color "periwinkle")
+        expects -> equal? (#periwinklePink) (to :color "periwinklePink")
+        expects -> equal? (#periwinklePurple) (to :color "periwinklePurple")
+        expects -> equal? (#peru) (to :color "peru")
+        expects -> equal? (#pigPink) (to :color "pigPink")
+        expects -> equal? (#pineGreen) (to :color "pineGreen")
+        expects -> equal? (#pink) (to :color "pink")
+        expects -> equal? (#pinkBrown) (to :color "pinkBrown")
+        expects -> equal? (#pinkBubbleGum) (to :color "pinkBubbleGum")
+        expects -> equal? (#pinkCoral) (to :color "pinkCoral")
+        expects -> equal? (#pinkCupcake) (to :color "pinkCupcake")
+        expects -> equal? (#pinkDaisy) (to :color "pinkDaisy")
+        expects -> equal? (#pinkLemonade) (to :color "pinkLemonade")
+        expects -> equal? (#pinkPlum) (to :color "pinkPlum")
+        expects -> equal? (#pinkRose) (to :color "pinkRose")
+        expects -> equal? (#pinkViolet) (to :color "pinkViolet")
+        expects -> equal? (#pistachioGreen) (to :color "pistachioGreen")
+        expects -> equal? (#platinum) (to :color "platinum")
+        expects -> equal? (#platinumGray) (to :color "platinumGray")
+        expects -> equal? (#platinumSilver) (to :color "platinumSilver")
+        expects -> equal? (#plum) (to :color "plum")
+        expects -> equal? (#plumPie) (to :color "plumPie")
+        expects -> equal? (#plumPurple) (to :color "plumPurple")
+        expects -> equal? (#plumVelvet) (to :color "plumVelvet")
+        expects -> equal? (#powderBlue) (to :color "powderBlue")
+        expects -> equal? (#puce) (to :color "puce")
+        expects -> equal? (#pumpkinOrange) (to :color "pumpkinOrange")
+        expects -> equal? (#purple) (to :color "purple")
+        expects -> equal? (#purpleAmethyst) (to :color "purpleAmethyst")
+        expects -> equal? (#purpleDaffodil) (to :color "purpleDaffodil")
+        expects -> equal? (#purpleDragon) (to :color "purpleDragon")
+        expects -> equal? (#purpleFlower) (to :color "purpleFlower")
+        expects -> equal? (#purpleHaze) (to :color "purpleHaze")
+        expects -> equal? (#purpleIris) (to :color "purpleIris")
+        expects -> equal? (#purpleJam) (to :color "purpleJam")
+        expects -> equal? (#purpleLily) (to :color "purpleLily")
+        expects -> equal? (#purpleMaroon) (to :color "purpleMaroon")
+        expects -> equal? (#purpleMimosa) (to :color "purpleMimosa")
+        expects -> equal? (#purpleMonster) (to :color "purpleMonster")
+        expects -> equal? (#purpleNavy) (to :color "purpleNavy")
+        expects -> equal? (#purplePink) (to :color "purplePink")
+        expects -> equal? (#purplePlum) (to :color "purplePlum")
+        expects -> equal? (#purpleSageBush) (to :color "purpleSageBush")
+        expects -> equal? (#purpleThistle) (to :color "purpleThistle")
+        expects -> equal? (#purpleViolet) (to :color "purpleViolet")
+        expects -> equal? (#raspberry) (to :color "raspberry")
+        expects -> equal? (#raspberryPurple) (to :color "raspberryPurple")
+        expects -> equal? (#ratGray) (to :color "ratGray")
+        expects -> equal? (#rebeccaPurple) (to :color "rebeccaPurple")
+        expects -> equal? (#red) (to :color "red")
+        expects -> equal? (#redBlood) (to :color "redBlood")
+        expects -> equal? (#redDirt) (to :color "redDirt")
+        expects -> equal? (#redFox) (to :color "redFox")
+        expects -> equal? (#rice) (to :color "rice")
+        expects -> equal? (#richLilac) (to :color "richLilac")
+        expects -> equal? (#robinEggBlue) (to :color "robinEggBlue")
+        expects -> equal? (#roguePink) (to :color "roguePink")
+        expects -> equal? (#romanSilver) (to :color "romanSilver")
+        expects -> equal? (#rose) (to :color "rose")
+        expects -> equal? (#roseDust) (to :color "roseDust")
+        expects -> equal? (#roseGold) (to :color "roseGold")
+        expects -> equal? (#roseRed) (to :color "roseRed")
+        expects -> equal? (#rosyBrown) (to :color "rosyBrown")
+        expects -> equal? (#rosyFinch) (to :color "rosyFinch")
+        expects -> equal? (#rosyPink) (to :color "rosyPink")
+        expects -> equal? (#royalBlue) (to :color "royalBlue")
+        expects -> equal? (#rubberDuckyYellow) (to :color "rubberDuckyYellow")
+        expects -> equal? (#rubyRed) (to :color "rubyRed")
+        expects -> equal? (#rust) (to :color "rust")
+        expects -> equal? (#saddleBrown) (to :color "saddleBrown")
+        expects -> equal? (#saffron) (to :color "saffron")
+        expects -> equal? (#saffronRed) (to :color "saffronRed")
+        expects -> equal? (#sage) (to :color "sage")
+        expects -> equal? (#sageGreen) (to :color "sageGreen")
+        expects -> equal? (#saladGreen) (to :color "saladGreen")
+        expects -> equal? (#salmon) (to :color "salmon")
+        expects -> equal? (#sand) (to :color "sand")
+        expects -> equal? (#sandstone) (to :color "sandstone")
+        expects -> equal? (#sandyBrown) (to :color "sandyBrown")
+        expects -> equal? (#sangria) (to :color "sangria")
+        expects -> equal? (#sapphireBlue) (to :color "sapphireBlue")
+        expects -> equal? (#scarlet) (to :color "scarlet")
+        expects -> equal? (#schoolBusYellow) (to :color "schoolBusYellow")
+        expects -> equal? (#seaBlue) (to :color "seaBlue")
+        expects -> equal? (#seafoamGreen) (to :color "seafoamGreen")
+        expects -> equal? (#seaGreen) (to :color "seaGreen")
+        expects -> equal? (#seaShell) (to :color "seaShell")
+        expects -> equal? (#seaTurtleGreen) (to :color "seaTurtleGreen")
+        expects -> equal? (#seaweedGreen) (to :color "seaweedGreen")
+        expects -> equal? (#sedona) (to :color "sedona")
+        expects -> equal? (#sepia) (to :color "sepia")
+        expects -> equal? (#sepiaBrown) (to :color "sepiaBrown")
+        expects -> equal? (#shamrockGreen) (to :color "shamrockGreen")
+        expects -> equal? (#shockingOrange) (to :color "shockingOrange")
+        expects -> equal? (#sienna) (to :color "sienna")
+        expects -> equal? (#silkBlue) (to :color "silkBlue")
+        expects -> equal? (#silver) (to :color "silver")
+        expects -> equal? (#silverPink) (to :color "silverPink")
+        expects -> equal? (#skyBlue) (to :color "skyBlue")
+        expects -> equal? (#skyBlueDress) (to :color "skyBlueDress")
+        expects -> equal? (#slateBlue) (to :color "slateBlue")
+        expects -> equal? (#slateBlueGrey) (to :color "slateBlueGrey")
+        expects -> equal? (#slateGraniteGray) (to :color "slateGraniteGray")
+        expects -> equal? (#slateGray) (to :color "slateGray")
+        expects -> equal? (#slimeGreen) (to :color "slimeGreen")
+        expects -> equal? (#smokeyGray) (to :color "smokeyGray")
+        expects -> equal? (#snow) (to :color "snow")
+        expects -> equal? (#softIvory) (to :color "softIvory")
+        expects -> equal? (#sonicSilver) (to :color "sonicSilver")
+        expects -> equal? (#springGreen) (to :color "springGreen")
+        expects -> equal? (#steelBlue) (to :color "steelBlue")
+        expects -> equal? (#stoplightGoGreen) (to :color "stoplightGoGreen")
+        expects -> equal? (#sunriseOrange) (to :color "sunriseOrange")
+        expects -> equal? (#sunYellow) (to :color "sunYellow")
+        expects -> equal? (#tan) (to :color "tan")
+        expects -> equal? (#tanBrown) (to :color "tanBrown")
+        expects -> equal? (#tangerine) (to :color "tangerine")
+        expects -> equal? (#taupe) (to :color "taupe")
+        expects -> equal? (#teaGreen) (to :color "teaGreen")
+        expects -> equal? (#teal) (to :color "teal")
+        expects -> equal? (#thistle) (to :color "thistle")
+        expects -> equal? (#tiffanyBlue) (to :color "tiffanyBlue")
+        expects -> equal? (#tigerOrange) (to :color "tigerOrange")
+        expects -> equal? (#tomato) (to :color "tomato")
+        expects -> equal? (#tomatoSauceRed) (to :color "tomatoSauceRed")
+        expects -> equal? (#tronBlue) (to :color "tronBlue")
+        expects -> equal? (#tulipPink) (to :color "tulipPink")
+        expects -> equal? (#turquoise) (to :color "turquoise")
+        expects -> equal? (#tyrianPurple) (to :color "tyrianPurple")
+        expects -> equal? (#unbleachedSilk) (to :color "unbleachedSilk")
+        expects -> equal? (#valentineRed) (to :color "valentineRed")
+        expects -> equal? (#vampireGray) (to :color "vampireGray")
+        expects -> equal? (#vanilla) (to :color "vanilla")
+        expects -> equal? (#velvetMaroon) (to :color "velvetMaroon")
+        expects -> equal? (#venomGreen) (to :color "venomGreen")
+        expects -> equal? (#violaPurple) (to :color "violaPurple")
+        expects -> equal? (#violet) (to :color "violet")
+        expects -> equal? (#violetRed) (to :color "violetRed")
+        expects -> equal? (#water) (to :color "water")
+        expects -> equal? (#watermelonPink) (to :color "watermelonPink")
+        expects -> equal? (#westernCharcoal) (to :color "westernCharcoal")
+        expects -> equal? (#wheat) (to :color "wheat")
+        expects -> equal? (#white) (to :color "white")
+        expects -> equal? (#whiteChocolate) (to :color "whiteChocolate")
+        expects -> equal? (#whiteSmoke) (to :color "whiteSmoke")
+        expects -> equal? (#windowsBlue) (to :color "windowsBlue")
+        expects -> equal? (#wineRed) (to :color "wineRed")
+        expects -> equal? (#wisteriaPurple) (to :color "wisteriaPurple")
+        expects -> equal? (#wood) (to :color "wood")
+        expects -> equal? (#yellow) (to :color "yellow")
+        expects -> equal? (#yellowGreen) (to :color "yellowGreen")
+        expects -> equal? (#yellowGreenGrosbeak) (to :color "yellowGreenGrosbeak")
+        expects -> equal? (#yellowLawnGreen) (to :color "yellowLawnGreen")
+        expects -> equal? (#zombieGreen) (to :color "zombieGreen")
+    ]
+    
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :complex [
+describe "to :complex" [
 
-    section :block [
-        [1 5] ->> (to :complex [1.0 5.0])
+    it.async "from :block" [
+        expects -> equal? ((to :complex [1.0 5.0])) (to :complex [1 5])
     ]
 
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
-    section :string []
-    section :type []
-    section :version []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :date [
+describe "to :date" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
 
-    section :integer [
-        0 ->> to :date "1969-12-31T21:00:00-03:00"
+    it.async "from :integer" [
+        expects -> equal? (to :date "1969-12-31T21:00:00-03:00") (to :date 0)
     ]
 
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    section :string [
-        "1969-12-31T21:00:00-03:00" ->> to :date "1969-12-31T21:00:00-03:00"
+    it.async "from :string" [
+        expects -> equal? (to :date "1969-12-31T21:00:00-03:00") (to :date "1969-12-31T21:00:00-03:00")
     ]
 
     ; TODO(Types\to): test .format
 
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :dictionary [
+describe "to :dictionary" [
 
-    section :block [
-        ["user" "John"] ->> #[user: "John"]
+    it.async "from :block" [
+        expects -> equal? (#[user: "John"]) (to :dictionary ["user" "John"])
     ]
 
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
-    section :string []
-    section :type []
-    section :version []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :errorKind [
+describe "to :errorKind" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    test.async ":string => :errorKind" [
-        assert -> equal? "example" get (to :errorKind "example") 'label
+    it.async ":string => :errorKind" [
+        expects -> equal? "example" get (to :errorKind "example") 'label
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :floating [
+describe "to :floating" [
 
-    section :block []
-    section :char []
-    section :complex []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
 
-    section :floating [
-        1.0 ->> 1.0
-        0.0 ->> 0.0
-        (neg 1.0) ->> (neg 1.0)
+    it.async "from :floating" [
+        expects -> equal? (1.0) (to :floating 1.0)
+        expects -> equal? (0.0) (to :floating 0.0)
+        expects -> equal? ((neg 1.0)) (to :floating (neg 1.0))
     ]
 
-    section :integer [
-        1 ->> 1.0
-        0 ->> 0.0
-        (neg 1) ->> (neg 1.0)
+    it.async "from :integer" [
+        expects -> equal? (1.0) (to :floating 1)
+        expects -> equal? (0.0) (to :floating 0)
+        expects -> equal? ((neg 1.0)) (to :floating (neg 1))
     ]
 
-    section :logical [
-        true  ->> 1.0
-        false ->> 0.0
-        maybe ->> null
+    it.async "from :logical" [
+        expects -> equal? (1.0) (to :floating true)
+        expects -> equal? (0.0) (to :floating false)
+        expects -> equal? (null) (to :floating maybe)
     ]
 
-    section :null []
+    it "from :null" []
 
-    section :quantity [
-        1`m ->> 1.0
-        0`m ->> 0.0
-        (neg 1`m) ->> (neg 1.0)
+    it.async "from :quantity" [
+        expects -> equal? (1.0) (to :floating 1`m)
+        expects -> equal? (0.0) (to :floating 0`m)
+        expects -> equal? ((neg 1.0)) (to :floating (neg 1`m))
     ]
 
-    section :rational [
-        1:1 ->> 1.0
-        0:1 ->> 0.0
-        (neg 1:1) ->> neg 1.0
+    it.async "from :rational" [
+        expects -> equal? (1.0) (to :floating 1:1)
+        expects -> equal? (0.0) (to :floating 0:1)
+        expects -> equal? (neg 1.0) (to :floating (neg 1:1))
     ]
 
-    section :string [
-        "1.0" ->> 1.0
-        "0.0" ->> 0.0
-        "-1.0" ->> neg 1.0
+    it.async "from :string" [
+        expects -> equal? (1.0) (to :floating "1.0")
+        expects -> equal? (0.0) (to :floating "0.0")
+        expects -> equal? (neg 1.0) (to :floating "-1.0")
     ]
 
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 ]
 
-for :inline [
+describe "to :inline" [
 
-    test.async ":block => :inline" [
-        assert -> equal? first [(1 2 3)] to :inline [1 2 3]
+    it.async ":block => :inline" [
+        expects -> equal? first [(1 2 3)] to :inline [1 2 3]
     ]
 
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
-    section :string []
-    section :type []
-    section :version []
-
-]
-
-for :integer [
-
-    section :block []
-    section :char [
-        'K' ->> 75
-        'Ϩ' ->> 1000 ; supports UNICODE
-    ]
-
-    section :complex []
-
-    section :floating [
-        1.0 ->> 1
-        0.0 ->> 0
-        (neg 1.0) ->> (neg 1)
-
-        1.1 ->> 1
-        1.5 ->> 1
-        1.9 ->> 1
-    ]
-
-    section :integer [
-        1 ->> 1
-        0 ->> 0
-        (neg 1) ->> (neg 1)
-    ]
-
-    section :logical [
-        true  ->> 1
-        false ->> 0
-        maybe ->> null
-    ]
-
-    section :null [
-        null ->> 0
-    ]
-
-    section :rational [
-        1:1 ->> 1
-        0:1 ->> 0
-        (neg 1:1) ->> neg 1
-    ]
-
-    section :string [
-        "1" ->> 1
-        "0" ->> 0
-        "-1" ->> neg 1
-    ]
-
-    section :type []
-    section :version []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :label [
+describe "to :integer" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it.async "from :char" [
+        expects -> equal? (75) (to :integer 'K')
+        expects -> equal? (1000) (to :integer 'Ϩ')
+    ]
 
-    test.async ":string => :label" [
-        assert -> equal? 
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (1) (to :integer 1.0)
+        expects -> equal? (0) (to :integer 0.0)
+        expects -> equal? ((neg 1)) (to :integer (neg 1.0))
+
+        expects -> equal? (1) (to :integer 1.1)
+        expects -> equal? (1) (to :integer 1.5)
+        expects -> equal? (1) (to :integer 1.9)
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? (1) (to :integer 1)
+        expects -> equal? (0) (to :integer 0)
+        expects -> equal? ((neg 1)) (to :integer (neg 1))
+    ]
+
+    it.async "from :logical" [
+        expects -> equal? (1) (to :integer true)
+        expects -> equal? (0) (to :integer false)
+        expects -> equal? (null) (to :integer maybe)
+    ]
+
+    it.async "from :null" [
+        expects -> equal? (0) (to :integer null)
+    ]
+
+    it.async "from :rational" [
+        expects -> equal? (1) (to :integer 1:1)
+        expects -> equal? (0) (to :integer 0:1)
+        expects -> equal? (neg 1) (to :integer (neg 1:1))
+    ]
+
+    it.async "from :string" [
+        expects -> equal? (1) (to :integer "1")
+        expects -> equal? (0) (to :integer "0")
+        expects -> equal? (neg 1) (to :integer "-1")
+    ]
+
+    it "from :type" []
+    it "from :version" []
+
+]
+
+describe "to :label" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async ":string => :label" [
+        expects -> equal? 
             first [example:] 
             to :label "example"
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :literal [
+describe "to :literal" [
 
-    test.async ":attribute(Label) => :literal" [
-        assert -> equal? 'example to :literal first [.example]
-        assert -> equal? 'example to :literal first [.example:]
+    it.async ":attribute(Label) => :literal" [
+        expects -> equal? 'example to :literal first [.example]
+        expects -> equal? 'example to :literal first [.example:]
     ]
 
-    section :block []
-    section :char []
-    section :complex []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
 
-    section :error [
-        (try [throw "example"]) ->> to :literal "Runtime Error"
-        (get try [throw "example"] 'message) ->> 'example
+    it.async "from :error" [
+        expects -> equal? (to :literal "Runtime Error") (to :literal (try [throw "example"]))
+        expects -> equal? ('example) (to :literal (get try [throw "example"] 'message))
     ]
     
-    section :errorKind [
-        (to :errorKind "OutOfBounds") ->> 'OutOfBounds
+    it.async "from :errorKind" [
+        expects -> equal? ('OutOfBounds) (to :literal (to :errorKind "OutOfBounds"))
     ]    
 
-    section :floating []
-    section :integer []
+    it "from :floating" []
+    it "from :integer" []
 
-    section :literal [
-        'example ->> 'example
+    it.async "from :literal" [
+        expects -> equal? ('example) (to :literal 'example)
     ]
 
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    section :string [
-        "example" ->> 'example
-    ]
-    
-    section :type []
-    section :version []
-
-    test.async ":word => :literal" [
-        assert -> equal? 'example to :literal first [example]
-    ]
-
-]
-
-
-for :logical [
-
-    section :block []
-    section :char []
-    section :complex []
-
-    section :floating [
-        0.0 ->> false
-        1.0 ->> true
-        (neg 1.0) ->> true
-    ]
-
-    section :integer [
-        0 ->> false
-        1 ->> true
-        (neg 1) ->> true
-        (random 1 1000) ->> true
-        (random neg 1000 neg 1) ->> true
-    ]
-
-    section :logical [
-        true  ->> true
-        false ->> false
-        maybe ->> maybe
-    ]
-
-    section :null [
-        null ->> false
-    ]
-
-    section :rational []
-
-    section :string [
-        "true" ->> true
-        "false" ->> false
-        "maybe" ->> maybe
-    ]
-
-    section :type []
-    section :version []
-]
-
-for :quantity [
-
-    section :block [
-        [1 `m ] ->> 1`m
-        [1  m ] ->> 1`m
-        [1 'm ] ->> 1`m
-        [1 "m"] ->> 1`m
-        
-        [1.0 `m ] ->> 1`m
-        [1.0  m ] ->> 1`m
-        [1.0 'm ] ->> 1`m
-        [1.0 "m"] ->> 1`m
-        
-        [1:1 `m ] ->> 1`m
-        [1:1  m ] ->> 1`m
-        [1:1 'm ] ->> 1`m
-        [1:1 "m"] ->> 1`m
-    ]
-
-    section :char []
-    section :complex []
-
-    section :floating [
-        0.0 ->> 0`
-        1.0 ->> 1`
-        (neg 1.0) ->> neg 1`
-        1.5 ->> 1.5`
-    ]
-
-    section :integer [
-        0 ->> 0`
-        1 ->> 1`
-        (neg 1) ->> neg 1`
-    ]
-
-    section :logical []
-    section :null []
-
-    section :rational [
-        1:1 ->> 1`
-        0:1 ->> 0`
-        (neg 1:1) ->> neg 1`
-    ]
-
-    section :string []
-    section :type []
-    section :version []
-
-]
-
-for :rational [
-
-    section :block [
-        [1 1] ->> 1:1
-        [1 2] ->> 1:2
-        [10 5] ->> 2:1
-        (@[neg 1 1]) ->> (neg 1:1)
-    ]
-    section :char []
-    section :complex []
-
-    section :floating [
-        1.0 ->> 1:1
-        0.0 ->> 0:1
-        (neg 1.0) ->> neg 1:1
-    ]
-
-    section :integer [
-        1 ->> 1:1
-        0 ->> 0:1
-        (neg 1) ->> neg 1:1
-    ]
-
-    section :logical []
-    section :null []
-
-    section :quantity [
-        1`m ->> 1:1
-        0`m ->> 0:1
-        (neg 1`m) ->> neg 1:1
-    ]
-
-    section :rational []
-    section :string []
-    section :type []
-    section :version []
-
-]
-
-for :regex [
-
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
-
-    section :string [
-        "(.*)" ->> {/(.*)/}
+    it.async "from :string" [
+        expects -> equal? ('example) (to :literal "example")
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
+
+    it.async ":word => :literal" [
+        expects -> equal? 'example to :literal first [example]
+    ]
 
 ]
 
 
-for :string [
+describe "to :logical" [
 
-    test.async ":attribute(Label) => :string" [
-        assert -> equal? "example" to :string first [.example]
-        assert -> equal? "example" to :string first [.example:]
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (false) (to :logical 0.0)
+        expects -> equal? (true) (to :logical 1.0)
+        expects -> equal? (true) (to :logical (neg 1.0))
     ]
 
-    section :block [
-        [arturo language 12 3.0] ->> "[arturo language 12 3.0]"
+    it.async "from :integer" [
+        expects -> equal? (false) (to :logical 0)
+        expects -> equal? (true) (to :logical 1)
+        expects -> equal? (true) (to :logical (neg 1))
+        expects -> equal? (true) (to :logical (random 1 1000))
+        expects -> equal? (true) (to :logical (random neg 1000 neg 1))
     ]
 
-    section :char [
-        'K' ->> "K"
-        'Ϩ' ->> "Ϩ" ; supports UNICODE
+    it.async "from :logical" [
+        expects -> equal? (true) (to :logical true)
+        expects -> equal? (false) (to :logical false)
+        expects -> equal? (maybe) (to :logical maybe)
     ]
 
-    section :color [
-        #white ->> "#FFFFFF"
-        (to :color [15 45 87]) ->> "#0F2D57"
+    it.async "from :null" [
+        expects -> equal? (false) (to :logical null)
     ]
 
-    section :complex [
-        (to :complex [1 5]) ->> "1.0+5.0i"
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? (true) (to :logical "true")
+        expects -> equal? (false) (to :logical "false")
+        expects -> equal? (maybe) (to :logical "maybe")
     ]
 
-    section :dictionary [
-        (#[name: "John"]) ->> "[name:John]"
+    it "from :type" []
+    it "from :version" []
+]
+
+describe "to :quantity" [
+
+    it.async "from :block" [
+        expects -> equal? (1`m) (to :quantity [1 `m ])
+        expects -> equal? (1`m) (to :quantity [1  m ])
+        expects -> equal? (1`m) (to :quantity [1 'm ])
+        expects -> equal? (1`m) (to :quantity [1 "m"])
+        
+        expects -> equal? (1`m) (to :quantity [1.0 `m ])
+        expects -> equal? (1`m) (to :quantity [1.0  m ])
+        expects -> equal? (1`m) (to :quantity [1.0 'm ])
+        expects -> equal? (1`m) (to :quantity [1.0 "m"])
+        
+        expects -> equal? (1`m) (to :quantity [1:1 `m ])
+        expects -> equal? (1`m) (to :quantity [1:1  m ])
+        expects -> equal? (1`m) (to :quantity [1:1 'm ])
+        expects -> equal? (1`m) (to :quantity [1:1 "m"])
     ]
 
-    section :error [
-        (try [throw "example"]) ->> "Runtime Error"
-        (get try [throw "example"] 'message) ->> "example"
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (0`) (to :quantity 0.0)
+        expects -> equal? (1`) (to :quantity 1.0)
+        expects -> equal? (neg 1`) (to :quantity (neg 1.0))
+        expects -> equal? (1.5`) (to :quantity 1.5)
     ]
 
-    section :errorKind [
-        (to :errorKind "OutOfBounds") ->> "OutOfBounds"
+    it.async "from :integer" [
+        expects -> equal? (0`) (to :quantity 0)
+        expects -> equal? (1`) (to :quantity 1)
+        expects -> equal? (neg 1`) (to :quantity (neg 1))
+    ]
+
+    it "from :logical" []
+    it "from :null" []
+
+    it.async "from :rational" [
+        expects -> equal? (1`) (to :quantity 1:1)
+        expects -> equal? (0`) (to :quantity 0:1)
+        expects -> equal? (neg 1`) (to :quantity (neg 1:1))
+    ]
+
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
+
+]
+
+describe "to :rational" [
+
+    it.async "from :block" [
+        expects -> equal? (1:1) (to :rational [1 1])
+        expects -> equal? (1:2) (to :rational [1 2])
+        expects -> equal? (2:1) (to :rational [10 5])
+        expects -> equal? ((neg 1:1)) (to :rational (@[neg 1 1]))
+    ]
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (1:1) (to :rational 1.0)
+        expects -> equal? (0:1) (to :rational 0.0)
+        expects -> equal? (neg 1:1) (to :rational (neg 1.0))
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? (1:1) (to :rational 1)
+        expects -> equal? (0:1) (to :rational 0)
+        expects -> equal? (neg 1:1) (to :rational (neg 1))
+    ]
+
+    it "from :logical" []
+    it "from :null" []
+
+    it.async "from :quantity" [
+        expects -> equal? (1:1) (to :rational 1`m)
+        expects -> equal? (0:1) (to :rational 0`m)
+        expects -> equal? (neg 1:1) (to :rational (neg 1`m))
+    ]
+
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
+
+]
+
+describe "to :regex" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? ({/(.*)/}) (to :regex "(.*)")
+    ]
+    
+    it "from :type" []
+    it "from :version" []
+
+]
+
+
+describe "to :string" [
+
+    it.async ":attribute(Label) => :string" [
+        expects -> equal? "example" to :string first [.example]
+        expects -> equal? "example" to :string first [.example:]
+    ]
+
+    it.async "from :block" [
+        expects -> equal? ("[arturo language 12 3.0]") (to :string [arturo language 12 3.0])
+    ]
+
+    it.async "from :char" [
+        expects -> equal? ("K") (to :string 'K')
+        expects -> equal? ("Ϩ") (to :string 'Ϩ')
+    ]
+
+    it.async "from :color" [
+        expects -> equal? ("#FFFFFF") (to :string #white)
+        expects -> equal? ("#0F2D57") (to :string (to :color [15 45 87]))
+    ]
+
+    it.async "from :complex" [
+        expects -> equal? ("1.0+5.0i") (to :string (to :complex [1 5]))
+    ]
+
+    it.async "from :dictionary" [
+        expects -> equal? ("[name:John]") (to :string (#[name: "John"]))
+    ]
+
+    it.async "from :error" [
+        expects -> equal? ("Runtime Error") (to :string (try [throw "example"]))
+        expects -> equal? ("example") (to :string (get try [throw "example"] 'message))
+    ]
+
+    it.async "from :errorKind" [
+        expects -> equal? ("OutOfBounds") (to :string (to :errorKind "OutOfBounds"))
     ]   
 
-    section :floating [
-        1.0 ->> "1.0"
-        0.0 ->> "0.0"
-        (neg 1.0) ->> "-1.0"
+    it.async "from :floating" [
+        expects -> equal? ("1.0") (to :string 1.0)
+        expects -> equal? ("0.0") (to :string 0.0)
+        expects -> equal? ("-1.0") (to :string (neg 1.0))
     ]
 
-    section :integer [
-        1 ->> "1"
-        0 ->> "0"
-        (neg 1) ->> "-1"
+    it.async "from :integer" [
+        expects -> equal? ("1") (to :string 1)
+        expects -> equal? ("0") (to :string 0)
+        expects -> equal? ("-1") (to :string (neg 1))
     ]
 
-    section :literal [
-        'example ->> "example"
+    it.async "from :literal" [
+        expects -> equal? ("example") (to :string 'example)
     ]
 
-    section :logical [
-        true  ->> "true"
-        false ->> "false"
-        maybe ->> "maybe"
+    it.async "from :logical" [
+        expects -> equal? ("true") (to :string true)
+        expects -> equal? ("false") (to :string false)
+        expects -> equal? ("maybe") (to :string maybe)
     ]
 
-    section :null [
-        null ->> "null"
+    it.async "from :null" [
+        expects -> equal? ("null") (to :string null)
     ]
 
-    section :quantity [
-        1`m ->> "1 m"
-        1`ohm ->> "1 Ω"
-        1`cm2 ->> "1 cm²"
-        1`kg.m ->> "1 kg·m"
-        1`kg/l ->> "1 kg/L"
+    it.async "from :quantity" [
+        expects -> equal? ("1 m") (to :string 1`m)
+        expects -> equal? ("1 Ω") (to :string 1`ohm)
+        expects -> equal? ("1 cm²") (to :string 1`cm2)
+        expects -> equal? ("1 kg·m") (to :string 1`kg.m)
+        expects -> equal? ("1 kg/L") (to :string 1`kg/l)
     ]
 
-    section :rational [
-        1:1 ->> "1/1"
-        0:2 ->> "0/1"
-        2:10 ->> "1/5"
-        (neg 2:10) ->> "-1/5"
+    it.async "from :rational" [
+        expects -> equal? ("1/1") (to :string 1:1)
+        expects -> equal? ("0/1") (to :string 0:2)
+        expects -> equal? ("1/5") (to :string 2:10)
+        expects -> equal? ("-1/5") (to :string (neg 2:10))
     ]
 
-    section :regex [
-        {/(.*)/} ->> "(.*)"
+    it.async "from :regex" [
+        expects -> equal? ("(.*)") (to :string {/(.*)/})
     ]
 
-    section :string []
+    it "from :string" []
 
-    test.async ":string => :symbol" [
+    it.async ":string => :symbol" [
         ; Unable to parse here?
         ;
-        ; assert -> equal? "=>" to :string first [=>]
-        ; assert -> equal? "->" to :string first [->]
-        ; assert -> equal? "!" to :string first [!]
-        ; assert -> equal? "!!" to :string first [!!]
-        ; assert -> equal? "\\" to :string first [\\]
-        ; assert -> equal? "\\\\" to :string first [\\\\]
-        ; assert -> equal? "|" to :string first [|]
-        ; assert -> equal? "|-" to :string first [|-]
-        ; assert -> equal? "|=" to :string first [|=]
-        ; assert -> equal? ":" to :string first [:]
-        ; assert -> equal? "::" to :string first [::]
-        ; assert -> equal? "||" to :string first [||]
+        ; expects -> equal? "=>" to :string first [=>]
+        ; expects -> equal? "->" to :string first [->]
+        ; expects -> equal? "!" to :string first [!]
+        ; expects -> equal? "!!" to :string first [!!]
+        ; expects -> equal? "\\" to :string first [\\]
+        ; expects -> equal? "\\\\" to :string first [\\\\]
+        ; expects -> equal? "|" to :string first [|]
+        ; expects -> equal? "|-" to :string first [|-]
+        ; expects -> equal? "|=" to :string first [|=]
+        ; expects -> equal? ":" to :string first [:]
+        ; expects -> equal? "::" to :string first [::]
+        ; expects -> equal? "||" to :string first [||]
         
         ; Error: Found extraneous block symbol: closing square bracket (`]`) ???
         ;
-        ; assert -> equal? "<|" to :string first [<|] 
-        ; assert -> equal? "|>" to :string first [|>] 
-        ; assert -> equal? "<|>" to :string first [<|>] 
+        ; expects -> equal? "<|" to :string first [<|] 
+        ; expects -> equal? "|>" to :string first [|>] 
+        ; expects -> equal? "<|>" to :string first [<|>] 
 
-        assert -> equal? "<=" to :string first [<=]
-        assert -> equal? "<=>" to :string first [<=>]
-        assert -> equal? "<<=" to :string first [<<=]
-        assert -> equal? "=>>" to :string first [=>>]
-        assert -> equal? "<<=>>" to :string first [<<=>>]
-        assert -> equal? "<-" to :string first [<-]
-        assert -> equal? "<->" to :string first [<->]
-        assert -> equal? "<<-" to :string first [<<-]
-        assert -> equal? "->>" to :string first [->>]
-        assert -> equal? "<<->>" to :string first [<<->>]
-        assert -> equal? "-<" to :string first [-<]
-        assert -> equal? ">-" to :string first [>-]
-        assert -> equal? ">-<" to :string first [>-<]
-        assert -> equal? "-<<" to :string first [-<<]
-        assert -> equal? ">>-" to :string first [>>-]
-        assert -> equal? ">>-<<" to :string first [>>-<<]
-        assert -> equal? "<<" to :string first [<<]
-        assert -> equal? ">>" to :string first [>>]
-        assert -> equal? "<<<" to :string first [<<<]
-        assert -> equal? ">>>" to :string first [>>>]
-        assert -> equal? "<--" to :string first [<--]
-        assert -> equal? "-->" to :string first [-->]
-        assert -> equal? "<-->" to :string first [<-->]
-        assert -> equal? "<==" to :string first [<==]
-        assert -> equal? "==>" to :string first [==>]
-        assert -> equal? "<==>" to :string first [<==>]
-        assert -> equal? "<~" to :string first [<~]
-        assert -> equal? "~>" to :string first [~>]
-        assert -> equal? "<~>" to :string first [<~>]
-        assert -> equal? "=<" to :string first [=<]
-        assert -> equal? ">=" to :string first [>=]
-        assert -> equal? "<>" to :string first [<>]
-        assert -> equal? "<:" to :string first [<:]
-        assert -> equal? "-:" to :string first [-:]
-        assert -> equal? ">:" to :string first [>:]
-        assert -> equal? "~" to :string first [~]
-        assert -> equal? "?" to :string first [?]
-        assert -> equal? "??" to :string first [??]
-        assert -> equal? "@" to :string first [@]
-        assert -> equal? "#" to :string first [#]
-        assert -> equal? "##" to :string first [##]
-        assert -> equal? "###" to :string first [###]
-        assert -> equal? "####" to :string first [####]
-        assert -> equal? "#####" to :string first [#####]
-        assert -> equal? "######" to :string first [######]
-        assert -> equal? "$" to :string first [$]
-        assert -> equal? "%" to :string first [%]
-        assert -> equal? "^" to :string first [^]
-        assert -> equal? "&" to :string first [&]
-        assert -> equal? "*" to :string first [*]
-        assert -> equal? "**" to :string first [**]
-        assert -> equal? "-" to :string first [-]
-        assert -> equal? "--" to :string first [--]
-        assert -> equal? "=" to :string first [=]
-        assert -> equal? "==" to :string first [==]
-        assert -> equal? "=~" to :string first [=~]
-        assert -> equal? "+" to :string first [+]
-        assert -> equal? "++" to :string first [++]
-        assert -> equal? "<" to :string first [<]
-        assert -> equal? ">" to :string first [>]
-        assert -> equal? "/" to :string first [/]
-        assert -> equal? "/%" to :string first [/%]
-        assert -> equal? "//" to :string first [//]
-        assert -> equal? ".." to :string first [..]
-        assert -> equal? "..." to :string first [...]
-        assert -> equal? "./" to :string first [./]
-        assert -> equal? ":=" to :string first [:=]
-        assert -> equal? "∅" to :string first [∅]
-        assert -> equal? "∞" to :string first [∞]
-        assert -> equal? "∑" to :string first [∑]
-        assert -> equal? "∏" to :string first [∏]
-        assert -> equal? "∩" to :string first [∩]
-        assert -> equal? "∪" to :string first [∪]
-        assert -> equal? "⊂" to :string first [⊂]
-        assert -> equal? "⊃" to :string first [⊃]
-        assert -> equal? "⊆" to :string first [⊆]
-        assert -> equal? "⊇" to :string first [⊇]
-        assert -> equal? "∈" to :string first [∈]
-        assert -> equal? "∉" to :string first [∉]
-        assert -> equal? "∧" to :string first [∧]
-        assert -> equal? "∨" to :string first [∨]
-        assert -> equal? "⊻" to :string first [⊻]
-        assert -> equal? "⊼" to :string first [⊼]
-        assert -> equal? "¬" to :string first [¬]
+        expects -> equal? "<=" to :string first [<=]
+        expects -> equal? "<=>" to :string first [<=>]
+        expects -> equal? "<<=" to :string first [<<=]
+        expects -> equal? "=>>" to :string first [=>>]
+        expects -> equal? "<<=>>" to :string first [<<=>>]
+        expects -> equal? "<-" to :string first [<-]
+        expects -> equal? "<->" to :string first [<->]
+        expects -> equal? "<<-" to :string first [<<-]
+        expects -> equal? "->>" to :string first [->>]
+        expects -> equal? "<<->>" to :string first [<<->>]
+        expects -> equal? "-<" to :string first [-<]
+        expects -> equal? ">-" to :string first [>-]
+        expects -> equal? ">-<" to :string first [>-<]
+        expects -> equal? "-<<" to :string first [-<<]
+        expects -> equal? ">>-" to :string first [>>-]
+        expects -> equal? ">>-<<" to :string first [>>-<<]
+        expects -> equal? "<<" to :string first [<<]
+        expects -> equal? ">>" to :string first [>>]
+        expects -> equal? "<<<" to :string first [<<<]
+        expects -> equal? ">>>" to :string first [>>>]
+        expects -> equal? "<--" to :string first [<--]
+        expects -> equal? "-->" to :string first [-->]
+        expects -> equal? "<-->" to :string first [<-->]
+        expects -> equal? "<==" to :string first [<==]
+        expects -> equal? "==>" to :string first [==>]
+        expects -> equal? "<==>" to :string first [<==>]
+        expects -> equal? "<~" to :string first [<~]
+        expects -> equal? "~>" to :string first [~>]
+        expects -> equal? "<~>" to :string first [<~>]
+        expects -> equal? "=<" to :string first [=<]
+        expects -> equal? ">=" to :string first [>=]
+        expects -> equal? "<>" to :string first [<>]
+        expects -> equal? "<:" to :string first [<:]
+        expects -> equal? "-:" to :string first [-:]
+        expects -> equal? ">:" to :string first [>:]
+        expects -> equal? "~" to :string first [~]
+        expects -> equal? "?" to :string first [?]
+        expects -> equal? "??" to :string first [??]
+        expects -> equal? "@" to :string first [@]
+        expects -> equal? "#" to :string first [#]
+        expects -> equal? "##" to :string first [##]
+        expects -> equal? "###" to :string first [###]
+        expects -> equal? "####" to :string first [####]
+        expects -> equal? "#####" to :string first [#####]
+        expects -> equal? "######" to :string first [######]
+        expects -> equal? "$" to :string first [$]
+        expects -> equal? "%" to :string first [%]
+        expects -> equal? "^" to :string first [^]
+        expects -> equal? "&" to :string first [&]
+        expects -> equal? "*" to :string first [*]
+        expects -> equal? "**" to :string first [**]
+        expects -> equal? "-" to :string first [-]
+        expects -> equal? "--" to :string first [--]
+        expects -> equal? "=" to :string first [=]
+        expects -> equal? "==" to :string first [==]
+        expects -> equal? "=~" to :string first [=~]
+        expects -> equal? "+" to :string first [+]
+        expects -> equal? "++" to :string first [++]
+        expects -> equal? "<" to :string first [<]
+        expects -> equal? ">" to :string first [>]
+        expects -> equal? "/" to :string first [/]
+        expects -> equal? "/%" to :string first [/%]
+        expects -> equal? "//" to :string first [//]
+        expects -> equal? ".." to :string first [..]
+        expects -> equal? "..." to :string first [...]
+        expects -> equal? "./" to :string first [./]
+        expects -> equal? ":=" to :string first [:=]
+        expects -> equal? "∅" to :string first [∅]
+        expects -> equal? "∞" to :string first [∞]
+        expects -> equal? "∑" to :string first [∑]
+        expects -> equal? "∏" to :string first [∏]
+        expects -> equal? "∩" to :string first [∩]
+        expects -> equal? "∪" to :string first [∪]
+        expects -> equal? "⊂" to :string first [⊂]
+        expects -> equal? "⊃" to :string first [⊃]
+        expects -> equal? "⊆" to :string first [⊆]
+        expects -> equal? "⊇" to :string first [⊇]
+        expects -> equal? "∈" to :string first [∈]
+        expects -> equal? "∉" to :string first [∉]
+        expects -> equal? "∧" to :string first [∧]
+        expects -> equal? "∨" to :string first [∨]
+        expects -> equal? "⊻" to :string first [⊻]
+        expects -> equal? "⊼" to :string first [⊼]
+        expects -> equal? "¬" to :string first [¬]
     ]
 
-    section :type [
-        :integer ->> "integer"
-        :floating ->> "floating"
-        :logical ->> "logical"
-        :string ->> "string"
-        :complex ->> "complex"
-        :rational ->> "rational"
-        :version ->> "version"
-        :type ->> "type"
+    it.async "from :type" [
+        expects -> equal? ("integer") (to :string :integer)
+        expects -> equal? ("floating") (to :string :floating)
+        expects -> equal? ("logical") (to :string :logical)
+        expects -> equal? ("string") (to :string :string)
+        expects -> equal? ("complex") (to :string :complex)
+        expects -> equal? ("rational") (to :string :rational)
+        expects -> equal? ("version") (to :string :version)
+        expects -> equal? ("type") (to :string :type)
     ]
 
-    section :unit [
-        `m ->> "m"
-        `ohm ->> "Ω"
-        `cm2 ->> "cm²"
-        `kg.m ->> "kg·m"
-        `kg/l ->> "kg/L"
+    it.async "from :unit" [
+        expects -> equal? ("m") (to :string `m)
+        expects -> equal? ("Ω") (to :string `ohm)
+        expects -> equal? ("cm²") (to :string `cm2)
+        expects -> equal? ("kg·m") (to :string `kg.m)
+        expects -> equal? ("kg/L") (to :string `kg/l)
     ]
 
-    section :version [
-        1.2.3 ->> "1.2.3"
-        1.2.3-pre ->> "1.2.3-pre"
+    it.async "from :version" [
+        expects -> equal? ("1.2.3") (to :string 1.2.3)
+        expects -> equal? ("1.2.3-pre") (to :string 1.2.3-pre)
     ]
 
-    test.async ":word => :string" [
-        assert -> equal? "example" to :string first [example]
+    it.async ":word => :string" [
+        expects -> equal? "example" to :string first [example]
     ]
 
 ]
 
-for :symbol [
+describe "to :symbol" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    test.async ":string => :symbol" [
+    it.async ":string => :symbol" [
         ; Unable to parse here?
         ;
-        ; assert -> equal? first [=>] to :symbol "=>"
-        ; assert -> equal? first [->] to :symbol "->"
-        ; assert -> equal? first [!] to :symbol "!"
-        ; assert -> equal? first [!!] to :symbol "!!"
-        ; assert -> equal? first [\\] to :symbol "\\"
-        ; assert -> equal? first [\\\\] to :symbol "\\\\"
-        ; assert -> equal? first [|] to :symbol "|"
-        ; assert -> equal? first [|-] to :symbol "|-"
-        ; assert -> equal? first [|=] to :symbol "|="
-        ; assert -> equal? first [:] to :symbol ":"
-        ; assert -> equal? first [::] to :symbol "::"
-        ; assert -> equal? first [||] to :symbol "||"
+        ; expects -> equal? first [=>] to :symbol "=>"
+        ; expects -> equal? first [->] to :symbol "->"
+        ; expects -> equal? first [!] to :symbol "!"
+        ; expects -> equal? first [!!] to :symbol "!!"
+        ; expects -> equal? first [\\] to :symbol "\\"
+        ; expects -> equal? first [\\\\] to :symbol "\\\\"
+        ; expects -> equal? first [|] to :symbol "|"
+        ; expects -> equal? first [|-] to :symbol "|-"
+        ; expects -> equal? first [|=] to :symbol "|="
+        ; expects -> equal? first [:] to :symbol ":"
+        ; expects -> equal? first [::] to :symbol "::"
+        ; expects -> equal? first [||] to :symbol "||"
         
         ; Error: Found extraneous block symbol: closing square bracket (`]`) ???
         ;
-        ; assert -> equal? first [<|] to :symbol "<|"
-        ; assert -> equal? first [|>] to :symbol "|>"
-        ; assert -> equal? first [<|>] to :symbol "<|>"
+        ; expects -> equal? first [<|] to :symbol "<|"
+        ; expects -> equal? first [|>] to :symbol "|>"
+        ; expects -> equal? first [<|>] to :symbol "<|>"
 
-        assert -> equal? first [<=] to :symbol "<="
-        assert -> equal? first [<=>] to :symbol "<=>"
-        assert -> equal? first [<<=] to :symbol "<<="
-        assert -> equal? first [=>>] to :symbol "=>>"
-        assert -> equal? first [<<=>>] to :symbol "<<=>>"
-        assert -> equal? first [<-] to :symbol "<-"
-        assert -> equal? first [<->] to :symbol "<->"
-        assert -> equal? first [<<-] to :symbol "<<-"
-        assert -> equal? first [->>] to :symbol "->>"
-        assert -> equal? first [<<->>] to :symbol "<<->>"
-        assert -> equal? first [-<] to :symbol "-<"
-        assert -> equal? first [>-] to :symbol ">-"
-        assert -> equal? first [>-<] to :symbol ">-<"
-        assert -> equal? first [-<<] to :symbol "-<<"
-        assert -> equal? first [>>-] to :symbol ">>-"
-        assert -> equal? first [>>-<<] to :symbol ">>-<<"
-        assert -> equal? first [<<] to :symbol "<<"
-        assert -> equal? first [>>] to :symbol ">>"
-        assert -> equal? first [<<<] to :symbol "<<<"
-        assert -> equal? first [>>>] to :symbol ">>>"
-        assert -> equal? first [<--] to :symbol "<--"
-        assert -> equal? first [-->] to :symbol "-->"
-        assert -> equal? first [<-->] to :symbol "<-->"
-        assert -> equal? first [<==] to :symbol "<=="
-        assert -> equal? first [==>] to :symbol "==>"
-        assert -> equal? first [<==>] to :symbol "<==>"
-        assert -> equal? first [<~] to :symbol "<~"
-        assert -> equal? first [~>] to :symbol "~>"
-        assert -> equal? first [<~>] to :symbol "<~>"
-        assert -> equal? first [=<] to :symbol "=<"
-        assert -> equal? first [>=] to :symbol ">="
-        assert -> equal? first [<>] to :symbol "<>"
-        assert -> equal? first [<:] to :symbol "<:"
-        assert -> equal? first [-:] to :symbol "-:"
-        assert -> equal? first [>:] to :symbol ">:"
-        assert -> equal? first [~] to :symbol "~"
-        assert -> equal? first [?] to :symbol "?"
-        assert -> equal? first [??] to :symbol "??"
-        assert -> equal? first [@] to :symbol "@"
-        assert -> equal? first [#] to :symbol "#"
-        assert -> equal? first [##] to :symbol "##"
-        assert -> equal? first [###] to :symbol "###"
-        assert -> equal? first [####] to :symbol "####"
-        assert -> equal? first [#####] to :symbol "#####"
-        assert -> equal? first [######] to :symbol "######"
-        assert -> equal? first [$] to :symbol "$"
-        assert -> equal? first [%] to :symbol "%"
-        assert -> equal? first [^] to :symbol "^"
-        assert -> equal? first [&] to :symbol "&"
-        assert -> equal? first [*] to :symbol "*"
-        assert -> equal? first [**] to :symbol "**"
-        assert -> equal? first [-] to :symbol "-"
-        assert -> equal? first [--] to :symbol "--"
-        assert -> equal? first [=] to :symbol "="
-        assert -> equal? first [==] to :symbol "=="
-        assert -> equal? first [=~] to :symbol "=~"
-        assert -> equal? first [+] to :symbol "+"
-        assert -> equal? first [++] to :symbol "++"
-        assert -> equal? first [<] to :symbol "<"
-        assert -> equal? first [>] to :symbol ">"
-        assert -> equal? first [/] to :symbol "/"
-        assert -> equal? first [/%] to :symbol "/%"
-        assert -> equal? first [//] to :symbol "//"
-        assert -> equal? first [..] to :symbol ".."
-        assert -> equal? first [...] to :symbol "..."
-        assert -> equal? first [./] to :symbol "./"
-        assert -> equal? first [:=] to :symbol ":="
-        assert -> equal? first [∅] to :symbol "∅"
-        assert -> equal? first [∞] to :symbol "∞"
-        assert -> equal? first [∑] to :symbol "∑"
-        assert -> equal? first [∏] to :symbol "∏"
-        assert -> equal? first [∩] to :symbol "∩"
-        assert -> equal? first [∪] to :symbol "∪"
-        assert -> equal? first [⊂] to :symbol "⊂"
-        assert -> equal? first [⊃] to :symbol "⊃"
-        assert -> equal? first [⊆] to :symbol "⊆"
-        assert -> equal? first [⊇] to :symbol "⊇"
-        assert -> equal? first [∈] to :symbol "∈"
-        assert -> equal? first [∉] to :symbol "∉"
-        assert -> equal? first [∧] to :symbol "∧"
-        assert -> equal? first [∨] to :symbol "∨"
-        assert -> equal? first [⊻] to :symbol "⊻"
-        assert -> equal? first [⊼] to :symbol "⊼"
-        assert -> equal? first [¬] to :symbol "¬"
+        expects -> equal? first [<=] to :symbol "<="
+        expects -> equal? first [<=>] to :symbol "<=>"
+        expects -> equal? first [<<=] to :symbol "<<="
+        expects -> equal? first [=>>] to :symbol "=>>"
+        expects -> equal? first [<<=>>] to :symbol "<<=>>"
+        expects -> equal? first [<-] to :symbol "<-"
+        expects -> equal? first [<->] to :symbol "<->"
+        expects -> equal? first [<<-] to :symbol "<<-"
+        expects -> equal? first [->>] to :symbol "->>"
+        expects -> equal? first [<<->>] to :symbol "<<->>"
+        expects -> equal? first [-<] to :symbol "-<"
+        expects -> equal? first [>-] to :symbol ">-"
+        expects -> equal? first [>-<] to :symbol ">-<"
+        expects -> equal? first [-<<] to :symbol "-<<"
+        expects -> equal? first [>>-] to :symbol ">>-"
+        expects -> equal? first [>>-<<] to :symbol ">>-<<"
+        expects -> equal? first [<<] to :symbol "<<"
+        expects -> equal? first [>>] to :symbol ">>"
+        expects -> equal? first [<<<] to :symbol "<<<"
+        expects -> equal? first [>>>] to :symbol ">>>"
+        expects -> equal? first [<--] to :symbol "<--"
+        expects -> equal? first [-->] to :symbol "-->"
+        expects -> equal? first [<-->] to :symbol "<-->"
+        expects -> equal? first [<==] to :symbol "<=="
+        expects -> equal? first [==>] to :symbol "==>"
+        expects -> equal? first [<==>] to :symbol "<==>"
+        expects -> equal? first [<~] to :symbol "<~"
+        expects -> equal? first [~>] to :symbol "~>"
+        expects -> equal? first [<~>] to :symbol "<~>"
+        expects -> equal? first [=<] to :symbol "=<"
+        expects -> equal? first [>=] to :symbol ">="
+        expects -> equal? first [<>] to :symbol "<>"
+        expects -> equal? first [<:] to :symbol "<:"
+        expects -> equal? first [-:] to :symbol "-:"
+        expects -> equal? first [>:] to :symbol ">:"
+        expects -> equal? first [~] to :symbol "~"
+        expects -> equal? first [?] to :symbol "?"
+        expects -> equal? first [??] to :symbol "??"
+        expects -> equal? first [@] to :symbol "@"
+        expects -> equal? first [#] to :symbol "#"
+        expects -> equal? first [##] to :symbol "##"
+        expects -> equal? first [###] to :symbol "###"
+        expects -> equal? first [####] to :symbol "####"
+        expects -> equal? first [#####] to :symbol "#####"
+        expects -> equal? first [######] to :symbol "######"
+        expects -> equal? first [$] to :symbol "$"
+        expects -> equal? first [%] to :symbol "%"
+        expects -> equal? first [^] to :symbol "^"
+        expects -> equal? first [&] to :symbol "&"
+        expects -> equal? first [*] to :symbol "*"
+        expects -> equal? first [**] to :symbol "**"
+        expects -> equal? first [-] to :symbol "-"
+        expects -> equal? first [--] to :symbol "--"
+        expects -> equal? first [=] to :symbol "="
+        expects -> equal? first [==] to :symbol "=="
+        expects -> equal? first [=~] to :symbol "=~"
+        expects -> equal? first [+] to :symbol "+"
+        expects -> equal? first [++] to :symbol "++"
+        expects -> equal? first [<] to :symbol "<"
+        expects -> equal? first [>] to :symbol ">"
+        expects -> equal? first [/] to :symbol "/"
+        expects -> equal? first [/%] to :symbol "/%"
+        expects -> equal? first [//] to :symbol "//"
+        expects -> equal? first [..] to :symbol ".."
+        expects -> equal? first [...] to :symbol "..."
+        expects -> equal? first [./] to :symbol "./"
+        expects -> equal? first [:=] to :symbol ":="
+        expects -> equal? first [∅] to :symbol "∅"
+        expects -> equal? first [∞] to :symbol "∞"
+        expects -> equal? first [∑] to :symbol "∑"
+        expects -> equal? first [∏] to :symbol "∏"
+        expects -> equal? first [∩] to :symbol "∩"
+        expects -> equal? first [∪] to :symbol "∪"
+        expects -> equal? first [⊂] to :symbol "⊂"
+        expects -> equal? first [⊃] to :symbol "⊃"
+        expects -> equal? first [⊆] to :symbol "⊆"
+        expects -> equal? first [⊇] to :symbol "⊇"
+        expects -> equal? first [∈] to :symbol "∈"
+        expects -> equal? first [∉] to :symbol "∉"
+        expects -> equal? first [∧] to :symbol "∧"
+        expects -> equal? first [∨] to :symbol "∨"
+        expects -> equal? first [⊻] to :symbol "⊻"
+        expects -> equal? first [⊼] to :symbol "⊼"
+        expects -> equal? first [¬] to :symbol "¬"
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :type [
+describe "to :type" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    section :string [
-        "integer" ->> :integer
-        "floating" ->> :floating
-        "logical" ->> :logical
-        "string" ->> :string
-        "complex" ->> :complex
-        "rational" ->> :rational
-        "version" ->> :version
-        "type" ->> :type
+    it.async "from :string" [
+        expects -> equal? (:integer) (to :type "integer")
+        expects -> equal? (:floating) (to :type "floating")
+        expects -> equal? (:logical) (to :type "logical")
+        expects -> equal? (:string) (to :type "string")
+        expects -> equal? (:complex) (to :type "complex")
+        expects -> equal? (:rational) (to :type "rational")
+        expects -> equal? (:version) (to :type "version")
+        expects -> equal? (:type) (to :type "type")
     ]
 
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :unit [
+describe "to :unit" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
 
-    section :quantity [
-        1`m ->> `m
-        1`ohm ->> `ohm
-        1`cm2 ->> `cm2
-        1`kg.m ->> `kg.m
-        1`kg/l ->> `kg/l
+    it.async "from :quantity" [
+        expects -> equal? (`m) (to :unit 1`m)
+        expects -> equal? (`ohm) (to :unit 1`ohm)
+        expects -> equal? (`cm2) (to :unit 1`cm2)
+        expects -> equal? (`kg.m) (to :unit 1`kg.m)
+        expects -> equal? (`kg/l) (to :unit 1`kg/l)
     ]
     
-    section :rational []
-    section :string []
-    section :type []
-    section :version []
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :version [
+describe "to :version" [
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
 
-    section :string [
-        "1.2.3" ->> 1.2.3
-        "1.2.3-pre" ->> 1.2.3-pre
+    it.async "from :string" [
+        expects -> equal? (1.2.3) (to :version "1.2.3")
+        expects -> equal? (1.2.3-pre) (to :version "1.2.3-pre")
     ]
 
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
 ]
 
-for :word [
+describe "to :word" [
 
     ; TODO: verify this behavior
-    test.async ":attribute(Label) => :word" [
-        ; assert -> equal? first [example] to :word first [.example]
-        ; assert -> equal? first [example] to :word first [.example:]
+    it.async ":attribute(Label) => :word" [
+        ; expects -> equal? first [example] to :word first [.example]
+        ; expects -> equal? first [example] to :word first [.example:]
     ]
 
-    section :block []
-    section :char []
-    section :complex []
-    section :floating []
-    section :integer []
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
 
-    test.async ":literal => :word" [
-        assert -> equal? 
+    it.async ":literal => :word" [
+        expects -> equal? 
             first [example]
             to :word 'example
     ]
 
-    section :logical []
-    section :null []
-    section :rational []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
     
-    test.async ":string => :word" [
-        assert -> equal? 
+    it.async ":string => :word" [
+        expects -> equal? 
             first [example] 
             to :word "example"
     ]
     
-    section :type []
-    section :version []
+    it "from :type" []
+    it "from :version" []
 
-    test.async ":word => :word" [
-        assert -> equal? first [example] to :word first [example]
+    it.async ":word => :word" [
+        expects -> equal? first [example] to :word first [example]
     ]
 
+]
+describe "to: invalid type specification" [
+    it.async "rejects an empty type block" [
+        expects -> throws? [to [] [1 2]]
+    ]
+
+]
+
+describe "to :string boundaries" [
+    it.async "converts built-in and custom types to strings" [
+        define :conversionTestType [x]
+        expects -> (to :string :integer) = "integer"
+        expects -> (to :string :conversionTestType) = "conversionTestType"
+        expects -> (to :string :i32) = "i32"
+    ]
+
+]
+
+describe "to :integer boundaries" [
+    it.async "converts floating values to integers" [
+        expects -> (to :integer 1e20) = 100000000000000000000
+        expects -> (to :integer neg 1e20) = neg 100000000000000000000
+        expects -> (to :integer 2.7) = 2
+        expects -> throws? [to :integer infinite]
+    ]
+
+]
+
+describe "to :char boundaries" [
+    it.async "checks numeric character bounds" [
+        expects -> (to :char 955) = 'λ'
+        expects -> (to :char 955.0) = 'λ'
+        expects -> (to :integer to :char 0) = 0
+        expects -> (to :integer to :char 1114111) = 1114111
+        expects -> throws? [to :char neg 1]
+        expects -> throws? [to :char 1114112]
+        expects -> throws? [to :char 99999999999999999999]
+    ]
+
+]
+
+describe "to :date and :logical boundaries" [
+    it.async "handles a large integer as a date and a logical" [
+        expects -> throws? [to :date 99999999999999999999]
+        expects -> to :logical 99999999999999999999
+    ]
+
+]
+
+describe "to :color boundaries" [
+    it.async "checks color component bounds" [
+        expects -> (to :string to :color [255 0 10]) = "#FF000A"
+        expects -> (to :string to :color [0 0 0]) = "#000000"
+        expects -> (to :string to :color [255 255 255]) = "#FFFFFF"
+        expects -> throws? [to :color [300 0 0]]
+        expects -> throws? [to :color @[neg 1 0 0]]
+        expects -> throws? [to :color [0 0 0 300]]
+    ]
 ]
