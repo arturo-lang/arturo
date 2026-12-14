@@ -2,49 +2,37 @@ describe "Allowed Operations" [
 
     it.async "loop over a range visits every element" [
         acc: []
-        loop 1..5 'x [
-            'acc ++ x
-        ]
+        loop 1..5 'x ['acc ++ x]
         expects -> equal? [1 2 3 4 5] acc
     ]
 
     it.async "loop over an empty block does nothing" [
         n: 0
-        loop [] 'x [
-            inc 'n
-        ]
+        loop [] 'x [inc 'n]
         expects -> zero? n
     ]
 
     it.async "loop over a string visits every char" [
         n: 0
-        loop "abc" 'c [
-            inc 'n
-        ]
+        loop "abc" 'c [inc 'n]
         expects -> equal? 3 n
     ]
 
     it.async "loop over an integer iterates 1..n" [
         acc: []
-        loop 4 'x [
-            'acc ++ x
-        ]
+        loop 4 'x ['acc ++ x]
         expects -> equal? [1 2 3 4] acc
     ]
 
     it.async "loop with multi-param block consumes elements in pairs" [
         acc: []
-        loop 1..6 [a b][
-            'acc ++ @[@[a b]]
-        ]
+        loop 1..6 [a b]['acc ++ @[@[a b]]]
         expects -> equal? [[1 2] [3 4] [5 6]] acc
     ]
 
     it.async "loop.with provides an index" [
         acc: []
-        loop.with:'i ["a" "b" "c"] 'x [
-            'acc ++ @[@[i x]]
-        ]
+        loop.with:'i ["a" "b" "c"] 'x ['acc ++ @[@[i x]]]
         expects -> equal? [[0 "a"] [1 "b"] [2 "c"]] acc
     ]
 
@@ -61,6 +49,7 @@ describe "Allowed Operations" [
         loop [5 6] 'arg -> 'acc ++ arg
         h: function [a b][a + b]
         loop [7 8] 'h -> 'acc ++ h
+
         expects -> acc = [1 2 3 4 5 6 7 8]
         expects -> (h 1 2) = 3
         expects -> (size [1 2 3]) = 3
@@ -71,10 +60,42 @@ describe "Allowed Operations" [
         loop.with:'size ["a" "b"] 'x -> 'indices ++ size
         pairs: []
         loop [[1 2] [3 4]] [first last] -> 'pairs ++ @[@[first last]]
+
         expects -> indices = [0 1]
         expects -> pairs = [[[1 2] [3 4]]]
         expects -> (map [1 2] 'first [first + 1]) = [2 3]
         expects -> (select [1 2 3 4] 'max [even? max]) = [2 4]
+    ]
+
+    it.async "skips empty strings and dictionaries" [
+        visits: 0
+        loop "" 'char -> inc 'visits
+        loop #[] [key value] -> inc 'visits
+        expects -> zero? visits
+    ]
+
+    it.async "iterates dictionary keys and values" [
+        entries: []
+        loop #[name: "Ada" age: 42] [key value] ['entries ++ @[@[key value]]]
+        expects -> entries = [["name" "Ada"] ["age" 42]]
+    ]
+
+    it.async "stops a forever loop when its body breaks" [
+        visits: []
+        loop.forever [1 2] 'item [
+            'visits ++ item
+            if (size visits) = 5 -> break
+        ]
+        expects -> visits = [1 2 1 2 1]
+    ]
+
+    it.async "keeps scoped assignments local to each iteration" [
+        total: 0
+        loop.scoped [1 2 3] 'item [
+            total: total + item
+            expects -> total = item
+        ]
+        expects -> zero? total
     ]
 
 ]
