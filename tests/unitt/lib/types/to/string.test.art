@@ -1,3 +1,16 @@
+describe "to :string with .format" [
+    it.async "formats floating and integer values" [
+        expects -> (to.format:".2f" :string 1.234) = "1.23"
+        expects -> (to.format:"04" :string 12) = "0012"
+        expects -> (to.format:".2f" :string to :complex [1.234 2.345]) = "1.23+2.35i"
+    ]
+
+    it.async "formats date values" [
+        date: to.format:"dd/MM/yyyy" :date "22/03/2021"
+        expects -> (to.format:"yyyy-MM-dd" :string date) = "2021-03-22"
+    ]
+]
+
 describe "to :string boundaries" [
     it.async "converts built-in and custom types to strings" [
         define :conversionTestType [x]
