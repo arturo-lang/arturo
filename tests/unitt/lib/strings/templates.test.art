@@ -21,4 +21,29 @@ describe "template rendering" [
         }
         expects -> actual = "rendering the template\nx: 2\nYep, x is greater than 1\n"
     ]
+
+    it.async "preserves empty and plain text" [
+        expects -> (render "") = ""
+        expects -> (render.template "") = ""
+        expects -> (render.template "plain text\nsecond line") = "plain text\nsecond line"
+    ]
+
+    it.async "renders adjacent expressions and empty values" [
+        value: ""
+        expects -> (render.template "<||= 1 ||><||= 2 ||>") = "12"
+        expects -> (render.template "before<||= value ||>after") = "beforeafter"
+    ]
+
+    it.async "renders the false branch of a conditional" [
+        x: 0
+        expects -> (render.template "<|| switch x>1 [ ||>yes<||] [ ||>no<||]||>") = "no"
+    ]
+
+    it.async "uses current values when rendering the same template again" [
+        value: "first"
+        templateText: "<||= value ||>"
+        expects -> (render.template templateText) = "first"
+        value: "second"
+        expects -> (render.template templateText) = "second"
+    ]
 ]
