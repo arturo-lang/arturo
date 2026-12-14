@@ -3,53 +3,22 @@ describe "to :inline" [
     it.async ":block => :inline" [
         expects -> equal? first [(1 2 3)] to :inline [1 2 3]
     ]
-    it.async "rejects :char" [
-        problem: try [to :inline 'x']
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :complex" [
-        problem: try [to :inline (to :complex [1 2])]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :floating" [
-        problem: try [to :inline 1.5]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :integer" [
-        problem: try [to :inline 42]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :logical" [
-        problem: try [to :inline true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :inline null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :rational" [
-        problem: try [to :inline 1:2]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :string" [
-        problem: try [to :inline "example"]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :type" [
-        problem: try [to :inline :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :inline 1.2.3]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :inline input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
