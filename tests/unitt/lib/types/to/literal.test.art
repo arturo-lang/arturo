@@ -4,10 +4,21 @@ describe "to :literal" [
         expects -> equal? 'example to :literal first [.example]
         expects -> equal? 'example to :literal first [.example:]
     ]
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
+    it.async "rejects :block" [
+        problem: try [to :literal [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :literal 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :literal (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :error" [
         expects -> equal? (to :literal "Runtime Error") (to :literal (try [throw "example"]))
@@ -17,24 +28,49 @@ describe "to :literal" [
     it.async "from :errorKind" [
         expects -> equal? ('OutOfBounds) (to :literal (to :errorKind "OutOfBounds"))
     ]    
-
-    it "from :floating" []
-    it "from :integer" []
+    it.async "rejects :floating" [
+        problem: try [to :literal 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :integer" [
+        problem: try [to :literal 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :literal" [
         expects -> equal? ('example) (to :literal 'example)
     ]
-
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
+    it.async "rejects :logical" [
+        problem: try [to :literal true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :literal null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :rational" [
+        problem: try [to :literal 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :string" [
         expects -> equal? ('example) (to :literal "example")
     ]
-    
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :literal :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :literal 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async ":word => :literal" [
         expects -> equal? 'example to :literal first [example]
