@@ -1,15 +1,10 @@
 describe "to :quantity with .unit" [
-    ; The attribute is declared by `to` but currently is not used by conversion.
-    it.async "currently leaves numeric values without the requested unit" [
-        actual: to.unit:"m" :quantity 5
-        expects -> quantity? actual
-        expects -> actual = to :quantity 5
-        expects -> actual <> 5`m
-    ]
-
-    it.async "currently keeps an existing quantity's unit" [
-        actual: to.unit:"m" :quantity 2`cm
-        expects -> (to :string actual) = "2 cm"
+    ; TODO: https://github.com/arturo-lang/arturo/issues/2912
+    ; Enable when .unit applies the requested unit to numeric values.
+    it.skip.async "applies the requested unit to numeric values" [
+        expects -> (to.unit:"m" :quantity 5) = 5`m
+        expects -> (to.unit:'m :quantity 2.5) = 2.5`m
+        expects -> (to.unit:"m" :quantity 1:2) = 1:2`m
     ]
 ]
 
