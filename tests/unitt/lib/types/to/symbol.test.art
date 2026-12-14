@@ -19,112 +19,111 @@ describe "to :symbol" [
         expects -> problem\kind = conversionError
     ]
 
-    it.async ":string => :symbol" [
-        ; Unable to parse here?
-        ;
-        ; expects -> equal? first [=>] to :symbol "=>"
-        ; expects -> equal? first [->] to :symbol "->"
-        ; expects -> equal? first [!] to :symbol "!"
-        ; expects -> equal? first [!!] to :symbol "!!"
-        ; expects -> equal? first [\\] to :symbol "\\"
-        ; expects -> equal? first [\\\\] to :symbol "\\\\"
-        ; expects -> equal? first [|] to :symbol "|"
-        ; expects -> equal? first [|-] to :symbol "|-"
-        ; expects -> equal? first [|=] to :symbol "|="
-        ; expects -> equal? first [:] to :symbol ":"
-        ; expects -> equal? first [::] to :symbol "::"
-        ; expects -> equal? first [||] to :symbol "||"
-        
-        ; Error: Found extraneous block symbol: closing square bracket (`]`) ???
-        ;
-        ; expects -> equal? first [<|] to :symbol "<|"
-        ; expects -> equal? first [|>] to :symbol "|>"
-        ; expects -> equal? first [<|>] to :symbol "<|>"
+    it.async.cases: #[
+        args: [spelling]
+        rows: [
+            ["=>"] ["->"] ["!"] ["!!"] ["\\"] ["\\\\"]
+            ["|"] ["|-"] ["|="] [":"] ["::"] ["||"]
+            ["<|"] ["|>"] ["<|>"]
+        ]
+    ] "converts symbols whose literal syntax has a special meaning" [
+        result: to :symbol spelling
+        expects -> symbol? result
+        expects -> (to :string result) = spelling
+    ]
 
-        expects -> equal? first [<=] to :symbol "<="
-        expects -> equal? first [<=>] to :symbol "<=>"
-        expects -> equal? first [<<=] to :symbol "<<="
-        expects -> equal? first [=>>] to :symbol "=>>"
-        expects -> equal? first [<<=>>] to :symbol "<<=>>"
-        expects -> equal? first [<-] to :symbol "<-"
-        expects -> equal? first [<->] to :symbol "<->"
-        expects -> equal? first [<<-] to :symbol "<<-"
-        expects -> equal? first [->>] to :symbol "->>"
-        expects -> equal? first [<<->>] to :symbol "<<->>"
-        expects -> equal? first [-<] to :symbol "-<"
-        expects -> equal? first [>-] to :symbol ">-"
-        expects -> equal? first [>-<] to :symbol ">-<"
-        expects -> equal? first [-<<] to :symbol "-<<"
-        expects -> equal? first [>>-] to :symbol ">>-"
-        expects -> equal? first [>>-<<] to :symbol ">>-<<"
-        expects -> equal? first [<<] to :symbol "<<"
-        expects -> equal? first [>>] to :symbol ">>"
-        expects -> equal? first [<<<] to :symbol "<<<"
-        expects -> equal? first [>>>] to :symbol ">>>"
-        expects -> equal? first [<--] to :symbol "<--"
-        expects -> equal? first [-->] to :symbol "-->"
-        expects -> equal? first [<-->] to :symbol "<-->"
-        expects -> equal? first [<==] to :symbol "<=="
-        expects -> equal? first [==>] to :symbol "==>"
-        expects -> equal? first [<==>] to :symbol "<==>"
-        expects -> equal? first [<~] to :symbol "<~"
-        expects -> equal? first [~>] to :symbol "~>"
-        expects -> equal? first [<~>] to :symbol "<~>"
-        expects -> equal? first [=<] to :symbol "=<"
-        expects -> equal? first [>=] to :symbol ">="
-        expects -> equal? first [<>] to :symbol "<>"
-        expects -> equal? first [<:] to :symbol "<:"
-        expects -> equal? first [-:] to :symbol "-:"
-        expects -> equal? first [>:] to :symbol ">:"
-        expects -> equal? first [~] to :symbol "~"
-        expects -> equal? first [?] to :symbol "?"
-        expects -> equal? first [??] to :symbol "??"
-        expects -> equal? first [@] to :symbol "@"
-        expects -> equal? first [#] to :symbol "#"
-        expects -> equal? first [##] to :symbol "##"
-        expects -> equal? first [###] to :symbol "###"
-        expects -> equal? first [####] to :symbol "####"
-        expects -> equal? first [#####] to :symbol "#####"
-        expects -> equal? first [######] to :symbol "######"
-        expects -> equal? first [$] to :symbol "$"
-        expects -> equal? first [%] to :symbol "%"
-        expects -> equal? first [^] to :symbol "^"
-        expects -> equal? first [&] to :symbol "&"
-        expects -> equal? first [*] to :symbol "*"
-        expects -> equal? first [**] to :symbol "**"
-        expects -> equal? first [-] to :symbol "-"
-        expects -> equal? first [--] to :symbol "--"
-        expects -> equal? first [=] to :symbol "="
-        expects -> equal? first [==] to :symbol "=="
-        expects -> equal? first [=~] to :symbol "=~"
-        expects -> equal? first [+] to :symbol "+"
-        expects -> equal? first [++] to :symbol "++"
-        expects -> equal? first [<] to :symbol "<"
-        expects -> equal? first [>] to :symbol ">"
-        expects -> equal? first [/] to :symbol "/"
-        expects -> equal? first [/%] to :symbol "/%"
-        expects -> equal? first [//] to :symbol "//"
-        expects -> equal? first [..] to :symbol ".."
-        expects -> equal? first [...] to :symbol "..."
-        expects -> equal? first [./] to :symbol "./"
-        expects -> equal? first [:=] to :symbol ":="
-        expects -> equal? first [∅] to :symbol "∅"
-        expects -> equal? first [∞] to :symbol "∞"
-        expects -> equal? first [∑] to :symbol "∑"
-        expects -> equal? first [∏] to :symbol "∏"
-        expects -> equal? first [∩] to :symbol "∩"
-        expects -> equal? first [∪] to :symbol "∪"
-        expects -> equal? first [⊂] to :symbol "⊂"
-        expects -> equal? first [⊃] to :symbol "⊃"
-        expects -> equal? first [⊆] to :symbol "⊆"
-        expects -> equal? first [⊇] to :symbol "⊇"
-        expects -> equal? first [∈] to :symbol "∈"
-        expects -> equal? first [∉] to :symbol "∉"
-        expects -> equal? first [∧] to :symbol "∧"
-        expects -> equal? first [∨] to :symbol "∨"
-        expects -> equal? first [⊻] to :symbol "⊻"
-        expects -> equal? first [⊼] to :symbol "⊼"
-        expects -> equal? first [¬] to :symbol "¬"
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["<=" [<=]]
+            @["<=>" [<=>]]
+            @["<<=" [<<=]]
+            @["=>>" [=>>]]
+            @["<<=>>" [<<=>>]]
+            @["<-" [<-]]
+            @["<->" [<->]]
+            @["<<-" [<<-]]
+            @["->>" [->>]]
+            @["<<->>" [<<->>]]
+            @["-<" [-<]]
+            @[">-" [>-]]
+            @[">-<" [>-<]]
+            @["-<<" [-<<]]
+            @[">>-" [>>-]]
+            @[">>-<<" [>>-<<]]
+            @["<<" [<<]]
+            @[">>" [>>]]
+            @["<<<" [<<<]]
+            @[">>>" [>>>]]
+            @["<--" [<--]]
+            @["-->" [-->]]
+            @["<-->" [<-->]]
+            @["<==" [<==]]
+            @["==>" [==>]]
+            @["<==>" [<==>]]
+            @["<~" [<~]]
+            @["~>" [~>]]
+            @["<~>" [<~>]]
+            @["=<" [=<]]
+            @[">=" [>=]]
+            @["<>" [<>]]
+            @["<:" [<:]]
+            @["-:" [-:]]
+            @[">:" [>:]]
+            @["~" [~]]
+            @["?" [?]]
+            @["??" [??]]
+            @["@" [@]]
+            @["#" [#]]
+            @["##" [##]]
+            @["###" [###]]
+            @["####" [####]]
+            @["#####" [#####]]
+            @["######" [######]]
+            @["$" [$]]
+            @["%" [%]]
+            @["^" [^]]
+            @["&" [&]]
+            @["*" [*]]
+            @["**" [**]]
+            @["-" [-]]
+            @["--" [--]]
+            @["=" [=]]
+            @["==" [==]]
+            @["=~" [=~]]
+            @["+" [+]]
+            @["++" [++]]
+            @["<" [<]]
+            @[">" [>]]
+            @["/" [/]]
+            @["/%" [/%]]
+            @["//" [//]]
+            @[".." [..]]
+            @["..." [...]]
+            @["./" [./]]
+            @[":=" [:=]]
+            @["∅" [∅]]
+            @["∞" [∞]]
+            @["∑" [∑]]
+            @["∏" [∏]]
+            @["∩" [∩]]
+            @["∪" [∪]]
+            @["⊂" [⊂]]
+            @["⊃" [⊃]]
+            @["⊆" [⊆]]
+            @["⊇" [⊇]]
+            @["∈" [∈]]
+            @["∉" [∉]]
+            @["∧" [∧]]
+            @["∨" [∨]]
+            @["⊻" [⊻]]
+            @["⊼" [⊼]]
+            @["¬" [¬]]
+        ]
+    ] "converts a string to its symbol" [
+        expects -> symbol? first expected
+        expects -> equal? (to :symbol input)
+            first expected
     ]
 
 ]
