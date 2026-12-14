@@ -1,5 +1,5 @@
-runAttributeFixture: function [name :string options :string][
-    fixture: join.path @[path\current "tests/unittests/attributes" (name ++ ".art")]
+arturo: function [name :string options :string][
+    fixture: relative ~"fixture/|name|.art"
     execute ~{"|sys\binary|" --colorless |options| "|fixture|"}
 ]
 
@@ -41,45 +41,49 @@ describe "attribute propagation" [
 
 describe "attribute warnings" [
     it.async "reports unused user and builtin attributes" [
-        user: runAttributeFixture "unused-user" ""
+        user: arturo "unused-user" ""
         expects -> contains? user "ignores"
         expects -> contains? user ".bar"
         expects -> contains? user "2 │ f.bar 3"
         expects -> contains? user "done"
 
-        builtin: runAttributeFixture "unused-builtin" ""
+        builtin: arturo "unused-builtin" ""
         expects -> contains? builtin ".lins"
         expects -> contains? builtin "did you mean .lines?"
     ]
+
     it.async "reports an unused attribute once in a loop" [
-        output: runAttributeFixture "unused-loop" ""
+        output: arturo "unused-loop" ""
         expects -> 1 = size match output "ignores"
     ]
+
     it.async "accepts declared options and suggests close spellings" [
-        option: runAttributeFixture "unused-option" ""
+        option: arturo "unused-option" ""
         expects -> not? contains? option "ignores"
-        typo: runAttributeFixture "unused-typo" ""
+        typo: arturo "unused-typo" ""
         expects -> contains? typo ".mul"
         expects -> contains? typo "did you mean .mult?"
     ]
+
     it.async "warns about misspelled module options" [
-        output: runAttributeFixture "unused-module" ""
+        output: arturo "unused-module" ""
         expects -> contains? output "12 │"
         expects -> not? contains? output "11 │"
         expects -> contains? output "did you mean .loud?"
     ]
+
     it.async "warns about duplicate and trailing attributes" [
-        duplicate: runAttributeFixture "duplicate" ""
+        duplicate: arturo "duplicate" ""
         expects -> contains? duplicate "split gets .every twice"
         expects -> contains? duplicate "ab cd ef g"
-        trailing: runAttributeFixture "trailing" ""
+        trailing: arturo "trailing" ""
         expects -> contains? trailing ".foo is after the last argument"
         expects -> contains? trailing {2 │ print "a" .foo}
         expects -> contains? trailing "[]"
     ]
 
     it.async "suppresses unused attribute warnings in rogue mode" [
-        output: runAttributeFixture "unused-user" "--rogue"
+        output: arturo "unused-user" "--rogue"
         expects -> not? contains? output "ignores"
         expects -> contains? output "done"
     ]

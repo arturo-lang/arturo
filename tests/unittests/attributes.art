@@ -2,7 +2,7 @@
 topic: $[topic :string] -> print ~"\n>> |topic|"
 passed: $[] -> print "[+] passed!"
 
-fixture: $[name] -> relative ~"attributes/|name|.art"
+fixture: $[name] -> relative ~"../unitt/language/attributes/fixture/|name|.art"
 run: $[name] -> execute ~{|sys\binary| --colorless "|fixture name|"}
 runQuiet: $[name] -> execute ~{|sys\binary| --colorless --rogue "|fixture name|"}
 
