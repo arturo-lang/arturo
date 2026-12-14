@@ -1,0 +1,21 @@
+describe "to :label" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async ":string => :label" [
+        expects -> equal? 
+            first [example:] 
+            to :label "example"
+    ]
+    
+    it "from :type" []
+    it "from :version" []
+
+]

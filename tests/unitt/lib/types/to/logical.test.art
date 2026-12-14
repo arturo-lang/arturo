@@ -1,0 +1,41 @@
+describe "to :logical" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (false) (to :logical 0.0)
+        expects -> equal? (true) (to :logical 1.0)
+        expects -> equal? (true) (to :logical (neg 1.0))
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? (false) (to :logical 0)
+        expects -> equal? (true) (to :logical 1)
+        expects -> equal? (true) (to :logical (neg 1))
+        expects -> equal? (true) (to :logical (random 1 1000))
+        expects -> equal? (true) (to :logical (random neg 1000 neg 1))
+    ]
+
+    it.async "from :logical" [
+        expects -> equal? (true) (to :logical true)
+        expects -> equal? (false) (to :logical false)
+        expects -> equal? (maybe) (to :logical maybe)
+    ]
+
+    it.async "from :null" [
+        expects -> equal? (false) (to :logical null)
+    ]
+
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? (true) (to :logical "true")
+        expects -> equal? (false) (to :logical "false")
+        expects -> equal? (maybe) (to :logical "maybe")
+    ]
+
+    it "from :type" []
+    it "from :version" []
+]

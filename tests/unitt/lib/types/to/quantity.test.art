@@ -1,0 +1,49 @@
+describe "to :quantity" [
+
+    it.async "from :block" [
+        expects -> equal? (1`m) (to :quantity [1 `m ])
+        expects -> equal? (1`m) (to :quantity [1  m ])
+        expects -> equal? (1`m) (to :quantity [1 'm ])
+        expects -> equal? (1`m) (to :quantity [1 "m"])
+        
+        expects -> equal? (1`m) (to :quantity [1.0 `m ])
+        expects -> equal? (1`m) (to :quantity [1.0  m ])
+        expects -> equal? (1`m) (to :quantity [1.0 'm ])
+        expects -> equal? (1`m) (to :quantity [1.0 "m"])
+        
+        expects -> equal? (1`m) (to :quantity [1:1 `m ])
+        expects -> equal? (1`m) (to :quantity [1:1  m ])
+        expects -> equal? (1`m) (to :quantity [1:1 'm ])
+        expects -> equal? (1`m) (to :quantity [1:1 "m"])
+    ]
+
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (0`) (to :quantity 0.0)
+        expects -> equal? (1`) (to :quantity 1.0)
+        expects -> equal? (neg 1`) (to :quantity (neg 1.0))
+        expects -> equal? (1.5`) (to :quantity 1.5)
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? (0`) (to :quantity 0)
+        expects -> equal? (1`) (to :quantity 1)
+        expects -> equal? (neg 1`) (to :quantity (neg 1))
+    ]
+
+    it "from :logical" []
+    it "from :null" []
+
+    it.async "from :rational" [
+        expects -> equal? (1`) (to :quantity 1:1)
+        expects -> equal? (0`) (to :quantity 0:1)
+        expects -> equal? (neg 1`) (to :quantity (neg 1:1))
+    ]
+
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
+
+]

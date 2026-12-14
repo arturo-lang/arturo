@@ -1,0 +1,18 @@
+describe "to :dictionary" [
+
+    it.async "from :block" [
+        expects -> equal? (#[user: "John"]) (to :dictionary ["user" "John"])
+    ]
+
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
+
+]

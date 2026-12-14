@@ -1,0 +1,43 @@
+describe "to :literal" [
+
+    it.async ":attribute(Label) => :literal" [
+        expects -> equal? 'example to :literal first [.example]
+        expects -> equal? 'example to :literal first [.example:]
+    ]
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :error" [
+        expects -> equal? (to :literal "Runtime Error") (to :literal (try [throw "example"]))
+        expects -> equal? ('example) (to :literal (get try [throw "example"] 'message))
+    ]
+    
+    it.async "from :errorKind" [
+        expects -> equal? ('OutOfBounds) (to :literal (to :errorKind "OutOfBounds"))
+    ]    
+
+    it "from :floating" []
+    it "from :integer" []
+
+    it.async "from :literal" [
+        expects -> equal? ('example) (to :literal 'example)
+    ]
+
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? ('example) (to :literal "example")
+    ]
+    
+    it "from :type" []
+    it "from :version" []
+
+    it.async ":word => :literal" [
+        expects -> equal? 'example to :literal first [example]
+    ]
+
+]

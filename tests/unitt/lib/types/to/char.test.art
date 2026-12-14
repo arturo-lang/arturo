@@ -1,0 +1,45 @@
+describe "to :char boundaries" [
+    it.async "checks numeric character bounds" [
+        expects -> (to :char 955) = 'λ'
+        expects -> (to :char 955.0) = 'λ'
+        expects -> (to :integer to :char 0) = 0
+        expects -> (to :integer to :char 1114111) = 1114111
+        expects -> throws? [to :char neg 1]
+        expects -> throws? [to :char 1114112]
+        expects -> throws? [to :char 99999999999999999999]
+    ]
+
+]
+
+describe "to :char" [
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[[1 2]] @[true] @[null] @[1:2] @[1.2.3] @[:integer]
+        ]
+    ] "rejects unsupported source types" [
+        expects -> throws? [to :char input]
+    ]
+
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? ('K') (to :char 75.0)
+        expects -> equal? ('2') (to :char 50.0)
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? ('K') (to :char 75)
+        expects -> equal? ('Ϩ') (to :char 1000)
+    ]
+
+    
+    it.async "from :string" [
+        expects -> equal? ('K') (to :char "K")
+        expects -> equal? ('Ϩ') (to :char "Ϩ")
+    ]
+
+
+]

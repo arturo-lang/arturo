@@ -1,0 +1,232 @@
+describe "to :string boundaries" [
+    it.async "converts built-in and custom types to strings" [
+        define :conversionTestType [x]
+        expects -> (to :string :integer) = "integer"
+        expects -> (to :string :conversionTestType) = "conversionTestType"
+        expects -> (to :string :i32) = "i32"
+    ]
+
+]
+
+describe "to :string" [
+
+    it.async ":attribute(Label) => :string" [
+        expects -> equal? "example" to :string first [.example]
+        expects -> equal? "example" to :string first [.example:]
+    ]
+
+    it.async "from :block" [
+        expects -> equal? ("[arturo language 12 3.0]") (to :string [arturo language 12 3.0])
+    ]
+
+    it.async "from :char" [
+        expects -> equal? ("K") (to :string 'K')
+        expects -> equal? ("Ϩ") (to :string 'Ϩ')
+    ]
+
+    it.async "from :color" [
+        expects -> equal? ("#FFFFFF") (to :string #white)
+        expects -> equal? ("#0F2D57") (to :string (to :color [15 45 87]))
+    ]
+
+    it.async "from :complex" [
+        expects -> equal? ("1.0+5.0i") (to :string (to :complex [1 5]))
+    ]
+
+    it.async "from :dictionary" [
+        expects -> equal? ("[name:John]") (to :string (#[name: "John"]))
+    ]
+
+    it.async "from :error" [
+        expects -> equal? ("Runtime Error") (to :string (try [throw "example"]))
+        expects -> equal? ("example") (to :string (get try [throw "example"] 'message))
+    ]
+
+    it.async "from :errorKind" [
+        expects -> equal? ("OutOfBounds") (to :string (to :errorKind "OutOfBounds"))
+    ]   
+
+    it.async "from :floating" [
+        expects -> equal? ("1.0") (to :string 1.0)
+        expects -> equal? ("0.0") (to :string 0.0)
+        expects -> equal? ("-1.0") (to :string (neg 1.0))
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? ("1") (to :string 1)
+        expects -> equal? ("0") (to :string 0)
+        expects -> equal? ("-1") (to :string (neg 1))
+    ]
+
+    it.async "from :literal" [
+        expects -> equal? ("example") (to :string 'example)
+    ]
+
+    it.async "from :logical" [
+        expects -> equal? ("true") (to :string true)
+        expects -> equal? ("false") (to :string false)
+        expects -> equal? ("maybe") (to :string maybe)
+    ]
+
+    it.async "from :null" [
+        expects -> equal? ("null") (to :string null)
+    ]
+
+    it.async "from :quantity" [
+        expects -> equal? ("1 m") (to :string 1`m)
+        expects -> equal? ("1 Ω") (to :string 1`ohm)
+        expects -> equal? ("1 cm²") (to :string 1`cm2)
+        expects -> equal? ("1 kg·m") (to :string 1`kg.m)
+        expects -> equal? ("1 kg/L") (to :string 1`kg/l)
+    ]
+
+    it.async "from :rational" [
+        expects -> equal? ("1/1") (to :string 1:1)
+        expects -> equal? ("0/1") (to :string 0:2)
+        expects -> equal? ("1/5") (to :string 2:10)
+        expects -> equal? ("-1/5") (to :string (neg 2:10))
+    ]
+
+    it.async "from :regex" [
+        expects -> equal? ("(.*)") (to :string {/(.*)/})
+    ]
+
+    it "from :string" []
+
+    it.async ":string => :symbol" [
+        ; Unable to parse here?
+        ;
+        ; expects -> equal? "=>" to :string first [=>]
+        ; expects -> equal? "->" to :string first [->]
+        ; expects -> equal? "!" to :string first [!]
+        ; expects -> equal? "!!" to :string first [!!]
+        ; expects -> equal? "\\" to :string first [\\]
+        ; expects -> equal? "\\\\" to :string first [\\\\]
+        ; expects -> equal? "|" to :string first [|]
+        ; expects -> equal? "|-" to :string first [|-]
+        ; expects -> equal? "|=" to :string first [|=]
+        ; expects -> equal? ":" to :string first [:]
+        ; expects -> equal? "::" to :string first [::]
+        ; expects -> equal? "||" to :string first [||]
+        
+        ; Error: Found extraneous block symbol: closing square bracket (`]`) ???
+        ;
+        ; expects -> equal? "<|" to :string first [<|] 
+        ; expects -> equal? "|>" to :string first [|>] 
+        ; expects -> equal? "<|>" to :string first [<|>] 
+
+        expects -> equal? "<=" to :string first [<=]
+        expects -> equal? "<=>" to :string first [<=>]
+        expects -> equal? "<<=" to :string first [<<=]
+        expects -> equal? "=>>" to :string first [=>>]
+        expects -> equal? "<<=>>" to :string first [<<=>>]
+        expects -> equal? "<-" to :string first [<-]
+        expects -> equal? "<->" to :string first [<->]
+        expects -> equal? "<<-" to :string first [<<-]
+        expects -> equal? "->>" to :string first [->>]
+        expects -> equal? "<<->>" to :string first [<<->>]
+        expects -> equal? "-<" to :string first [-<]
+        expects -> equal? ">-" to :string first [>-]
+        expects -> equal? ">-<" to :string first [>-<]
+        expects -> equal? "-<<" to :string first [-<<]
+        expects -> equal? ">>-" to :string first [>>-]
+        expects -> equal? ">>-<<" to :string first [>>-<<]
+        expects -> equal? "<<" to :string first [<<]
+        expects -> equal? ">>" to :string first [>>]
+        expects -> equal? "<<<" to :string first [<<<]
+        expects -> equal? ">>>" to :string first [>>>]
+        expects -> equal? "<--" to :string first [<--]
+        expects -> equal? "-->" to :string first [-->]
+        expects -> equal? "<-->" to :string first [<-->]
+        expects -> equal? "<==" to :string first [<==]
+        expects -> equal? "==>" to :string first [==>]
+        expects -> equal? "<==>" to :string first [<==>]
+        expects -> equal? "<~" to :string first [<~]
+        expects -> equal? "~>" to :string first [~>]
+        expects -> equal? "<~>" to :string first [<~>]
+        expects -> equal? "=<" to :string first [=<]
+        expects -> equal? ">=" to :string first [>=]
+        expects -> equal? "<>" to :string first [<>]
+        expects -> equal? "<:" to :string first [<:]
+        expects -> equal? "-:" to :string first [-:]
+        expects -> equal? ">:" to :string first [>:]
+        expects -> equal? "~" to :string first [~]
+        expects -> equal? "?" to :string first [?]
+        expects -> equal? "??" to :string first [??]
+        expects -> equal? "@" to :string first [@]
+        expects -> equal? "#" to :string first [#]
+        expects -> equal? "##" to :string first [##]
+        expects -> equal? "###" to :string first [###]
+        expects -> equal? "####" to :string first [####]
+        expects -> equal? "#####" to :string first [#####]
+        expects -> equal? "######" to :string first [######]
+        expects -> equal? "$" to :string first [$]
+        expects -> equal? "%" to :string first [%]
+        expects -> equal? "^" to :string first [^]
+        expects -> equal? "&" to :string first [&]
+        expects -> equal? "*" to :string first [*]
+        expects -> equal? "**" to :string first [**]
+        expects -> equal? "-" to :string first [-]
+        expects -> equal? "--" to :string first [--]
+        expects -> equal? "=" to :string first [=]
+        expects -> equal? "==" to :string first [==]
+        expects -> equal? "=~" to :string first [=~]
+        expects -> equal? "+" to :string first [+]
+        expects -> equal? "++" to :string first [++]
+        expects -> equal? "<" to :string first [<]
+        expects -> equal? ">" to :string first [>]
+        expects -> equal? "/" to :string first [/]
+        expects -> equal? "/%" to :string first [/%]
+        expects -> equal? "//" to :string first [//]
+        expects -> equal? ".." to :string first [..]
+        expects -> equal? "..." to :string first [...]
+        expects -> equal? "./" to :string first [./]
+        expects -> equal? ":=" to :string first [:=]
+        expects -> equal? "∅" to :string first [∅]
+        expects -> equal? "∞" to :string first [∞]
+        expects -> equal? "∑" to :string first [∑]
+        expects -> equal? "∏" to :string first [∏]
+        expects -> equal? "∩" to :string first [∩]
+        expects -> equal? "∪" to :string first [∪]
+        expects -> equal? "⊂" to :string first [⊂]
+        expects -> equal? "⊃" to :string first [⊃]
+        expects -> equal? "⊆" to :string first [⊆]
+        expects -> equal? "⊇" to :string first [⊇]
+        expects -> equal? "∈" to :string first [∈]
+        expects -> equal? "∉" to :string first [∉]
+        expects -> equal? "∧" to :string first [∧]
+        expects -> equal? "∨" to :string first [∨]
+        expects -> equal? "⊻" to :string first [⊻]
+        expects -> equal? "⊼" to :string first [⊼]
+        expects -> equal? "¬" to :string first [¬]
+    ]
+
+    it.async "from :type" [
+        expects -> equal? ("integer") (to :string :integer)
+        expects -> equal? ("floating") (to :string :floating)
+        expects -> equal? ("logical") (to :string :logical)
+        expects -> equal? ("string") (to :string :string)
+        expects -> equal? ("complex") (to :string :complex)
+        expects -> equal? ("rational") (to :string :rational)
+        expects -> equal? ("version") (to :string :version)
+        expects -> equal? ("type") (to :string :type)
+    ]
+
+    it.async "from :unit" [
+        expects -> equal? ("m") (to :string `m)
+        expects -> equal? ("Ω") (to :string `ohm)
+        expects -> equal? ("cm²") (to :string `cm2)
+        expects -> equal? ("kg·m") (to :string `kg.m)
+        expects -> equal? ("kg/L") (to :string `kg/l)
+    ]
+
+    it.async "from :version" [
+        expects -> equal? ("1.2.3") (to :string 1.2.3)
+        expects -> equal? ("1.2.3-pre") (to :string 1.2.3-pre)
+    ]
+
+    it.async ":word => :string" [
+        expects -> equal? "example" to :string first [example]
+    ]
+
+]

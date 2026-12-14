@@ -1,0 +1,27 @@
+describe "to :binary" [
+
+    it "from :block" []
+    it.async "from :char" [
+        expects -> equal? (to :binary 75) (to :binary 'K')
+        expects -> equal? (to :binary "ø") (to :binary 'ø')
+        expects -> equal? (to :binary "😄") (to :binary '😄')
+    ]
+
+    it "from :complex" []
+    it "from :floating" []
+
+    it.async "from :integer" [
+        ; There is no such way of properly testing it right now?
+        expects -> equal? (to :binary 0) (to :binary 0)
+        expects -> equal? (to :binary 1) (to :binary 1)
+        expects -> equal? (to :binary neg 1) (to :binary (neg 1))
+    ]
+    
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" [] ; there is no way to test it...
+    it "from :type" []
+    it "from :version" []
+
+]

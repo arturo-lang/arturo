@@ -1,0 +1,20 @@
+describe "to :version" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? (1.2.3) (to :version "1.2.3")
+        expects -> equal? (1.2.3-pre) (to :version "1.2.3-pre")
+    ]
+
+    it "from :type" []
+    it "from :version" []
+
+]

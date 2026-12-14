@@ -1,0 +1,18 @@
+describe "to :complex" [
+
+    it.async "from :block" [
+        expects -> equal? ((to :complex [1.0 5.0])) (to :complex [1 5])
+    ]
+
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
+
+]

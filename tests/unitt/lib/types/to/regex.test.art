@@ -1,0 +1,19 @@
+describe "to :regex" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? ({/(.*)/}) (to :regex "(.*)")
+    ]
+    
+    it "from :type" []
+    it "from :version" []
+
+]

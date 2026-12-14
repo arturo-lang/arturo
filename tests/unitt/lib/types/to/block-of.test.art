@@ -1,0 +1,5 @@
+describe "to: invalid type specification" [
+    it.async "rejects an empty type block" [
+        expects -> throws? [to [] [1 2]]
+    ]
+]

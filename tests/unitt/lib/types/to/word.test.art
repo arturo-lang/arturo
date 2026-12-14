@@ -1,0 +1,38 @@
+describe "to :word" [
+
+    ; TODO: verify this behavior
+    it.async ":attribute(Label) => :word" [
+        ; expects -> equal? first [example] to :word first [.example]
+        ; expects -> equal? first [example] to :word first [.example:]
+    ]
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+
+    it.async ":literal => :word" [
+        expects -> equal? 
+            first [example]
+            to :word 'example
+    ]
+
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+    
+    it.async ":string => :word" [
+        expects -> equal? 
+            first [example] 
+            to :word "example"
+    ]
+    
+    it "from :type" []
+    it "from :version" []
+
+    it.async ":word => :word" [
+        expects -> equal? first [example] to :word first [example]
+    ]
+
+]

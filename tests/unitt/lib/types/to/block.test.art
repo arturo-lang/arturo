@@ -1,0 +1,44 @@
+describe "to :block" [
+    
+    it "from :block" []
+    it "from :char" []
+    
+    it.async "from :complex" [
+        expects -> equal? ([1.0 5.0]) (to :block (to :complex [1 5]))
+    ]
+
+    it "from :floating" []
+
+    it.async ":inline => :block" [
+        expects -> equal? 
+            [hello, world] 
+            to :block first [(hello, world)]
+    ]
+
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    
+    it.async "from :range" [
+        ; TODO: should this be the same as @
+        ; or shoud it return [1 10] or [1 10 2]
+        expects -> equal? ([1 2 3 4 5 6 7 8 9 10]) (to :block (1..10))
+        expects -> equal? ([1 3 5 7 9]) (to :block (1.. .step: 2 10))
+    ]
+
+    it.async "from :rational" [
+        expects -> equal? ([1 2]) (to :block 1:2)
+        expects -> equal? ([0 1]) (to :block 0:5)
+        expects -> equal? ([1 5]) (to :block 2:10)
+        expects -> equal? (@[neg 1 5]) (to :block (neg 1:5))
+    ]
+
+    it.async "from :string" [
+        ; Parses it as an arturo code
+        expects -> equal? ([a 1 1.5]) (to :block "a 1 1.5")
+    ]
+
+    it "from :type" []
+    it "from :version" []
+
+]

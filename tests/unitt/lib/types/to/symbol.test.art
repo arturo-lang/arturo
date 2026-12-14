@@ -1,0 +1,123 @@
+describe "to :symbol" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async ":string => :symbol" [
+        ; Unable to parse here?
+        ;
+        ; expects -> equal? first [=>] to :symbol "=>"
+        ; expects -> equal? first [->] to :symbol "->"
+        ; expects -> equal? first [!] to :symbol "!"
+        ; expects -> equal? first [!!] to :symbol "!!"
+        ; expects -> equal? first [\\] to :symbol "\\"
+        ; expects -> equal? first [\\\\] to :symbol "\\\\"
+        ; expects -> equal? first [|] to :symbol "|"
+        ; expects -> equal? first [|-] to :symbol "|-"
+        ; expects -> equal? first [|=] to :symbol "|="
+        ; expects -> equal? first [:] to :symbol ":"
+        ; expects -> equal? first [::] to :symbol "::"
+        ; expects -> equal? first [||] to :symbol "||"
+        
+        ; Error: Found extraneous block symbol: closing square bracket (`]`) ???
+        ;
+        ; expects -> equal? first [<|] to :symbol "<|"
+        ; expects -> equal? first [|>] to :symbol "|>"
+        ; expects -> equal? first [<|>] to :symbol "<|>"
+
+        expects -> equal? first [<=] to :symbol "<="
+        expects -> equal? first [<=>] to :symbol "<=>"
+        expects -> equal? first [<<=] to :symbol "<<="
+        expects -> equal? first [=>>] to :symbol "=>>"
+        expects -> equal? first [<<=>>] to :symbol "<<=>>"
+        expects -> equal? first [<-] to :symbol "<-"
+        expects -> equal? first [<->] to :symbol "<->"
+        expects -> equal? first [<<-] to :symbol "<<-"
+        expects -> equal? first [->>] to :symbol "->>"
+        expects -> equal? first [<<->>] to :symbol "<<->>"
+        expects -> equal? first [-<] to :symbol "-<"
+        expects -> equal? first [>-] to :symbol ">-"
+        expects -> equal? first [>-<] to :symbol ">-<"
+        expects -> equal? first [-<<] to :symbol "-<<"
+        expects -> equal? first [>>-] to :symbol ">>-"
+        expects -> equal? first [>>-<<] to :symbol ">>-<<"
+        expects -> equal? first [<<] to :symbol "<<"
+        expects -> equal? first [>>] to :symbol ">>"
+        expects -> equal? first [<<<] to :symbol "<<<"
+        expects -> equal? first [>>>] to :symbol ">>>"
+        expects -> equal? first [<--] to :symbol "<--"
+        expects -> equal? first [-->] to :symbol "-->"
+        expects -> equal? first [<-->] to :symbol "<-->"
+        expects -> equal? first [<==] to :symbol "<=="
+        expects -> equal? first [==>] to :symbol "==>"
+        expects -> equal? first [<==>] to :symbol "<==>"
+        expects -> equal? first [<~] to :symbol "<~"
+        expects -> equal? first [~>] to :symbol "~>"
+        expects -> equal? first [<~>] to :symbol "<~>"
+        expects -> equal? first [=<] to :symbol "=<"
+        expects -> equal? first [>=] to :symbol ">="
+        expects -> equal? first [<>] to :symbol "<>"
+        expects -> equal? first [<:] to :symbol "<:"
+        expects -> equal? first [-:] to :symbol "-:"
+        expects -> equal? first [>:] to :symbol ">:"
+        expects -> equal? first [~] to :symbol "~"
+        expects -> equal? first [?] to :symbol "?"
+        expects -> equal? first [??] to :symbol "??"
+        expects -> equal? first [@] to :symbol "@"
+        expects -> equal? first [#] to :symbol "#"
+        expects -> equal? first [##] to :symbol "##"
+        expects -> equal? first [###] to :symbol "###"
+        expects -> equal? first [####] to :symbol "####"
+        expects -> equal? first [#####] to :symbol "#####"
+        expects -> equal? first [######] to :symbol "######"
+        expects -> equal? first [$] to :symbol "$"
+        expects -> equal? first [%] to :symbol "%"
+        expects -> equal? first [^] to :symbol "^"
+        expects -> equal? first [&] to :symbol "&"
+        expects -> equal? first [*] to :symbol "*"
+        expects -> equal? first [**] to :symbol "**"
+        expects -> equal? first [-] to :symbol "-"
+        expects -> equal? first [--] to :symbol "--"
+        expects -> equal? first [=] to :symbol "="
+        expects -> equal? first [==] to :symbol "=="
+        expects -> equal? first [=~] to :symbol "=~"
+        expects -> equal? first [+] to :symbol "+"
+        expects -> equal? first [++] to :symbol "++"
+        expects -> equal? first [<] to :symbol "<"
+        expects -> equal? first [>] to :symbol ">"
+        expects -> equal? first [/] to :symbol "/"
+        expects -> equal? first [/%] to :symbol "/%"
+        expects -> equal? first [//] to :symbol "//"
+        expects -> equal? first [..] to :symbol ".."
+        expects -> equal? first [...] to :symbol "..."
+        expects -> equal? first [./] to :symbol "./"
+        expects -> equal? first [:=] to :symbol ":="
+        expects -> equal? first [∅] to :symbol "∅"
+        expects -> equal? first [∞] to :symbol "∞"
+        expects -> equal? first [∑] to :symbol "∑"
+        expects -> equal? first [∏] to :symbol "∏"
+        expects -> equal? first [∩] to :symbol "∩"
+        expects -> equal? first [∪] to :symbol "∪"
+        expects -> equal? first [⊂] to :symbol "⊂"
+        expects -> equal? first [⊃] to :symbol "⊃"
+        expects -> equal? first [⊆] to :symbol "⊆"
+        expects -> equal? first [⊇] to :symbol "⊇"
+        expects -> equal? first [∈] to :symbol "∈"
+        expects -> equal? first [∉] to :symbol "∉"
+        expects -> equal? first [∧] to :symbol "∧"
+        expects -> equal? first [∨] to :symbol "∨"
+        expects -> equal? first [⊻] to :symbol "⊻"
+        expects -> equal? first [⊼] to :symbol "⊼"
+        expects -> equal? first [¬] to :symbol "¬"
+    ]
+    
+    it "from :type" []
+    it "from :version" []
+
+]

@@ -1,0 +1,24 @@
+describe "to :unit" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+
+    it.async "from :quantity" [
+        expects -> equal? (`m) (to :unit 1`m)
+        expects -> equal? (`ohm) (to :unit 1`ohm)
+        expects -> equal? (`cm2) (to :unit 1`cm2)
+        expects -> equal? (`kg.m) (to :unit 1`kg.m)
+        expects -> equal? (`kg/l) (to :unit 1`kg/l)
+    ]
+    
+    it "from :rational" []
+    it "from :string" []
+    it "from :type" []
+    it "from :version" []
+
+]

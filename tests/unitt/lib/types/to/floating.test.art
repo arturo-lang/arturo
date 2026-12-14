@@ -1,0 +1,47 @@
+describe "to :floating" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+
+    it.async "from :floating" [
+        expects -> equal? (1.0) (to :floating 1.0)
+        expects -> equal? (0.0) (to :floating 0.0)
+        expects -> equal? ((neg 1.0)) (to :floating (neg 1.0))
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? (1.0) (to :floating 1)
+        expects -> equal? (0.0) (to :floating 0)
+        expects -> equal? ((neg 1.0)) (to :floating (neg 1))
+    ]
+
+    it.async "from :logical" [
+        expects -> equal? (1.0) (to :floating true)
+        expects -> equal? (0.0) (to :floating false)
+        expects -> equal? (null) (to :floating maybe)
+    ]
+
+    it "from :null" []
+
+    it.async "from :quantity" [
+        expects -> equal? (1.0) (to :floating 1`m)
+        expects -> equal? (0.0) (to :floating 0`m)
+        expects -> equal? ((neg 1.0)) (to :floating (neg 1`m))
+    ]
+
+    it.async "from :rational" [
+        expects -> equal? (1.0) (to :floating 1:1)
+        expects -> equal? (0.0) (to :floating 0:1)
+        expects -> equal? (neg 1.0) (to :floating (neg 1:1))
+    ]
+
+    it.async "from :string" [
+        expects -> equal? (1.0) (to :floating "1.0")
+        expects -> equal? (0.0) (to :floating "0.0")
+        expects -> equal? (neg 1.0) (to :floating "-1.0")
+    ]
+
+    it "from :type" []
+    it "from :version" []
+]

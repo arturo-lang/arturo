@@ -1,0 +1,26 @@
+describe "to :type" [
+
+    it "from :block" []
+    it "from :char" []
+    it "from :complex" []
+    it "from :floating" []
+    it "from :integer" []
+    it "from :logical" []
+    it "from :null" []
+    it "from :rational" []
+
+    it.async "from :string" [
+        expects -> equal? (:integer) (to :type "integer")
+        expects -> equal? (:floating) (to :type "floating")
+        expects -> equal? (:logical) (to :type "logical")
+        expects -> equal? (:string) (to :type "string")
+        expects -> equal? (:complex) (to :type "complex")
+        expects -> equal? (:rational) (to :type "rational")
+        expects -> equal? (:version) (to :type "version")
+        expects -> equal? (:type) (to :type "type")
+    ]
+
+    it "from :type" []
+    it "from :version" []
+
+]
