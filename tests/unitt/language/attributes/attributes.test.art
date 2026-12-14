@@ -5,7 +5,12 @@ arturo: function [name :string options :string][
 
 describe "attribute propagation" [
     it.async "does not leak unused attributes to later calls" [
-        ignores: function [x][x]
+        ignores: function [x][
+            ;; options: [
+            ;;     foo: « an option it never uses
+            ;; ]
+            x
+        ]
         seen: function [x][attrs]
         ignores.foo 1
 
