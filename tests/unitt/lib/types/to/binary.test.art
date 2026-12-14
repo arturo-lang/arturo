@@ -6,8 +6,18 @@ describe "to :binary" [
         expects -> equal? (to :binary "ø") (to :binary 'ø')
         expects -> equal? (to :binary "😄") (to :binary '😄')
     ]
-    it.async "rejects :complex" [
-        problem: try [to :binary (to :complex [1 2])]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["complex" (to :complex [1 2])]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :binary input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
@@ -19,31 +29,6 @@ describe "to :binary" [
         expects -> equal? (to :binary 1) (to :binary 1)
         expects -> equal? (to :binary neg 1) (to :binary (neg 1))
     ]
-    it.async "rejects :logical" [
-        problem: try [to :binary true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :binary null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :rational" [
-        problem: try [to :binary 1:2]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
     it "from :string" [] ; there is no way to test it...
-    it.async "rejects :type" [
-        problem: try [to :binary :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :binary 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
 
 ]
