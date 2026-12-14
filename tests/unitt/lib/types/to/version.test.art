@@ -22,6 +22,8 @@ describe "to :version" [
         expects -> equal? (1.2.3) (to :version "1.2.3")
         expects -> equal? (1.2.3-pre) (to :version "1.2.3-pre")
     ]
-    it "from :version" []
+    it.async "from :version" [
+        expects -> (to :version 1.2.3-pre) = 1.2.3-pre
+    ]
 
 ]
