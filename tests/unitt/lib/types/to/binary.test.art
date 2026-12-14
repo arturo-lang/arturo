@@ -41,3 +41,12 @@ describe "to :binary" [
     ]
 
 ]
+
+describe "to :binary identity" [
+    it.async "preserves a :binary value" [
+        original: to :binary [0 127 255]
+        converted: to :binary original
+        expects -> (type converted) = :binary
+        expects -> converted = original
+    ]
+]
