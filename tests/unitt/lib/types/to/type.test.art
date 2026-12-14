@@ -18,15 +18,20 @@ describe "to :type" [
         expects -> problem\kind = conversionError
     ]
 
-    it.async "from :string" [
-        expects -> equal? (:integer) (to :type "integer")
-        expects -> equal? (:floating) (to :type "floating")
-        expects -> equal? (:logical) (to :type "logical")
-        expects -> equal? (:string) (to :type "string")
-        expects -> equal? (:complex) (to :type "complex")
-        expects -> equal? (:rational) (to :type "rational")
-        expects -> equal? (:version) (to :type "version")
-        expects -> equal? (:type) (to :type "type")
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["integer" :integer]
+            @["floating" :floating]
+            @["logical" :logical]
+            @["string" :string]
+            @["complex" :complex]
+            @["rational" :rational]
+            @["version" :version]
+            @["type" :type]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :type input)
     ]
 
     it.async "from :type" [
