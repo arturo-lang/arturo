@@ -1,3 +1,11 @@
+describe "to a block of native values" [
+    it.async "reads binary values with explicit byte order and size" [
+        bytes: to :binary [0 0 0 9 0 0 0 1]
+        expects -> (to.big [:u32] bytes) = [9 1]
+        expects -> (to.size:1.big [:u32] bytes) = [9]
+    ]
+]
+
 describe "to: invalid type specification" [
     it.async "rejects an empty type block" [
         expects -> throws? [to [] [1 2]]
