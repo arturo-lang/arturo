@@ -8,19 +8,22 @@ describe "to :integer boundaries" [
 ]
 
 describe "to :integer" [
-    it.async "rejects :block" [
-        problem: try [to :integer [1 2]]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["complex" (to :complex [1 2])]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :integer input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
     it.async "from :char" [
         expects -> equal? (75) (to :integer 'K')
         expects -> equal? (1000) (to :integer 'Ϩ')
-    ]
-    it.async "rejects :complex" [
-        problem: try [to :integer (to :complex [1 2])]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 
     it.async "from :floating" [
@@ -59,16 +62,6 @@ describe "to :integer" [
         expects -> equal? (1) (to :integer "1")
         expects -> equal? (0) (to :integer "0")
         expects -> equal? (neg 1) (to :integer "-1")
-    ]
-    it.async "rejects :type" [
-        problem: try [to :integer :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :integer 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 
 ]
