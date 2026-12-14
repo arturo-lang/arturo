@@ -25,38 +25,21 @@ describe "to :color" [
         expects -> equal? #white to :color .hsl [180 0.0 1.0]
         expects -> equal? #white to :color .hsl [180 0.0 1.0 1.0]
     ]
-    it.async "rejects :char" [
-        problem: try [to :color 'x']
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :complex" [
-        problem: try [to :color (to :complex [1 2])]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :floating" [
-        problem: try [to :color 1.5]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :integer" [
-        problem: try [to :color 42]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :logical" [
-        problem: try [to :color true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :color null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :rational" [
-        problem: try [to :color 1:2]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :color input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
@@ -639,16 +622,6 @@ describe "to :color" [
         expects -> equal? (#yellowGreenGrosbeak) (to :color "yellowGreenGrosbeak")
         expects -> equal? (#yellowLawnGreen) (to :color "yellowLawnGreen")
         expects -> equal? (#zombieGreen) (to :color "zombieGreen")
-    ]
-    it.async "rejects :type" [
-        problem: try [to :color :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :color 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 
 ]
