@@ -1,9 +1,8 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 suite "rotate" [
 
-    test "rotates blocks and strings using clockwise and counter-clockwise helpers" [
+    test.async "rotates blocks and strings using clockwise and counter-clockwise helpers" [
         assert -> [e a b c d] = rotate [a b c d e] 1
         assert -> [d e a b c] = rotate [a b c d e] 2
         assert -> [b c d e a] = rotate.left [a b c d e] 1
@@ -15,7 +14,7 @@ suite "rotate" [
         assert -> "lloHe" = rotate.left "Hello" 2
     ]
 
-    test "rotates in-place" [
+    test.async "rotates in-place" [
         blk: [a b c d e]
         str: "Hello"
 
@@ -26,7 +25,7 @@ suite "rotate" [
         assert -> "lloHe" = str
     ]
 
-    test "rotates in-place nested-value" [
+    test.async "rotates in-place nested-value" [
         example: #[value: [a b c d e]]
         rotate 'example\value 2
         expects.be: 'equal? [

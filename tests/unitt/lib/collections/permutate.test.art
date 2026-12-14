@@ -1,10 +1,9 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "permutate" [
 
-    test "produces permutations with and without repeats" [
+    test.async "produces permutations with and without repeats" [
         assert -> [[A B C] [A C B] [B A C] [B C A] [C A B] [C B A]]
             = permutate [A B C]
         assert -> [[A A A] [A A B] [A A C] [A B A] [A B B] [A B C]
@@ -17,7 +16,7 @@ suite "permutate" [
             = permutate.repeated.by:2 [A B C]
     ]
 
-    test "reports counts" [
+    test.async "reports counts" [
         assert -> 6 = permutate.count [A B C]
         assert -> 6 = permutate.count.by: 2 [A B C]
         assert -> 27 = permutate.count.repeated [A B C]

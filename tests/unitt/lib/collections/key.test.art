@@ -1,10 +1,9 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "key?" [
 
-    test "checks :dictionary's key" [
+    test.async "checks :dictionary's key" [
         user: #[ name: "John" surname: "Doe" ]
         assert -> key? user 'name
         assert -> key? user "name"
@@ -14,7 +13,7 @@ suite "key?" [
         assert -> not? key? user "age"
     ]
 
-    test "checks :objects's key" [
+    test.async "checks :objects's key" [
         define :person [
             init: method [name, surname][
                 this\name: capitalize name

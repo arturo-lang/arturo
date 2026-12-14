@@ -1,10 +1,9 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "in?" [
 
-    test "matches strings and regexes" [
+    test.async "matches strings and regexes" [
         str: "Arturo"
         assert -> in? "Art" str
         assert -> in? 't' str
@@ -14,7 +13,7 @@ suite "in?" [
         assert -> not? in?.at:2 "Art" str
     ]
 
-    test "verifies block membership" [
+    test.async "verifies block membership" [
         block: ["Arturo" "Python" "Ruby"]
         assert -> in? "Arturo" block
         assert -> not? in? "F#" block
@@ -22,7 +21,7 @@ suite "in?" [
         assert -> not? in?.at:2 "Python" block
     ]
 
-    test "supports range membership" [
+    test.async "supports range membership" [
         rng: 1..10
         assert -> in? 5 rng
         assert -> not? in? 0 rng
@@ -32,7 +31,7 @@ suite "in?" [
         assert -> not? in?.at:0 0 1..10
     ]
 
-    test "works with dictionaries" [
+    test.async "works with dictionaries" [
         dict: #[ name: "John" surname: "Doe" ]
         assert -> in? "name" keys dict
         assert -> in?.at:0 "name" keys dict
@@ -51,7 +50,7 @@ suite "in?.deep" [
 
     nested: [1 2 4 [3 4 [5 6] 7] 8 [9 10]]
 
-    test "finds values inside nested blocks" [
+    test.async "finds values inside nested blocks" [
         assert -> in?.deep 6 nested
         assert -> in?.deep 5 nested
         assert -> in?.deep 8 nested
@@ -65,7 +64,7 @@ suite "in?.deep" [
         assert -> not? in?.deep 11 nested
     ]
 
-    test "recursively searches dictionaries" [
+    test.async "recursively searches dictionaries" [
         user: #[
             name: "John"
             surname: "Doe"

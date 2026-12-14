@@ -1,3 +1,4 @@
 path: "tests/unitt"
 suffix: ".test.art"
 binary: "arturo"
+clean: true

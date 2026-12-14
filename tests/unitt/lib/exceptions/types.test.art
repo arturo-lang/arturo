@@ -1,16 +1,14 @@
-import {unitt}!
-
 fileNotFound: try [throw "File not found"]
 
 suite "Test types and its properties" [
 
-    test.prop "catched error is an :error" [
+    test.async.prop "catched error is an :error" [
         err: fileNotFound
         assert -> error? err
         assert -> :error = type err
     ]
 
-    test.prop ":error contains \\kind and \\message" [
+    test.async.prop ":error contains \\kind and \\message" [
         err: fileNotFound
         
         assert -> not? throws? [
@@ -19,14 +17,14 @@ suite "Test types and its properties" [
         ]
     ]
     
-    test.prop ":error's \\kind is an :errorKind" [
+    test.async.prop ":error's \\kind is an :errorKind" [
         err: fileNotFound
 
         assert -> errorKind? err\kind
         assert -> :errorKind = type err\kind
     ]
 
-    test.prop ":error's \\message is an :string" [
+    test.async.prop ":error's \\message is an :string" [
         err: fileNotFound
 
         assert -> string? err\message
@@ -38,13 +36,13 @@ suite "Test types and its properties" [
 
 suite "Test types for :errorKind and custom ones" [
 
-    test "custom :errorKinds can be created from :strings" [
+    test.async "custom :errorKinds can be created from :strings" [
         fileNotFound: to :errorKind "File not found"
         ensure -> errorKind? fileNotFound
         ensure -> "File not found" = fileNotFound\label
     ]
     
-    test "custom :errorKinds can't be created from :string-like values" [
+    test.async "custom :errorKinds can't be created from :string-like values" [
         label: 'FileNotFound
         loop @[label to :word label] 'customLabel [
             assert -> throws? [fileNotFound: to :errorKind customLabel]

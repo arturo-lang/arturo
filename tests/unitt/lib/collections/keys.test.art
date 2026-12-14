@@ -1,15 +1,14 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "keys" [
 
-    test "returns all keys of a :dictionary" [
+    test.async "returns all keys of a :dictionary" [
         user: #[ name: "John" surname: "Doe" ]
         assert -> ["name" "surname"] = keys user
     ]
 
-    test "returns all keys of an :object" [
+    test.async "returns all keys of an :object" [
         define :person [
             init: method [name, surname][
                 this\name: capitalize name

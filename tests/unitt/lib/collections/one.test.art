@@ -1,17 +1,16 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "one?" [
 
-    test "treats nil-like values as false" [
+    test.async "treats nil-like values as false" [
         assert -> not? one? null
         assert -> not? one? ø
         assert -> not? one? infinite
         assert -> not? one? ∞
     ]
 
-    test "validates numbers" [
+    test.async "validates numbers" [
         assert -> one? 1
         assert -> not? one? 0
         assert -> not? one? 5
@@ -22,20 +21,20 @@ suite "one?" [
         assert -> not? one? 5
     ]
 
-    test "handles strings" [
+    test.async "handles strings" [
         assert -> one? "1"
         assert -> one? "0"
         assert -> not? one? ""
         assert -> not? one? "Arturo"
     ]
 
-    test "works with dictionaries" [
+    test.async "works with dictionaries" [
         assert -> one? #[name: "Jane"]
         assert -> not? one? #[]
         assert -> not? one? #[name: "Jane" surname: "Doe"]
     ]
 
-    test "evaluates blocks and ranges" [
+    test.async "evaluates blocks and ranges" [
         assert -> one? [a]
         assert -> not? one? []
         assert -> not? one? [a b]

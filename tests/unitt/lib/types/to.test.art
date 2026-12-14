@@ -1,4 +1,3 @@
-import {unitt}!
 import ./{to.helper.art}!
 
 for :attribute [
@@ -12,7 +11,7 @@ for :attribute [
     section :null []
     section :rational []
 
-    test ":string => :attribute" [
+    test.async ":string => :attribute" [
         assert -> equal? 
             first [.example] 
             to :attribute "example"
@@ -34,7 +33,7 @@ for :attributeLabel [
     section :null []
     section :rational []
 
-    test ":string => :attributeLabel" [
+    test.async ":string => :attributeLabel" [
         assert -> equal? 
             first [.example:] 
             to :attributeLabel "example"
@@ -84,7 +83,7 @@ for :block [
 
     section :floating []
 
-    test ":inline => :block" [
+    test.async ":inline => :block" [
         assert -> equal? 
             [hello, world] 
             to :block first [(hello, world)]
@@ -155,12 +154,12 @@ for :color [
         [255 255 255 255] ->> #white
     ]
 
-    test ":block => :color (hsv)" [
+    test.async ":block => :color (hsv)" [
         assert -> equal? #white to :color .hsv [0 0.0 1.0]
         assert -> equal? #white to :color .hsv [0 0.0 1.0 1.0]
     ]
     
-    test ":block => :color (hsl)" [
+    test.async ":block => :color (hsl)" [
         assert -> equal? #white to :color .hsl [180 0.0 1.0]
         assert -> equal? #white to :color .hsl [180 0.0 1.0 1.0]
     ]
@@ -833,7 +832,7 @@ for :errorKind [
     section :null []
     section :rational []
 
-    test ":string => :errorKind" [
+    test.async ":string => :errorKind" [
         assert -> equal? "example" get (to :errorKind "example") 'label
     ]
     
@@ -892,7 +891,7 @@ for :floating [
 
 for :inline [
 
-    test ":block => :inline" [
+    test.async ":block => :inline" [
         assert -> equal? first [(1 2 3)] to :inline [1 2 3]
     ]
 
@@ -973,7 +972,7 @@ for :label [
     section :null []
     section :rational []
 
-    test ":string => :label" [
+    test.async ":string => :label" [
         assert -> equal? 
             first [example:] 
             to :label "example"
@@ -986,7 +985,7 @@ for :label [
 
 for :literal [
 
-    test ":attribute(Label) => :literal" [
+    test.async ":attribute(Label) => :literal" [
         assert -> equal? 'example to :literal first [.example]
         assert -> equal? 'example to :literal first [.example:]
     ]
@@ -1022,7 +1021,7 @@ for :literal [
     section :type []
     section :version []
 
-    test ":word => :literal" [
+    test.async ":word => :literal" [
         assert -> equal? 'example to :literal first [example]
     ]
 
@@ -1183,7 +1182,7 @@ for :regex [
 
 for :string [
 
-    test ":attribute(Label) => :string" [
+    test.async ":attribute(Label) => :string" [
         assert -> equal? "example" to :string first [.example]
         assert -> equal? "example" to :string first [.example:]
     ]
@@ -1266,7 +1265,7 @@ for :string [
 
     section :string []
 
-    test ":string => :symbol" [
+    test.async ":string => :symbol" [
         ; Unable to parse here?
         ;
         ; assert -> equal? "=>" to :string first [=>]
@@ -1398,7 +1397,7 @@ for :string [
         1.2.3-pre ->> "1.2.3-pre"
     ]
 
-    test ":word => :string" [
+    test.async ":word => :string" [
         assert -> equal? "example" to :string first [example]
     ]
 
@@ -1415,7 +1414,7 @@ for :symbol [
     section :null []
     section :rational []
 
-    test ":string => :symbol" [
+    test.async ":string => :symbol" [
         ; Unable to parse here?
         ;
         ; assert -> equal? first [=>] to :symbol "=>"
@@ -1604,7 +1603,7 @@ for :version [
 for :word [
 
     ; TODO: verify this behavior
-    test ":attribute(Label) => :word" [
+    test.async ":attribute(Label) => :word" [
         ; assert -> equal? first [example] to :word first [.example]
         ; assert -> equal? first [example] to :word first [.example:]
     ]
@@ -1615,7 +1614,7 @@ for :word [
     section :floating []
     section :integer []
 
-    test ":literal => :word" [
+    test.async ":literal => :word" [
         assert -> equal? 
             first [example]
             to :word 'example
@@ -1625,7 +1624,7 @@ for :word [
     section :null []
     section :rational []
     
-    test ":string => :word" [
+    test.async ":string => :word" [
         assert -> equal? 
             first [example] 
             to :word "example"
@@ -1634,7 +1633,7 @@ for :word [
     section :type []
     section :version []
 
-    test ":word => :word" [
+    test.async ":word => :word" [
         assert -> equal? first [example] to :word first [example]
     ]
 

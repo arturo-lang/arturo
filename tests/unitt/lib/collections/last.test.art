@@ -1,10 +1,9 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "last" [
 
-    test "returns tail for strings, blocks, ranges" [
+    test.async "returns tail for strings, blocks, ranges" [
         assert -> 'o' = last "Arturo"
         assert -> "o" <> last "Arturo"
         assert -> "uro" = last.n: 3 "Arturo"
@@ -14,12 +13,12 @@ suite "last" [
         assert -> (8..10) = last.n: 3 5..10
     ]
 
-    test "handles infinite ranges" [
+    test.async "handles infinite ranges" [
         assert -> infinite = last 5..infinite
         assert -> infinite = last.n: 2 5..infinite
     ]
 
-    test "works with large and stepping numeric ranges" [
+    test.async "works with large and stepping numeric ranges" [
         a: range 0 499
         b: range.step: 2 0 499
         c: range.step: 3 0 499
@@ -35,7 +34,7 @@ suite "last" [
         assert -> (range.step: 3 492 498) = last.n: 3 c
     ]
 
-    test "supports char ranges" [
+    test.async "supports char ranges" [
         a: range 'a' 'l'
         b: range.step: 2 'a' 'l'
 
@@ -47,7 +46,7 @@ suite "last" [
         assert -> (range.step: 2 'i' 'k') = last.n: 2 b
     ]
 
-    test "respects reversed ranges" [
+    test.async "respects reversed ranges" [
         assert -> 1 = last range.step: 2 5 0
         assert -> [2 1 0] = @last.n: 3 range 5 0
         assert -> [3 1] = @last.n: 2 range.step: 2 5 0
@@ -55,11 +54,11 @@ suite "last" [
         assert -> (range.step: 2 3 1) = last.n: 2 range.step: 2 5 0
     ]
 
-    test "throws for negative n values" [
+    test.async "throws for negative n values" [
         expects.to: 'throws? [[ last.n: (neg 2) range 0 5 ]]
     ]
 
-    test "out-of-bounds n values clamps the tail" [
+    test.async "out-of-bounds n values clamps the tail" [
         expects.be: 'equal? [ "Arturo", last.n: 10 "Arturo" ]
         expects.be: 'equal? [ ["one" "two" "three"], last.n: 10 ["one" "two" "three"] ]
         expects.be: 'equal? [ (0..5), last.n: 10 (range 0 5) ]

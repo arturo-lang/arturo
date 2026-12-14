@@ -1,5 +1,3 @@
-import {unitt}!
-
 pairs: #[
     integer: [2 3]
     string: ["John" "Doe"]
@@ -12,7 +10,7 @@ pairs: #[
 
 suite "test if new object reference does not change the older one" [
 
-    test "change new primitive values does not change the old ones" [
+    test.async "change new primitive values does not change the old ones" [
         loop (values new pairs) [sample][
             a: sample\0
             b: new a
@@ -22,7 +20,7 @@ suite "test if new object reference does not change the older one" [
         ]
     ]
 
-    test "change the new block's value does not change the old one" [
+    test.async "change the new block's value does not change the old one" [
         a: [1 2 3 4 5]
         b: new a
         b\2: 8
@@ -30,7 +28,7 @@ suite "test if new object reference does not change the older one" [
         assert -> a <> b
     ]
 
-    test "change the new block's value does not change the old one" [
+    test.async "change the new block's value does not change the old one" [
         a: #[name: "John" surname: "Doe"]
         b: new a
         b\name: "Jane"
@@ -42,7 +40,7 @@ suite "test if new object reference does not change the older one" [
 
 suite "test if new allocate the object to a new address" [
 
-    test "change new primitive values does not change the old ones" [
+    test.async "change new primitive values does not change the old ones" [
         ; (only values that live on the heap have an address: 
         ;  with NaN-boxing, Integers don't)
         loop (values new remove.key pairs "integer") [sample][

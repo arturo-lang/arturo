@@ -1,14 +1,13 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 suite "unique" [
 
-    test "removes duplicates inside values" [
+    test.async "removes duplicates inside values" [
         assert -> [1 2 4 3] = unique [1 2 4 1 3 2]
         assert -> "helo wrd" = unique "hellllo wooooorrrrld"
     ]
 
-    test "removes duplicates in-place" [
+    test.async "removes duplicates in-place" [
         blk: [1 2 4 1 3 2]
         str: "hellllo wooooorrrrld"
 
@@ -19,7 +18,7 @@ suite "unique" [
         assert -> "helo wrd" = str
     ]
 
-    test "removes nested duplicates in-place" [
+    test.async "removes nested duplicates in-place" [
         example: #[value: [1 2 2 [3 3 4 4] 1 2 [3 4]]]
         expected:  #[value: [1 2 [3 3 4 4] [3 4]] ]
 
@@ -31,7 +30,7 @@ suite "unique" [
 
 suite "unique.id" [
 
-    test "unique.id keeps a prefix" [
+    test.async "unique.id keeps a prefix" [
         a: (unique.id "art-")
         assert -> prefix? a "art-"
         assert -> 4 < size a

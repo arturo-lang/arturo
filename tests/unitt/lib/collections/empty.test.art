@@ -1,10 +1,9 @@
-import {unitt}!
 import relative {../../commons/functions}!
 
 
 suite "empty" [
 
-    test "empties-in place" [
+    test.async "empties-in place" [
 
         b1: ["Arturo" "C" "Python" "Ruby"]
         b2: [1 2 3 4 5 6 7 8 9 10]
@@ -28,7 +27,7 @@ suite "empty" [
         assert -> empty? p\p
     ]
 
-    test "empty? identifies empty containers" [
+    test.async "empty? identifies empty containers" [
         assert -> empty? []
         assert -> empty? @[]
         assert -> empty? ""
