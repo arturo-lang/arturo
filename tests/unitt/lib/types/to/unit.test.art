@@ -20,12 +20,17 @@ describe "to :unit" [
         expects -> problem\kind = conversionError
     ]
 
-    it.async "from :quantity" [
-        expects -> equal? (`m) (to :unit 1`m)
-        expects -> equal? (`ohm) (to :unit 1`ohm)
-        expects -> equal? (`cm2) (to :unit 1`cm2)
-        expects -> equal? (`kg.m) (to :unit 1`kg.m)
-        expects -> equal? (`kg/l) (to :unit 1`kg/l)
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1`m `m]
+            @[1`ohm `ohm]
+            @[1`cm2 `cm2]
+            @[1`kg.m `kg.m]
+            @[1`kg/l `kg/l]
+        ]
+    ] "from :quantity" [
+        expects -> equal? expected (to :unit input)
     ]
 
 ]
