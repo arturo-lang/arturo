@@ -1,0 +1,16 @@
+describe "average of quantities" [
+    it.async "converts compatible units without changing the input" [
+        distances: @[1`m 3`m 50`cm]
+        expects -> (average distances) = 1.5`m
+        expects -> distances = @[1`m 3`m 50`cm]
+    ]
+
+    it.async "averages currency and a single quantity" [
+        expects -> (average @[10`USD 15`USD]) = 12.5`USD
+        expects -> (average @[5`kg]) = 5`kg
+    ]
+
+    it.async "rejects incompatible dimensions" [
+        expects -> throws? [average @[1`m 2`s]]
+    ]
+]
