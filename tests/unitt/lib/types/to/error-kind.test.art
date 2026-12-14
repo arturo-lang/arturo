@@ -1,19 +1,57 @@
 describe "to :errorKind" [
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
-    it "from :floating" []
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
+    it.async "rejects :block" [
+        problem: try [to :errorKind [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :errorKind 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :errorKind (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :floating" [
+        problem: try [to :errorKind 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :integer" [
+        problem: try [to :errorKind 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :logical" [
+        problem: try [to :errorKind true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :errorKind null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :rational" [
+        problem: try [to :errorKind 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async ":string => :errorKind" [
         expects -> equal? "example" get (to :errorKind "example") 'label
     ]
-    
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :errorKind :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :errorKind 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
