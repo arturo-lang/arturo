@@ -25,7 +25,11 @@ describe "to :char" [
     ]
 
     it "from :char" []
-    it "from :complex" []
+    it.async "rejects :complex" [
+        problem: try [to :char (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :floating" [
         expects -> equal? ('K') (to :char 75.0)
