@@ -179,8 +179,13 @@ jobs:
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Add Arturo package binaries to PATH
               run: |
-                echo "$HOME/.arturo/bin" >> "$GITHUB_PATH"
-                echo "$HOME/.arturo/packages/bin" >> "$GITHUB_PATH"
+                if [ "${{ matrix.os }}" = "windows" ]; then
+                    echo "$USERPROFILE/.arturo/bin" >> "$GITHUB_PATH"
+                    echo "$USERPROFILE/.arturo/packages/bin" >> "$GITHUB_PATH"
+                else
+                    echo "$HOME/.arturo/bin" >> "$GITHUB_PATH"
+                    echo "$HOME/.arturo/packages/bin" >> "$GITHUB_PATH"
+                fi
 
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Install Unitt
@@ -191,7 +196,11 @@ jobs:
               timeout-minutes: 15
               run: |
                 cd $GITHUB_WORKSPACE/arturo
-                unitt --output failures
+                if [ "${{ matrix.os }}" = "windows" ]; then
+                    unitt.bat --output failures
+                else
+                    unitt --output failures
+                fi
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'
               name: Install Arturo nightly (for running the tester)
