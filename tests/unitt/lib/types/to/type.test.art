@@ -29,6 +29,8 @@ describe "to :type" [
         expects -> equal? (:type) (to :type "type")
     ]
 
-    it "from :type" []
+    it.async "from :type" [
+        expects -> (to :type :integer) = :integer
+    ]
 
 ]
