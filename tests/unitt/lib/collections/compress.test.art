@@ -1,0 +1,16 @@
+describe "compress" [
+    it.async "compresses and restores a string" [
+        original: "Hello Hello Hello Hello"
+        compressed: compress original
+        expects -> compressed = to :binary [120 156 243 72 205 201 201 87 240 64 39 1 97 3 8 49]
+        expects -> (to :string decompress compressed) = original
+    ]
+
+    it.async "compresses and restores repetitive binary data" [
+        original: repeat to :binary [1 2 3] 1000
+        compressed: compress original
+        expects -> (decompress compressed) = original
+        expects -> (size compressed) < size original
+    ]
+
+]
