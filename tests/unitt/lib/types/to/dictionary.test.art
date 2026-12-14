@@ -24,3 +24,12 @@ describe "to :dictionary" [
     ]
 
 ]
+
+describe "to :dictionary identity" [
+    it.async "preserves a :dictionary value" [
+        original: #[name: "Ada"]
+        converted: to :dictionary original
+        expects -> (type converted) = :dictionary
+        expects -> converted = original
+    ]
+]
