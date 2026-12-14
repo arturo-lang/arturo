@@ -1,0 +1,44 @@
+describe "evaluated blocks" [
+    it.async "does not share evaluated dictionary values between blocks" [
+        define :n [edges]
+
+        a: to :n @[#[]]
+        b: to :n @[#[]]
+        a\edges\x: 1
+
+        expects -> b\edges = #[]
+        expects -> a\edges = #[x:1]
+
+        f: function [d][ d\k: 1 ]
+        f do @[#[]]
+        fresh: do @[#[]]
+        expects -> fresh = #[]
+    ]
+
+    it.async "does not merge distinct dictionaries inside evaluated blocks" [
+        d1: #[]
+        d2: #[]
+        blk: @[d1 d2]
+        res: @blk
+        res\0\z: 1
+
+        expects -> d2 = #[]
+        expects -> d1 = #[z:1]
+    ]
+
+    it.async "preserves self references in evaluated blocks" [
+        define :node [value prev next]
+
+        n1: to :node @[1 null null]
+        n2: to :node @[2 n1 null]
+        n1\next: n2
+        n3: to :node @[3 n2 null]
+
+        expects -> n3\prev\prev\value = 1
+        expects -> n3\prev\prev\next\value = 2
+
+        c: #[]
+        c\self: c
+        expects -> (size do @[c]) = 1
+    ]
+]
