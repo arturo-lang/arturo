@@ -1,0 +1,24 @@
+describe "template rendering" [
+    it.async "renders interpolated strings" [
+        x: 2
+        expects -> (~"x: |x|") = "x: 2"
+        expects -> (render "x: |x|") = "x: 2"
+    ]
+
+    it.async "renders template expressions" [
+        x: 2
+        expects -> (~.template "x: <||= x ||>") = "x: 2"
+        expects -> (render.template "x: <||= x ||>") = "x: 2"
+    ]
+
+    it.async "renders template conditionals" [
+        x: 2
+        actual: render.template {
+            rendering the template
+            x: <||= x ||>
+            <|| switch x>1 [ ||>Yep, x is greater than 1
+            <||] [ ||>Nope it's not.<||]||>
+        }
+        expects -> actual = "rendering the template\nx: 2\nYep, x is greater than 1\n"
+    ]
+]
