@@ -15,7 +15,9 @@ describe "to :attribute" [
             @[true] @[null] @[1:2] @[:integer] @[1.2.3]
         ]
     ] "rejects unsupported source types" [
-        expects -> throws? [to :attribute source]
+        error: try [to :attribute source]
+        expects -> error? error
+        expects -> error\kind = conversionError
     ]
 
     it.async "preserves an existing value" [
