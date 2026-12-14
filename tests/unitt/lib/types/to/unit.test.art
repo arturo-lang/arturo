@@ -29,3 +29,12 @@ describe "to :unit" [
     ]
 
 ]
+
+describe "to :unit identity" [
+    it.async "preserves a :unit value" [
+        original: `m
+        converted: to :unit original
+        expects -> (type converted) = :unit
+        expects -> converted = original
+    ]
+]
