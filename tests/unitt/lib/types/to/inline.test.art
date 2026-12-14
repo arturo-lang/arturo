@@ -24,3 +24,12 @@ describe "to :inline" [
     ]
 
 ]
+
+describe "to :inline identity" [
+    it.async "preserves a :inline value" [
+        original: first [(1 2 3)]
+        converted: to :inline original
+        expects -> (type converted) = :inline
+        expects -> converted = original
+    ]
+]
