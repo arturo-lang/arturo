@@ -36,3 +36,12 @@ describe "to :date" [
     ; TODO(Types\to): test .format
 
 ]
+
+describe "to :date identity" [
+    it.async "preserves a :date value" [
+        original: to :date 0
+        converted: to :date original
+        expects -> (type converted) = :date
+        expects -> converted = original
+    ]
+]
