@@ -1,13 +1,44 @@
 describe "to :type" [
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
-    it "from :floating" []
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
+    it.async "rejects :block" [
+        problem: try [to :type [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :type 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :type (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :floating" [
+        problem: try [to :type 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :integer" [
+        problem: try [to :type 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :logical" [
+        problem: try [to :type true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :type null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :rational" [
+        problem: try [to :type 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :string" [
         expects -> equal? (:integer) (to :type "integer")
@@ -21,6 +52,10 @@ describe "to :type" [
     ]
 
     it "from :type" []
-    it "from :version" []
+    it.async "rejects :version" [
+        problem: try [to :type 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
