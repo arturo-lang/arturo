@@ -1,8 +1,19 @@
 describe "to :logical" [
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
+    it.async "rejects :block" [
+        problem: try [to :logical [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :logical 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :logical (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :floating" [
         expects -> equal? (false) (to :logical 0.0)
@@ -27,15 +38,25 @@ describe "to :logical" [
     it.async "from :null" [
         expects -> equal? (false) (to :logical null)
     ]
-
-    it "from :rational" []
+    it.async "rejects :rational" [
+        problem: try [to :logical 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :string" [
         expects -> equal? (true) (to :logical "true")
         expects -> equal? (false) (to :logical "false")
         expects -> equal? (maybe) (to :logical "maybe")
     ]
-
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :logical :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :logical 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 ]
