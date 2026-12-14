@@ -41,4 +41,10 @@ This
 string»»
         expects -> (replace value "\r\n" "\n") = "\nThis\n    is\n        a very\n    safe\nstring"
     ]
+
+    it.async "reads a multiline string through the end of a file" [
+        fixture: join.path @[path\current "tests/unitt/language/strings/fixture/end-of-file.art"]
+        output: execute ~{"|sys\binary|" --colorless "|fixture|"}
+        expects -> (replace output "\r\n" "\n") = "This is a very long string\n    until the end of the\n        file\n"
+    ]
 ]
