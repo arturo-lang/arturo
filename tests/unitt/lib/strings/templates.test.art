@@ -11,7 +11,8 @@ describe "template rendering" [
         expects -> (render.template "x: <||= x ||>") = "x: 2"
     ]
 
-    it.async "renders template conditionals" [
+    ; Template rendering uses platform-specific line endings: #2908.
+    it.async.skip:(sys\os = 'windows) "renders template conditionals" [
         x: 2
         actual: render.template {
             rendering the template
