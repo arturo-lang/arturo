@@ -1,0 +1,39 @@
+describe "type conversion boundaries" [
+    it.async "rejects an empty type block" [
+        expects -> throws? [to [] [1 2]]
+    ]
+
+    it.async "converts built-in and custom types to strings" [
+        define :conversionTestType [x]
+        expects -> (to :string :integer) = "integer"
+        expects -> (to :string :conversionTestType) = "conversionTestType"
+        expects -> (to :string :i32) = "i32"
+    ]
+
+    it.async "converts floating values to integers" [
+        expects -> (to :integer 1e20) = 100000000000000000000
+        expects -> (to :integer neg 1e20) = neg 100000000000000000000
+        expects -> (to :integer 2.7) = 2
+        expects -> throws? [to :integer infinite]
+    ]
+
+    it.async "checks numeric character bounds" [
+        expects -> (to :char 955) = 'λ'
+        expects -> (to :char 955.0) = 'λ'
+        expects -> throws? [to :char neg 1]
+        expects -> throws? [to :char 1114112]
+        expects -> throws? [to :char 99999999999999999999]
+    ]
+
+    it.async "handles a large integer as a date and a logical" [
+        expects -> throws? [to :date 99999999999999999999]
+        expects -> to :logical 99999999999999999999
+    ]
+
+    it.async "checks color component bounds" [
+        expects -> (to :string to :color [255 0 10]) = "#FF000A"
+        expects -> throws? [to :color [300 0 0]]
+        expects -> throws? [to :color @[neg 1 0 0]]
+        expects -> throws? [to :color [0 0 0 300]]
+    ]
+]
