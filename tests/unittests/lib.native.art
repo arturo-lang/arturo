@@ -162,6 +162,21 @@ print r
 print type r
 print [r\quot r\rem]
 
+topic « structs (with NULL pointers in them)
+define :blob [name :string data :pointer size :i32]
+emptyBlob: foreign.from: ./"native/shapes.c" 'emptyBlob [] :blob
+namedBlob: foreign.from: ./"native/shapes.c" 'namedBlob [] :blob
+blobSize: foreign.from: ./"native/shapes.c" 'blobSize [b :blob] :i32
+
+b: emptyBlob
+print b
+print [null? b\name null? b\data b\size]
+print blobSize b
+
+n: namedBlob
+print [n\name pointer? n\data n\size]
+print blobSize n
+
 ;------------------------------
 ; Arrays
 ;------------------------------
