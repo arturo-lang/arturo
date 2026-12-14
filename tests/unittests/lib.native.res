@@ -82,6 +82,13 @@ true
 :divResult
 3 2 
 
+>> structs (with NULL pointers in them)
+[name:null data:null size:0]
+true true 0 
+-1
+seven true 4 
+4
+
 >> arrays & callbacks
 3 7 19 42 
 42 19 7 3 
