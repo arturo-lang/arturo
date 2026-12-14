@@ -1,10 +1,10 @@
 describe "to :word" [
 
-    ; TODO: verify this behavior
-    it.async ":attribute(Label) => :word" [
-        ; expects -> equal? first [example] to :word first [.example]
-        ; expects -> equal? first [example] to :word first [.example:]
+    it.async "converts attributes and attribute labels" [
+        expects -> (to :word first [.example]) = first [example]
+        expects -> (to :word first [.example:]) = first [example]
     ]
+
     it.async.cases: #[
         args: [sourceType input]
         rows: @[
