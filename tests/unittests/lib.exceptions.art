@@ -99,10 +99,11 @@ do [
     do [
 
         defect: $[] -> return "Everything is fine! :)"
-        err: try -> defect
+        res: try -> defect
 
-        ensure -> :null = type err
-        ensure -> null = err
+        ensure -> "Everything is fine! :)" = res
+        ensure -> null = try [x: 1]
+        ensure -> 3 = try [1 2 3]
         passed
 
     ]
@@ -171,7 +172,9 @@ do [
         passed
 
         ; ...and the same goes for one that went fine
-        ensure -> @["x" null "y"] = @["x" try -> 1 + 1 "y"]
+        ensure -> @["x" 2 "y"] = @["x" try -> 1 + 1 "y"]
+        ensure -> @["x" 3 "y"] = @["x" try [1 2 3] "y"]
+        ensure -> @["x" null "y"] = @["x" try [x: 1] "y"]
         ensure -> @["x" false "y"] = @["x" throws? [10 20 1 + 1] "y"]
         loop 1..1000 'i [ err: try [i i + 1] ]
         loop 1..1000 'i [ err: throws? [i i + 1] ]

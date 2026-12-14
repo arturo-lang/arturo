@@ -178,14 +178,14 @@ proc defineModule*(moduleName: string) =
         alias       = unaliased, 
         op          = opNop,
         rule        = PrefixPrecedence,
-        description = "perform action and catch possible errors",
+        description = "perform action and return its result, or the error it threw",
         args        = {
             "action": {Block,Bytecode}
         },
         attrs       = {
             "verbose"   : ({Logical},"print all error messages as usual")
         },
-        returns     = {Error, Null},
+        returns     = {Any},
         example     = """
             err: try [
                 ; let's try something dangerous
@@ -194,6 +194,9 @@ proc defineModule*(moduleName: string) =
 
             type err
             ; => :error
+
+            try -> 1 + 2
+            ; => 3
 
             ; Tips: mixing errors and returned values
             
@@ -217,9 +220,14 @@ proc defineModule*(moduleName: string) =
             let stop = SP
             try:
                 execCatchable(x)
-                # (whatever the action gave is not our result)
-                dropUntil(stop)
-                push(VNULL)
+                # (our result is the last thing the action gave
+                # - or null, if it gave nothing at all)
+                if SP > stop:
+                    let res = pop()
+                    dropUntil(stop)
+                    push(res)
+                else:
+                    push(VNULL)
             except ReturnTriggered, BreakTriggered, ContinueTriggered:
                 raise
             except VError as e:
