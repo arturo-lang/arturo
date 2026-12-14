@@ -26,3 +26,12 @@ describe "to :label" [
     ]
 
 ]
+
+describe "to :label identity" [
+    it.async "preserves a :label value" [
+        original: first [example:]
+        converted: to :label original
+        expects -> (type converted) = :label
+        expects -> converted = original
+    ]
+]
