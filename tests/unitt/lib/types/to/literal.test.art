@@ -24,9 +24,14 @@ describe "to :literal" [
         expects -> problem\kind = conversionError
     ]
 
-    it.async "from :error" [
-        expects -> equal? (to :literal "Runtime Error") (to :literal (try [throw "example"]))
-        expects -> equal? ('example) (to :literal (get try [throw "example"] 'message))
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(try [throw "example"]) (to :literal "Runtime Error")]
+            @[(get try [throw "example"] 'message) ('example)]
+        ]
+    ] "from :error" [
+        expects -> equal? expected (to :literal input)
     ]
     
     it.async "from :errorKind" [
