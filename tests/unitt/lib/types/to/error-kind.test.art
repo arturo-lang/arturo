@@ -24,3 +24,12 @@ describe "to :errorKind" [
     ]
 
 ]
+
+describe "to :errorKind identity" [
+    it.async "preserves a :errorKind value" [
+        original: conversionError
+        converted: to :errorKind original
+        expects -> (type converted) = :errorKind
+        expects -> converted = original
+    ]
+]
