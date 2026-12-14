@@ -80,6 +80,38 @@ describe "Allowed Operations" [
         expects -> entries = [["name" "Ada"] ["age" 42]]
     ]
 
+    it.async "iterates an inline collection" [
+        values: []
+        collection: first [(1 2 3)]
+        expects -> inline? collection
+        loop collection 'item -> 'values ++ item
+        expects -> values = [1 2 3]
+    ]
+
+    it.async "iterates binary bytes" [
+        values: []
+        loop (to :binary [0 127 255]) 'item -> 'values ++ item
+        expects -> values = [0 127 255]
+    ]
+
+    it.async "iterates object fields" [
+        define :loopTestPerson [name age]
+        person: to :loopTestPerson ["Ada" 42]
+        entries: []
+        loop person [key value] -> 'entries ++ @[@[key value]]
+        expects -> entries = [["name" "Ada"] ["age" 42]]
+    ]
+
+    it.async "iterates the block returned by an object's block method" [
+        define :loopTestBlockObject [
+            block: method [][[3 1 4]]
+        ]
+        object: to :loopTestBlockObject []!
+        values: []
+        loop object 'item -> 'values ++ item
+        expects -> values = [3 1 4]
+    ]
+
     it.async "stops a forever loop when its body breaks" [
         visits: []
         loop.forever [1 2] 'item [
