@@ -1,8 +1,19 @@
 describe "to :block" [
     
     it "from :block" []
-    it.async "rejects :char" [
-        problem: try [to :block 'x']
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :block input]
         expects -> error? problem
         expects -> problem\kind = conversionError
     ]
@@ -10,31 +21,11 @@ describe "to :block" [
     it.async "from :complex" [
         expects -> equal? ([1.0 5.0]) (to :block (to :complex [1 5]))
     ]
-    it.async "rejects :floating" [
-        problem: try [to :block 1.5]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
 
     it.async ":inline => :block" [
         expects -> equal? 
             [hello, world] 
             to :block first [(hello, world)]
-    ]
-    it.async "rejects :integer" [
-        problem: try [to :block 42]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :logical" [
-        problem: try [to :block true]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :null" [
-        problem: try [to :block null]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
     
     it.async "from :range" [
@@ -54,16 +45,6 @@ describe "to :block" [
     it.async "from :string" [
         ; Parses it as an arturo code
         expects -> equal? ([a 1 1.5]) (to :block "a 1 1.5")
-    ]
-    it.async "rejects :type" [
-        problem: try [to :block :integer]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
-    ]
-    it.async "rejects :version" [
-        problem: try [to :block 1.2.3]
-        expects -> error? problem
-        expects -> problem\kind = conversionError
     ]
 
 ]
