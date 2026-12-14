@@ -1,19 +1,57 @@
 describe "to :regex" [
-
-    it "from :block" []
-    it "from :char" []
-    it "from :complex" []
-    it "from :floating" []
-    it "from :integer" []
-    it "from :logical" []
-    it "from :null" []
-    it "from :rational" []
+    it.async "rejects :block" [
+        problem: try [to :regex [1 2]]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :char" [
+        problem: try [to :regex 'x']
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :complex" [
+        problem: try [to :regex (to :complex [1 2])]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :floating" [
+        problem: try [to :regex 1.5]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :integer" [
+        problem: try [to :regex 42]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :logical" [
+        problem: try [to :regex true]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :null" [
+        problem: try [to :regex null]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :rational" [
+        problem: try [to :regex 1:2]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
     it.async "from :string" [
         expects -> equal? ({/(.*)/}) (to :regex "(.*)")
     ]
-    
-    it "from :type" []
-    it "from :version" []
+    it.async "rejects :type" [
+        problem: try [to :regex :integer]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async "rejects :version" [
+        problem: try [to :regex 1.2.3]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
 
 ]
