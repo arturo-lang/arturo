@@ -1,0 +1,39 @@
+describe "express string round trips" [
+    it.async "preserves interpolation markers, escapes and dictionary keys" [
+        bs: "\\"
+        q: "\""
+        strings: @[
+            "plain" "" "|" "||" "a|b" "|a|b|c"
+            "x |a" ++ bs ++ "b| y"
+            "x |a" ++ bs ++ bs ++ "b| " ++ bs
+            "a" ++ bs ++ "b |c| d" ++ bs ++ "e"
+            "a|b" ++ bs
+            " |x ++ " ++ q ++ "y" ++ q ++ "| " ++ bs
+            " |" ++ q ++ " "
+            "|a\nb| \n\t\r"
+            " one |two\tthree| "
+            "café |né| ∅"
+        ]
+        loop strings 's [
+            regular: do express s
+            safe: do express.safe s
+            fromBlock: first do express @[s]
+            d: #[]
+            d\[s]: s
+            regularDict: do express d
+            safeDict: do express.safe d
+            expects -> s = regular
+            expects -> s = safe
+            expects -> s = fromBlock
+            expects -> d = regularDict
+            expects -> d = safeDict
+        ]
+    ]
+]
+
+describe "call" [
+    it.async "rejects a value that is not a function" [
+        g: 5
+        expects -> throws? [call 'g @[3]]
+    ]
+]
