@@ -1,31 +1,56 @@
 describe "cd" [
     lifetime.each.scratch [
         startingDirectory: path\current
+        childDirectory: join.path @[dir "child directory"]
+        write.directory ø childDirectory
         resume
         cd startingDirectory
     ]
 
-    it.async "changes directories and resolves relative paths" [
-        scratchDirectory: dir
-        child: join.path @[scratchDirectory "child"]
-        write.directory ø child
+    it "changes to an absolute directory and resolves file operations there" [
+        cd childDirectory
+        expects -> path\current = childDirectory
 
-        cd child
-        expects -> path\current = child
         write "hello" "inside.txt"
-        expects -> exists? join.path @[child "inside.txt"]
+        expects -> exists? join.path @[childDirectory "inside.txt"]
         expects -> (read "inside.txt") = "hello"
+    ]
 
+    it "navigates to a parent and back using relative paths" [
+        cd childDirectory
+        write "hello" "inside.txt"
         cd ".."
-        expects -> exists? join.path @["child" "inside.txt"]
-        cd "child"
-        expects -> path\current = child
-        expects -> exists? "inside.txt"
+        expects -> exists? join.path @["child directory" "inside.txt"]
 
+        cd "child directory"
+        expects -> path\current = childDirectory
+        expects -> exists? "inside.txt"
+    ]
+
+    it "keeps the current directory when changing to dot" [
+        cd childDirectory
+        cd "."
+        expects -> path\current = childDirectory
+    ]
+
+    it "returns to an absolute directory" [
+        cd childDirectory
         cd startingDirectory
         expects -> path\current = startingDirectory
-        expects -> error? try [cd join.path @[child "does-not-exist"]]
-        expects -> error? try [cd join.path @[child "inside.txt"]]
+    ]
+
+    it "leaves the current directory unchanged when the destination is missing" [
+        missing: join.path @[dir "does-not-exist"]
+        problem: try [cd missing]
+        expects -> error? problem
+        expects -> path\current = startingDirectory
+    ]
+
+    it "leaves the current directory unchanged when the destination is a file" [
+        file: join.path @[dir "file.txt"]
+        write "hello" file
+        problem: try [cd file]
+        expects -> error? problem
         expects -> path\current = startingDirectory
     ]
 ]
