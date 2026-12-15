@@ -202,10 +202,12 @@ proc defineModule*(moduleName: string) =
             var inherits: Value = VNULL
             var super: ValueDict = newOrderedTable[string,Value]()
             var packed = hadAttr("packed")
+            var isPlain = false
 
             if yKind == Block:
                 if (let constructorMethod = generatedConstructor(y.a); not constructorMethod.isNil):
                     definitions[$ConstructorM] = constructorMethod
+                    isPlain = true
                 else:
                     for k,v in newDictionary(execDictionary(y)).d:
                         definitions[k] = v
@@ -233,6 +235,7 @@ proc defineModule*(moduleName: string) =
             let fieldTable = getFieldTable(definitions)
             let proto = newPrototype(x.tid, definitions, inherits, fieldTable, super)
             proto.packed = packed
+            if isPlain: proto.plain = plainFields(y.a)
             setType(x.tscope, x.tid, proto)
 
             # Debugging!!

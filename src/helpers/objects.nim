@@ -12,6 +12,8 @@
 
 import std/sequtils, strutils, sugar, tables
     
+import helpers/types
+
 import vm/values/[value, comparison]
 import vm/values/custom/[vsymbol]
 
@@ -202,6 +204,15 @@ func generatedConstructor*(params: ValueArray): Value {.inline.} =
     
     return nil
 
+proc plainFields*(params: ValueArray): seq[PlainField] =
+    ## the fields of a type defined with nothing but these
+    ## (e.g. `define :point [x :integer y :integer]`) & their types:
+    ## so that they can be set directly, without calling a constructor
+    for item in params:
+        if item.kind in {Word, Literal, String}: result.add((item.s, @[]))
+        elif result.len == 0: return @[]
+        else: result[^1].types.add(item)
+
 func mentionsSuper*(blk: Value): bool =
     for item in blk.a:
         if item.kind in {Word, Label} and item.s == SuperRef: return true
@@ -372,6 +383,19 @@ proc findMagic(pr: Prototype) =
     discard pr.magic.pop(ConstructorM, pr.constructor)
     pr.hasMagic = true
 
+proc setPlainFields(obj: Value, args: ValueArray): bool =
+    ## for a type with nothing but fields: set them right away - if
+    ## they're all fine (otherwise, its constructor has more to say)
+    let fields {.cursor.} = obj.proto.plain
+    if fields.len == 0 or fields.len != args.len: return false
+    for i in 0..fields.high:
+        if args[i].kind in {Function, Method}: return false
+        if fields[i].types.len > 0 and not fields[i].types.anyIt(isOfType(it, args[i])):
+            return false
+    for i in 0..fields.high:
+        obj.o[fields[i].name] = (if args[i].readonly: copyValue(args[i]) else: args[i])
+    true
+
 proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
     # create basic object
     if not pr.hasMagic: findMagic(pr)
@@ -397,7 +421,7 @@ proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
     
     # perform initialization 
     # using the available constructor
-    if not pr.constructor.isNil:
+    if not pr.constructor.isNil and not setPlainFields(result, args):
         args.insert(result)
         pr.constructor(args)
 
