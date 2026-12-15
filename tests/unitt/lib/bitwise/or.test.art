@@ -1,0 +1,21 @@
+describe "or" [
+    it.async "operates on integers" [
+        expects -> (or 2 3) = 3
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 2
+        or 'value 3
+        expects -> value = 3
+    ]
+
+    it.async "combines corresponding binary bytes" [
+        left: to :binary [255 15]
+        right: to :binary [15 255]
+        expects -> (or left right) = to :binary [255 255]
+    ]
+
+    it.async "combines single-byte binary values" [
+        expects -> (or to :binary [1] to :binary [2]) = to :binary [3]
+    ]
+]

@@ -1,0 +1,17 @@
+describe "xor" [
+    it.async "operates on integers" [
+        expects -> (xor 2 3) = 1
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 2
+        xor 'value 3
+        expects -> value = 1
+    ]
+
+    it.async "combines corresponding binary bytes" [
+        left: to :binary [255 15]
+        right: to :binary [15 255]
+        expects -> (xor left right) = to :binary [240 240]
+    ]
+]

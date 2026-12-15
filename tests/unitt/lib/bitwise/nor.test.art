@@ -1,0 +1,17 @@
+describe "nor" [
+    it.async "operates on integers" [
+        expects -> (nor 2 3) = neg 4
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 2
+        nor 'value 3
+        expects -> value = neg 4
+    ]
+
+    it.async "combines corresponding binary bytes" [
+        left: to :binary [255 15]
+        right: to :binary [15 255]
+        expects -> (nor left right) = to :binary [0 0]
+    ]
+]

@@ -1,0 +1,11 @@
+describe "shl" [
+    it.async "operates on integers" [
+        expects -> (shl 2 3) = 16
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 2
+        shl 'value 3
+        expects -> value = 16
+    ]
+]

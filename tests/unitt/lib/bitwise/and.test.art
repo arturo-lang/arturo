@@ -1,0 +1,28 @@
+describe "and" [
+    it.async "operates on integers" [
+        expects -> (and 2 3) = 2
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 2
+        and 'value 3
+        expects -> value = 2
+    ]
+
+    it.async "combines corresponding binary bytes" [
+        left: to :binary [255 15]
+        right: to :binary [15 255]
+        expects -> (and left right) = to :binary [15 15]
+    ]
+
+    it.async "combines binary values and integer masks" [
+        expects -> (and to :binary [1 2 3] to :binary [3 3 3]) = to :binary [1 2 3]
+        expects -> (and to :binary [255 15] 15) = to :binary [15]
+    ]
+
+    it.async "updates a binary value in-place" [
+        value: to :binary [255 15]
+        and 'value to :binary [15 255]
+        expects -> value = to :binary [15 15]
+    ]
+]
