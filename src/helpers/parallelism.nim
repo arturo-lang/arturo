@@ -770,7 +770,7 @@ proc runInChildProcess*(tsk: VTask, blockSrc: string): Future[Value] {.async.} =
         "    __res__: do " & safeBlock & "\n" &
         "    write express.safe __res__ \"" & resFileEmbed & "\"\n" &
         "]\n" &
-        "unless null? __err__ [\n" &
+        "if error? __err__ [\n" &
         "    write express.safe #[kind: __err__\\kind\\label msg: __err__\\message] \"" & errFileEmbed & "\"\n" &
         "]"
     # (whatever has been printed so far comes first)
