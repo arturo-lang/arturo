@@ -1,5 +1,5 @@
 describe "nor" [
-    it.async "operates on integers" [
+    it.async "inverts the bits set in either integer" [
         expects -> (nor 2 3) = neg 4
     ]
 
@@ -9,9 +9,11 @@ describe "nor" [
         expects -> value = neg 4
     ]
 
-    it.async "combines corresponding binary bytes" [
+    it.async "applies the operation to each pair of bytes" [
         left: to :binary [255 15]
         right: to :binary [15 255]
-        expects -> (nor left right) = to :binary [0 0]
+        actual: nor left right
+        expected: to :binary [0 0]
+        expects -> actual = expected
     ]
 ]
