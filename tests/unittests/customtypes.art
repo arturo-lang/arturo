@@ -264,3 +264,59 @@ define :weight [
     string: method [][ to :string this\w ]
 ]
 print sort map @[2.75 0.5 2.25 2^70] 'w -> to :weight @[w]
+
+; an object made from plain values: changing its fields
+; changes neither the values it was made from, nor the next one
+define :tag [name parts]
+loop 1..2 'i [
+    one: to :tag ["john" [1 2]]
+    'one\name ++ "!"
+    'one\parts ++ i
+    print [one\name one\parts]
+]
+name: "john"
+parts: @[name]
+loop 1..2 'i [
+    one: to :tag @[name parts]
+    'one\name ++ "!"
+    'one\parts ++ i
+    print [one\name one\parts name parts]
+]
+values: ["a" 1]
+one: to :tag values
+'one\name ++ "!"
+'one\parts + 1
+print [one\name one\parts values]
+given: @["a" 1]
+one: to :tag given
+'one\name ++ "!"
+'one\parts + 1
+print [one\name one\parts given]
+
+; magic methods aren't there yet, while an object is being made
+define :watched [
+    init: method [size][ \size: size  \log: [] ]
+    set: method [key value][ print ["setting" key value] ]
+    changing: method [][ print "changing" ]
+    changed: method [][ print "changed" ]
+]
+one: to :watched [10]!
+print one\size
+one\size: 20
+
+; its fields still have to be what they should
+define :typed [n :integer name :string :null items [:integer]]
+print throws? [ to :typed ["one" "two" [1 2]] ]
+print throws? [ to :typed [1 2 [1 2]] ]
+print throws? [ to :typed [1 "two" ["a"]] ]
+print throws? [ to :typed [1 null [1 2]] ]
+mistaken: try [ to :typed ["one" "two" [1 2]] ]
+print join.with:" " select map split.lines mistaken\message 'line -> strip line 'line -> not? empty? line
+print to :typed #[items: [1 2] name: null n: 1]
+
+; methods are the type's: but a field of ours may well replace one
+define :greeter [ init: method [][ \n: 1 ]  greet: method [][ "hello" ] ]
+ours: to :greeter []!
+other: to :greeter []!
+ours\greet: "changed"
+print [ours\greet other\greet]
