@@ -430,6 +430,9 @@ proc defineModule*(moduleName: string) =
             to :rational [1 2]            ; 1/2
             to :rational @[neg 3 5]       ; -3/5
 
+            to.unit:'m :quantity 5        ; 5 m
+            to.unit:'cm :quantity 3`m     ; 300 cm
+
             to :logical 0                 ; false
             to :logical 1                 ; true
             to :logical "true"            ; true
@@ -522,7 +525,7 @@ proc defineModule*(moduleName: string) =
 
             if xKind==Type:
                 let tp = x.t
-                push convertedValueToType(x, y, tp, popAttr("format"))
+                push convertedValueToType(x, y, tp, popAttr("format"), popAttr("unit"))
             else:
                 var ret: ValueArray
                 if unlikely(x.a.len == 0 or x.a[0].kind != Type):
@@ -534,14 +537,15 @@ proc defineModule*(moduleName: string) =
                     ret = toSeq(runes(y.s)).map((c) => newChar(c))
                 else:
                     let aFormat = popAttr("format")
+                    let aUnit = popAttr("unit")
                     if yKind == Block:
                         for item in y.a:
-                            ret.add(convertedValueToType(elem, item, tp, aFormat))
+                            ret.add(convertedValueToType(elem, item, tp, aFormat, aUnit))
                     else:
                         if yKind != Range:
                             Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":block, :range or :string")
                         for item in items(y.rng):
-                            ret.add(convertedValueToType(elem, item, tp, aFormat))
+                            ret.add(convertedValueToType(elem, item, tp, aFormat, aUnit))
 
                 push newBlock(ret)
 
