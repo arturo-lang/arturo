@@ -1,5 +1,5 @@
 describe "and" [
-    it.async "operates on integers" [
+    it.async "keeps bits set in both integers" [
         expects -> (and 2 3) = 2
     ]
 
@@ -9,10 +9,12 @@ describe "and" [
         expects -> value = 2
     ]
 
-    it.async "combines corresponding binary bytes" [
+    it.async "applies the operation to each pair of bytes" [
         left: to :binary [255 15]
         right: to :binary [15 255]
-        expects -> (and left right) = to :binary [15 15]
+        actual: and left right
+        expected: to :binary [15 15]
+        expects -> actual = expected
     ]
 
     it.async "combines binary values and integer masks" [
