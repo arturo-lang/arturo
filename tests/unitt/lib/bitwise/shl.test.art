@@ -8,4 +8,20 @@ describe "shl" [
         shl 'value 3
         expects -> value = 16
     ]
+
+    it.async.cases: #[
+        args: [input count expected]
+        rows: [
+            [4611686018427387904 2 18446744073709551616]
+            [5 62 23058430092136939520]
+        ]
+    ] "safely shifts beyond the native integer range" [
+        expects -> (shl.safe input count) = expected
+    ]
+
+    it.async "safely updates an integer in-place beyond the native range" [
+        value: 4611686018427387904
+        shl.safe 'value 2
+        expects -> value = 18446744073709551616
+    ]
 ]
