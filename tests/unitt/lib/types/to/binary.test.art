@@ -11,6 +11,19 @@ describe "to :binary with native attributes" [
 
 describe "to :binary" [
 
+    it.async "converts byte blocks and rejects out-of-range values" [
+        expects -> (to :binary [1 2 3]) = to :binary "\x01\x02\x03"
+        expects -> (to :binary [0 255]) = to :binary "\x00\xFF"
+        expects -> error? try [to :binary [255 256]]
+        expects -> error? try [to :binary @[neg 1]]
+    ]
+
+    it.async "converts zero and fractional floating values to bytes" [
+        expects -> (to :binary 0.0) = to :binary [0 0 0 0 0 0 0 0]
+        expects -> (to :binary 0.5) = to :binary [63 224 0 0 0 0 0 0]
+        expects -> (to :binary 0) = to :binary [0]
+    ]
+
     it.async "from :block" [
         expects -> (to :binary [0 127 255]) = to :binary "\x00\x7F\xFF"
     ]
