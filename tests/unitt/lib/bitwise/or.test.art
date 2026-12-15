@@ -1,5 +1,5 @@
 describe "or" [
-    it.async "operates on integers" [
+    it.async "keeps bits set in either integer" [
         expects -> (or 2 3) = 3
     ]
 
@@ -9,10 +9,12 @@ describe "or" [
         expects -> value = 3
     ]
 
-    it.async "combines corresponding binary bytes" [
+    it.async "applies the operation to each pair of bytes" [
         left: to :binary [255 15]
         right: to :binary [15 255]
-        expects -> (or left right) = to :binary [255 255]
+        actual: or left right
+        expected: to :binary [255 255]
+        expects -> actual = expected
     ]
 
     it.async "combines single-byte binary values" [
