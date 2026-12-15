@@ -1,0 +1,82 @@
+describe "identifier tokenization" [
+    it.async "separates question marks in words and labels" [
+        words: [something?anotherone????]
+        expects -> equal? [:word :word :symbol :symbol]
+            (words | map => type)
+        expects -> equal? ["something?" "anotherone?" "??" "?"]
+            (words | map 'token -> to :string token)
+
+        label: [something?: something]
+        expects -> equal? [:label :word]
+            (label | map => type)
+        expects -> equal? ["something?" "something"]
+            (label | map 'token -> to :string token)
+
+        literal: ['some?thing??]
+        expects -> equal? [:literal :word :symbol]
+            (literal | map => type)
+        expects -> equal? ["some?" "thing?" "?"]
+            (literal | map 'token -> to :string token)
+    ]
+
+    it.async "distinguishes underscores from identifiers" [
+        data: [_ one _two three four: _ five: _six:]
+
+        expects -> equal? [:symbol :word :word :word :label :symbol :label :label]
+            (data | map => type)
+
+        expects -> equal? ["_" "one" "_two" "three" "four" "_" "five" "_six"]
+            (data | map => [to :string &])
+    ]
+
+    it.async "parses Unicode words and identifier forms" [
+        words: [café αβγ 名前 привет_мир2 straße]
+        expects -> equal? ["café" "αβγ" "名前" "привет_мир2" "straße"]
+            (words | map 'token -> to :string token)
+
+        forms: [café: :café 'café .café .café:]
+        expects -> equal? [:label :type :literal :attribute :attributeLabel]
+            (forms | map => type)
+        expects -> equal? ["café" "café" "café" "café" "café"]
+            (forms | map 'token -> to :string token)
+
+        paths: [ñandú\straße \π 'ñandú\δ]
+        expects -> equal? [:path :path :pathLiteral]
+            (paths | map => type)
+
+        characters: ['é' 'ñ']
+        expects -> equal? [:char :char]
+            (characters | map => type)
+        expects -> equal? ["é" "ñ"]
+            (characters | map 'token -> to :string token)
+    ]
+
+    it.async "uses Unicode names in functions and dictionaries" [
+        café: 3
+        λ: $[α][α * 2]
+        data: #[ñandú: 1 straße: "x"]
+
+        expects -> (λ café) = 6
+        expects -> data\ñandú = 1
+        expects -> (express data) = {#[ñandú: 1 straße: "x"]}
+    ]
+]
+
+describe "symbol tokenization" [
+    it.async "parses backslash and logical operators" [
+        expects -> (type get [4 \ 3] 1) = :symbol
+        expects -> (type get [4 \\ 3] 1) = :symbol
+        expects -> (type get [true \/ false] 1) = :symbol
+        expects -> (to :string get [4 \ 3] 1) = "\\"
+        expects -> (to :string get [4 \\ 3] 1) = "\\\\"
+        expects -> (to :string get [true \/ false] 1) = "∨"
+    ]
+
+    it.async "separates Unicode symbols from adjacent words" [
+        tokens: [ø ∅ ∞ ¬ ∈ øx xø]
+        expects -> equal? [:symbol :symbol :symbol :symbol :symbol :symbol :word :word :symbol]
+            (tokens | map => type)
+        expects -> equal? ["∅" "∅" "∞" "¬" "∈" "∅" "x" "x" "∅"]
+            (tokens | map 'token -> to :string token)
+    ]
+]
