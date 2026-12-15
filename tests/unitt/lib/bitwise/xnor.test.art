@@ -1,5 +1,5 @@
 describe "xnor" [
-    it.async "operates on integers" [
+    it.async "keeps matching bits in integers" [
         expects -> (xnor 2 3) = neg 2
     ]
 
@@ -9,10 +9,12 @@ describe "xnor" [
         expects -> value = neg 2
     ]
 
-    it.async "combines corresponding binary bytes" [
+    it.async "applies the operation to each pair of bytes" [
         left: to :binary [255 15]
         right: to :binary [15 255]
-        expects -> (xnor left right) = to :binary [15 15]
+        actual: xnor left right
+        expected: to :binary [15 15]
+        expects -> actual = expected
     ]
 
     it.async "updates a binary value in-place" [
