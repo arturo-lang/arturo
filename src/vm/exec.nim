@@ -556,6 +556,7 @@ proc execFunction*(fun: Value, fid: Hash) =
         let framed = pushDefinitionFrame(fun)
 
     let callerLine = CurrentLine
+    CurrentLine = notThereYet(callerLine)
 
     pushScopeFrame()
     enterCode(fun)
@@ -593,6 +594,7 @@ proc execFunction*(fun: Value, fid: Hash) =
         releaseScopeFrame(frame)
 
     # (only if it didn't fail)
+    CurrentLine = callerLine
     if fun.memoize:
         memoizeResult(fid, memoizedParams, resultAt)
 
@@ -632,6 +634,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
         let framed = pushDefinitionFrame(fun)
 
     let callerLine = CurrentLine
+    CurrentLine = notThereYet(callerLine)
 
     if unlikely(fun.paramIds.len != argsL):
         fun.paramIds = symIds(fun.params)
@@ -677,6 +680,7 @@ proc execFunctionInline*(fun: Value, fid: Hash) =
         unshadowParams(shadowsAt)
 
     # (only if it didn't fail)
+    CurrentLine = callerLine
     if fun.memoize:
         memoizeResult(fid, memoizedParams, resultAt)
 
@@ -694,6 +698,7 @@ proc execMethod*(meth: Value) =
         let framed = pushDefinitionFrame(meth)
 
     let callerLine = CurrentLine
+    CurrentLine = notThereYet(callerLine)
 
     let shadowsAt = InlineShadows.len
     let wasScope = ScopedFrame
@@ -757,6 +762,9 @@ proc execMethod*(meth: Value) =
         when not defined(WEB):
             if framed:
                 discardFrame()
+
+    # (only if it didn't fail)
+    CurrentLine = callerLine
 
 proc ExecLoop*(cnst: ValueArray, it: VBinary) =
     ## The main execution loop.
