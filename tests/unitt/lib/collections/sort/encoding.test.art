@@ -1,0 +1,16 @@
+describe "sort with encoding" [
+
+    it.async "puts special characters last when no encoding defined" [
+        expects -> ["abaco" "barco" "ábaco"] = sort ["ábaco" "abaco" "barco"]
+    ]
+
+    it.async "spanish encoding sorts special characters correctly" [
+        expects -> ["abaco" "ábaco" "barco"] = sort.as: 'es ["abaco" "ábaco" "barco"]
+    ]
+
+    it.async "also sorts in-place" [
+        arr: ["ábaco" "abaco" "barco"]
+        sort.as: 'es 'arr
+        expects -> ["abaco" "ábaco" "barco"] = arr
+    ]
+]
