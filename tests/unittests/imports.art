@@ -162,6 +162,14 @@ print ["part (just a file in there):" throws? [ import relative "imports/package
 print ["part (its file is missing):" throws? [ import relative "imports/packages/provides/missing" ]]
 print ["part (package without any):" throws? [ import relative "imports/packages/met/extras" ]]
 
+; ...or as a path: 'package\part
+start: path\current
+cd relative "imports/packages"
+print ["part (as a path):" throws? [ import 'provides\cards ]]
+print ["part (as a path, in a block):" throws? [ import [provides\cards] ]]
+print ["part (as a path, not provided):" throws? [ import 'provides\extras ]]
+cd start
+
 ; types: whatever has the same name elsewhere is another type
 ; - and nothing gets overwritten, unless renamed (or `.force`d)
 import relative "imports/types/places.art"!
