@@ -1,0 +1,41 @@
+describe "counted block type specifications" [
+    it.async.cases: #[
+        args: [specification input expected]
+        rows: @[
+            @[[:integer] [1 2] true]
+            @[[:integer] [1 "x"] false]
+            @[[3 :integer] [1 2 3] true]
+            @[[3 :integer] [1 2] false]
+            @[[3 :integer] [1 2 "x"] false]
+            @[[3 :integer] 3 false]
+            @[[0 :integer] [] true]
+        ]
+    ] "checks element types and exact lengths" [
+        expects -> (is? specification input) = expected
+    ]
+
+    it.async "rejects malformed type specifications" [
+        expects -> error? try [is? [:integer :string] [1]]
+    ]
+
+    it.async.cases: #[
+        args: [specification input expected]
+        rows: @[
+            @[[2 [2 :integer]] [[1 2] [3 4]] true]
+            @[[2 [2 :integer]] [[1 2] [3]] false]
+            @[[2 [:string]] [["a"] ["b" "c"]] true]
+        ]
+    ] "checks nested block specifications" [
+        expects -> (is? specification input) = expected
+    ]
+
+    it.async "checks blocks of custom objects" [
+        define :point [x y]
+        point: to :point [1 2]!
+        other: to :point [3 4]!
+
+        expects -> is? [2 :point] @[point other]
+        expects -> not? is? [2 :point] @[point 5]
+        expects -> not? is? [:integer] point
+    ]
+]

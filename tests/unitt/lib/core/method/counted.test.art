@@ -1,0 +1,19 @@
+describe "method parameters with counted blocks" [
+    it.async "validates a constructor parameter" [
+        define :rectangle [
+            init: method [name :string sides [2 :integer]][
+                \name: name 
+                \sides: sides
+            ]
+
+            area: method [][
+                \sides\0 * \sides\1
+            ]
+        ]
+
+        rectangle: to :rectangle ["rect" [3 4]]!
+
+        expects -> rectangle\area = 12
+        expects -> error? try [to :rectangle ["rect" [3]]]
+    ]
+]

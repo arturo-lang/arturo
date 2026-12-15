@@ -1,0 +1,10 @@
+describe "define with counted block fields" [
+    it.async "validates a declared field" [
+        define :pair [label :string values [2 :integer]]
+        pair: to :pair ["ab" [1 2]]
+
+        expects -> pair\label = "ab"
+        expects -> pair\values = [1 2]
+        expects -> error? try [to :pair ["ab" [1 2 3]]]
+    ]
+]

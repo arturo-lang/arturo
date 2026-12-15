@@ -1,0 +1,36 @@
+describe "counted block function parameters" [
+    it.async "checks the length and element types" [
+        averageThree: $[xs [3 :integer]][
+            (sum xs) / 3
+        ]
+
+        expects -> (averageThree [3 6 9]) = 6
+        expects -> error? try [averageThree [1 2]]
+        expects -> error? try [averageThree [1 2 "x"]]
+    ]
+
+    it.async "accepts nested and variable-length specifications" [
+        corner: $[m [2 [2 :integer]] i :integer][
+            m\[i]\[i]
+        ]
+
+        firstOf: $[xs [:string]][
+            first xs
+        ]
+
+        expects -> (corner [[1 2] [3 4]] 1) = 4
+        expects -> (firstOf ["a" "b"]) = "a"
+        expects -> error? try [firstOf [1 2]]
+    ]
+
+    it.async "accepts a scalar type or a counted block" [
+        either: $[x :integer [2 :integer]][
+            x
+        ]
+
+        expects -> (either 5) = 5
+        expects -> (either [1 2]) = [1 2]
+        expects -> error? try [either [1 2 3]]
+        expects -> error? try [function [x [a b]][x]]
+    ]
+]
