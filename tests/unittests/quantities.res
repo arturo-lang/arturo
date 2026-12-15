@@ -1324,3 +1324,6 @@
 
 >> adding/subtracting 1 of a unit
 [+] passed!
+
+>> to :quantity - with a unit
+[+] passed!
