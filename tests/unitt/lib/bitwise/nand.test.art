@@ -1,5 +1,5 @@
 describe "nand" [
-    it.async "operates on integers" [
+    it.async "inverts the bits set in both integers" [
         expects -> (nand 2 3) = neg 3
     ]
 
@@ -9,9 +9,11 @@ describe "nand" [
         expects -> value = neg 3
     ]
 
-    it.async "combines corresponding binary bytes" [
+    it.async "applies the operation to each pair of bytes" [
         left: to :binary [255 15]
         right: to :binary [15 255]
-        expects -> (nand left right) = to :binary [240 240]
+        actual: nand left right
+        expected: to :binary [240 240]
+        expects -> actual = expected
     ]
 ]
