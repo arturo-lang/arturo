@@ -165,7 +165,7 @@ type
         precedence*: PrecedenceKind
         name*:       Value
 
-    Prototype* = ref object
+    Prototype* {.acyclic.} = ref object
         name*           : string
         content*        : ValueDict
         inherits*       : Value
@@ -173,6 +173,12 @@ type
         super*          : ValueDict
         packed*         : bool          # laid out without padding (as a native struct)
         scope*          : uint32        # the scope it was defined in (see: `TypeScope`)
+        plain*          : seq[PlainField]   # if it's nothing but a list of fields (& their types)
+        magic*          : MagicMethods  # its magic methods: the same, for every object
+        constructor*    : MagicMethodInternal
+        hasMagic*       : bool          # have we looked for them yet?
+
+    PlainField* = tuple[name: string, types: ValueArray]
 
     TypeScope* = object
         ## The types known by name in a file: its own, and those

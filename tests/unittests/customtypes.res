@@ -66,3 +66,21 @@ abcde abc a
 true false true false true 
 1 -1 
 0.5 2.25 2.75 1180591620717411303424 
+john! [1 2 1] 
+john! [1 2 2] 
+john! [john 1] john [john] 
+john! [john 2] john [john] 
+a! 2 [a 1] 
+a! 2 [a 1] 
+10
+changing
+changed
+true
+true
+true
+false
+Cannot perform: _method_ n ◄ name items Wrong argument (at position 1): one :string Expected: :integer
+[n:1 name:null items:[1 2]]
+changed hello 
+double :function 42 
+greet :function hello 
