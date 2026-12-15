@@ -250,13 +250,19 @@ proc sourceFileId*(path: string): int =
 func lineMarker*(line: int, fileId: int): int {.inline.} =
     (fileId shl LineBits) or min(line, LineMask)
 
+func notThereYet*(marker: int): int {.inline.} =
+    ## The same line - but from before we entered a function: none of its own
+    ## lines has run yet. (And none may ever do: code that's compiled, or
+    ## from a string, has no lines at all)
+    -abs(marker)
+
 func markerLine*(marker: int): int {.inline.} =
-    marker and LineMask
+    abs(marker) and LineMask
 
 proc markerFile*(marker: int): lent string =
     ## Get source file of given line marker.
     ## No copies: this is also used from the fault handler
-    let id = marker shr LineBits
+    let id = abs(marker) shr LineBits
     if marker == 0 or id == UnknownFile:
         return currentFrame().path
     if id == 0:
@@ -269,7 +275,7 @@ when not defined(WEB):
         ## not always the one that runs it: e.g. a block we pass to
         ## a function from another file, is still a block of ours
         let id = CurrentLine shr LineBits
-        if CurrentLine == 0 or id == UnknownFile: currentFrame().folder
+        if CurrentLine <= 0 or id == UnknownFile: currentFrame().folder
         elif id == 0: entryFrame().folder
         else: splitFile(SourceFiles[id]).dir
 
