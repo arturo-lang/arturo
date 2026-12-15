@@ -364,17 +364,23 @@ proc injectingSuper*(fun: Value, super: Value): Value {.inline.} =
 
     result.mmain.a.insert(injection)
 
+proc findMagic(pr: Prototype) =
+    ## the magic methods of given type: we only have to look once
+    for k,v in pr.content:
+        if v.kind == Method and not v.mdistinct:
+            processMagic(pr.magic, k, v)
+    discard pr.magic.pop(ConstructorM, pr.constructor)
+    pr.hasMagic = true
+
 proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
     # create basic object
+    if not pr.hasMagic: findMagic(pr)
     result = newObject(pr)
 
-    # migrate all content and 
-    # process magic method accordingly
-    var magicMethods = MagicMethods()
+    # migrate all content
+    # (methods are never changed: no need for one's own)
     for k,v in pr.content:
-        result.o[k] = copyValue(v)
-        if v.kind == Method and not v.mdistinct:
-            processMagic(magicMethods, k, v)
+        result.o[k] = (if v.kind == Method: v else: copyValue(v))
 
     # verify arguments
     checkArguments(pr, values)
@@ -391,12 +397,13 @@ proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
     
     # perform initialization 
     # using the available constructor
-    if (let constructor = magicMethods.getOrDefault(ConstructorM); not constructor.isNil):
+    if not pr.constructor.isNil:
         args.insert(result)
-        constructor(args)
+        pr.constructor(args)
 
     # embed magic methods as well
-    result.magic = magicMethods
+    # (only now: its constructor sets its fields, as they are)
+    result.magic = pr.magic
 
 proc methodAsFunction*(meth: Value, obj: Value): Value =
     ## Given method of `obj`, as a function: calling it is the very

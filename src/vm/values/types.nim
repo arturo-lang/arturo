@@ -173,6 +173,9 @@ type
         super*          : ValueDict
         packed*         : bool          # laid out without padding (as a native struct)
         scope*          : uint32        # the scope it was defined in (see: `TypeScope`)
+        magic*          : MagicMethods  # its magic methods: the same, for every object
+        constructor*    : MagicMethodInternal
+        hasMagic*       : bool          # have we looked for them yet?
 
     TypeScope* = object
         ## The types known by name in a file: its own, and those
