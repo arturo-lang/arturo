@@ -1,6 +1,18 @@
 describe "to :rational" [
 
     it.async.cases: #[
+        args: [input]
+        rows: @[
+            -> [neg 1 2]
+            -> [1 neg 2]
+            -> []
+            -> [1 2 3]
+        ]
+    ] "rejects blocks with invalid elements or length" [
+        expects -> throws? [to :rational input]
+    ]
+
+    it.async.cases: #[
         args: [input expected]
         rows: @[
             @[([1 1]) 1:1]
