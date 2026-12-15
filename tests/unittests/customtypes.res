@@ -82,3 +82,5 @@ false
 Cannot perform: _method_ n ◄ name items Wrong argument (at position 1): one :string Expected: :integer
 [n:1 name:null items:[1 2]]
 changed hello 
+double :function 42 
+greet :function hello 

@@ -320,3 +320,15 @@ ours: to :greeter []!
 other: to :greeter []!
 ours\greet: "changed"
 print [ours\greet other\greet]
+
+; a function is a value like any other: kept, not called
+define :button [label :string action :function]
+define :entry [label action]
+twice: $[x][ x * 2 ]
+hello: $[][ "hello" ]
+do [
+    button: to :button @["double" var 'twice]
+    print [button\label type get button 'action button\action 21]
+    entry: to :entry @["greet" var 'hello]
+    print [entry\label type get entry 'action entry\action]
+]
