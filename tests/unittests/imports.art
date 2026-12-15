@@ -243,4 +243,5 @@ print ["...by a method of it:" notes = runner\run [ ./"notes.txt" ] notes = runn
 print ["...by a loop in it:" every? runAll [[./"notes.txt"] [ if true -> ./"notes.txt" ]] 'one -> one = notes]
 print ["...a function of ours:" notes = run [ call $[][ ./"notes.txt" ] [] ]]
 print ["...absolute:" (absolute "notes.txt") = run [ absolute "notes.txt" ]]
-print ["its own, are still its own:" itsOwn = relative "imports/notes.txt"]
+theirs: relative "imports/notes.txt"
+print ["its own, are still its own:" itsOwn = theirs fromString = theirs  theirs = run [ itsOwn ]  theirs = run [ fromString ]]

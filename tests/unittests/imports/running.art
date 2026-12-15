@@ -6,3 +6,5 @@ runner: module [
     runInline: method.public.inline [_action :block][ do _action ]
 ]!
 itsOwn: function [][ relative "notes.txt" ]
+; (code in a string has no lines of its own)
+do {fromString: function [][ relative "notes.txt" ]}
