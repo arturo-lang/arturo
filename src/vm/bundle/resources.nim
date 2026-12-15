@@ -77,7 +77,8 @@ when defined(BUNDLE):
     proc resourceNotFound(res: BundleResource): bool =
         res[0] == ""
 
-    proc checkFile(identifier: string): BundleResource =
+    proc checkFile(path: string): BundleResource =
+        let identifier = bundledAs(path)
         result = (BundleFiles.getOrDefault(identifier, ""), identifier)
         if result.resourceNotFound():
             let (_, _, ext) = splitFile(identifier)
@@ -145,7 +146,7 @@ when defined(BUNDLE):
     proc isBundledFile*(identifier: string): bool =
         ## Is it the actual path of a file in the bundle?
         ## (no packages, and no guessing the extension)
-        BundleFiles.hasKey(identifier)
+        BundleFiles.hasKey(bundledAs(identifier))
 
     proc getBundledOrSource*(identifier: string): DataSource =
         ## A bundled file - or, if there's no such thing,
