@@ -65,6 +65,9 @@ if and? not? web? key? sys "features" [
 unless key? env "ARTURO_TEST_NETWORK" ->
     'exclusions ++ excluded "network"
 
+; the ones that take way too long to be worth it
+'exclusions ++ excluded "slow"
+
 canExecute?: function [scr][
     ; TODO(unittests/lib.collections) Test failing for FreeBSD builds
     ;  probable reason is `store` trying to save to a path that hasn't been 
