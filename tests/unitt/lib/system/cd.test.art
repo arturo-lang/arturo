@@ -1,0 +1,31 @@
+describe "cd" [
+    lifetime.each.scratch [
+        startingDirectory: path\current
+        resume
+        cd startingDirectory
+    ]
+
+    it.async "changes directories and resolves relative paths" [
+        scratchDirectory: dir
+        child: join.path @[scratchDirectory "child"]
+        write.directory ø child
+
+        cd child
+        expects -> path\current = child
+        write "hello" "inside.txt"
+        expects -> exists? join.path @[child "inside.txt"]
+        expects -> (read "inside.txt") = "hello"
+
+        cd ".."
+        expects -> exists? join.path @["child" "inside.txt"]
+        cd "child"
+        expects -> path\current = child
+        expects -> exists? "inside.txt"
+
+        cd startingDirectory
+        expects -> path\current = startingDirectory
+        expects -> error? try [cd join.path @[child "does-not-exist"]]
+        expects -> error? try [cd join.path @[child "inside.txt"]]
+        expects -> path\current = startingDirectory
+    ]
+]
