@@ -49,6 +49,9 @@ part (not provided): true
 part (just a file in there): true 
 part (its file is missing): true 
 part (package without any): true 
+part (as a path): false 
+part (as a path, in a block): false 
+part (as a path, not provided): true 
 type (already there): true 
 places: true true false 
 points: true false true 
