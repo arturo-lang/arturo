@@ -1,0 +1,16 @@
+describe "before" [
+    it.async "updates a variable and a path field equivalently" [
+        date: now
+        direct: new date
+        container: #[value: new date]
+        before.weeks:2 'direct
+        before.weeks:2 'container\value
+        expects -> direct = container\value
+    ]
+
+    it.async "agrees with quantity subtraction" [
+        date: to.format:"yyyy-MM-dd'T'HH:mm:sszzz" :date "1995-02-03T12:00:00+08:00"
+        expects -> (before.weeks:2 date) = date - 2`wk
+        expects -> (before.years:2 date) = date - 2`yr
+    ]
+]
