@@ -1,0 +1,14 @@
+describe "intersect?" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[[1 2 3 4] [3 4 5 6] true]
+            @[["one" "two" "three"] ["three" "four" "five"] true]
+            @[[1 2 3] [4 5 6] false]
+            @[["one" "two" "three"] ["four" "five" "six"] false]
+            @[[] [1 2 3] false]
+        ]
+    ] "checks whether collections share an element" [
+        expects -> (intersect? left right) = expected
+    ]
+]
