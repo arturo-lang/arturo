@@ -1,0 +1,1 @@
+print write.json.compact #[raw: arg parsed: args] null

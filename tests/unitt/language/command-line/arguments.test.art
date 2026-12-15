@@ -1,0 +1,22 @@
+describe "command-line arguments" [
+    lifetime.each.scratch []
+    it.async.cases: #[
+        args: [arguments expectedRaw expectedParsed]
+        rows: @[
+            @["" [] #[values: []]]
+            @["1 2 3" ["1" "2" "3"] #[values: [1 2 3]]]
+            @["one two three" ["one" "two" "three"] #[values: ["one" "two" "three"]]]
+            @["one 2 three 4.0" ["one" "2" "three" "4.0"] #[values: ["one" 2 "three" 4.0]]]
+            @["-a main" ["-a" "main"] #[a: true values: ["main"]]]
+            @["-c -b --name:Rick" ["-c" "-b" "--name:Rick"] #[c: true b: true name: "Rick" values: []]]
+        ]
+    ] "exposes raw and parsed arguments" [
+        fixture: join.path @[path\current "tests/unitt/language/command-line/fixture/arguments.art"]
+        output: execute ~{"|sys\binary|" --colorless "|fixture|" |arguments|}
+        resultPath: join.path @[dir "arguments.json"]
+        write output resultPath
+        result: read.json resultPath
+        expects -> result\raw = expectedRaw
+        expects -> result\parsed = expectedParsed
+    ]
+]
