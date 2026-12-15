@@ -1,5 +1,5 @@
 describe "xor" [
-    it.async "operates on integers" [
+    it.async "keeps bits that differ between integers" [
         expects -> (xor 2 3) = 1
     ]
 
@@ -9,9 +9,11 @@ describe "xor" [
         expects -> value = 1
     ]
 
-    it.async "combines corresponding binary bytes" [
+    it.async "applies the operation to each pair of bytes" [
         left: to :binary [255 15]
         right: to :binary [15 255]
-        expects -> (xor left right) = to :binary [240 240]
+        actual: xor left right
+        expected: to :binary [240 240]
+        expects -> actual = expected
     ]
 ]
