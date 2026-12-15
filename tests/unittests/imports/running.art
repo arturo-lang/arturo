@@ -1,0 +1,8 @@
+; runs whatever it's given: in here, it's another file
+run: function [action :block][ do action ]
+runAll: function [actions :block][ map actions 'action -> do action ]
+runner: module [
+    run: method.public [action :block][ do action ]
+    runInline: method.public.inline [_action :block][ do _action ]
+]!
+itsOwn: function [][ relative "notes.txt" ]

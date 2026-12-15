@@ -71,3 +71,9 @@ in a module: [true false] true
 get URL-friendly version
 slug "Hello World"      ; => hello-world 
 module with `::`: outer outer ours 
+`./` in a block, run by another file: true true 
+...by a method of it: true true 
+...by a loop in it: true 
+...a function of ours: true 
+...absolute: true 
+its own, are still its own: true 
