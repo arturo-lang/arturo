@@ -1,0 +1,26 @@
+describe "integer literals in different bases" [
+    it.async.cases: #[
+        args: [value expected]
+        rows: @[
+            @[0x7FFFFFFFFFFFFFFF "9223372036854775807"]
+            @[0x8000000000000000 "9223372036854775808"]
+            @[0x9e3779b97f4a7c15 "11400714819323198485"]
+            @[0xFFFFFFFFFFFFFFFF "18446744073709551615"]
+            @[0x10000000000000000 "18446744073709551616"]
+            @[0b1111111111111111111111111111111111111111111111111111111111111111 "18446744073709551615"]
+            @[0o1777777777777777777777 "18446744073709551615"]
+        ]
+    ] "parses values around and beyond the 64-bit boundary" [
+        expects -> (to :string value) = expected
+    ]
+
+    it.async "represents a large hexadecimal literal as a big integer" [
+        expects -> integer?.big 0xFFFFFFFFFFFFFFFF
+    ]
+
+    it.async "parses smaller hexadecimal, binary and octal literals" [
+        expects -> 0xff = 255
+        expects -> 0b101 = 5
+        expects -> 0o17 = 15
+    ]
+]
