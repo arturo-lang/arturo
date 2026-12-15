@@ -1,0 +1,109 @@
+describe "Spanish sorting" [
+    lifetime.each [
+        words: ["uno" "dos" "tres" "Uno" "Dos" "Tres" "pero" "pértiga" "perversión" "ábaco" "abismo" "aberración"]
+        resume
+        unset 'words
+    ]
+
+    it.async "sorts without a locale" [
+        actual: sort words
+        expected: ["aberración" "abismo" "dos" "Dos" "pero" "perversión" "pértiga" "tres" "Tres" "uno" "Uno" "ábaco"]
+        expects -> equal? actual expected
+    ]
+    it.async "sorts case-sensitively without a locale" [
+        actual: sort.sensitive words
+        expected: ["Dos" "Tres" "Uno" "aberración" "abismo" "dos" "pero" "perversión" "pértiga" "tres" "uno" "ábaco"]
+        expects -> equal? actual expected
+    ]
+    it.async "sorts with Spanish collation" [
+        actual: sort.as:'es words
+        expected: ["ábaco" "aberración" "abismo" "dos" "Dos" "pero" "pértiga" "perversión" "tres" "Tres" "uno" "Uno"]
+        expects -> equal? actual expected
+    ]
+    it.async "sorts case-sensitively with Spanish collation" [
+        actual: sort.sensitive.as:'es words
+        expected: ["Dos" "Tres" "Uno" "ábaco" "aberración" "abismo" "dos" "pero" "pértiga" "perversión" "tres" "uno"]
+        expects -> equal? actual expected
+    ]
+]
+
+describe "German sorting" [
+    lifetime.each [words: ["art" "Wasa" "Älg" "ved"] resume unset 'words]
+
+    it.async "sorts without a locale" [
+        expects -> equal? sort words ["art" "ved" "Wasa" "Älg"]
+    ]
+
+    it.async "sorts case-sensitively without a locale" [
+        expects -> equal? sort.sensitive words ["Wasa" "art" "ved" "Älg"]
+    ]
+
+    it.async "sorts with German collation" [
+        expects -> equal? sort.as:'de words ["Älg" "art" "ved" "Wasa"]
+    ]
+
+    it.async "sorts case-sensitively with German collation" [
+        expects -> equal? sort.sensitive.as:'de words ["Älg" "Wasa" "art" "ved"]
+    ]
+]
+
+describe "Icelandic sorting" [
+    lifetime.each [
+        words: ["alpha" "bók" "Bob" "bor" "móðir" "mother" "mode" "það"] 
+        resume 
+        unset 'words
+    ]
+
+    it.async "sorts without a locale" [
+        actual: sort words
+        expected: ["alpha" "Bob" "bor" "bók" "mode" "mother" "móðir" "það"]
+        expects -> equal? actual expected 
+    ]
+    it.async "sorts case-sensitively without a locale" [
+        actual: sort.sensitive words
+        expected: ["Bob" "alpha" "bor" "bók" "mode" "mother" "móðir" "það"]
+        expects -> equal? actual expected
+    ]
+    it.async "sorts with Icelandic collation" [
+        actual: sort.as:'is words
+        expected: ["alpha" "Bob" "bor" "bók" "mode" "mother" "móðir" "það"]
+        expects -> equal? actual expected
+    ]
+    it.async "sorts case-sensitively with Icelandic collation" [
+        actual: sort.sensitive.as:'is words
+        expected: ["Bob" "alpha" "bor" "bók" "mode" "mother" "móðir" "það"]
+        expects -> equal? actual expected
+    ]
+]
+
+describe "Hungarian sorting" [
+    lifetime.each [
+        words: ["köszönöm" "Örvendek" "szia" "csardas" "cúgos" "cárnő" "cárné" "czink"] 
+        resume 
+        unset 'words
+    ]
+
+    it.async "sorts without a locale" [
+        actual: sort words 
+        expected: ["csardas" "czink" "cárné" "cárnő" "cúgos" "köszönöm" "szia" "Örvendek"]
+        expects -> equal? actual expected
+    ]
+
+    it.async "sorts case-sensitively without a locale" [
+        actual: sort.sensitive words
+        expected: ["csardas" "czink" "cárné" "cárnő" "cúgos" "köszönöm" "szia" "Örvendek"]
+        expects -> equal? actual expected
+    ]
+
+    it.async "sorts with Hungarian collation" [
+        actual: sort.as:'hu words
+        expected: ["cárné" "cárnő" "cúgos" "czink" "csardas" "köszönöm" "Örvendek" "szia"]
+        expects -> equal? actual expected
+    ]
+
+    it.async "sorts case-sensitively with Hungarian collation" [
+        actual: sort.sensitive.as:'hu words
+        expected: ["Örvendek" "cárné" "cárnő" "cúgos" "czink" "csardas" "köszönöm" "szia"]
+        expects -> equal? actual expected
+    ]
+]
