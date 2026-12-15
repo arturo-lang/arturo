@@ -1,0 +1,14 @@
+describe "comparing binary values" [
+    it.async "compares bytes lexicographically" [
+        expects -> (compare to :binary [1] to :binary [2]) = neg 1
+        expects -> (compare to :binary [2] to :binary [1]) = 1
+        expects -> (compare to :binary [1 2] to :binary [1 2]) = 0
+        expects -> (to :binary [1 2]) < to :binary [1 2 0]
+        expects -> (to :binary [2]) > to :binary [1 9]
+    ]
+
+    it.async "sorts by byte content" [
+        values: @[to :binary [3] to :binary [1 5] to :binary [1]]
+        expects -> (sort values) = @[to :binary [1] to :binary [1 5] to :binary [3]]
+    ]
+]
