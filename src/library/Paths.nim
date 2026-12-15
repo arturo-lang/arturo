@@ -33,7 +33,7 @@ import helpers/url
 import vm/lib
 
 when not defined(WEB):
-    import vm/runtime
+    import vm/errors
 
 #=======================================
 # Definitions
@@ -68,7 +68,7 @@ proc defineModule*(moduleName: string) =
             ; /Users/admin/Desktop/test.txt
             """:
                 #=======================================================
-                let relativePath = joinPath(currentFrame().folder, x.s)
+                let relativePath = joinPath(currentSourceFolder(), x.s)
                 let fullPath = joinPath(getCurrentDir(), relativePath)
                 
                 push(newString(normalizedPath(fullPath)))
@@ -332,7 +332,7 @@ proc defineModule*(moduleName: string) =
             ; /Users/admin/Desktop/test.txt
             """:
                 #=======================================================
-                push(newString(joinPath(currentFrame().folder, x.s)))
+                push(newString(joinPath(currentSourceFolder(), x.s)))
 
     #----------------------------
     # Predicates

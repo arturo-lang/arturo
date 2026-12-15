@@ -263,6 +263,16 @@ proc markerFile*(marker: int): lent string =
         return entryFrame().path
     return SourceFiles[id]
 
+when not defined(WEB):
+    proc currentSourceFolder*(): string =
+        ## The folder of the file the running code was written in. That's
+        ## not always the one that runs it: e.g. a block we pass to
+        ## a function from another file, is still a block of ours
+        let id = CurrentLine shr LineBits
+        if CurrentLine == 0 or id == UnknownFile: currentFrame().folder
+        elif id == 0: entryFrame().folder
+        else: splitFile(SourceFiles[id]).dir
+
 proc captureContext*(e: VError) =
     ## Record the current file & line in given error.
     ## To be called when the error is raised: by the time it reaches
