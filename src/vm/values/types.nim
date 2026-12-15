@@ -165,7 +165,7 @@ type
         precedence*: PrecedenceKind
         name*:       Value
 
-    Prototype* = ref object
+    Prototype* {.acyclic.} = ref object
         name*           : string
         content*        : ValueDict
         inherits*       : Value
