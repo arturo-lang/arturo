@@ -82,6 +82,11 @@
 >> :event value
 [+] passed!
 
+>> :event — .unique
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> on / emit — payload via .with:
 [+] passed!
 

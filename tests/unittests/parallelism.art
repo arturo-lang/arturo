@@ -351,6 +351,51 @@ do [
 ]
 
 
+topic ":event — .unique"
+do [
+
+    ensure -> (event 'click) = event 'click
+    A: event.unique 'click
+    B: event.unique 'click
+    ensure -> A = A
+    ensure -> A <> B
+    ensure -> A <> event 'click
+    passed
+
+    ; each with its own handlers
+    trace: []
+    on event 'click [ 'trace ++ 'plain ]
+    on A [ 'trace ++ 'a ]
+    on.with:'p B [ 'trace ++ p ]
+    emit A
+    emit.with: 'b B
+    drain
+    ensure -> trace = ['a 'b]
+
+    off A
+    emit A
+    emit event 'click
+    drain
+    ensure -> trace = ['a 'b 'plain]
+    off event 'click
+    passed
+
+    ; (& another process has its own ones, too)
+    trace: []
+    loop @[A B] 'one -> on one [ 'trace ++ 'notOurs ]
+    on event 'ours [ 'trace ++ 'ours ]
+    wait do.async.isolated [
+        emit event.unique 'click
+        emit event.unique 'click
+        emit event 'ours
+        pause 100
+    ]
+    drain
+    ensure -> trace = ['ours]
+    passed
+
+]
+
 topic "on / emit — payload via .with:"
 do [
 
