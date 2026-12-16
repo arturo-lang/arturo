@@ -366,6 +366,32 @@ proc defineModule*(moduleName: string) =
                                     break found
 
         #----------------------------
+        # Predicates
+        #----------------------------
+
+        builtin "listening?",
+            alias       = unaliased,
+            op          = opNop,
+            rule        = PrefixPrecedence,
+            description = "check if there's any handler for given event - or anybody waiting for it",
+            args        = {
+                "event" : {Event}
+            },
+            attrs       = NoAttrs,
+            returns     = {Logical},
+            example     = """
+            E: event 'tick
+            print listening? E          ; false
+            on E [ print "tick!" ]
+            print listening? E          ; true
+            ..........
+            ; no need to prepare something, if nobody wants it
+            if listening? E -> emit.with: read "big.txt" E
+            """:
+                #=======================================================
+                push newLogical(subscribers.getOrDefault(x.evt.name).len > 0 or isAwaited(x.evt.name))
+
+        #----------------------------
         # Constants
         #----------------------------
 

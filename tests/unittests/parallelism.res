@@ -110,6 +110,11 @@
 >> on .id + off id — per-handler unsubscribe
 [+] passed!
 
+>> listening?
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> task callbacks — on.done
 [+] passed!
 

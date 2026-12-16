@@ -340,6 +340,10 @@ proc waitForEvent*(name: string, timeoutMs: int = -1): Value =
         eventWaiters.withValue(name, waiting):
             waiting[].keepItIf(it != fut)
 
+proc isAwaited*(name: string): bool =
+    ## Is anybody waiting for event with given name?
+    eventWaiters.getOrDefault(name).len > 0
+
 proc wakeEventWaiters*(name: string, payload: Value) =
     ## Event with given name has just been emitted: on the
     ## next dispatcher tick, as its handlers - & after them
