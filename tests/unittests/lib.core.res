@@ -17,3 +17,10 @@
 3
 6
 [+] passed!
+
+>> function - named after a value we already had
+2
+3
+4
+5
+[+] passed!
