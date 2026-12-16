@@ -36,6 +36,7 @@ jobs:
                 include: >-
                     ${{ fromJSON(github.event_name == 'pull_request' && '[
                         {"os": "linux",   "arch": "arm64", "ui": true},
+                        {"os": "freebsd", "arch": "amd64"},
                         {"os": "macos",   "arch": "amd64", "ui": true},
                         {"os": "windows", "arch": "amd64", "ui": true},
                         {"os": "web",     "arch": "js"}
