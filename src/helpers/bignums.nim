@@ -890,10 +890,22 @@ func pow*(x: Int, y: float): float =
     result = toCDouble(res)
 
 func pow*(x: Rat, y: int): Rat =
-    result = newRat()
-    discard result.set(x)
-    for i in 1 ..< y:
-        discard result.mul(result, x)
+    # (x is in lowest terms: so is num^e/den^e)
+    var num = newInt()
+    var den = newInt()
+    mpz_set(num[], mpq_numref(x[])[])
+    mpq_get_den(den[], x[])
+    if y < 0:
+        if num.sign == 0: raise newException(DivByZeroDefect, "Division by zero")
+        swap(num, den)
+    let e = if y < 0: uint64(not y) + 1 else: uint64(y)
+    if den == 1 and (num == 1 or num == -1):
+        return newRat(if num == -1 and (e and 1) == 1: -1 else: 1)
+    if num.sign == 0:
+        return newRat(if e == 0: 1 else: 0)
+    if e > uint64(high(uint32)):
+        raise newException(OverflowDefect, "number too large")
+    result = newRat(pow(num, culong(e)), pow(den, culong(e)))
 
 func pow*(x: Rat, y: float): Rat =
     let res = pow(float(toCDouble(x)), y)
