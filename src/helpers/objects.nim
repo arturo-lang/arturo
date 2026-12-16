@@ -368,6 +368,9 @@ proc uninjectingThis*(fun: Value): Value {.inline.} =
 
 proc injectingSuper*(fun: Value, super: Value): Value {.inline.} =
     result = copyValue(fun)
+    # (with a body of its own: another method, with the
+    # very same one, may be sharing it)
+    result.mmain = newBlock(fun.mmain.a)
 
     let injection = @[
         newLabel(SuperRef), newWord("function"), newBlock(super.mparams.map((w)=>newWord(w))), super.mmain

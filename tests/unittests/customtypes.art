@@ -332,3 +332,19 @@ do [
     entry: to :entry @["greet" var 'hello]
     print [entry\label type get entry 'action entry\action]
 ]
+
+; same body, but not the same `super`
+define :parent [
+    one: method [][ "one" ]
+    two: method [][ "two" ]
+    plus: method [n][ n + 1 ]
+    times: method [n][ n * 10 ]
+]
+define :child is :parent [
+    one: method [][ super ]
+    two: method [][ super ]
+    plus: method [n][ super n ]
+    times: method [n][ super n ]
+]
+kid: to :child []!
+print [kid\one kid\two kid\plus 3 kid\times 3]
