@@ -436,10 +436,14 @@ else:
         if x.iKind==NormalInteger: X = newBigInteger(x.i)
         if z.iKind==NormalInteger: Z = newBigInteger(z.i)
 
-        if y.iKind==NormalInteger:
-            newInteger(exp(X.bi, culong(y.i), Z.bi))
-        else:
-            newInteger(exp(X.bi, y.bi, Z.bi))
+        # (always a big one: a `culong` is 32-bit on Windows - & can't be negative)
+        let Y = (if y.iKind==NormalInteger: newInt(y.i) else: y.bi)
+
+        # a negative exponent needs x to have an inverse, modulo z
+        if Y.sign < 0 and not modInverse(newInt(), X.bi, Z.bi):
+            raise newException(DivByZeroDefect, "division by zero")
+
+        newInteger(exp(X.bi, Y, Z.bi))
 
 proc cartesianProduct*[T](a: varargs[seq[T]]): seq[seq[T]] =
     if a.len == 0:
