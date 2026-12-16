@@ -934,6 +934,17 @@ proc defineModule*(moduleName: string) =
             replace "hello" ["h" "o"] ["x" "z"]     ; => "xellz"
         """:
             #=======================================================
+            if zKind==Block and yKind!=Block:
+                # a single match, with a block of replacements: as a block of one
+                if xKind==String:
+                    var final = x.s
+                    if z.a.len > 0: replaceStrWith(final, y, z.a[0])
+                    push(newString(final))
+                else:
+                    ensureInPlaceAny()
+                    if z.a.len > 0: replaceStrWith(InPlaced.s, y, z.a[0])
+                return
+
             if xKind==String:
                 if yKind==String:
                     push(newString(x.s.replaceAll(y.s, z.s)))
