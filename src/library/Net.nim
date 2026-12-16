@@ -177,7 +177,7 @@ proc defineModule*(moduleName: string) =
                     )
                     return
 
-                let smtpConn = newSmtp(useSsl = true, debug=true)
+                let smtpConn = newSmtp(useSsl = true)
                 smtpConn.connect(config["server"].s, Port 465)
                 smtpConn.auth(config["username"].s, config["password"].s)
                 smtpConn.sendmail(config["username"].s, @[recipient], $mesg)
