@@ -79,3 +79,21 @@ do [
     print chop 5
     passed
 ]
+
+
+topic "function - named after a value we already had"
+a: "some text"
+b: [1 2 3]
+c: 1
+d: 3.5
+do [
+    a: function [x][ x + 1 ]
+    b: function [x][ x + 1 ]
+    c: function [x][ x + 1 ]
+    d: function [x][ x + 1 ]
+    print a 1
+    print b 2
+    print c 3
+    print d 4
+    passed
+]
