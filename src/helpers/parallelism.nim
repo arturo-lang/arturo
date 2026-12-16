@@ -766,7 +766,7 @@ proc runInChildProcess*(tsk: VTask, blockSrc: string): Future[Value] {.async.} =
     let resFileEmbed = resFile.replace('\\', '/')
     let errFileEmbed = errFile.replace('\\', '/')
     let wrapped =
-        "__err__: try.verbose [\n" &
+        "__err__: try [\n" &
         "    __res__: do " & safeBlock & "\n" &
         "    write express.safe __res__ \"" & resFileEmbed & "\"\n" &
         "]\n" &
