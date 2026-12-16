@@ -123,3 +123,11 @@ h: 2^70
 fdiv 'h 2^68
 print h
 print throws? [(2^70) // 0]
+
+; powers of rationals
+print pow to :rational @[10^23 3] 0
+print pow to :rational @[10^23 3] neg 1
+print pow neg 3:4 neg 1
+print denominator pow neg 3:4 neg 1
+print pow neg 2:1 neg 63
+print throws? [pow 0:1 neg 1]
