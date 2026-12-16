@@ -63,6 +63,41 @@ func removeFirst*(str: string, what: string): string =
     else:
         result = str
 
+# removing a block of strings/chars from a string
+func removeFirst*(str: string, what: ValueArray): string =
+    result = str
+    for item in what:
+        if item.kind == String:
+            result = result.removeFirst(item.s)
+        elif item.kind == Char:
+            result = result.removeFirst($(item.c))
+
+func removePrefix*(str: var string, what: ValueArray) =
+    # (only the first one that matches)
+    for item in what:
+        if item.kind == String:
+            if str.startsWith(item.s):
+                str.removePrefix(item.s)
+                return
+        elif item.kind == Char:
+            let c = $(item.c)
+            if str.startsWith(c):
+                str.removePrefix(c)
+                return
+
+func removeSuffix*(str: var string, what: ValueArray) =
+    # (only the first one that matches)
+    for item in what:
+        if item.kind == String:
+            if str.endsWith(item.s):
+                str.removeSuffix(item.s)
+                return
+        elif item.kind == Char:
+            let c = $(item.c)
+            if str.endsWith(c):
+                str.removeSuffix(c)
+                return
+
 proc removeFirst*(arr: ValueArray, what: Value): ValueArray =
     if what.kind==Block:
         var to_remove = toHashSet(what.a)

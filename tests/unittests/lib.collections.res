@@ -424,8 +424,10 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> remove - :string (literal)
+[+] passed!
 [+] passed!
 [+] passed!
 [+] passed!
