@@ -797,3 +797,7 @@ passed!
 
 Removed: temp/
 passed!
+
+>> exists? -- whatever there is at that path
+
+passed!
