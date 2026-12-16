@@ -526,6 +526,46 @@ do [
 ]
 
 
+topic "listening?"
+do [
+
+    E: event 'heard
+    ensure -> not? listening? E
+
+    ; handlers
+    on E []
+    id: on.id E []
+    ensure -> listening? E
+    ensure -> not? listening? event 'unheard
+    off id
+    ensure -> listening? E
+    off E
+    ensure -> not? listening? E
+    id: on.id E []
+    off id
+    ensure -> not? listening? E
+    passed
+
+    ; ...just once
+    on.once E []
+    ensure -> listening? E
+    emit E
+    ensure -> not? listening? E
+    passed
+
+    ; somebody waiting
+    t: do.async [ wait E ]
+    pause 10
+    ensure -> listening? E
+    emit E
+    wait t
+    ensure -> not? listening? E
+    wait.timeout: 10 E
+    ensure -> not? listening? E
+    passed
+
+]
+
 topic "task callbacks — on.done"
 do [
 
