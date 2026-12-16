@@ -235,6 +235,13 @@ do [
     ensure -> 7 = do.isolated [3 + 4]
     passed
 
+    ; a failure comes back as an :error (as with `wait`)
+    r: do.isolated [throw "boom"]
+    ensure -> error? r
+    ensure -> "boom" = r\message
+    ensure -> error? wait do.async.isolated [1 / 0]
+    passed
+
 ]
 
 

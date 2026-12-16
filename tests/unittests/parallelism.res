@@ -52,6 +52,7 @@
 >> do.isolated — sync subprocess execution
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> map.parallel — fan-out parallel map
 [+] passed!
