@@ -23,6 +23,9 @@ when not defined(WEB):
 
     import os, sequtils, sugar, times
 
+    when defined(posix):
+        from posix import Stat, lstat
+
     import extras/miniz
  
     import helpers/html
@@ -49,6 +52,15 @@ when defined(BUNDLE):
 #=======================================
 
 when not defined(WEB):
+
+    proc pathExists(path: string): bool =
+        ## Is there anything at given path? (that goes for
+        ## devices, sockets & pipes too: e.g. /dev/null)
+        when defined(posix):
+            var info: Stat
+            lstat(path.cstring, info) == 0
+        else:
+            fileExists(path) or dirExists(path) or symlinkExists(path)
 
     proc asFileContents(v: Value): string =
         # strings (& bytes) go as they are;
@@ -695,7 +707,7 @@ proc defineModule*(moduleName: string) =
             ]
             """:
                 #=======================================================
-                push newLogical(fileExists(x.s) or dirExists(x.s) or symlinkExists(x.s))
+                push newLogical(pathExists(x.s))
 
         builtin "file?",
             alias       = unaliased, 
