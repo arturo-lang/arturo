@@ -154,9 +154,6 @@ proc defineModule*(moduleName: string) =
                 let subject = y.s
                 let message = z.s
 
-                if checkAttr("using"):
-                    discard
-
                 retrieveConfig("mail", "using")
 
                 # TODO(Net\mail) raise error, if there is no configuration provided whatsoever
@@ -177,7 +174,7 @@ proc defineModule*(moduleName: string) =
                     )
                     return
 
-                let smtpConn = newSmtp(useSsl = true, debug=true)
+                let smtpConn = newSmtp(useSsl = true)
                 smtpConn.connect(config["server"].s, Port 465)
                 smtpConn.auth(config["username"].s, config["password"].s)
                 smtpConn.sendmail(config["username"].s, @[recipient], $mesg)
