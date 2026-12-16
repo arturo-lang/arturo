@@ -199,6 +199,10 @@ func toRational*(x: float): VRational =
     # too big for an int (it'd overflow, below): a whole number
     # anyway, so it's exact as a big one
     # (in Web builds, normal ints are exact only up to 2^53)
+    # NaN has no rational value (& it'd never get out of the loop below)
+    if x != x:
+        Error_CannotConvert("nan :floating", "rational")
+
     const IntLimit = when defined(WEB): 9007199254740992.0 else: 9223372036854775808.0
     if abs(x) >= IntLimit and abs(x) != Inf:
         return toBigRational(x)
