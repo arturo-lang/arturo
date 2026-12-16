@@ -188,6 +188,19 @@ func exp*(x, y, m: JsBigInt): JsBigInt =
     if m == big(1) or m == big(-1): return big(0)
     var base = x mod m
     var e = y
+    if e < big(0):
+        # a negative exponent: x's inverse, modulo m (extended Euclid)
+        let am = abs(m)
+        var (r0, r1) = (((base mod am) + am) mod am, am)
+        var (s0, s1) = (big(1), big(0))
+        while r1 != big(0):
+            let q = r0 div r1
+            (r0, r1) = (r1, r0 - q * r1)
+            (s0, s1) = (s1, s0 - q * s1)
+        if r0 != big(1):
+            raise newException(DivByZeroDefect, "division by zero")
+        base = s0 mod m
+        e = -e
     result = big(1)
     while e > big(0):
         if (e and big(1)) == big(1):
