@@ -1374,7 +1374,7 @@ proc defineModule*(moduleName: string) =
                         SetSym(symbol.s, newBlock(unpackedBuffer), safe=true)
 
                     # Right side
-                    for idx in leftItems..(x.a.high):
+                    for idx in (leftItems + 1)..x.a.high:
                         let symbol = x.a[idx]
                         SetSym(symbol.s, y.a[idx + diff], safe=true)
 
