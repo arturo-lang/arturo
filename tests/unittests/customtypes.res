@@ -84,3 +84,4 @@ Cannot perform: _method_ n ◄ name items Wrong argument (at position 1): one :s
 changed hello 
 double :function 42 
 greet :function hello 
+one two 4 30 
