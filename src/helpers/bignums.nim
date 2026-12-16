@@ -702,6 +702,7 @@ func `*=`*(x, y: Rat) =
     discard x.mul(x, y)
 
 func inv*(x: Rat): Rat =
+    result = newRat()
     mpq_inv(result[], x[])
 
 func `div`*(z, x, y: Int): Int =

@@ -123,3 +123,8 @@ h: 2^70
 fdiv 'h 2^68
 print h
 print throws? [(2^70) // 0]
+
+; reciprocal of a big rational
+print reciprocal to :rational @[10^26 3]
+print reciprocal to :rational @[neg 10^26 7]
+print (to :rational @[10^26 3]) * reciprocal to :rational @[10^26 3]
