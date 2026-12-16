@@ -962,8 +962,10 @@ func reciprocal*(x: VRational): VRational =
         else:
             raise newException(DivByZeroDefect, "division by zero")
     else:
-        result.rKind = BigRational
-        result.br = inv(x.br)
+        result = VRational(
+            rKind: BigRational,
+            br: inv(x.br)
+        )
 
 func abs*(x: VRational): VRational =
     # absolute value of VRational
