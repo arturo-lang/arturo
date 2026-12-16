@@ -35,6 +35,17 @@
 >> wait - :task with .all, .first or .any
 [+] passed!
 
+>> wait — for an event
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> wait — for an event nobody will ever emit
+[+] passed!
+
 >> cancel
 [+] passed!
 
