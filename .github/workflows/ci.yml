@@ -133,7 +133,9 @@ jobs:
               name: Check UI build
               run: |
                 arturo -v
-                arturo -e "ensure -> contains? sys\features 'ui"
+                if ! arturo -e "ensure -> contains? sys\features 'ui"; then
+                    exit 1
+                fi
 
             # musl builds: fully static - & without FFI
             - if: matrix.support == 'musl'
@@ -190,7 +192,10 @@ jobs:
 
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Install Unitt
-              run: arturo -p install unitt 4.0.0
+              run: |
+                if ! arturo -p install unitt 4.0.0; then
+                    exit 1
+                fi
 
             - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt
@@ -199,7 +204,9 @@ jobs:
                 # (FreeBSD runs in a VM: $GITHUB_PATH doesn't reach it)
                 export PATH="$HOME/.arturo/packages/bin:$PATH"
                 cd $GITHUB_WORKSPACE/arturo
-                unitt --output failures
+                if ! unitt --output failures; then
+                    exit 1
+                fi
 
             - if: env.arturoCanRun == 'true' && matrix.os == 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt (Windows)
