@@ -810,12 +810,19 @@ func `mod`*(x, y: VRational): VRational =
 func `^`*(x: VRational, y: int): VRational =
     # power of VRational with int exponent
     if x.rKind == NormalRational:
+        if y < 0 and x.num == 0:
+            raise newException(DivByZeroDefect, "division by zero")
         overflowGuard("pow"):
             result = VRational()
             result.rKind = NormalRational
             if y < 0:
                 tryOp: powIntWithOverflow(x.den, -y, result.num)
                 tryOp: powIntWithOverflow(x.num, -y, result.den)
+                # (the sign goes to the numerator)
+                tryOp: result.den == low(int)
+                if result.den < 0:
+                    result.num = -result.num
+                    result.den = -result.den
             else:
                 tryOp: powIntWithOverflow(x.num, y, result.num)
                 tryOp: powIntWithOverflow(x.den, y, result.den)
