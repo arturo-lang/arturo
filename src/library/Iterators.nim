@@ -854,7 +854,10 @@ proc defineModule*(moduleName: string) =
                     cmp(a[1], b[1])
                 , order=useOrder)
 
-                if unsorted[0][0].len == 1:
+                # (e.g. fewer items than params: nothing to arrange)
+                if unsorted.len == 0:
+                    pushResult(newBlock())
+                elif unsorted[0][0].len == 1:
                     let res = unsorted.map((w) => 
                         w[0][0]
                     )
