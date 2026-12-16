@@ -63,6 +63,7 @@
 >> replace
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> strip
 [+] passed!
