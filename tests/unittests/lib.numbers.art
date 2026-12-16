@@ -835,3 +835,16 @@ do [
     passed
 
 ]
+
+topic « powmod
+do [
+
+    ensure -> 3 = powmod 2 3 5
+    ensure -> 5 = powmod 3 neg 1 7
+    ensure -> 4 = powmod 3 neg 2 7
+    ensure -> throws? [powmod 2 neg 1 4]
+    ensure -> 2008085 = powmod 1081335445154475 140737488355326 3672692
+    ensure -> 83057850869439528961 = powmod 63 4611686018427387904 100000000000000000000
+    passed
+
+]

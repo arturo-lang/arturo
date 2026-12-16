@@ -136,3 +136,6 @@
 
 >> sum - quantities
 [+] passed!
+
+>> powmod
+[+] passed!

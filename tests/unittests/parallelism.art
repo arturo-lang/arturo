@@ -149,6 +149,18 @@ do [
 
 ]
 
+topic "wait - :task with .all, .first or .any"
+do [
+
+    ; (as a block of one)
+    ensure -> [2] = wait.all do.async [1 + 1]
+    ensure -> 2 = wait.first do.async [1 + 1]
+    ensure -> [2] = wait.any: 1 do.async [1 + 1]
+    ensure -> error? first wait.all do.async [throw "x"]
+    passed
+
+]
+
 topic "cancel"
 do [
 
@@ -233,6 +245,13 @@ do [
     ; (same as `do.async.isolated`)
     parent: 99
     ensure -> 7 = do.isolated [3 + 4]
+    passed
+
+    ; a failure comes back as an :error (as with `wait`)
+    r: do.isolated [throw "boom"]
+    ensure -> error? r
+    ensure -> "boom" = r\message
+    ensure -> error? wait do.async.isolated [1 / 0]
     passed
 
 ]

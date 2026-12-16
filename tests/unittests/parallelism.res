@@ -32,6 +32,9 @@
 >> wait - :block without .all, .first or .any
 [+] passed!
 
+>> wait - :task with .all, .first or .any
+[+] passed!
+
 >> cancel
 [+] passed!
 
@@ -50,6 +53,7 @@
 [+] passed!
 
 >> do.isolated — sync subprocess execution
+[+] passed!
 [+] passed!
 [+] passed!
 

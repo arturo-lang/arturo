@@ -312,6 +312,17 @@ do [
     passed
 ]
 
+do [
+    ; a single match, with a block of replacements: as a block of one
+    ensure -> "1a3" = replace "123" "2" ["a"]
+    ensure -> "1a3" = replace "123" "2" ["a" "b"]
+    ensure -> "1x3x" = replace "1232" {/2/} ["x"]
+    str: "hello"
+    replace 'str "l" ["L"]
+    ensure -> "heLLo" = str
+    passed
+]
+
 
 topic « strip
 do [

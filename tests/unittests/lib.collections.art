@@ -1470,6 +1470,13 @@ do [
     ensure -> "test.txt file" = "test.txt file.txt" --.suffix ".txt"
     passed
 
+    ensure -> "ello" = remove.prefix "hello" 'h'
+    ensure -> "hell" = remove.suffix "hello" 'o'
+    ensure -> "flag" = remove.prefix "--flag" ["--" "-"]
+    ensure -> "file.tar" = remove.suffix "file.tar.gz" [".zip" ".gz"]
+    ensure -> "hel" = remove.once "hello" ["l" 'o']
+    passed
+
 ]
 
 topic "remove - :string (literal)"
@@ -1524,6 +1531,13 @@ do [
 
     a: "test.txt file.txt", 'a --.suffix ".txt"
     ensure -> "test.txt file" = a
+    passed
+
+    a: "hello", remove.prefix 'a 'h'
+    ensure -> "ello" = a
+
+    a: "hello.txt", remove.suffix 'a [".md" ".txt"]
+    ensure -> "hello" = a
     passed
 
 ]

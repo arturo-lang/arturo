@@ -215,7 +215,7 @@ serveInternal: function [Request][
             if null? serverResponse\status ->
                 serverResponse\status: 200 ; OK
         ]
-        unless null? routeError [
+        if error? routeError [
             serverResponse\body: "Internal Server Error"
             serverResponse\status: 500
         ]
