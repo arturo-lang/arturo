@@ -566,7 +566,7 @@ proc processBlock*(
 
         var op: OpCode = opNop
 
-        if (not fn.isNil) and fn.fnKind == BuiltinFunction and name notin FunctionParams:
+        if (not fn.isNil) and fn.kind == Function and fn.fnKind == BuiltinFunction and name notin FunctionParams:
             if (op = fn.op; op != opNop):
                 callType = 
                     if op in {opIf, opUnless, opSwitch, opWhile}:
