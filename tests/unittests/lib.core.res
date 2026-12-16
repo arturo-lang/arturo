@@ -7,3 +7,6 @@
 
 >> do - more different blocks than we can keep
 [+] passed!
+
+>> let / destructuring - named after existing functions
+[+] passed!

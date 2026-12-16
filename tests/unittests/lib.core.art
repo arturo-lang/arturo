@@ -57,3 +57,24 @@ do [
     loop 1..3 'i -> ensure -> 21 = nested 6
     passed
 ]
+
+
+topic "let / destructuring - named after existing functions"
+do [
+    [a size]: @[1 2]
+    ensure -> size = 2
+    [a path]: @[1 2]
+    ensure -> path = 2
+    [first [last] second]: [1 2 3 4]
+    ensure -> last = [2 3]
+    ensure -> second = 4
+    [sum max]: 5
+    ensure -> 10 = sum + max
+    let [min upper] [1 2]
+    ensure -> 3 = min + upper
+    let 'lower 3
+    ensure -> lower = 3
+    let 'chop function [x][ x + 1 ]!
+    ensure -> 6 = chop 5
+    passed
+]
