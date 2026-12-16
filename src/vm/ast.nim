@@ -469,6 +469,24 @@ proc processBlock*(
                 TmpArities[target.value.s] = int8(arity)
         else:
             TmpArities[target.value.s] = -1
+
+    proc updateAritiesFromLet(target: Node) =
+        ## `[a b]: ...`, `let [a b] ...` or `let 'a ...`: from
+        ## now on, these are variables - even if there are
+        ## functions with the same name
+        if target.children[0].kind != ConstantValue: return
+        let names {.cursor.} = target.children[0].value
+
+        if names.kind == Block:
+            for item in names.a:
+                # (a slice: `[a [b]]: ...`)
+                let name = (if item.kind == Block and item.a.len == 1: item.a[0] else: item)
+                if name.kind in {Word, Literal, String}:
+                    TmpArities[name.s] = -1
+        elif names.kind in {Literal, String}:
+            let value {.cursor.} = target.children[1]
+            if not (value.kind in CallNode and value.op == opFunc):
+                TmpArities[names.s] = -1
  
     #------------------------
     # Helper Functions
@@ -479,6 +497,8 @@ proc processBlock*(
             when optimize:
                 if target.kind == VariableStore:
                     target.updateAritiesFromStore()
+                elif target.kind == OtherCall and target.value.s == "let" and target.params == 2:
+                    target.updateAritiesFromLet()
                 else:
                     try:
                         case target.op:
