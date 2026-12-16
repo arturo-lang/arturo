@@ -56,6 +56,9 @@ when not defined(WEB):
     var subscribers: Table[string, seq[Subscription]]
     var nextSubscriberId: int = 0
 
+    # How many `.unique` events, so far
+    var uniqueEvents: int = 0
+
     # Child-side outbound emit file (`ARTURO_EVENT_FILE`). Nil on top-level VM.
     var emitChannel: File = nil
 
@@ -166,14 +169,29 @@ proc defineModule*(moduleName: string) =
             args        = {
                 "name"  : {Literal,String}
             },
-            attrs       = NoAttrs,
+            attrs       = {
+                "unique"    : ({Logical},"make it different from any other event - even if they have the same name")
+            },
             returns     = {Event},
             example     = """
             DataReady: event 'dataReady
             ; => <event>(dataReady)
+            ..........
+            ; events with the same name are the same event...
+            print (event 'click) = event 'click                 ; true
+
+            ; ...unless they're unique
+            mine: event.unique 'click
+            yours: event.unique 'click
+            print mine = yours                                  ; false
             """:
                 #=======================================================
-                push newEvent(x.s)
+                if hadAttr("unique"):
+                    # (with the process too: events travel between them)
+                    inc uniqueEvents
+                    push newEvent(x.s & "#" & $getCurrentProcessId() & "-" & $uniqueEvents)
+                else:
+                    push newEvent(x.s)
 
         builtin "on",
             alias       = unaliased,
