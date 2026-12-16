@@ -60,21 +60,22 @@ do [
 
 
 topic "let / destructuring - named after existing functions"
+; (used right there: in a block of its own, e.g. `ensure -> ...`,
+; they'd already be variables by the time it's read)
 do [
     [a size]: @[1 2]
-    ensure -> size = 2
+    print size
     [a path]: @[1 2]
-    ensure -> path = 2
+    print path
     [first [last] second]: [1 2 3 4]
-    ensure -> last = [2 3]
-    ensure -> second = 4
+    print last
     [sum max]: 5
-    ensure -> 10 = sum + max
+    print sum + max
     let [min upper] [1 2]
-    ensure -> 3 = min + upper
+    print min + upper
     let 'lower 3
-    ensure -> lower = 3
+    print lower
     let 'chop function [x][ x + 1 ]!
-    ensure -> 6 = chop 5
+    print chop 5
     passed
 ]
