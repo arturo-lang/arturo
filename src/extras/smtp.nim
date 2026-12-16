@@ -266,7 +266,7 @@ else:
 
   proc getSSLContext(): SslContext =
     if defaultSSLContext == nil:
-      defaultSSLContext = newContext(verifyMode = CVerifyNone)
+      defaultSSLContext = newContext(verifyMode = CVerifyPeer)
     result = defaultSSLContext
 
 proc newSmtp*(useSsl = false, debug = false, sslContext: SslContext = nil): Smtp =
