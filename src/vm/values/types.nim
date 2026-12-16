@@ -25,6 +25,8 @@ when defined(WEB):
 else:
     import helpers/bignums
 
+import helpers/nativenames
+
 import vm/opcodes
 import vm/values/custom/[vbinary, vcolor, vcomplex, verror, vevent, vlogical, vquantity, vrange, vrational, vregex, vsymbol, vtask, vversion]
 import vm/values/flags
@@ -957,7 +959,9 @@ func sameUserType*(x, y: Value): bool =
         if not sameName and not RenamedTypes: return false
         let xproto = getType(x)
         let yproto = getType(y)
-        return xproto == yproto and not xproto.isNil
+        # (native types aren't defined anywhere: `:i32` is the same one, everywhere)
+        if xproto.isNil and yproto.isNil: return sameName and isNativeNumberName(x.tid)
+        return xproto == yproto
 
 proc newTypeScope*(parent: uint32, file: string = ""): uint32 =
     TypeScopes.add(TypeScope(parent: parent, file: file))

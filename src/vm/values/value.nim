@@ -30,6 +30,8 @@ when not defined(WEB):
     import vm/errors
     import vm/faults
 
+import helpers/nativenames
+
 import vm/opcodes
 
 import vm/values/custom/[vbinary, vcolor, vcomplex, verror, vevent, vlogical, vquantity, vrange, vrational, vregex, vsymbol, vtask, vversion]
@@ -1362,8 +1364,9 @@ func hash*(v: Value): Hash {.inline.} =
                     # the type itself: it may go by another name, where it's been imported
                     # (while, in code, what matters is where the name is looked up)
                     let proto = (if HashingCode: nil else: getType(v))
-                    if proto.isNil: result = result !& hash(v.tid) !& int(v.tscope)
-                    else: result = result !& hash(proto.name) !& int(proto.scope)
+                    if not proto.isNil: result = result !& hash(proto.name) !& int(proto.scope)
+                    elif not HashingCode and isNativeNumberName(v.tid): result = result !& hash(v.tid)
+                    else: result = result !& hash(v.tid) !& int(v.tscope)
         of Char         : result = result !& cast[Hash](ord(v.c))
         of String       : result = result !& hash(v.s)
         
