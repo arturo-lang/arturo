@@ -130,6 +130,7 @@ when not defined(WEB):
                         if sub.id notin oneShotIds:
                             keep.add(sub)
                     subscribers[name] = keep
+            wakeEventWaiters(name, payload)
 
     proc drainDispatcher() {.gcsafe.} =
         ## Run pending handlers for a bounded number of ticks. Bounded,

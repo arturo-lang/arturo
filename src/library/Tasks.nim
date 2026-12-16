@@ -26,7 +26,7 @@ when not defined(WEB):
 
     import helpers/parallelism as ParallelismHelper
 
-    import vm/values/custom/[vtask, verror]
+    import vm/values/custom/[vevent, vtask, verror]
 
 when not defined(WEB):
     import vm/errors
@@ -50,9 +50,9 @@ proc defineModule*(moduleName: string) =
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "block until given task is finished and return its result",
+            description = "block until given task is finished - or given event is emitted - and return its result",
             args        = {
-                "task"  : {Task,Block}
+                "task"  : {Task,Event,Block}
             },
             attrs       = {
                 "all"     : ({Logical},"wait for all tasks in the given block to settle and return their results in order"),
@@ -73,12 +73,19 @@ proc defineModule*(moduleName: string) =
             ; settle for first N (completion order)
             top3: wait.any: 3 tasks
             top3: wait.any.cancel: 3 tasks       ; abort remaining
+            ..........
+            ; wait for an event: we get its payload
+            data: wait DataReady
+            data: wait.timeout: 5`s DataReady    ; ...or an :error, if it takes too long
             """:
                 #=======================================================
                 # (.all, .first & .any with a single task: as a block of one)
                 let ts = if xKind == Task and Attrs.len > 0: newBlock(@[x]) else: x
 
-                if (hadAttr("all")):
+                if xKind == Event:
+                    push ParallelismHelper.waitForEvent(x.evt.name,
+                        if checkAttr("timeout"): timeoutMsOf(aTimeout) else: -1)
+                elif (hadAttr("all")):
                     # block until each task settles, return values in input order
                     for t in ts.a:
                         if unlikely(t.kind != Task):
