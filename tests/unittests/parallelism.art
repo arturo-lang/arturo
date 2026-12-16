@@ -149,6 +149,18 @@ do [
 
 ]
 
+topic "wait - :task with .all, .first or .any"
+do [
+
+    ; (as a block of one)
+    ensure -> [2] = wait.all do.async [1 + 1]
+    ensure -> 2 = wait.first do.async [1 + 1]
+    ensure -> [2] = wait.any: 1 do.async [1 + 1]
+    ensure -> error? first wait.all do.async [throw "x"]
+    passed
+
+]
+
 topic "cancel"
 do [
 
