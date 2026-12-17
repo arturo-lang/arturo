@@ -1,10 +1,11 @@
-# TEMPORARY (oop-fixes): master vs this branch (release builds with PGO),
-# on Linux - tools/bench-arturo
+# TEMPORARY (loop-variable-leak): master vs this branch (release builds with PGO),
+# on every platform - tools/bench-arturo
+# (& master once more, under another name: to know how much of it is just noise)
 name: Benchmark Arturo
 
 on:
     push:
-        branches: [oop-fixes]
+        branches: [loop-variable-leak]
     workflow_dispatch:
         inputs:
             runs:
@@ -26,6 +27,9 @@ jobs:
                 include:
                     - { name: linux-amd64,   runner: ubuntu-latest,    os: linux,   arch: amd64, prefix: 'taskset -c 1' }
                     - { name: linux-arm64,   runner: ubuntu-24.04-arm, os: linux,   arch: arm64, prefix: 'taskset -c 1' }
+                    - { name: macos-arm64,   runner: macos-latest,     os: macos,   arch: arm64, prefix: '' }
+                    - { name: macos-amd64,   runner: macos-15-intel,   os: macos,   arch: amd64, prefix: '' }
+                    - { name: windows-amd64, runner: windows-latest,   os: windows, arch: amd64, prefix: '' }
         steps:
             # (in a folder of its own: setup-arturo builds in the workspace, and wants a bin/ of its own)
             - uses: actions/checkout@v6
@@ -39,7 +43,7 @@ jobs:
                 token: ${{ secrets.GITHUB_TOKEN }}
                 os: ${{ matrix.os }}
                 arch: ${{ matrix.arch }}
-                src: master
+                src: 385faa14268860749c306c71a9f029bb5eb04bc9
                 release: 'true'
                 pgo: 'true'
 
@@ -60,7 +64,7 @@ jobs:
               run: |
                 Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
 
-            - name: Arturo oop-fixes (release)
+            - name: Arturo loop-variable-leak (release)
               uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
@@ -84,7 +88,8 @@ jobs:
                 py=$(command -v python3 || command -v python)
                 "$py" bench-src/tools/bench-arturo/run.py \
                     --bin "master=bins/master/arturo$exe" \
-                    --bin "oop-fixes=bins/branch/arturo$exe" \
+                    --bin "loop-variable-leak=bins/branch/arturo$exe" \
+                    --bin "master-again=bins/master/arturo$exe" \
                     --runs "${{ github.event.inputs.runs || '10' }}" \
                     --prefix "${{ matrix.prefix }}" \
                     --platform "${{ matrix.name }}" \
