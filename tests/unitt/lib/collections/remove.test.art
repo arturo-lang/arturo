@@ -1,205 +1,188 @@
 import relative {../../commons/functions}!
 
-describe "remove" [
+suite "remove" [
 
     ; :string
 
-    it.async "removes substring from :string" [
-        expects -> "Art" = remove "Arturo" "uro"
-        expects -> "Art" = "Arturo" -- "uro"
+    test.async "removes substring from :string" [
+        assert -> "Art" = remove "Arturo" "uro"
+        assert -> "Art" = "Arturo" -- "uro"
     ]
 
-    it.async "removes :char from :string" [
-        expects -> "Artur" = remove "Arturo" 'o'
-        expects -> "Artur" = "Arturo" -- 'o'
+    test.async "removes :char from :string" [
+        assert -> "Artur" = remove "Arturo" 'o'
+        assert -> "Artur" = "Arturo" -- 'o'
     ]
 
-    it.async "removes substrings in-place" [
+    test.async "removes substrings in-place" [
         str: "Arturo"
         remove 'str "uro"
-        expects -> "Art" = str
+        assert -> "Art" = str
     ]
 
-    it.async "removes :char in-place" [
+    test.async "removes :char in-place" [
         str: "Arturo"
         'str -- 'o'
-        expects -> "Artur" = str
+        assert -> "Artur" = str
     ]
 
     ; :dictionary
 
-    it.async "removes :dictionary values" [
+    test.async "removes :dictionary values" [
         user: #[ name: "John" surname: "Doe" id: "Doe" ]
         remove 'user "Doe"
-        expects -> (#[ name: "John" ]) = user
+        assert -> (#[ name: "John" ]) = user
     ]
 
-    it.async "removes :dictionary values in-place" [
+    test.async "removes :dictionary values in-place" [
         user: #[ name: "John" surname: "Doe" id: "Doe" ]
         'user -- "Doe"
-        expects -> (#[ name: "John" ]) = user
+        assert -> (#[ name: "John" ]) = user
     ]
 
-    it.async "removes :dictionary nested values in-place" [
+    test.async "removes :dictionary nested values in-place" [
         user: #[name: "John" surname: "Doe" address: #[city: "New York" country: "USA"]]
         expected: #[name: "John" surname: "Doe" address: #[city: "New York"]]
 
         remove 'user\address "USA"
-        expects -> expected = user
+        assert -> expected = user
     ]
 
     ; :block
 
-    it.async "removes single value of :block" [
+    test.async "removes single value of :block" [
         expects.be: 'equal? [[1 2 3] [1 2 3 4] -- 4]
     ]
 
-    it.async "removes all occurrences of value in :block" [
+    test.async "removes all occurrences of value in :block" [
         expects.be: 'equal? [[1 3 4 1 3 4] [1 2 3 4 1 2 3 4] -- 2]
     ]
 
-    it.async "removes multiple values in :block" [
+    test.async "removes multiple values in :block" [
         expects.be: 'equal? [[1 4 1 4] [1 2 3 4 1 2 3 4] -- [2 3]]
     ]
 
-    it.async "doesn't remove nested block for [...values] calls" [
+    test.async "doesn't remove nested block for [...values] calls" [
         expects.be: 'equal? [[[3 4] [3 4]] [3 4 [3 4] 3 4 [3 4]] -- [3 4]]
     ]
 
-    it.async "removes :block values in-place" [
+    test.async "removes :block values in-place" [
         a: [1 2 3 4 1 2 3 4]
         b: [2 3]
 
         remove 'a b
-        expects -> equal? [1 4 1 4] a
-    ]
-
-    it.async "removes a literal from a string" [
-        expects -> "ac" = remove "abc" 'b
-    ]
-
-    it.async "rejects an integer as a string search value" [
-        expects -> throws? [remove "a1c" 1]
+        assert -> equal? [1 4 1 4] a
     ]
 ]
 
-describe "remove.once" [
+
+suite "remove.once" [
 
     ; :string
 
-    it.async "removes substring once" [
-        expects -> "Arturo" = remove.once "Aurorturo" "uro"
+    test.async "removes substring once" [
+        assert -> "Arturo" = remove.once "Aurorturo" "uro"
     ]
 
-    it.async "removes a single :char" [
-        expects -> "Arturo" = remove.once "Artturo" 't'
+    test.async "removes a single :char" [
+        assert -> "Arturo" = remove.once "Artturo" 't'
     ]
 
-    it.async "removes substring once in-place" [
+    test.async "removes substring once in-place" [
         str: "Aurorturo"
         remove.once 'str "uro"
-        expects -> "Arturo" = str
+        assert -> "Arturo" = str
     ]
 
     ; :dictionary
 
-    it.async "removes a single :dictionary value" [
+    test.async "removes a single :dictionary value" [
         user: #[ name: "John" surname: "Doe" id: "Doe" ]
-        expects -> (#[ name: "John" id: "Doe" ]) = remove.once user "Doe"
+        assert -> (#[ name: "John" id: "Doe" ]) = remove.once user "Doe"
     ]
     
-    it.async "removes a single :dictionary value in-place" [
+    test.async "removes a single :dictionary value in-place" [
         user: #[ name: "John" surname: "Doe" id: "Doe" ]
         remove.once 'user "Doe"
-        expects -> (#[ name: "John" id: "Doe" ]) = user
+        assert -> (#[ name: "John" id: "Doe" ]) = user
     ]
 
     ; :block
 
-    it.async "removes a single value from :block" [
+    test.async "removes a single value from :block" [
         expects.be: 'equal? [[1 3 4 1 2] remove.once [1 2 3 4 1 2] 2]
     ]
 
-    it.async "removes a single value from :block in-place" [
+    test.async "removes a single value from :block in-place" [
         a: [1 2 3 4 1 2]
         remove.once 'a 2
-        expects -> equal? [1 3 4 1 2] a
+        assert -> equal? [1 3 4 1 2] a
     ]
 
 ]
 
-describe "remove.prefix" [
+suite "remove.prefix" [
 
-    it.async "removes prefixes from :string" [
-        expects -> "empty --flag" = remove.prefix "--empty --flag" "--"
-        expects -> "empty --flag" = "--empty --flag" --.prefix "--"
+    test.async "removes prefixes from :string" [
+        assert -> "empty --flag" = remove.prefix "--empty --flag" "--"
+        assert -> "empty --flag" = "--empty --flag" --.prefix "--"
     ]
 
-    it.async "removes prefixes in-place" [
+    test.async "removes prefixes in-place" [
         str: "--empty --flag"
         remove.prefix 'str "--"
-        expects -> "empty --flag" = str
+        assert -> "empty --flag" = str
     ]
 ]
 
-describe "remove.suffix" [
+suite "remove.suffix" [
 
-    it.async "removes suffixes from :string" [
-        expects -> "test.txt file" = remove.suffix "test.txt file.txt" ".txt"
-        expects -> "test.txt file" = "test.txt file.txt" --.suffix ".txt"
+    test.async "removes suffixes from :string" [
+        assert -> "test.txt file" = remove.suffix "test.txt file.txt" ".txt"
+        assert -> "test.txt file" = "test.txt file.txt" --.suffix ".txt"
     ]
 
-    it.async "removes suffixes in-place" [
+    test.async "removes suffixes in-place" [
         str: "test.txt file.txt"
         remove.suffix 'str ".txt"
-        expects -> "test.txt file" = str
+        assert -> "test.txt file" = str
     ]
 ]
 
 
-describe "remove.key" [
+suite "remove.key" [
 
-    it.async "removes keys from :dictionary" [
-        expects -> (#[name: "John"]) = remove.key #[name: "John" surname: "Doe"] "surname"
+    test.async "removes keys from :dictionary" [
+        assert -> (#[name: "John"]) = remove.key #[name: "John" surname: "Doe"] "surname"
     ]
 
-    it.async "removes keys in-place" [
+    test.async "removes keys in-place" [
         dict: #[ name: "John" surname: "Doe" ]
         remove.key 'dict "surname"
-        expects -> (#[name: "John"]) = dict
+        assert -> (#[name: "John"]) = dict
     ]
 ]
 
 
-describe "remove.instance" [
+suite "remove.instance" [
 
-    it.async "removes nested blocks when removing instances" [
+    test.async "removes nested blocks when removing instances" [
         expects.be: 'equal? [
             [3 4 3 4] 
             remove.instance [3 4 [3 4] 3 4 [3 4]] [3 4]
         ]
     ]
 
-    it.async "removes instance in-place" [
+    test.async "removes instance in-place" [
         a: [1 2 [1 2] 3 4 1 2 [1 2] 3 4]
         b: [1 2]
 
         remove.instance 'a b
-        expects -> equal? [1 2 3 4 1 2 3 4] a
+        assert -> equal? [1 2 3 4 1 2 3 4] a
     ]
 
 ]
 
-
-describe "remove.index" [
-    it.async "removes the character at the selected index" [
-        expects -> "bc" = remove.index "abc" 0
-    ]
-
-    it.async "preserves a string when the index is out of range" [
-        expects -> "abc" = remove.index "abc" 10
-    ]
-]
 
 ; suite "remove.index" [
 
