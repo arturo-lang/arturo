@@ -55,3 +55,137 @@ describe "select" [
         expects -> ["b" 2 "c" 3] = actual
     ]
 ]
+
+describe "select match limits on ranges and blocks" [
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(1..10) 'odd? [1 3]]
+            @[(range.step:2 1 10) 'odd? [1 3]]
+            @[(10..1) 'odd? [9 7]]
+            @[(range.step:2 10 1) 'odd? []]
+            @[(1..9) 'odd? [1 3]]
+            @[(range.step:2 1 9) 'odd? [1 3]]
+            @[(9..1) 'odd? [9 7]]
+            @[(range.step:2 9 1) 'odd? [9 7]]
+            @[(1..10) 'even? [2 4]]
+            @[(range.step:2 1 10) 'even? []]
+            @[(1..9) 'even? [2 4]]
+            @[(range.step:2 1 9) 'even? []]
+            @[(9..1) 'even? [8 6]]
+            @[(range.step:2 9 1) 'even? []]
+        ]
+    ] "first limits matches in ranges" [
+        actual: select.first:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(@1..10) 'odd? [1 3]]
+            @[(@range.step:2 1 10) 'odd? [1 3]]
+            @[(@10..1) 'odd? [9 7]]
+            @[(@range.step:2 10 1) 'odd? []]
+            @[(@1..9) 'odd? [1 3]]
+            @[(@range.step:2 1 9) 'odd? [1 3]]
+            @[(@9..1) 'odd? [9 7]]
+            @[(@range.step:2 9 1) 'odd? [9 7]]
+            @[(@1..10) 'even? [2 4]]
+            @[(@range.step:2 1 10) 'even? []]
+            @[(@1..9) 'even? [2 4]]
+            @[(@range.step:2 1 9) 'even? []]
+            @[(@9..1) 'even? [8 6]]
+            @[(@range.step:2 9 1) 'even? []]
+        ]
+    ] "first limits matches in materialized blocks" [
+        actual: select.first:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(1..10) 'odd? [7 9]]
+            @[(range.step:2 1 10) 'odd? [7 9]]
+            @[(10..1) 'odd? [3 1]]
+            @[(range.step:2 10 1) 'odd? []]
+            @[(1..9) 'odd? [7 9]]
+            @[(range.step:2 1 9) 'odd? [7 9]]
+            @[(9..1) 'odd? [3 1]]
+            @[(range.step:2 9 1) 'odd? [3 1]]
+            @[(1..10) 'even? [8 10]]
+            @[(range.step:2 1 10) 'even? []]
+            @[(1..9) 'even? [6 8]]
+            @[(range.step:2 1 9) 'even? []]
+            @[(9..1) 'even? [4 2]]
+            @[(range.step:2 9 1) 'even? []]
+        ]
+    ] "last limits matches in ranges" [
+        actual: select.last:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(@1..10) 'odd? [7 9]]
+            @[(@range.step:2 1 10) 'odd? [7 9]]
+            @[(@10..1) 'odd? [3 1]]
+            @[(@range.step:2 10 1) 'odd? []]
+            @[(@1..9) 'odd? [7 9]]
+            @[(@range.step:2 1 9) 'odd? [7 9]]
+            @[(@9..1) 'odd? [3 1]]
+            @[(@range.step:2 9 1) 'odd? [3 1]]
+            @[(@1..10) 'even? [8 10]]
+            @[(@range.step:2 1 10) 'even? []]
+            @[(@1..9) 'even? [6 8]]
+            @[(@range.step:2 1 9) 'even? []]
+            @[(@9..1) 'even? [4 2]]
+            @[(@range.step:2 9 1) 'even? []]
+        ]
+    ] "last limits matches in materialized blocks" [
+        actual: select.last:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+]
+
+describe "select legacy call forms and bounds" [
+    it.async "accepts null for a parameterless predicate" [
+        expects -> [1 2 3 4 5] = select 1..5 ø -> true
+    ]
+
+    it.async "accepts an empty parameter block" [
+        expects -> [1 2 3 4 5] = select 1..5 [] -> true
+    ]
+
+    it.async "accepts a parameterless thick arrow" [
+        expects -> [1 2 3 4 5] = select 1..5 => true
+    ]
+
+    it.async "uses the group index and both parameters to select a pair" [
+        expects -> [3 4] = select.with:'i 1..5 [x y] -> even? i + x + y
+    ]
+
+    it.async "keeps the first match when no count is supplied" [
+        expects -> [1] = select.first 1..10 => odd?
+    ]
+
+    it.async "keeps the last match when no count is supplied" [
+        expects -> [9] = select.last 1..10 => odd?
+    ]
+]
+
+describe "select explicit match counts" [
+    it.async "keeps the first three matches" [
+        expects -> [1 3 5] = select.first:3 1..10 => odd?
+    ]
+
+    it.async "keeps the last three matches" [
+        expects -> [5 7 9] = select.last:3 1..10 => odd?
+    ]
+
+    it.async "returns a single matching value with n set to one" [
+        expects -> 1 = select.n:1 [1 2] 'item -> item = 1
+    ]
+]
