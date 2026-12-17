@@ -1,0 +1,109 @@
+describe "constant blocks" [
+    it "copies a literal argument on every function call" [
+        exercise: function [b][
+            before: do b
+            b\1: 5
+            @[before do b]
+        ]
+        expects -> (exercise [add 1 0]) = [1 5]
+        expects -> (exercise [add 1 0]) = [1 5]
+
+        increment: function [b][
+            before: do b
+            b\1: b\1 + 1
+            before
+        ]
+        results: []
+        loop 1..3 'i -> 'results ++ increment [add 1 0]
+        expects -> results = [1 1 1]
+    ]
+
+    it "copies literal arguments changed with set or in-place operations" [
+        change: function [b][
+            before: do b
+            set b 1 "x"
+            @[before do b]
+        ]
+        appendLiteral: function [b][
+            'b ++ 1
+            b
+        ]
+        expects -> (change [upper "a"]) = ["A" "X"]
+        expects -> (change [upper "a"]) = ["A" "X"]
+        expects -> (appendLiteral [0]) = [0 1]
+        expects -> (appendLiteral [0]) = [0 1]
+    ]
+
+    it "allows a returned literal to be changed" [
+        make: function [] -> [upper "before"]
+        expects -> (do make) = "BEFORE"
+        set make 1 "after"
+        expects -> (do make) = "AFTER"
+    ]
+
+    it "passes variables by reference even immediately after assignment" [
+        changeCode: function [b][b\1: 2]
+        code: [add 1 0]
+        expects -> (do code) = 1
+        changeCode code
+        expects -> (do code) = 2
+        change: function [b][b\0: 99]
+        appendText: function [s]['s ++ "x"]
+        appendItem: function [b]['b ++ 4]
+        x: [1 2 3]
+        change x
+        expects -> x = [99 2 3]
+        text: "abc"
+        appendText text
+        expects -> text = "abcx"
+        values: [1 2 3]
+        appendItem values
+        expects -> values = [1 2 3 4]
+        loop 1..2 'i [
+            item: [1 2 3]
+            change item
+            expects -> item = [99 2 3]
+        ]
+    ]
+
+    it "keeps the original literal intact across calls and loop iterations" [
+        change: function [b][b\0: 99]
+        make: function [][
+            item: [1 2 3]
+            change item
+            item
+        ]
+        expects -> (make) = [99 2 3]
+        expects -> (make) = [99 2 3]
+        loop 1..2 'i [
+            item: [1 2 3]
+            expects -> item = [1 2 3]
+            change item
+        ]
+    ]
+
+    it "keeps literals independent when fields are changed in place" [
+        define :constantBlockQueue [
+            init: method [][this\items: []]
+            enqueue: method [item]['this\items ++ item]
+        ]
+        firstQueue: to :constantBlockQueue []!
+        firstQueue\enqueue "first"
+        firstQueue\enqueue "second"
+        expects -> firstQueue\items = ["first" "second"]
+        expects -> empty? []
+        secondQueue: to :constantBlockQueue []!
+        expects -> empty? secondQueue\items
+
+        firstDict: #[]
+        firstDict\items: []
+        'firstDict\items ++ 1
+        expects -> firstDict\items = [1]
+        expects -> empty? []
+        firstDict\items: [1 2]
+        'firstDict\items ++ 3
+        secondDict: #[]
+        secondDict\items: [1 2]
+        expects -> secondDict\items = [1 2]
+    ]
+]
