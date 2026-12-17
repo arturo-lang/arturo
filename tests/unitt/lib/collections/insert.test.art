@@ -70,9 +70,7 @@ describe "insert" [
         rejected?: throws? [insert 'input 10 5]
         expects -> rejected?
     ]
-]
 
-describe "insert on Unicode strings" [
     it.async "inserts a string at a Unicode character offset" [
         expects -> "héxllo" = insert "héllo" 2 "x"
     ]
