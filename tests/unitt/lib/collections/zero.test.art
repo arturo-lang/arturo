@@ -46,3 +46,43 @@ suite "zero?" [
     ]
 
 ]
+
+describe "zero? for numeric types" [
+    it.async "recognizes a zero rational" [
+        expects -> zero? 0:1
+    ]
+
+    it.async "rejects a nonzero rational" [
+        expects -> not? zero? 1:2
+    ]
+
+    it.async "recognizes zero after subtracting equal big rationals" [
+        large: to :rational [1000000000000000000000000000000 1]
+        expects -> zero? large - large
+    ]
+
+    it.async "rejects a nonzero big rational" [
+        large: to :rational [1000000000000000000000000000000 1]
+        expects -> not? zero? large
+    ]
+
+    it.async "recognizes a complex number with both parts zero" [
+        expects -> zero? to :complex [0 0]
+    ]
+
+    it.async "rejects a complex number with a nonzero imaginary part" [
+        expects -> not? zero? to :complex [0 1]
+    ]
+
+    it.async "recognizes a zero quantity" [
+        expects -> zero? 0`m
+    ]
+
+    it.async "rejects a nonzero quantity" [
+        expects -> not? zero? 2`m
+    ]
+
+    it.async "recognizes zero after subtracting equal quantities" [
+        expects -> zero? 3`m - 3`m
+    ]
+]
