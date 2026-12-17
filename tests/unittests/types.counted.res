@@ -34,3 +34,17 @@ true
 >> define
 [label:ab values:[1 2]]
 true
+
+>> empty ones
+2 0 
+true
+true
+2 0 1 
+true
+0
+true
+true
+[owner:ann items:[]]
+true
+0
+true true false 

@@ -39,8 +39,6 @@ proc isOfType*(tp: Value, v: Value): bool =
 
         if counted:
             if v.a.len != tp.a[0].i: return false
-        elif v.a.len == 0:
-            return false
 
         for item in v.a:
             if not isOfType(elem, item):
