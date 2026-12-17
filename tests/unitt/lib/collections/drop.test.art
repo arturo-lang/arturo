@@ -60,3 +60,13 @@ suite "drop - in-place equivalence" [
         assert -> reference = pathInplaced
     ]
 ]
+
+describe "drop on Unicode strings" [
+    it.async "drops a leading multibyte character" [
+        expects -> "llo" = drop "éllo"
+    ]
+
+    it.async "drops the requested number of Unicode characters" [
+        expects -> "llo" = drop.times:2 "héllo"
+    ]
+]
