@@ -1,0 +1,45 @@
+describe "strip through paths" [
+    it.async "trims both ends of a string through a path" [
+        str: "     Hello World     "
+
+        direct: new str
+        nested: #[sample: new str]
+
+        strip 'direct
+        strip 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "trims leading whitespace through a path" [
+        str: "     Hello World     "
+
+        direct: new str
+        nested: #[sample: new str]
+
+        strip.start 'direct
+        strip.start 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "trims trailing whitespace through a path" [
+        str: "     Hello World     "
+
+        direct: new str
+        nested: #[sample: new str]
+
+        strip.end 'direct
+        strip.end 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "trims both ends when both flags are set through a path" [
+        str: "     Hello World     "
+
+        direct: new str
+        nested: #[sample: new str]
+
+        strip.start.end 'direct
+        strip.start.end 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]
