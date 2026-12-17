@@ -221,3 +221,15 @@ describe "remove.index on blocks" [
         expects -> ['a 'c 'd] = input
     ]
 ]
+
+describe "remove.index on strings through the operator alias" [
+    it.async "removes the character at the selected index" [
+        expects -> "Rby" = "Ruby" --.index 1
+    ]
+
+    it.async "removes the selected character in place" [
+        input: "Ruby"
+        'input --.index 1
+        expects -> "Rby" = input
+    ]
+]
