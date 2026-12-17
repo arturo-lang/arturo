@@ -1,40 +1,40 @@
 import relative {../../commons/functions}!
 
-suite "pop" [
+describe "pop" [
 
-    test.async "removes final block element" [
+    it.async "removes final block element" [
         blk: [0 1 2 3 4 5]
         value: pop 'blk
 
-        assert -> [0 1 2 3 4] = blk
-        assert -> 5 = value
+        expects -> [0 1 2 3 4] = blk
+        expects -> 5 = value
     ]
 
-    test.async "removes multiple block elements" [
+    it.async "removes multiple block elements" [
         blk: [0 1 2 3 4]
         value: pop.n: 2 'blk
 
-        assert -> [0 1 2] = blk
-        assert -> [3 4] = value
+        expects -> [0 1 2] = blk
+        expects -> [3 4] = value
     ]
 
-    test.async "removes final char from string" [
+    it.async "removes final char from string" [
         str: "Arturoo"
         value: pop 'str
 
-        assert -> "Arturo" = str
-        assert -> 'o' = value
+        expects -> "Arturo" = str
+        expects -> 'o' = value
     ]
 
-    test.async "removes multiple chars from string" [
+    it.async "removes multiple chars from string" [
         str: "Arturo"
         value: pop.n: 3 'str
 
-        assert -> "Art" = str
-        assert -> "uro" = value
+        expects -> "Art" = str
+        expects -> "uro" = value
     ]
 
-    test.async "supports in-place" [
+    it.async "supports in-place" [
         blk: [0 1 2 3 4]
         a: new blk
         b: #[b: new blk]
@@ -42,12 +42,9 @@ suite "pop" [
         pop 'a
         pop 'b\b
 
-        assert -> a = b\b
+        expects -> a = b\b
     ]
 
-]
-
-describe "pop on Unicode strings" [
     it.async "returns the last Unicode character" [
         input: "aé€😀"
         value: pop 'input
@@ -71,9 +68,7 @@ describe "pop on Unicode strings" [
         discard pop.n:2 'input
         expects -> "a" = input
     ]
-]
 
-describe "pop on short collections" [
     it.async.cases: #[
         args: [input]
         rows: @[@[[1 2 3]] @["hé"]]
