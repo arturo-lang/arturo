@@ -3273,7 +3273,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "check if given number or collection size is zero",
         args        = {
-            "number"    : {Integer,Floating,String,Block,Range,Dictionary,Null},
+            "number"    : {Integer,Floating,Rational,Complex,Quantity,String,Block,Range,Dictionary,Null},
         },
         attrs       = NoAttrs,
         returns     = {Logical},
@@ -3304,6 +3304,12 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(x.i == 0))
                 of Floating:
                     push(newLogical(x.f == 0.0))
+                of Rational:
+                    push(newLogical(isZero(x.rat)))
+                of Complex:
+                    push(newLogical(x.z.re == 0.0 and x.z.im == 0.0))
+                of Quantity:
+                    push(newLogical(isZero(x.q.original)))
                 of String:
                     push(newLogical(x.s.len == 0))
                 of Block:
