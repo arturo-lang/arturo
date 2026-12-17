@@ -31,3 +31,27 @@ describe "Join Lines Operations" [
     ]
 
 ]
+
+describe "join through paths" [
+    it.async "joins a block through a path" [
+        blk: ["one" "two" "three"]
+
+        direct: new blk
+        nested: #[sample: new blk]
+
+        join 'direct
+        join 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "joins path segments through a path" [
+        blk: ["one" "two" "three"]
+
+        direct: new blk
+        nested: #[sample: new blk]
+
+        join.path 'direct
+        join.path 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]
