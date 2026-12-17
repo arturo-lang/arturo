@@ -98,14 +98,19 @@ proc evalInterpolated(code: string, scoped: bool): Value =
     if SP > stop: stack.pop()
     else: nil
 
+template addRendered(res: var string, v: Value) =
+    if v.kind == String: res.add(v.s)
+    else: res.add($(v))
+
 proc renderInterpolated(s: string, scoped: bool): string =
+    result = newStringOfCap(s.len)
     for i, piece in splitTags(s, "|", "|"):
         if i mod 2 == 0:
             result.add(piece)
         else:
             let value = evalInterpolated(piece, scoped)
             if not value.isNil:
-                result.add($(value))
+                result.addRendered(value)
 
 proc fillTexts(code: Value, texts: Table[string,string]) =
     for v in code.a:
@@ -161,7 +166,7 @@ proc execTemplate(s: string, tags: TemplateTags, scoped: bool): ValueArray =
 proc renderTemplate(s: string, tags: TemplateTags, scoped: bool): string =
     for v in execTemplate(s, tags, scoped):
         if (not v.isNil) and v.kind notin {Null, Nothing}:
-            result.add($(v))
+            result.addRendered(v)
 
 proc interpolatedParts(s: string, scoped: bool): ValueArray =
     for i, piece in splitTags(s, "|", "|"):
@@ -985,7 +990,9 @@ proc defineModule*(moduleName: string) =
                     push(newBlock(parts))
                 return
 
-            while true:
+            # (if there are no tags, there's nothing to do)
+            let opening = (if templated: tags.opening else: "|")
+            while res.hasTag(opening):
                 let rendered = (
                     if templated: renderTemplate(res, tags, scoped)
                     else: renderInterpolated(res, scoped)

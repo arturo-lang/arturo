@@ -443,6 +443,14 @@ proc findTagEnd(s: string, closing: string, start: int): int =
     # (there's a string that never ends: better not guess)
     return s.find(closing, start)
 
+proc hasTag*(s: string, opening: string): bool =
+    ## Whether there may be a tag in given string - quickly,
+    ## by looking only where its first character is
+    var i = s.find(opening[0])
+    while i >= 0:
+        if s.continuesWith(opening, i): return true
+        i = s.find(opening[0], i + 1)
+
 proc splitTags*(s: string, opening, closing: string): seq[string] =
     ## Split given string into: text, code, text, code, ..., text
     ## (so, there's always some text around the code - even if empty)
