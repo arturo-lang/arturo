@@ -1,25 +1,36 @@
 describe "error source positions" [
-    it "reports the correct file and line after imports and syntax errors" [
+    it.cases: #[
+        args: [script expectedFile expectedLine]
+        rows: [
+            ["after-import" "after-import" 3]
+            ["nested-main" "nested" 3]
+            ["syntax-broken" "syntax-broken" 2]
+            ["syntax-in-module" "syntax-broken" 2]
+            ["after-caught-do" "after-caught-do" 4]
+        ]
+    ] "reports the correct file and line" [
         fixtureDir: join.path @[path\current "tests/unittests/errorpositions"]
         fixture: function [name].import:[fixtureDir] -> join.path @[fixtureDir ~"|name|.art"]
         reportsAt?: function [name file line].import:[fixture] [
             output: execute ~{"|sys\binary|" --colorless "|fixture name|"}
             and? [contains? output fixture file] [contains? output ~"Line: |line|"]
         ]
-        expects -> reportsAt? "after-import" "after-import" 3
-        expects -> reportsAt? "nested-main" "nested" 3
-        expects -> reportsAt? "syntax-broken" "syntax-broken" 2
-        expects -> reportsAt? "syntax-in-module" "syntax-broken" 2
-        expects -> reportsAt? "after-caught-do" "after-caught-do" 4
+        expects -> reportsAt? script expectedFile expectedLine
     ]
 
-    it "restores frames after caught do and import failures" [
+    it "restores frames after a caught do failure" [
         fixture: join.path @[path\current "tests/unittests/errorpositions/failing.art"]
         before: relative "x"
         wasStandalone: standalone?
         try [do fixture]
         expects -> wasStandalone = standalone?
         expects -> before = relative "x"
+    ]
+
+    it "restores frames after a caught import failure" [
+        fixture: join.path @[path\current "tests/unittests/errorpositions/failing.art"]
+        before: relative "x"
+        wasStandalone: standalone?
         try [import fixture]
         expects -> wasStandalone = standalone?
         expects -> before = relative "x"
