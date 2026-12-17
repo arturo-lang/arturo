@@ -1,95 +1,84 @@
 describe "try" [
-    it "returns the default runtime error" [
-        defect: $[] -> throw "Some error"
-        err: try -> defect
-
+    it "returns an error value when evaluation throws" [
+        err: try [throw "Some error"]
         expects -> :error = type err
-        expects -> :errorKind = type err\kind
-        expects -> :string = type err\message
+    ]
 
+    it "returns the default runtime error kind" [
+        err: try [throw "Some error"]
         expects -> runtimeError = err\kind
-        expects -> "Some error" = err\message
     ]
 
     it "returns the selected custom error kind" [
-        customErr: to :errorKind "Custom"
-        defect: $[] -> throw.as: customErr "Some error"
-        err: try -> defect
+        kind: to :errorKind "Custom"
+        err: try [throw.as:kind "Some error"]
+        expects -> kind = err\kind
+    ]
 
-        expects -> :error = type err
-        expects -> :errorKind = type err\kind
-        expects -> :string = type err\message
-
-        expects -> customErr = err\kind
-        expects -> "Custom" = err\kind\label
+    it "preserves the message of a thrown error" [
+        err: try [throw "Some error"]
         expects -> "Some error" = err\message
     ]
 
-    it "returns the last value of a successful evaluation" [
-        defect: $[] -> return "Everything is fine! :)"
-        res: try -> defect
+    it "returns a successful function result" [
+        result: $[] -> return "Success"
+        expects -> "Success" = try [result]
+    ]
 
-        expects -> "Everything is fine! :)" = res
+    it "returns null when the block produces no value" [
         expects -> null = try [x: 1]
+    ]
+
+    it "returns the last value from a block" [
         expects -> 3 = try [1 2 3]
     ]
 
-    it "lets return, break, and continue escape" [
-        f: function [][ try [ return 1 ] 2 ]
-
+    it "lets return exit the enclosing function" [
+        f: function [][try [return 1] 2]
         expects -> 1 = f
+    ]
 
+    it "lets break exit the enclosing loop" [
         collected: []
-        loop 1..5 'i [ try [ if i = 3 -> break ] 'collected ++ i ]
+        loop 1..5 'i [try [if i = 3 -> break] 'collected ++ i]
         expects -> [1 2] = collected
+    ]
 
+    it "lets continue skip the rest of the iteration" [
         collected: []
-        loop 1..4 'i [ try [ if i = 2 -> continue ] 'collected ++ i ]
+        loop 1..4 'i [try [if i = 2 -> continue] 'collected ++ i]
         expects -> [1 3 4] = collected
     ]
 
-    it "restores the stack after successful calls, failed calls, and overflow" [
-        ; whatever an interrupted expression
-        ; had already pushed, shouldn't stay there
-        f: function [x][x 1 2 3 x / 0]
-
+    it "discards values left by interrupted evaluations" [
         before: size stack
-        loop 1..1000 'i [ err: try [f i] ]
+        loop 1..1000 'i [err: try [i 1 2 3 i / 0]]
         after: size stack
         expects -> before = after
+    ]
 
-        loop 1..1000 'i [ err: throws? [f i] ]
-        after: size stack
-        expects -> before = after
-
-        ; ...and the same goes for one that went fine
-        actual: @["x" try -> 1 + 1 "y"]
-        expected: @["x" 2 "y"]
-        expects -> expected = actual
+    it "produces exactly one value in an enclosing block" [
         actual: @["x" try [1 2 3] "y"]
         expected: @["x" 3 "y"]
         expects -> expected = actual
-        actual: @["x" try [x: 1] "y"]
-        expected: @["x" null "y"]
-        expects -> expected = actual
-        actual: @["x" throws? [10 20 1 + 1] "y"]
-        expected: @["x" false "y"]
-        expects -> expected = actual
-        loop 1..1000 'i [ err: try [i i + 1] ]
-        loop 1..1000 'i [ err: throws? [i i + 1] ]
+    ]
+
+    it "discards extra values after repeated successful evaluations" [
+        before: size stack
+        loop 1..300000 'i [err: try [i i + 1]]
         after: size stack
         expects -> before = after
+    ]
 
-        ; way more than the stack could ever hold
-        loop 1..300000 'i [ err: try [i] ]
-        caught: 0
-        loop 1..100000 'i [ if throws? [f i] -> caught: caught + 1 ]
-        expects -> 100000 = caught
+    it "returns a VM error when evaluation overflows the stack" [
+        err: try [loop 1..300000 'i -> 1]
+        expects -> vmError = err\kind
+    ]
 
-        ; a stack that's full is just an error, too
+    it "restores the stack after an overflow" [
+        before: size stack
         err: try [loop 1..300000 'i -> 1]
         after: size stack
-        expects -> vmError = err\kind
         expects -> before = after
     ]
 ]

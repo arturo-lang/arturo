@@ -1,20 +1,41 @@
 describe "throw" [
-    it "preserves or replaces the kind when an error is rethrown" [
-        customErr: to :errorKind "Custom"
-        otherErr: to :errorKind "Other"
-        err: try -> throw.as: customErr "Some error"
+    it "preserves a custom kind when rethrowing an error" [
+        kind: to :errorKind "Custom"
+        original: try [throw.as:kind "Some error"]
+        rethrown: try [throw original]
+        expects -> kind = rethrown\kind
+    ]
 
-        again: try -> throw err
-        expects -> customErr = again\kind
-        expects -> "Some error" = again\message
+    it "preserves an arithmetic error kind when rethrowing" [
+        original: try [1 / 0]
+        rethrown: try [throw original]
+        expects -> arithmeticError = rethrown\kind
+    ]
 
-        again: try -> throw try -> 1 / 0
-        expects -> arithmeticError = again\kind
+    it "preserves the message when rethrowing" [
+        original: try [throw "Some error"]
+        rethrown: try [throw original]
+        expects -> original\message = rethrown\message
+    ]
 
-        ; same error, only of another kind
-        again: try -> throw.as: otherErr err
-        expects -> otherErr = again\kind
-        expects -> "Some error" = again\message
-        expects -> customErr = err\kind
+    it "applies the requested kind when rethrowing" [
+        kind: to :errorKind "Other"
+        original: try [throw "Some error"]
+        rethrown: try [throw.as:kind original]
+        expects -> kind = rethrown\kind
+    ]
+
+    it "preserves the message when changing the kind" [
+        kind: to :errorKind "Other"
+        original: try [throw "Some error"]
+        rethrown: try [throw.as:kind original]
+        expects -> original\message = rethrown\message
+    ]
+
+    it "leaves the original kind intact when rethrowing as another kind" [
+        kind: to :errorKind "Other"
+        original: try [throw "Some error"]
+        rethrown: try [throw.as:kind original]
+        expects -> runtimeError = original\kind
     ]
 ]

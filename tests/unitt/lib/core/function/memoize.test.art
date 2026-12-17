@@ -5,15 +5,22 @@ describe "function.memoize" [
             x * 10
         ]
 
-        expects -> error? try [r: f 0]
-        expects -> error? try [r: f 0]
+        firstResult: try [r: f 0]
+        secondResult: try [r: f 0]
+        expects -> every? @[firstResult secondResult] => error?
+    ]
 
-        ; (with other values already on the stack)
-        expects -> error? last @[1 2 3 try [r: f 0]]
-        expects -> error? last @[1 2 3 try [r: f 0]]
+    it "does not cache failed calls with values already on the stack" [
+        f: function [x].memoize [throw "boom"]
+        firstResult: last @[1 2 3 try [r: f 0]]
+        secondResult: last @[1 2 3 try [r: f 0]]
+        expects -> every? @[firstResult secondResult] => error?
+    ]
 
-        expects -> 10 = f 1
-        expects -> 10 = f 1
+    it "returns the same value for repeated successful calls" [
+        f: function [x].memoize [x * 10]
+        results: @[f 1 f 1]
+        expects -> [10 10] = results
     ]
 
     it "does not leave values behind for calls that return nothing" [
