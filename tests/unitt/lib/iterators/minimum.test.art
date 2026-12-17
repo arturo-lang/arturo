@@ -29,3 +29,9 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "minimum on empty input" [
+    it.async "returns null when the source block is empty" [
+        expects -> null = minimum [] 'item -> item
+    ]
+]
