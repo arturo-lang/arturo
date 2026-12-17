@@ -1,31 +1,31 @@
 describe "some?" [
 
     it.async "some? on empty block is always false" [
-        expects -> equal? false some? [] => true
+        expects -> not? some? [] => true
     ]
 
     it.async "some? finds at least one matching element" [
-        expects -> equal? true some? 1..5 'x -> even? x
+        expects -> some? 1..5 'x -> even? x
     ]
 
     it.async "some? returns false when no element matches" [
-        expects -> equal? false some? 1..5 'x -> x > 10
+        expects -> not? some? 1..5 'x -> x > 10
     ]
 
     it.async "some? with strict-bound predicate is true at the boundary" [
-        expects -> equal? true some? 1..5 'x -> x < 6
+        expects -> some? 1..5 'x -> x < 6
     ]
 
     it.async "some? with always-true predicate over non-empty input" [
-        expects -> equal? true some? [1 2 3] 'x -> true
+        expects -> some? [1 2 3] 'x -> true
     ]
 
     it.async "some?.with using index" [
-        expects -> equal? true some?.with:'i 1..5 'x -> odd? i
+        expects -> some?.with:'i 1..5 'x -> odd? i
     ]
 
     it.async "some? with multi-param block" [
-        expects -> equal? true some? 1..6 [x y] -> odd? x + y
+        expects -> some? 1..6 [x y] -> odd? x + y
     ]
 
     it.async "restores the iterator binding after the first match" [
