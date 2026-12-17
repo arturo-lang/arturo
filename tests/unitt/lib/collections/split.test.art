@@ -277,3 +277,15 @@ describe "split.path" [
     ]
 
 ]
+
+describe "split into chunks of nested values" [
+    it.async "groups nested blocks without flattening them" [
+        expects -> [[[1 2 3] [4 5 6]] [[7 8]]] = split.every:2 [[1 2 3] [4 5 6] [7 8]]
+    ]
+
+    it.async "groups nested blocks in place" [
+        input: [[1 2 3] [4 5 6] [7 8]]
+        split.every:2 'input
+        expects -> [[[1 2 3] [4 5 6]] [[7 8]]] = input
+    ]
+]
