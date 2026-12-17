@@ -912,7 +912,6 @@ proc defineModule*(moduleName: string) =
             "template"  : {String,Literal,PathLiteral}
         },
         attrs       = {
-            "once"      : ({Logical},"render just once (default)"),
             "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
             "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render (not with .parts)"),
             "template"  : ({Logical,Block},"render as a template, with <| code |> (or given opening & closing) tags - also around text")
@@ -951,7 +950,6 @@ proc defineModule*(moduleName: string) =
         ; Hello John!
         """:
             #=======================================================
-            discard hadAttr("once")
             let recursive = (hadAttr("recursive"))
             var tags = DefaultTags
             let templated = (
