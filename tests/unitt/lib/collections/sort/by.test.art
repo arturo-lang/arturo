@@ -29,3 +29,35 @@ describe "sort.by" [
         expects -> [2 3 1] = coordinates
     ]
 ]
+
+describe "sort.by on dictionary fields" [
+    it.async.cases: #[
+        args: [field]
+        rows: [["surname"] ['surname]]
+    ] "sorts ascending by a field and keeps equal values in input order" [
+        users: @[#[id: 1 surname: "Doe"] #[id: 2 surname: "Wick"] #[id: 3 surname: "Doe"] #[id: 4 surname: "Schwarzenegger"]]
+        sorted: sort.by:field users
+        ids: map sorted 'user -> user\id
+        expects -> [1 3 4 2] = ids
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [["surname"] ['surname]]
+    ] "sorts descending by a field and keeps equal values in input order" [
+        users: @[#[id: 1 surname: "Doe"] #[id: 2 surname: "Wick"] #[id: 3 surname: "Doe"] #[id: 4 surname: "Schwarzenegger"]]
+        sorted: sort.descending.by:field users
+        ids: map sorted 'user -> user\id
+        expects -> [2 4 1 3] = ids
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [["surname"] ['surname]]
+    ] "sorts field values case-sensitively" [
+        users: @[#[surname: "poe"] #[surname: "Poe"] #[surname: "Paul"] #[surname: "paul"]]
+        sorted: sort.sensitive.by:field users
+        names: map sorted 'user -> user\surname
+        expects -> ["Paul" "Poe" "paul" "poe"] = names
+    ]
+]
