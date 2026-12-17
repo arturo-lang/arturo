@@ -37,3 +37,24 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "select match limits" [
+    it.async "keeps the entire first pair when the limit is one" [
+        expects -> [1 2] = select.first:1 [1 2 3 4 5 6] [x y] -> true
+    ]
+
+    it.async "keeps only the first pair when the limit is two" [
+        expects -> [1 2] = select.first:2 [1 2 3 4 5 6] [x y] -> true
+    ]
+
+    it.async "restores the iterator binding after reaching the match limit" [
+        item: 10
+        discard select.n:1 [1 2] 'item -> item = 1
+        expects -> 10 = item
+    ]
+
+    it.async "selects matching dictionary entries in key-value order" [
+        actual: select #[a: 1 b: 2 c: 3] [key value] -> value > 1
+        expects -> ["b" 2 "c" 3] = actual
+    ]
+]
