@@ -1,4 +1,4 @@
-describe "render strings inside tags" [
+describe "render quoted expressions" [
     it.async "accepts escaped quotes inside a double-quoted template" [
         x: ["a" "b"]
         expects -> "items: a, b" = ~"items: |join.with:\", \" x|"
