@@ -51,6 +51,10 @@ describe "reverse" [
         reverse 'input
         expects -> "olléh" = input
     ]
+
+    it.async "rejects reversing an infinite range" [
+        expects -> throws? [reverse 1..∞]
+    ]
 ]
 
 
@@ -64,10 +68,4 @@ describe "reverse.exact" [
         expects -> [8 6 4 2 0] = @reverse.exact range.step:2 0 9
     ]
 
-]
-
-describe "reverse legacy call forms and bounds" [
-    it.async "rejects reversing an infinite range" [
-        expects -> throws? [reverse 1..∞]
-    ]
 ]
