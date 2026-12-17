@@ -153,3 +153,41 @@ suite "set - block" [
     ]
 
 ]
+
+describe "set on Unicode strings and invalid replacements" [
+    it.async "accepts a one-character string as a replacement" [
+        input: "Aaturo"
+        set input 1 "r"
+        expects -> "Arturo" = input
+    ]
+
+    it.async "replaces a multibyte character with a string" [
+        input: "Artüro"
+        set input 3 "ö"
+        expects -> "Artöro" = input
+    ]
+
+    it.async "replaces a multibyte character with a character" [
+        input: "Artüro"
+        set input 3 'o'
+        expects -> "Artoro" = input
+    ]
+
+    it.async "rejects an integer when updating a string" [
+        input: "Arturo"
+        rejected?: throws? [set input 1 5]
+        expects -> rejected?
+    ]
+
+    it.async "rejects an integer in an indexed assignment" [
+        input: "Arturo"
+        rejected?: throws? [input\1: 5]
+        expects -> rejected?
+    ]
+
+    it.async "preserves the string after rejecting an indexed assignment" [
+        input: "Arturo"
+        discard try [input\1: 5]
+        expects -> "Arturo" = input
+    ]
+]
