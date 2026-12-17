@@ -68,3 +68,9 @@ suite "first" [
     ]
 
 ]
+
+describe "first on Unicode strings" [
+    it.async "counts characters in a Unicode prefix" [
+        expects -> "hé" = first.n:2 "héllo"
+    ]
+]
