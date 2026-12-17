@@ -38,6 +38,14 @@ describe "contains? for :string types" [
     it.async "rejects an integer when checking a string index" [
         expects -> throws? [contains?.at: 1 "hello" 5]
     ]
+
+    it.async "uses character offsets for a string match" [
+        expects -> contains?.at:2 "héllo" "l"
+    ]
+
+    it.async "uses character offsets for a regular expression match" [
+        expects -> contains?.at:2 "héllo" {/l/}
+    ]
 ]
 
 describe "contains? for :range types" [
@@ -168,14 +176,4 @@ describe "test .at attribute" [
         expects -> not? contains?.at: neg 1 dict "Doe"
     ]
 
-]
-
-describe "contains? on Unicode strings" [
-    it.async "uses character offsets for a string match" [
-        expects -> contains?.at:2 "héllo" "l"
-    ]
-
-    it.async "uses character offsets for a regular expression match" [
-        expects -> contains?.at:2 "héllo" {/l/}
-    ]
 ]
