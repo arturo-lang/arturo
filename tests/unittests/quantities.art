@@ -4020,6 +4020,15 @@ do [
     ensure -> "0.6 K"       = ~"|1`oR --> `K|"
     passed
 
+    ; (prefixed units)
+    ensure -> "1 K"         = ~"|1000`mK --> `K|"
+    ensure -> "1000 mK"     = ~"|1`K --> `mK|"
+    ensure -> (neg 273.149) = scalar in`degC 1`mK
+    ensure -> (neg 272.15)  = scalar 1000`mK --> `degC
+    ensure -> 273150        = scalar in`mK 0`degC
+    ensure -> 1340.33       = scalar in`degF 1`kK
+    passed
+
 
     topic « temperature - comparisons
 
