@@ -37,3 +37,21 @@ suite "unique.id" [
     ]
 
 ]
+
+describe "unique with paths and invalid identifier inputs" [
+    it.async "removes string duplicates through a path" [
+        input: #[value: "hellllo wooooorrrrld"]
+        unique 'input\value
+        expects -> "helo wrd" = input\value
+    ]
+
+    it.async "rejects a block as an identifier prefix" [
+        expects -> throws? [unique.id [1 2 1]]
+    ]
+
+    it.async "leaves the prefix unchanged when passed by reference" [
+        input: "art-"
+        discard unique.id 'input
+        expects -> "art-" = input
+    ]
+]
