@@ -1,0 +1,5 @@
+; many values, in one string
+a: 1 b: "two" c: 3.5 d: true e: "five"
+n: 0
+loop 1..250000 'i -> n: n + size ~"|a|, |b|, |c|, |d|, |e|, |i|, |a|-|b|-|c|-|d|"
+print n

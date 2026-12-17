@@ -1,0 +1,5 @@
+; one value, a lot of times
+name: "John"
+n: 0
+loop 1..1200000 'i -> n: n + size ~"Hello |name|!"
+print n

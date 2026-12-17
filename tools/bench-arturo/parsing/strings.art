@@ -1,0 +1,5 @@
+; parsing strings with values in them
+code: join repeat @[{x: "Hello |name|, your |number| is |1+2|" y: "just a | and some text" }] 400
+n: 0
+loop 1..1000 'i -> n: n + size to :block code
+print n

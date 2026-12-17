@@ -1,0 +1,4 @@
+; different code every time: it has to be parsed
+n: 0
+loop 1..150000 'i -> n: n + size render "|" ++ (to :string i) ++ " + 1|"
+print n

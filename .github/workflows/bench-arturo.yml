@@ -1,0 +1,152 @@
+# TEMPORARY: how fast `render` is - v0.11.0 vs before & after the latest changes
+# (release builds with PGO), on every platform - tools/bench-arturo
+# (& the last one once more, under another name: to know how much of it is just noise)
+name: Benchmark Arturo
+
+on:
+    push:
+        branches: [bench-render]
+    workflow_dispatch:
+        inputs:
+            runs:
+                description: 'Timed runs per script and binary (medians are reported)'
+                default: '10'
+
+jobs:
+    bench:
+        name: bench (${{ matrix.name }})
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 240
+        defaults:
+            run:
+                # (on Windows, MSYS2 - once setup-arturo has installed it: the builds' DLLs are on its path)
+                shell: ${{ matrix.os == 'windows' && 'msys2 {0}' || 'bash' }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { name: linux-amd64,   runner: ubuntu-latest,    os: linux,   arch: amd64, prefix: 'taskset -c 1' }
+                    - { name: linux-arm64,   runner: ubuntu-24.04-arm, os: linux,   arch: arm64, prefix: 'taskset -c 1' }
+                    - { name: macos-arm64,   runner: macos-latest,     os: macos,   arch: arm64, prefix: '' }
+                    - { name: macos-amd64,   runner: macos-15-intel,   os: macos,   arch: amd64, prefix: '' }
+                    - { name: windows-amd64, runner: windows-latest,   os: windows, arch: amd64, prefix: '' }
+        steps:
+            # (in a folder of its own: setup-arturo builds in the workspace, and wants a bin/ of its own)
+            - uses: actions/checkout@v6
+              with:
+                path: bench-src
+
+            - name: Arturo v0.11.0 (release)
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: compile
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: ${{ matrix.os }}
+                arch: ${{ matrix.arch }}
+                src: ff742d3bd145150b1b2bb7c3dff4a39ac48604e0
+                release: 'true'
+                pgo: 'true'
+
+            - name: Keep it
+              run: |
+                mkdir -p bins/v0.11.0
+                if [ "${{ matrix.os }}" = "windows" ]; then cp bin/arturo.exe bins/v0.11.0/
+                else cp -R "$arturoDistPath"/. bins/v0.11.0/; fi
+                bins/v0.11.0/arturo -v
+                # (setup-arturo can't install Nim twice in the same place)
+                rm -rf nim
+
+            - name: Clean up after the build (Windows)
+              # (setup-arturo installs MSYS2 & creates bin/ anew: it can't with them there; the next
+              # setup installs the same MSYS2 packages, so all builds find their DLLs later)
+              if: matrix.os == 'windows'
+              shell: pwsh
+              run: |
+                Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
+
+            - name: Arturo before (release)
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: compile
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: ${{ matrix.os }}
+                arch: ${{ matrix.arch }}
+                src: 40f559a34365577689185a1cd2f22afe34ee316f
+                release: 'true'
+                pgo: 'true'
+
+            - name: Keep it
+              run: |
+                mkdir -p bins/before
+                if [ "${{ matrix.os }}" = "windows" ]; then cp bin/arturo.exe bins/before/
+                else cp -R "$arturoDistPath"/. bins/before/; fi
+                bins/before/arturo -v
+                # (setup-arturo can't install Nim twice in the same place)
+                rm -rf nim
+
+            - name: Clean up after the build (Windows)
+              # (setup-arturo installs MSYS2 & creates bin/ anew: it can't with them there; the next
+              # setup installs the same MSYS2 packages, so all builds find their DLLs later)
+              if: matrix.os == 'windows'
+              shell: pwsh
+              run: |
+                Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
+
+            - name: Arturo after (release)
+              uses: arturo-lang/setup-arturo@v2
+              with:
+                do: compile
+                token: ${{ secrets.GITHUB_TOKEN }}
+                os: ${{ matrix.os }}
+                arch: ${{ matrix.arch }}
+                src: f9edd67ad6db5264d31cb6cdcbb13459dbacbe22
+                release: 'true'
+                pgo: 'true'
+
+            - name: Keep it
+              run: |
+                mkdir -p bins/after
+                if [ "${{ matrix.os }}" = "windows" ]; then cp bin/arturo.exe bins/after/
+                else cp -R "$arturoDistPath"/. bins/after/; fi
+                bins/after/arturo -v
+
+            - name: Benchmarks
+              run: |
+                exe=""; [ "${{ matrix.os }}" = "windows" ] && exe=".exe"
+                py=$(command -v python3 || command -v python)
+                "$py" bench-src/tools/bench-arturo/run.py \
+                    --bin "v0.11.0=bins/v0.11.0/arturo$exe" \
+                    --bin "before=bins/before/arturo$exe" \
+                    --bin "after=bins/after/arturo$exe" \
+                    --bin "after-again=bins/after/arturo$exe" \
+                    --runs "${{ github.event.inputs.runs || '10' }}" \
+                    --prefix "${{ matrix.prefix }}" \
+                    --platform "${{ matrix.name }}" \
+                    --json "bench-${{ matrix.name }}.json" --md "bench-${{ matrix.name }}.md"
+                cat "bench-${{ matrix.name }}.md" >> "$GITHUB_STEP_SUMMARY"
+
+            - uses: actions/upload-artifact@v6
+              with:
+                name: bench-${{ matrix.name }}
+                path: bench-${{ matrix.name }}.*
+
+    summary:
+        name: summary
+        needs: bench
+        if: always()
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/download-artifact@v6
+              with:
+                pattern: bench-*
+                merge-multiple: true
+                path: reports
+            - name: Summary
+              run: |
+                python3 tools/bench-arturo/summary.py reports/*.json > summary.md
+                cat summary.md >> "$GITHUB_STEP_SUMMARY"
+            - uses: actions/upload-artifact@v6
+              with:
+                name: bench-summary
+                path: summary.md

@@ -1,0 +1,13 @@
+; a different template every time: it has to be split & parsed
+
+; (the same template, with the tags that each version has)
+tagged: function [t][
+    if "1" = render.template "<| 1 |>" -> return replace t "<|=" "<|"
+    return replace replace replace t "<|=" "<||=" "<| " "<|| " "|>" "||>"
+]
+
+a: tagged "<ul><| loop 1..3 'x [ |><li><|= x |></li><| ] |></ul> <|= name |> "
+name: "John"
+n: 0
+loop 1..40000 'i -> n: n + size render.template a ++ to :string i
+print n

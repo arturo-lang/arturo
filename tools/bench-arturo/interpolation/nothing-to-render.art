@@ -1,0 +1,4 @@
+; plain text: there is nothing to render in there
+n: 0
+loop 1..3000000 'i -> n: n + size ~"just some plain text, without any value in it at all"
+print n

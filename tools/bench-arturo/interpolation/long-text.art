@@ -1,0 +1,9 @@
+; a long text (~5KB), with a few values in it
+name: "John" id: 3
+a: repeat "lorem ipsum dolor sit amet, " 60
+b: repeat "consectetur adipiscing elit " 60
+c: repeat "sed do eiusmod tempor " 60
+text: a ++ "|name|" ++ b ++ "|id|" ++ c
+n: 0
+loop 1..40000 'i -> n: n + size render text
+print n

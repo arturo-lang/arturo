@@ -1,0 +1,13 @@
+; code around text: a list of 500 items
+
+; (the same template, with the tags that each version has)
+tagged: function [t][
+    if "1" = render.template "<| 1 |>" -> return replace t "<|=" "<|"
+    return replace replace replace t "<|=" "<||=" "<| " "<|| " "|>" "||>"
+]
+
+t: tagged {<ul><| loop items 'item [ |><li><|= item |></li><| ] |></ul>}
+items: map 1..500 'x -> "item" ++ to :string x
+n: 0
+loop 1..4000 'i -> n: n + size render.template t
+print n

@@ -1,0 +1,5 @@
+; parsing plain code
+code: join repeat @["f: function [x y][ if x > 10 -> return x * y + 3.5 print [x y \\"done\\"] ] " ] 400
+n: 0
+loop 1..1000 'i -> n: n + size to :block code
+print n
