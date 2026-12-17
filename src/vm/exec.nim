@@ -344,16 +344,11 @@ template prepareLeakless*(protected: seq[int32] | seq[string] | ValueArray): unt
     ## Prepare for leak-less block execution: the given symbols
     ## are the running code's own (see: `shadowParam`), until
     ## `finalizeLeakless` puts back whatever they replaced
-    ##
-    ## (the function we're in has to know what was there *before*
-    ## us: otherwise, anything else setting them in the meantime
-    ## would make it restore one of our own values)
 
     let toRestoreAt {.inject.} = InlineShadows.len
     inc ScopeSerial
     for li in 0 ..< protected.len:
         let protectedId = leaklessId(protected, li)
-        recordScopeWriteById(protectedId)
         shadowParam(protectedId, Syms.getById(protectedId))
 
 template finalizeLeakless*(): untyped =
@@ -370,7 +365,6 @@ template prepareLeaklessOne*(protected: int32 | string | Value): untyped =
         when protected is int32: protected
         elif protected is Value: symIdOf(protected)
         else: symId(protected)
-    recordScopeWriteById(toRestoreId)
     inc ScopeSerial
     shadowParam(toRestoreId, Syms.getById(toRestoreId))
 
