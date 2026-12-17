@@ -29,3 +29,9 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "maximum on empty input" [
+    it.async "returns null when the source block is empty" [
+        expects -> null = maximum [] 'item -> item
+    ]
+]
