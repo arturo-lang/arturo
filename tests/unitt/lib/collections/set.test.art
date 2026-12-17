@@ -188,3 +188,17 @@ describe "set - block" [
     ]
 
 ]
+
+describe "set on bytecode" [
+    it.async "replaces the constant table" [
+        compiled: to.intrepid :bytecode [print "hello"]
+        set compiled 'data ["world!"]
+        expects -> ["world!"] = compiled\data
+    ]
+
+    it.async "replaces the instruction bytes" [
+        compiled: to.intrepid :bytecode [print "hello"]
+        set compiled 'code [42 189 218]
+        expects -> [42 189 218] = compiled\code
+    ]
+]
