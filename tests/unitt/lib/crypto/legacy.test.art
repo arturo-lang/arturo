@@ -1,150 +1,214 @@
 describe "crypto legacy coverage" [
-    it "encodes, decodes, digests and hashes known values" [
+    it "decodes a base64 string" [
         expects -> (decode "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=") = "Numquam fugiens respexeris"
+    ]
+
+    it "encodes a base64 string" [
         expects -> (encode "Numquam fugiens respexeris") = "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
+    ]
+
+    it "computes the default digest" [
         expects -> (digest "Hello world") = "3e25960a79dbc69b674cd4ec67a72c62"
+    ]
+
+    it "computes SHA-1" [
         expects -> (digest.sha "Hello world") = "7b502c3a1f48c8609ae212cdfb639dee39673f5e"
+    ]
+
+    it "computes SHA-256" [
         expects -> (digest.sha256 "Hello world") = "64ec88ca00b268e5ba1a35678a1b5316d212f4f366b2477232534a8aeca37f3c"
+    ]
+
+    it "computes SHA-512" [
         expects -> (digest.sha512 "Hello world") = "b7f783baed8297f0db917462184ff4f08e69c2d5e5f79a942600f9725f58ce1f29c18139bf80b06c0fff2bdd34738452ecf40c488c22a7e3d80cdf6f9c1c0d47"
+    ]
+
+    it "hashes a string" [
         expects -> (hash "Hello world") = 3720865445006852334
+    ]
+
+    it "distinguishes string case in hashes" [
         expects -> (hash "hello world") = neg 9069675719017896973
+    ]
+
+    it "hashes a block" [
         expects -> (hash [1 2 3]) = neg 2167075274812200822
     ]
+
     it "crc" [
 
-    str: "The quick brown fox jumps over the lazy dog"
+        str: "The quick brown fox jumps over the lazy dog"
 
-    a: new str
-    b: #[ b: new str ]
+        a: new str
+        b: #[ b: new str ]
 
-    crc 'a
-    crc 'b\b
+        crc 'a
+        crc 'b\b
 
-    expects -> a = b\b
-    expects -> "55BC801D" = crc to :binary [1 2 3]
+        expects -> a = b\b
 
     ]
+
+    it "computes a CRC for binary data" [
+        expects -> "55BC801D" = crc to :binary [1 2 3]
+    ]
+
     it "decode" [
+        str: "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
+        a: new str
+        b: #[ b: new str ]
 
-    str: "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
+        decode 'a
+        decode 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    decode 'a
-    decode 'b\b
-
-    expects -> a = b\b
-
+        expects -> a = b\b
     ]
+
     it "decode.url" [
+        str: "http%3A%2F%2Ffoo+bar%2F"
+        a: new str
+        b: #[ b: new str ]
 
-    str: "http%3A%2F%2Ffoo+bar%2F"
+        decode.url 'a
+        decode.url 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    decode.url 'a
-    decode.url 'b\b
-
-    expects -> a = b\b
+        expects -> a = b\b
 
     ]
     it "encode" [
+        str: "Numquam fugiens respexeris"
+        a: new str
+        b: #[ b: new str ]
 
-    str: "Numquam fugiens respexeris"
+        encode 'a
+        encode 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    encode 'a
-    encode 'b\b
-
-    expects -> a = b\b
+        expects -> a = b\b
 
     ]
     it "encode.url" [
+        str: "http://foo bar/"
+        a: new str
+        b: #[ b: new str ]
 
-    str: "http://foo bar/"
+        encode.url 'a
+        encode.url 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    encode.url 'a
-    encode.url 'b\b
-
-    expects -> a = b\b
+        expects -> a = b\b
 
     ]
     it "encode.spaces" [
+        str: "Numquam fugiens respexeris"
+        a: new str
+        b: #[ b: new str ]
 
-    str: "Numquam fugiens respexeris"
+        encode.spaces 'a
+        encode.spaces 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    encode.spaces 'a
-    encode.spaces 'b\b
-
-    expects -> a = b\b
+        expects -> a = b\b
 
     ]
     it "encode.slashes" [
+        str: "Numquam-fugiens respexeris"
+        a: new str
+        b: #[ b: new str ]
 
-    str: "Numquam-fugiens respexeris"
+        encode.slashes 'a
+        encode.slashes 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    encode.slashes 'a
-    encode.slashes 'b\b
-
-    expects -> a = b\b
+        expects -> a = b\b
 
     ]
     it "digest" [
+        str: "Hello world"
+        a: new str
+        b: #[ b: new str ]
 
-    str: "Hello world"
+        digest 'a
+        digest 'b\b
 
-    a: new str
-    b: #[ b: new str ]
-
-    digest 'a
-    digest 'b\b
-
-    expects -> a = b\b
+        expects -> a = b\b
 
     ]
-    it "encrypt & decrypt" [
-
-    key: to :binary @0..31
-    str: "attack at dawn"
-    bin: to :binary [0 1 2 255]
-
-    expects -> str = to :string decrypt encrypt str key key
-    expects -> bin = decrypt encrypt bin key key
-    expects -> str = to :string decrypt encrypt str "my password" "my password"
-    expects -> (encrypt str key) <> encrypt str key
-    expects -> 29 = size encrypt "" key
-    expects -> 45 = size encrypt "" "my password"
-
-    ; made elsewhere (Python's cryptography)
-    fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
-    fromPassword: to :binary [1 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 147 211 105 105 226 6 9 78 4 132 252 179 39 138 220 137]
-    expects -> str = to :string decrypt fromKey key
-    expects -> str = to :string decrypt fromPassword "my password"
-
-    tampered: new fromKey
-    tampered\20: (tampered\20 + 1) % 256
-    expects -> error? try [decrypt tampered key]
-
-    unknown: new fromKey
-    unknown\0: 2
-    expects -> error? try [decrypt unknown key]
-    expects -> error? try [decrypt fromKey repeat to :binary [0] 32]
-    expects -> error? try [decrypt fromPassword "wrong password"]
-    expects -> error? try [decrypt to :binary [1 2 3] key]
-    expects -> error? try [encrypt str to :binary [1 2 3]]
-
+    it "round trips a string with a binary key" [
+        key: to :binary @0..31
+        str: "attack at dawn"
+        expects -> str = to :string decrypt encrypt str key key
     ]
+
+    it "round trips binary data with a binary key" [
+        key: to :binary @0..31
+        bin: to :binary [0 1 2 255]
+        expects -> bin = decrypt encrypt bin key key
+    ]
+
+    it "round trips a string with a password" [
+        str: "attack at dawn"
+        expects -> str = to :string decrypt encrypt str "my password" "my password"
+    ]
+
+    it "uses a fresh nonce for encryption" [
+        key: to :binary @0..31
+        str: "attack at dawn"
+        expects -> (encrypt str key) <> encrypt str key
+    ]
+
+    it "includes binary-key framing for empty plaintext" [
+        key: to :binary @0..31
+        expects -> 29 = size encrypt "" key
+    ]
+
+    it "includes password framing for empty plaintext" [
+        expects -> 45 = size encrypt "" "my password"
+    ]
+
+    it "decrypts externally generated binary-key ciphertext" [
+        key: to :binary @0..31
+        str: "attack at dawn"
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        expects -> str = to :string decrypt fromKey key
+    ]
+
+    it "decrypts externally generated password ciphertext" [
+        str: "attack at dawn"
+        fromPassword: to :binary [1 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 147 211 105 105 226 6 9 78 4 132 252 179 39 138 220 137]
+        expects -> str = to :string decrypt fromPassword "my password"
+    ]
+
+    it "rejects tampered ciphertext" [
+        key: to :binary @0..31
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        tampered: new fromKey
+        tampered\20: (tampered\20 + 1) % 256
+        expects -> error? try [decrypt tampered key]
+    ]
+
+    it "rejects an unknown ciphertext version" [
+        key: to :binary @0..31
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        unknown: new fromKey
+        unknown\0: 2
+        expects -> error? try [decrypt unknown key]
+    ]
+
+    it "rejects a wrong binary key" [
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        expects -> error? try [decrypt fromKey repeat to :binary [0] 32]
+    ]
+
+    it "rejects a wrong password" [
+        fromPassword: to :binary [1 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 147 211 105 105 226 6 9 78 4 132 252 179 39 138 220 137]
+        expects -> error? try [decrypt fromPassword "wrong password"]
+    ]
+
+    it "rejects truncated ciphertext" [
+        key: to :binary @0..31
+        expects -> error? try [decrypt to :binary [1 2 3] key]
+    ]
+
+    it "rejects a short encryption key" [
+        str: "attack at dawn"
+        expects -> error? try [encrypt str to :binary [1 2 3]]
+    ]
+
 ]
