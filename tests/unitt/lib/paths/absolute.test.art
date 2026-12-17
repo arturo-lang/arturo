@@ -1,0 +1,15 @@
+describe "absolute" [
+    lifetime.each.scratch []
+
+    it.async "resolves a relative path from the script's directory" [
+        script: join.path @[dir "absolute-paths.art"]
+        write {print absolute "./notes.txt"} script
+        actual: strip execute ~{"|sys\binary|" --colorless "|script|"}
+        expected: absolute join.path @[dir "notes.txt"]
+        expects -> expected = actual
+    ]
+
+    it.async "preserves an absolute path" [
+        expects -> path\current = absolute path\current
+    ]
+]
