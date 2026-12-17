@@ -56,3 +56,19 @@ do [
         ensure -> :dictionary = type extract.host str
     passed
 ]
+
+
+topic « absolute
+do [
+
+    ; no matter how the script is run
+    script: join.path @[path\temp "absolute-paths.art"]
+    write {print absolute "./notes.txt"} script
+    ensure -> (absolute join.path @[path\temp "notes.txt"]) = strip execute ~{|sys\binary| --colorless "|script|"}
+    delete script
+    passed
+
+    ; it's absolute already
+    ensure -> path\current = absolute path\current
+    passed
+]
