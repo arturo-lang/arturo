@@ -1,3 +1,4 @@
 
 lib.exceptions
 lib.iterators
+lib.strings
