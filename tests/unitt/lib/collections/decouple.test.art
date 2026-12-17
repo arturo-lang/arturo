@@ -24,3 +24,13 @@ test.async "inplace-equivalence" [
 
     assert -> reference = inplaced
 ]
+
+describe "decouple" [
+    it "rejects an element shorter than a pair" [
+        expects -> throws? [decouple [[1 2] [3]]]
+    ]
+
+    it "rejects elements longer than a pair" [
+        expects -> throws? [decouple [[1 2 3] [4 5 6]]]
+    ]
+]

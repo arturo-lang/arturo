@@ -102,3 +102,17 @@ suite "array <source>" [
 ]
 
 ; todo(Collections\array) add file reading tests from #1786
+
+describe "array.of" [
+    it "rejects a negative dimension" [
+        expects -> throws? [array.of: neg 1 0]
+    ]
+
+    it "rejects a negative nested dimension" [
+        expects -> throws? [array.of: @[2 neg 1] 0]
+    ]
+
+    it "returns an empty array for a zero dimension" [
+        expects -> [] = array.of: 0 0
+    ]
+]

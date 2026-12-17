@@ -41,3 +41,17 @@ suite "repeat" [
     ]
 
 ]
+
+describe "repeat" [
+    it "rejects a negative count for a block" [
+        expects -> throws? [repeat [1 2] neg 1]
+    ]
+
+    it "rejects a negative count for a string" [
+        expects -> throws? [repeat "ab" neg 1]
+    ]
+
+    it "returns an empty block for a zero count" [
+        expects -> [] = repeat [1 2] 0
+    ]
+]

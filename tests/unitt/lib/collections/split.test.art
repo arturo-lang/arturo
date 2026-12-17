@@ -233,3 +233,49 @@ suite "split.path" [
     ]
 
 ]
+
+describe "split bounds" [
+    it "rejects a zero chunk size for a string" [
+        expects -> throws? [split.every: 0 "abc"]
+    ]
+
+    it "rejects a zero chunk size for a block" [
+        expects -> throws? [split.every: 0 [1 2 3]]
+    ]
+
+    it "rejects a negative chunk size for a string" [
+        expects -> throws? [split.every: neg 1 "abc"]
+    ]
+
+    it "rejects a negative chunk size for a block" [
+        expects -> throws? [split.every: neg 1 [1 2 3]]
+    ]
+
+    it "returns an empty right block when the index exceeds the length" [
+        expects -> [[1 2 3] []] = split.at: 10 [1 2 3]
+    ]
+
+    it "returns an empty right string when the index exceeds the length" [
+        expects -> ["abc" ""] = split.at: 10 "abc"
+    ]
+
+    it "rejects a negative block index" [
+        expects -> throws? [split.at: neg 1 [1 2 3]]
+    ]
+
+    it "rejects a negative string index" [
+        expects -> throws? [split.at: neg 1 "abc"]
+    ]
+
+    it "rejects a zero chunk size for an in-place split" [
+        input: [1 2 3]
+        rejected?: throws? [split.every: 0 'input]
+        expects -> rejected?
+    ]
+
+    it "preserves the input after rejecting an in-place split" [
+        input: [1 2 3]
+        rejected?: throws? [split.every: 0 'input]
+        expects -> [1 2 3] = input
+    ]
+]
