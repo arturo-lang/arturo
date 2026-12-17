@@ -71,3 +71,27 @@ describe "insert" [
         expects -> rejected?
     ]
 ]
+
+describe "insert on Unicode strings" [
+    it.async "inserts a string at a Unicode character offset" [
+        expects -> "héxllo" = insert "héllo" 2 "x"
+    ]
+
+    it.async "inserts a character at a Unicode character offset" [
+        expects -> "héxllo" = insert "héllo" 2 'x'
+    ]
+
+    it.async "appends at the Unicode character count" [
+        expects -> "héllo!" = insert "héllo" 5 "!"
+    ]
+
+    it.async "rejects an integer as a string insertion value" [
+        expects -> throws? [insert "abc" 1 5]
+    ]
+
+    it.async "inserts at a Unicode character offset in place" [
+        input: "héllo"
+        insert 'input 2 "x"
+        expects -> "héxllo" = input
+    ]
+]
