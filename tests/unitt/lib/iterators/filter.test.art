@@ -48,3 +48,133 @@ describe "filter" [
         expects -> [1 2 3 4] = filter.last:2 [1 2 3 4 5 6] [x y] -> true
     ]
 ]
+
+describe "filter match limits on ranges and blocks" [
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(1..10) 'odd? [2 4 5 6 7 8 9 10]]
+            @[(range.step:2 1 10) 'odd? [5 7 9]]
+            @[(10..1) 'odd? [10 8 6 5 4 3 2 1]]
+            @[(range.step:2 10 1) 'odd? [10 8 6 4 2]]
+            @[(1..9) 'odd? [2 4 5 6 7 8 9]]
+            @[(range.step:2 1 9) 'odd? [5 7 9]]
+            @[(9..1) 'odd? [8 6 5 4 3 2 1]]
+            @[(range.step:2 9 1) 'odd? [5 3 1]]
+            @[(1..10) 'even? [1 3 5 6 7 8 9 10]]
+            @[(range.step:2 1 10) 'even? [1 3 5 7 9]]
+            @[(1..9) 'even? [1 3 5 6 7 8 9]]
+            @[(range.step:2 1 9) 'even? [1 3 5 7 9]]
+            @[(9..1) 'even? [9 7 5 4 3 2 1]]
+            @[(range.step:2 9 1) 'even? [9 7 5 3 1]]
+        ]
+    ] "first limits matches in ranges" [
+        actual: filter.first:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(@1..10) 'odd? [2 4 5 6 7 8 9 10]]
+            @[(@range.step:2 1 10) 'odd? [5 7 9]]
+            @[(@10..1) 'odd? [10 8 6 5 4 3 2 1]]
+            @[(@range.step:2 10 1) 'odd? [10 8 6 4 2]]
+            @[(@1..9) 'odd? [2 4 5 6 7 8 9]]
+            @[(@range.step:2 1 9) 'odd? [5 7 9]]
+            @[(@9..1) 'odd? [8 6 5 4 3 2 1]]
+            @[(@range.step:2 9 1) 'odd? [5 3 1]]
+            @[(@1..10) 'even? [1 3 5 6 7 8 9 10]]
+            @[(@range.step:2 1 10) 'even? [1 3 5 7 9]]
+            @[(@1..9) 'even? [1 3 5 6 7 8 9]]
+            @[(@range.step:2 1 9) 'even? [1 3 5 7 9]]
+            @[(@9..1) 'even? [9 7 5 4 3 2 1]]
+            @[(@range.step:2 9 1) 'even? [9 7 5 3 1]]
+        ]
+    ] "first limits matches in materialized blocks" [
+        actual: filter.first:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(1..10) 'odd? [1 2 3 4 5 6 8 10]]
+            @[(range.step:2 1 10) 'odd? [1 3 5]]
+            @[(10..1) 'odd? [10 9 8 7 6 5 4 2]]
+            @[(range.step:2 10 1) 'odd? [10 8 6 4 2]]
+            @[(1..9) 'odd? [1 2 3 4 5 6 8]]
+            @[(range.step:2 1 9) 'odd? [1 3 5]]
+            @[(9..1) 'odd? [9 8 7 6 5 4 2]]
+            @[(range.step:2 9 1) 'odd? [9 7 5]]
+            @[(1..10) 'even? [1 2 3 4 5 6 7 9]]
+            @[(range.step:2 1 10) 'even? [1 3 5 7 9]]
+            @[(1..9) 'even? [1 2 3 4 5 7 9]]
+            @[(range.step:2 1 9) 'even? [1 3 5 7 9]]
+            @[(9..1) 'even? [9 8 7 6 5 3 1]]
+            @[(range.step:2 9 1) 'even? [9 7 5 3 1]]
+        ]
+    ] "last limits matches in ranges" [
+        actual: filter.last:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input predicate expected]
+        rows: @[
+            @[(@1..10) 'odd? [1 2 3 4 5 6 8 10]]
+            @[(@range.step:2 1 10) 'odd? [1 3 5]]
+            @[(@10..1) 'odd? [10 9 8 7 6 5 4 2]]
+            @[(@range.step:2 10 1) 'odd? [10 8 6 4 2]]
+            @[(@1..9) 'odd? [1 2 3 4 5 6 8]]
+            @[(@range.step:2 1 9) 'odd? [1 3 5]]
+            @[(@9..1) 'odd? [9 8 7 6 5 4 2]]
+            @[(@range.step:2 9 1) 'odd? [9 7 5]]
+            @[(@1..10) 'even? [1 2 3 4 5 6 7 9]]
+            @[(@range.step:2 1 10) 'even? [1 3 5 7 9]]
+            @[(@1..9) 'even? [1 2 3 4 5 7 9]]
+            @[(@range.step:2 1 9) 'even? [1 3 5 7 9]]
+            @[(@9..1) 'even? [9 8 7 6 5 3 1]]
+            @[(@range.step:2 9 1) 'even? [9 7 5 3 1]]
+        ]
+    ] "last limits matches in materialized blocks" [
+        actual: filter.last:2 input 'item -> call predicate @[item]
+        expects -> expected = actual
+    ]
+]
+
+describe "filter legacy call forms and bounds" [
+    it.async "accepts null for a parameterless predicate" [
+        expects -> [1 2 3 4 5] = filter 1..5 ø -> false
+    ]
+
+    it.async "accepts an empty parameter block" [
+        expects -> [1 2 3 4 5] = filter 1..5 [] -> false
+    ]
+
+    it.async "accepts a parameterless thick arrow" [
+        expects -> [1 2 3 4 5] = filter 1..5 => false
+    ]
+
+    it.async "uses the group index and both parameters to retain a pair" [
+        expects -> [3 4] = filter.with:'i 1..5 [x y] -> odd? i + x + y
+    ]
+
+    it.async "drops the first match when no count is supplied" [
+        expects -> [2 3 4 5 6 7 8 9 10] = filter.first 1..10 => odd?
+    ]
+
+    it.async "drops the last match when no count is supplied" [
+        expects -> [1 2 3 4 5 6 7 8 10] = filter.last 1..10 => odd?
+    ]
+]
+
+describe "filter explicit match counts" [
+    it.async "drops the first three matches" [
+        expects -> [2 4 6 7 8 9 10] = filter.first:3 1..10 => odd?
+    ]
+
+    it.async "drops the last three matches" [
+        expects -> [1 2 3 4 6 8 10] = filter.last:3 1..10 => odd?
+    ]
+]
