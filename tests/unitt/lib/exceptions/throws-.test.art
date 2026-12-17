@@ -1,0 +1,19 @@
+describe "throws?" [
+    it "detects an error raised by a function" [
+        defect: $ => throw "Some error"
+        raised?: throws? [defect]
+        expects -> raised?
+    ]
+
+    it "detects a custom error raised by a function" [
+        customError: to :errorKind "Custom"
+        defect: $ => throw.as: customError "Some error"
+        raised?: throws? [defect]
+        expects -> raised?
+    ]
+
+    it "lets a return escape the enclosing function" [
+        result: function [][not? throws? [return 42]]
+        expects -> 42 = result
+    ]
+]

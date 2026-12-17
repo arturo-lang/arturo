@@ -1,0 +1,14 @@
+describe "Built-in error kinds" [
+    it.cases: #[
+        args: [kind label]
+        rows: @[
+            @[runtimeError "Runtime Error"]
+            @[databaseError "Database Error"]
+            @[networkError "Network Error"]
+            @[parseError "Parse Error"]
+        ]
+    ] "expose their error kind and label" [
+        expects -> :errorKind = type kind
+        expects -> label = kind\label
+    ]
+]

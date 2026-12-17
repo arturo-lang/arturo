@@ -1,0 +1,46 @@
+describe "try and stack" [
+    it "restores the stack after successful calls, failed calls, and overflow" [
+        ; whatever an interrupted expression
+        ; had already pushed, shouldn't stay there
+        f: function [x][x 1 2 3 x / 0]
+
+        before: size stack
+        loop 1..1000 'i [ err: try [f i] ]
+        after: size stack
+        expects -> before = after
+
+        loop 1..1000 'i [ err: throws? [f i] ]
+        after: size stack
+        expects -> before = after
+
+        ; ...and the same goes for one that went fine
+        actual: @["x" try -> 1 + 1 "y"]
+        expected: @["x" 2 "y"]
+        expects -> expected = actual
+        actual: @["x" try [1 2 3] "y"]
+        expected: @["x" 3 "y"]
+        expects -> expected = actual
+        actual: @["x" try [x: 1] "y"]
+        expected: @["x" null "y"]
+        expects -> expected = actual
+        actual: @["x" throws? [10 20 1 + 1] "y"]
+        expected: @["x" false "y"]
+        expects -> expected = actual
+        loop 1..1000 'i [ err: try [i i + 1] ]
+        loop 1..1000 'i [ err: throws? [i i + 1] ]
+        after: size stack
+        expects -> before = after
+
+        ; way more than the stack could ever hold
+        loop 1..300000 'i [ err: try [i] ]
+        caught: 0
+        loop 1..100000 'i [ if throws? [f i] -> caught: caught + 1 ]
+        expects -> 100000 = caught
+
+        ; a stack that's full is just an error, too
+        err: try [loop 1..300000 'i -> 1]
+        after: size stack
+        expects -> vmError = err\kind
+        expects -> before = after
+    ]
+]

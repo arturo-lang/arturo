@@ -1,0 +1,28 @@
+describe "try and memoization" [
+    it "does not cache failed calls" [
+        f: function [x].memoize [
+            if x = 0 -> throw "boom"
+            x * 10
+        ]
+
+        expects -> error? try [r: f 0]
+        expects -> error? try [r: f 0]
+
+        ; (with other values already on the stack)
+        expects -> error? last @[1 2 3 try [r: f 0]]
+        expects -> error? last @[1 2 3 try [r: f 0]]
+
+        expects -> 10 = f 1
+        expects -> 10 = f 1
+    ]
+
+    it "does not leave values behind for calls that return nothing" [
+        g: function [x].memoize [ y: x + 1 ]
+
+        before: size stack
+        g 1
+        g 1
+        after: size stack
+        expects -> before = after
+    ]
+]
