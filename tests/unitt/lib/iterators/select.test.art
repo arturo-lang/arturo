@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "select" [
 
     it.async "select with empty block" [
         expects -> equal? [] select [] => odd?
@@ -36,9 +36,6 @@ describe "Allowed Operations" [
         expects -> equal? ["lazy" "jumped"] select ["the" "fox" "lazy" "jumped"] 'w -> 3 < size w
     ]
 
-]
-
-describe "select match limits" [
     it.async "keeps the entire first pair when the limit is one" [
         expects -> [1 2] = select.first:1 [1 2 3 4 5 6] [x y] -> true
     ]
