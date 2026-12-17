@@ -289,6 +289,29 @@ do [
     passed
 ]
 
+topic « render - the values are not rendered themselves
+do [
+    x: 2
+    value: "|x|"
+    ensure -> "x: |x|" = ~"x: |value|"
+    ensure -> "x: |x|" = render.once "x: |value|"
+
+    ; not even in templates
+    value: "<||= x ||>"
+    ensure -> "x: <||= x ||>" = render.template "x: <||= value ||>"
+    passed
+
+    ; a value with itself inside
+    value: "|value|"
+    ensure -> "|value|" = ~"|value|"
+
+    ; in-place
+    sample: "a |value| b"
+    render 'sample
+    ensure -> "a |value| b" = sample
+    passed
+]
+
 topic « render - .parts
 do [
     ; text, value, text, value, ..., text
