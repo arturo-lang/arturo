@@ -100,34 +100,43 @@ suite "set - object" [
 
 ]
 
-suite "set - store" [
+describe "set - store" [
+    lifetime.each.scratch []
 
-    test "mutates store entries" [
-        s: store.json "test.json"
-        set s 'name "John"
-        assert -> "John" = s\name
+    it "mutates store entries" [
+        script: join.path @[dir "store.art"]
+        storePath: write.json.compact (join.path @[dir "test.json"]) null
+        write ~{
+            s: store.json |storePath|
+            set s 'name "John"
+            ensure -> "John" = s\name
 
-        set s 'surname "Doe"
-        assert -> "Doe" = s\surname
+            set s 'surname "Doe"
+            ensure -> "Doe" = s\surname
 
-        set s 'age 36
-        assert -> 36 = get s 'age
-
-        delete "test.json"
+            set s 'age 36
+            ensure -> 36 = get s 'age
+        } script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> 0 = result\code
     ]
 
-    test "supports numeric keys" [
-        s: store.json "test.json"
-        set s 0 "John"
-        assert -> "John" = s\0
+    it "supports numeric keys" [
+        script: join.path @[dir "store.art"]
+        storePath: write.json.compact (join.path @[dir "test.json"]) null
+        write ~{
+            s: store.json |storePath|
+            set s 0 "John"
+            ensure -> "John" = s\0
 
-        s\[1]: "Doe"
-        assert -> "Doe" = s\1
+            s\[1]: "Doe"
+            ensure -> "Doe" = s\1
 
-        s\[2]: 36
-        assert -> 36 = get s '2
-
-        delete "test.json"
+            s\[2]: 36
+            ensure -> 36 = get s '2
+        } script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> 0 = result\code
     ]
 
 ]
