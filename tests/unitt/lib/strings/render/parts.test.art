@@ -1,4 +1,4 @@
-describe "render .parts" [
+describe "render.parts" [
     it.async "alternates literal text and evaluated values" [
         name: "John"
         age: 42
@@ -6,7 +6,6 @@ describe "render .parts" [
     ]
 
     it.async "keeps empty text at both boundaries" [
-        name: "John"
         age: 42
         expects -> ["" 42 ""] = render.parts "|age|"
     ]
@@ -18,64 +17,42 @@ describe "render .parts" [
     ]
 
     it.async "returns a single part for plain text" [
-        name: "John"
-        age: 42
         expects -> ["no values"] = render.parts "no values"
     ]
 
     it.async "returns a single empty part for empty input" [
-        name: "John"
-        age: 42
         expects -> [""] = render.parts ""
     ]
 
     it.async "preserves consecutive literal pipes" [
-        name: "John"
-        age: 42
         expects -> ["a||b"] = render.parts "a||b"
     ]
 
     it.async "preserves a dictionary value" [
-        name: "John"
-        age: 42
         figure: #[file: "primes.png"]
         expects -> figure = get render.parts "see |figure|" 1
     ]
 
     it.async "preserves a null value" [
-        name: "John"
-        age: 42
-        figure: #[file: "primes.png"]
         expects -> null? get render.parts "|null|" 1
     ]
 
     it.async "uses null when a blank tag yields no value" [
-        name: "John"
-        age: 42
-        figure: #[file: "primes.png"]
         expects -> null? get render.parts "| |" 1
     ]
 
     it.async "preserves a block value" [
-        name: "John"
-        age: 42
-        figure: #[file: "primes.png"]
         expects -> [1 2 3] = get render.parts "|map 0..2 'x -> x+1|" 1
     ]
 
     it.async "keeps interpolation tags inside a value" [
-        name: "John"
         age: 42
-        figure: #[file: "primes.png"]
         name: "|age|"
         expects -> ["" "|age|" ""] = render.parts "|name|"
     ]
 
     it.async "replaces the source string with its parts in place" [
-        name: "John"
         age: 42
-        figure: #[file: "primes.png"]
-        name: "|age|"
         sample: "|age|!"
         render.parts 'sample
         expects -> ["" 42 "!"] = sample
