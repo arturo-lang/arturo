@@ -220,12 +220,20 @@ proc followToCall(path: Value): Value {.noinline.} =
     elif result.kind == Method:
         push owner
 
+template callSymbol(sym: Value, name: string):untyped =
+    let fun = sym
+    if likely(fun.kind == Function):
+        callFunction(fun, name)
+    else:
+        # it's been set to something else, after the code
+        # calling it was compiled: so, it's just its value
+        stack.push(fun)
+
 template callByIndex(idx: int):untyped =
-    let fun = FetchSymById(cnst[idx])
-    callFunction(fun, cnst[idx].s)
+    callSymbol(FetchSymById(cnst[idx]), cnst[idx].s)
 
 template callScopedByIndex(idx: int):untyped =
-    callFunction(FetchScopedSymById(cnst[idx]), cnst[idx].s)
+    callSymbol(FetchScopedSymById(cnst[idx]), cnst[idx].s)
 
 template fetchAttributeByIndex(idx: int):untyped =
     stack.pushAttr(cnst[idx].s, stack.pop())
