@@ -124,3 +124,34 @@ describe "take in-place" [
         expects -> "hé" = input
     ]
 ]
+
+describe "take across count boundaries in place" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: @[[1 "a"] [3 "art"] [4 "art"] @[(neg 2) "rt"] @[(neg 3) "art"] @[(neg 4) "art"]]
+    ] "keeps the requested string prefix or suffix" [
+        input: "art"
+        take 'input count
+        expects -> expected = input
+    ]
+
+    it.async.cases: #[
+        args: [count expected]
+        rows: @[[0 []] [1 [a]] [3 [a b c]] [4 [a b c]]
+               @[(neg 2) [b c]] @[(neg 3) [a b c]] @[(neg 4) [a b c]]]
+    ] "keeps the requested block prefix or suffix" [
+        input: [a b c]
+        take 'input count
+        expects -> expected = input
+    ]
+
+    it.async.cases: #[
+        args: [count expected]
+        rows: @[[0 []] [1 [1]] [3 [1 2 3]] [4 [1 2 3]]
+               @[(neg 2) [2 3]] @[(neg 3) [1 2 3]] @[(neg 4) [1 2 3]]]
+    ] "keeps the requested range prefix or suffix as a block" [
+        input: 1..3
+        take 'input count
+        expects -> expected = input
+    ]
+]
