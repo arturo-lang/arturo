@@ -34,3 +34,33 @@ describe "some?" [
         expects -> 10 = item
     ]
 ]
+
+describe "some legacy call forms and bounds" [
+    it.async "accepts null for a parameterless predicate" [
+        expects -> some? 1..5 ø -> true
+    ]
+
+    it.async "accepts an empty parameter block" [
+        expects -> some? 1..5 [] -> true
+    ]
+
+    it.async "accepts a parameterless thick arrow" [
+        expects -> some? 1..5 => true
+    ]
+
+    it.async "returns false when no index exceeds the bound" [
+        expects -> not? some?.with:'i 1..5 'x -> i > 5
+    ]
+
+    it.async "uses the index and both parameters to find a match" [
+        expects -> some?.with:'i 1..5 [x y] -> odd? i + x + y
+    ]
+
+    it.async "returns false when no grouped sum exceeds the bound" [
+        expects -> not? some?.with:'i 1..5 [x y] -> 9 < i + x + y
+    ]
+
+    it.async "finds a grouped sum below the bound" [
+        expects -> some?.with:'i 1..5 [x y] -> 9 > i + x + y
+    ]
+]
