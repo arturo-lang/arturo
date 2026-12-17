@@ -183,6 +183,23 @@ suite "remove.instance" [
 
 ]
 
+describe "remove from strings" [
+    it.async "removes the character at the selected index" [
+        expects -> "bc" = remove.index "abc" 0
+    ]
+
+    it.async "preserves a string when the index is out of range" [
+        expects -> "abc" = remove.index "abc" 10
+    ]
+
+    it.async "removes a literal from a string" [
+        expects -> "ac" = remove "abc" 'b
+    ]
+
+    it.async "rejects an integer as a string search value" [
+        expects -> throws? [remove "a1c" 1]
+    ]
+]
 
 ; suite "remove.index" [
 
