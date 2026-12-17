@@ -483,6 +483,16 @@ proc releaseScopeFrame*(frame: var ScopeFrame) {.inline.} =
 proc growScopeStamps(id: int32) {.noinline.} =
     ScopeStamps.setLen(max(int(id) + 1, max(1024, ScopeStamps.len * 2)))
 
+proc recordShadowedWrite(frame: ptr ScopeFrame, id: int32) {.noinline.} =
+    ## ...when it's a loop variable (or an inline function's param),
+    ## set by something else in the meantime: what the function has to
+    ## restore, is whatever was there before - not one of our own values
+    for shadow in InlineShadows:
+        if shadow.id == id and shadow.serial > frame.serial:
+            frame.entries.add((id, shadow.prev, shadow.stamp))
+            return
+    frame.entries.add((id, Syms.getById(id), ScopeStamps[id]))
+
 proc recordScopeWriteById*(id: int32) {.inline.} =
     ## Record symbol's previous value in the current scope frame,
     ## the first time it's touched - nil if it didn't exist
@@ -490,7 +500,10 @@ proc recordScopeWriteById*(id: int32) {.inline.} =
         if unlikely(id >= ScopeStamps.len): growScopeStamps(id)
         let frame = addr ScopeStack[^1]
         if ScopeStamps[id] != frame.serial:
-            frame.entries.add((id, Syms.getById(id), ScopeStamps[id]))
+            if unlikely(ScopeStamps[id] > frame.serial):
+                recordShadowedWrite(frame, id)
+            else:
+                frame.entries.add((id, Syms.getById(id), ScopeStamps[id]))
             ScopeStamps[id] = frame.serial
 
 proc recordScopeWrite*(s: string) {.inline.} =

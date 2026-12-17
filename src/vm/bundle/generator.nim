@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import algorithm, options, os, osproc, re
+import algorithm, options, os, osproc
 import sequtils, strutils, sugar, tables
 
 import std/private/ospaths2
@@ -25,6 +25,7 @@ import extras/checksums/sha1
 import helpers/csources
 import helpers/io
 import helpers/jsonobject
+from helpers/strings import splitTags
 
 import vm/[errors, globals, vm, exec, parse, packager, version]
 import vm/bundle/uses
@@ -220,20 +221,22 @@ proc analyzeCode(conf: BundleConfig, filename: string, code: string)
 
 proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
     ## Code inside strings: `~"..|code|.."` 
-    ## & `<||= code ||>` (render, render.template)
+    ## & `<| code |>` (render, render.template)
     if '|' notin str:
         return
 
     # (all of a template's pieces together: one alone may not
-    # even parse - e.g. `<||if x [||> ... <||]||>`)
+    # even parse - e.g. `<| if x [ |> ... <| ] |>`)
     var pieces: seq[string]
-    for m in str.findAll(re"<\|\|=?([\s\S]*?)\|\|>"):
-        pieces.add(m[3..^3].strip(chars={'=', ' ', '\n', '\t'}))
+    for i, piece in splitTags(str, "<|", "|>"):
+        if i mod 2 == 1:
+            pieces.add(piece)
     if pieces.len > 0:
         conf.analyzeCode(filename, pieces.join("\n"))
 
-    for m in str.findAll(re"\|([^|\n]+)\|"):
-        conf.analyzeCode(filename, m[1..^2])
+    for i, piece in splitTags(str, "|", "|"):
+        if i mod 2 == 1 and '\n' notin piece:
+            conf.analyzeCode(filename, piece)
 
 proc warnDynamic(filename: string, what: string) =
     ## Code that's only known at runtime: whatever it

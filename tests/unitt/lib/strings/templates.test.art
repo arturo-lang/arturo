@@ -7,8 +7,8 @@ describe "template rendering" [
 
     it.async "renders template expressions" [
         x: 2
-        expects -> (~.template "x: <||= x ||>") = "x: 2"
-        expects -> (render.template "x: <||= x ||>") = "x: 2"
+        expects -> (~.template "x: <| x |>") = "x: 2"
+        expects -> (render.template "x: <| x |>") = "x: 2"
     ]
 
     ; Template rendering uses platform-specific line endings: #2908.
@@ -16,9 +16,9 @@ describe "template rendering" [
         x: 2
         actual: render.template {
             rendering the template
-            x: <||= x ||>
-            <|| switch x>1 [ ||>Yep, x is greater than 1
-            <||] [ ||>Nope it's not.<||]||>
+            x: <| x |>
+            <| switch x>1 [ |>Yep, x is greater than 1
+            <|] [ |>Nope it's not.<|]|>
         }
         expects -> actual = "rendering the template\nx: 2\nYep, x is greater than 1\n"
     ]
@@ -31,18 +31,18 @@ describe "template rendering" [
 
     it.async "renders adjacent expressions and empty values" [
         value: ""
-        expects -> (render.template "<||= 1 ||><||= 2 ||>") = "12"
-        expects -> (render.template "before<||= value ||>after") = "beforeafter"
+        expects -> (render.template "<| 1 |><| 2 |>") = "12"
+        expects -> (render.template "before<| value |>after") = "beforeafter"
     ]
 
     it.async "renders the false branch of a conditional" [
         x: 0
-        expects -> (render.template "<|| switch x>1 [ ||>yes<||] [ ||>no<||]||>") = "no"
+        expects -> (render.template "<| switch x>1 [ |>yes<|] [ |>no<|]|>") = "no"
     ]
 
     it.async "uses current values when rendering the same template again" [
         value: "first"
-        templateText: "<||= value ||>"
+        templateText: "<| value |>"
         expects -> (render.template templateText) = "first"
         value: "second"
         expects -> (render.template templateText) = "second"

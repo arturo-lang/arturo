@@ -411,30 +411,62 @@ func parseNumFromString*(s: string, base: int): string =
     for j in countdown(digits.high, 0):
         result.add(char(ord('0') + digits[j]))
 
-when defined(WEB):
-    proc replaceInterpolated*(s: string, replacer: proc (code: string): string): string =
-        # same as: s.replace(re"\|([^\|]+)\|", ...)
-        var i = 0
-        while i < s.len:
-            if s[i] == '|':
-                let j = s.find('|', i+1)
-                if j > i+1:
-                    result.add replacer(s[i+1 ..< j])
-                    i = j+1
-                    continue
-            result.add s[i]
-            inc i
+proc findTagEnd(s: string, closing: string, start: int): int =
+    ## Where the code of a tag ends: if the closing tag
+    ## is inside one of the code's strings, it doesn't count
+    var i = start
+    while i < s.len:
+        if s.continuesWith(closing, i):
+            return i
+        case s[i]:
+            of '"':
+                inc i
+                while i < s.len and s[i] != '"':
+                    i += (if s[i] == '\\': 2 else: 1)
+            of '{':
+                var level = 1
+                while level > 0 and i+1 < s.len:
+                    inc i
+                    if s[i] == '{': inc level
+                    elif s[i] == '}': dec level
+                if level > 0: break
+            of '\'':
+                # a character, e.g. '"'
+                if i+2 < s.len and s[i+2] == '\'': i += 2
+            of ';':
+                while i+1 < s.len and s[i+1] != '\n' and not s.continuesWith(closing, i+1):
+                    inc i
+            else:
+                discard
+        inc i
 
-    proc hasInterpolated*(s: string): bool =
-        # same as: s.find(re"\|([^\|]+)\|").isSome
-        var i = s.find('|')
-        while i >= 0:
-            let j = s.find('|', i+1)
-            if j > i+1: return true
-            i = j
-        return false
+    # (there's a string that never ends: better not guess)
+    return s.find(closing, start)
 
-    proc hasEmbeddable*(s: string): bool =
-        # same as: s.contains(re"(?s)(\<\|\|.*?\|\|\>)")
-        let i = s.find("<||")
-        return i >= 0 and s.find("||>", i+3) >= 0
+proc hasTag*(s: string, opening: string): bool =
+    ## Whether there may be a tag in given string - quickly,
+    ## by looking only where its first character is
+    var i = s.find(opening[0])
+    while i >= 0:
+        if s.continuesWith(opening, i): return true
+        i = s.find(opening[0], i + 1)
+
+proc splitTags*(s: string, opening, closing: string): seq[string] =
+    ## Split given string into: text, code, text, code, ..., text
+    ## (so, there's always some text around the code - even if empty)
+    var textStart = 0
+    var i = s.find(opening)
+    while i >= 0:
+        let codeStart = i + opening.len
+        let codeEnd = s.findTagEnd(closing, codeStart)
+        if codeEnd < 0: break
+        if codeEnd == codeStart:
+            # (nothing in there: not a tag)
+            i = s.find(opening, i + 1)
+        else:
+            result.add(s[textStart ..< i])
+            result.add(s[codeStart ..< codeEnd])
+            textStart = codeEnd + closing.len
+            i = s.find(opening, textStart)
+
+    result.add(s[textStart .. ^1])

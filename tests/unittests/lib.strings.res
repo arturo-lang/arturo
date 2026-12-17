@@ -60,6 +60,51 @@
 [+] passed!
 [+] passed!
 
+>> render - the values are not rendered themselves
+[+] passed!
+[+] passed!
+
+>> render - strings inside tags
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> render - .template
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> render - .recursive
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> render - .parts
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> render - .template.parts
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> render - .template: with given tags
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> replace
 [+] passed!
 [+] passed!
@@ -117,3 +162,15 @@ false false false false
 true
 false false false false false false 
 false
+
+>> prefix? / suffix? with a regex
+true
+true
+true
+false
+false
+true
+true
+false
+false
+true

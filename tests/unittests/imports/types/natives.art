@@ -1,0 +1,6 @@
+; native types: nobody defines them, they are just there
+widths: [:i32 :f64]
+
+export module [
+    wide?: method.public [t][ t = :i64 ]
+]

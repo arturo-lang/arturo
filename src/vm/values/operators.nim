@@ -371,7 +371,7 @@ template normalIntegerPow*(x, y: int): untyped =
         var res: int
         if unlikely(powIntWithOverflow(x, y, res)):
             when not defined(WEB):
-                newInteger(pow(x, culong(y)))
+                newInteger(pow(x, powExponent(x, y)))
             else:
                 newInteger(big(x) ** big(y))
         else:
@@ -386,7 +386,7 @@ template normalIntegerPowI*(x: var Value, y: int): untyped =
         var inPlaceRes: int
         if unlikely(powIntWithOverflow(x.i, y, inPlaceRes)):
             when not defined(WEB):
-                x = newInteger(pow(x.i, culong(y)))
+                x = newInteger(pow(x.i, powExponent(x.i, y)))
             else:
                 x = newInteger(big(x.i) ** big(y))  
         else:
@@ -1244,7 +1244,7 @@ proc `^`*(x: Value, y: Value): Value =
         of Integer    || Integer        :   return normalIntegerPow(x.i, y.i)
         of BigInteger || Integer        :   
             if y.i < 0: return newFloating(pow(x.bi, float(y.i)))
-            return newInteger(pow(x.bi, culong(y.i)))
+            return newInteger(pow(x.bi, powExponent(x.bi, y.i)))
         of Integer    || Floating       :   return newFloating(pow(float(x.i), y.f))
         of BigInteger || Floating       :   return newFloating(pow(x.bi, y.f))
         of Integer    || Rational       :   return newRational(pow(float(x.i), toFloat(y.rat)))
@@ -1280,7 +1280,7 @@ proc `^=`*(x: var Value, y: Value) =
         of Integer    || Integer        :   normalIntegerPowI(x, y.i)
         of BigInteger || Integer        :   
             if y.i < 0: x = newFloating(pow(x.bi, float(y.i)))
-            else: powI(x.bi, culong(y.i))
+            else: powI(x.bi, powExponent(x.bi, y.i))
         of Integer    || Floating       :   x = newFloating(pow(float(x.i), y.f))
         of BigInteger || Floating       :   x = newFloating(pow(x.bi, y.f))
         of Integer    || Rational       :   x = newRational(pow(float(x.i), toFloat(y.rat)))
@@ -1451,7 +1451,7 @@ proc `<<`*(x: Value, y: Value): Value =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   return normalIntegerShl(x.i, y.i)
-        of BigInteger || Integer        :   nonNegativeShift("shl", y); return newInteger(x.bi shl culong(y.i))
+        of BigInteger || Integer        :   nonNegativeShift("shl", y); return newInteger(x.bi shl shlCount(x.bi, y.i))
         else:
             return invalidOperation("shl")
 
@@ -1464,7 +1464,7 @@ proc `<<=`*(x: var Value, y: Value) =
     let pair = getValuePair()
     case pair:
         of Integer    || Integer        :   normalIntegerShlI(x, y.i)
-        of BigInteger || Integer        :   nonNegativeShift("shl", y); shlI(x.bi, culong(y.i))
+        of BigInteger || Integer        :   nonNegativeShift("shl", y); shlI(x.bi, shlCount(x.bi, y.i))
         else:
             discard invalidOperation("shl")
     

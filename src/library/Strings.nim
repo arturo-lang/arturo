@@ -20,7 +20,6 @@
 #=======================================
 
 when not defined(WEB):
-    import re except Regex
     import extras/nre except Regex, toSeq
 
     import extras/encodings
@@ -38,6 +37,7 @@ when not defined(WEB):
     import helpers/html as htmlHelper
     import helpers/xml as xmlHelper
 
+import vm/errors
 import vm/lib
 
 import vm/[eval, exec]
@@ -45,6 +45,20 @@ import vm/[eval, exec]
 import vm/parse
 
 import vm/values/custom/[verror, vrange]
+
+#=======================================
+# Types
+#=======================================
+
+type
+    TemplateTags = tuple[opening, closing: string]
+
+#=======================================
+# Constants
+#=======================================
+
+const
+    DefaultTags: TemplateTags = ("<|", "|>")
 
 #=======================================
 # Variables
@@ -66,7 +80,7 @@ template replaceStrWith(str: var string, src: Value, dst: Value): untyped =
     elif src.kind==Regex:
         str = str.replaceAll(src.rx, dst.s)
 
-proc evalInterpolated(code: string, scoped: bool): string =
+proc evalInterpolated(code: string, scoped: bool): Value =
     # (each `|...|` is parsed & compiled just once - and,
     # if it comes from scoped code, compiled as such)
     let key = if scoped: "\0" & code else: code
@@ -81,8 +95,100 @@ proc evalInterpolated(code: string, scoped: bool): string =
     let stop = SP
     execUnscoped(evaled)
     # (there may be nothing to pop, e.g. with `| |`)
-    if SP > stop: $(stack.pop())
-    else: ""
+    if SP > stop: stack.pop()
+    else: nil
+
+template addRendered(res: var string, v: Value) =
+    if v.kind == String: res.add(v.s)
+    else: res.add($(v))
+
+proc renderInterpolated(s: string, scoped: bool): string =
+    result = newStringOfCap(s.len)
+    for i, piece in splitTags(s, "|", "|"):
+        if i mod 2 == 0:
+            result.add(piece)
+        else:
+            let value = evalInterpolated(piece, scoped)
+            if not value.isNil:
+                result.addRendered(value)
+
+proc fillTexts(code: Value, texts: Table[string,string]) =
+    for v in code.a:
+        if v.kind == String:
+            if v.s in texts:
+                v.s = texts[v.s]
+                v.templateText = true
+        elif v.kind in {Block, Inline}:
+            fillTexts(v, texts)
+
+proc execTemplate(s: string, tags: TemplateTags, scoped: bool): ValueArray =
+    var key = if scoped: "\0" & s else: s
+    if tags != DefaultTags:
+        key = tags.opening & "\0" & tags.closing & "\0" & key
+    var evaled = templateStore.getOrDefault(key, nil)
+    if evaled.isNil or not evaled.isUpToDate():
+        let pieces = splitTags(s, tags.opening, tags.closing)
+        if pieces.len == 1:
+            let text = newString(s)
+            text.templateText = true
+            return @[text]
+
+        # the whole template becomes code, with its text as strings
+        # (so that code can go around it: `<| if x [ |> ... <| ] |>`)
+        #
+        # the text itself is not parsed, since it should be left
+        # exactly as it is (e.g. its line endings): we fill it in later
+        var code: string
+        var texts: Table[string,string]
+        for i, piece in pieces:
+            if i mod 2 == 0:
+                if piece.len == 0: continue
+                let placeholder = "\1" & $(i)
+                texts[placeholder] = piece
+                code.add("««" & placeholder & "»»")
+            else:
+                code.add(piece & "\n")
+
+        let parsed = doParse(code, isFile=false)
+        fillTexts(parsed, texts)
+        if scoped: markAsScopedCode(parsed)
+        let (translation, canStore) = doEvalAndCheckSafety(parsed)
+        evaled = translation
+        if canStore: templateStore[key] = evaled
+
+    # execute/reduce ('array') the resulting block
+    let stop = SP
+    execUnscoped(evaled)
+
+    result = sTopsFrom(stop)
+    SP = stop
+
+proc renderTemplate(s: string, tags: TemplateTags, scoped: bool): string =
+    for v in execTemplate(s, tags, scoped):
+        if (not v.isNil) and v.kind notin {Null, Nothing}:
+            result.addRendered(v)
+
+proc interpolatedParts(s: string, scoped: bool): ValueArray =
+    for i, piece in splitTags(s, "|", "|"):
+        if i mod 2 == 0:
+            result.add(newString(piece))
+        else:
+            let value = evalInterpolated(piece, scoped)
+            result.add(if value.isNil: VNULL else: value)
+
+proc templateParts(s: string, tags: TemplateTags, scoped: bool): ValueArray =
+    # (with code around text, there may be more than one
+    # text - or value - in a row: so, we have to tidy them up)
+    var text: string
+    for v in execTemplate(s, tags, scoped):
+        if v.isNil or v.kind == Nothing: continue
+        if v.kind == String and v.templateText:
+            text.add(v.s)
+        else:
+            result.add(newString(text))
+            result.add(v)
+            text = ""
+    result.add(newString(text))
 
 #=======================================
 # Definitions
@@ -811,18 +917,58 @@ proc defineModule*(moduleName: string) =
             "template"  : {String,Literal,PathLiteral}
         },
         attrs       = {
-            "once"      : ({Logical},"don't render recursively"),
-            "template"  : ({Logical},"render as a template")
+            "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
+            "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render (not with .parts)"),
+            "template"  : ({Logical,Block},"render as a template, with <| code |> (or given opening & closing) tags - also around text")
         },
-        returns     = {String,Nothing},
+        returns     = {String,Block,Nothing},
         example     = """
         x: 2
         greeting: "hello"
         print ~"|greeting|, your number is |x|"       ; hello, your number is 2
+        ..........
+        ; the values are left as they are, and there's always
+        ; some text (even if empty) before and after each one
+        name: "John"
+        render.parts "select * from users where name = |name|"
+        ; => ["select * from users where name = " "John" ""]
+        ..........
+        ; careful: whatever is in the values gets executed, too
+        name: "John"
+        greeting: "Hello |name|"
+        print render "|greeting|!"                    ; Hello |name|!
+        print render.recursive "|greeting|!"          ; Hello John!
+        ..........
+        fruit: ["apple" "banana"]
+        print render.template {
+            <ul>
+            <| loop fruit 'f [ |><li><| f |></li><| ] |>
+            </ul>
+        }
+        ; <ul>
+        ; <li>apple</li><li>banana</li>
+        ; </ul>
+        ..........
+        ; using different tags
+        name: "John"
+        print render.template: ["#{" "}"] "Hello #{name}!"
+        ; Hello John!
         """:
             #=======================================================
-            let recursive = not (hadAttr("once"))
-            let templated = (hadAttr("template"))
+            let recursive = (hadAttr("recursive"))
+            var tags = DefaultTags
+            let templated = (
+                if checkAttr("template"):
+                    if aTemplate.kind == Block:
+                        requireAttrValueBlock("template", aTemplate, {String})
+                        aTemplate.requireBlockSize(2)
+                        tags = (aTemplate.a[0].s, aTemplate.a[1].s)
+                        if tags.opening.len == 0 or tags.closing.len == 0:
+                            Error_InvalidValue(currentBuiltinName, ".template:", Dumper(aTemplate), "two non-empty strings")
+                    true
+                else: false
+            )
+            let inParts = (hadAttr("parts"))
             let scoped = xKind == String and x.scoped
             var res: string
             if xKind in {Literal,PathLiteral}:
@@ -831,73 +977,29 @@ proc defineModule*(moduleName: string) =
             else:
                 res = x.s
 
-            when not defined(WEB):
-                var Interpolated {.global.}: nre.Regex
-                var Embeddable {.global.}: re.Regex
+            if inParts:
+                let parts = (
+                    if templated: templateParts(res, tags, scoped)
+                    else: interpolatedParts(res, scoped)
+                )
 
-                if templated:
-                    if Embeddable.isNil: Embeddable = re.re"(?s)(\<\|\|.*?\|\|\>)"
-                elif Interpolated.isNil:
-                    Interpolated = nre.re"\|([^\|]+)\|"
+                if xKind in {Literal,PathLiteral}:
+                    ensureInPlaceAny()
+                    SetInPlaceAny(newBlock(parts))
+                else:
+                    push(newBlock(parts))
+                return
 
-            if templated:
-                var keepGoing = true
-                if recursive: 
-                    keepGoing = (when defined(WEB): res.hasEmbeddable() else: res.contains(Embeddable))
-
-                while keepGoing:
-                    var evaled: Translation
-
-                    let key = if scoped: "\0" & res else: res
-                    evaled = templateStore.getOrDefault(key, nil)
-                    if evaled.isNil or not evaled.isUpToDate():
-                        # make necessary substitutions
-                        res = "««" & res.replace("<||=","<|| to :string ").multiReplace(
-                            ("||>","««"),
-                            ("<||","»»")
-                        ) & "»»"
-
-                        # parse string template
-                        let parsed = doParse(res, isFile=false)
-                        if scoped: markAsScopedCode(parsed)
-                        let (translation, canStore) = doEvalAndCheckSafety(parsed)
-                        evaled = translation
-                        if canStore: templateStore[key] = evaled
-
-                    # execute/reduce ('array') the resulting block
-                    let stop = SP
-                    execUnscoped(evaled)
-
-                    let arr: ValueArray = sTopsFrom(stop)
-                    SP = stop
-
-                    # and join the different strings
-                    res = ""
-                    for i, v in arr:
-                        if (not v.isNil) and v.kind==String:
-                            add(res, v.s)
-
-                    # if recursive, check if there's still more embedded tags
-                    # otherwise, break out of the loop
-                    if recursive: keepGoing = (when defined(WEB): res.hasEmbeddable() else: res.contains(Embeddable))
-                    else: keepGoing = false
-            else:
-                var keepGoing = true
-                if recursive: 
-                    keepGoing = (when defined(WEB): res.hasInterpolated() else: res.find(Interpolated).isSome)
-
-                while keepGoing:
-                    when defined(WEB):
-                        res = res.replaceInterpolated((code: string) => evalInterpolated(code, scoped))
-                    else:
-                        res = res.replace(Interpolated, proc (match: RegexMatch): string =
-                                    evalInterpolated(match.captures[0], scoped)
-                                )
-
-                    # if recursive, check if there's still more embedded tags
-                    # otherwise, break out of the loop
-                    if recursive: keepGoing = (when defined(WEB): res.hasInterpolated() else: res.find(Interpolated).isSome)
-                    else: keepGoing = false
+            # (if there are no tags, there's nothing to do)
+            let opening = (if templated: tags.opening else: "|")
+            while res.hasTag(opening):
+                let rendered = (
+                    if templated: renderTemplate(res, tags, scoped)
+                    else: renderInterpolated(res, scoped)
+                )
+                let finished = (not recursive) or rendered == res
+                res = rendered
+                if finished: break
 
             if xKind in {Literal,PathLiteral}:
                 ensureInPlaceAny()

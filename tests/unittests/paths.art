@@ -178,7 +178,7 @@ loop named 'o [
     print x
 ]
 loop named 'o -> print ~"|o\name|"
-loop named 'o -> print render.template {<||= o\name ||>}
+loop named 'o -> print render.template {<| o\name |>}
 
 ; the same code, calling methods of different objects
 define :square [

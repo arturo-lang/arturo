@@ -289,6 +289,238 @@ do [
     passed
 ]
 
+topic « render - the values are not rendered themselves
+do [
+    x: 2
+    value: "|x|"
+    ensure -> "x: |x|" = ~"x: |value|"
+
+    ; not even in templates
+    value: "<| x |>"
+    ensure -> "x: <| x |>" = render.template "x: <| value |>"
+    passed
+
+    ; a value with itself inside
+    value: "|value|"
+    ensure -> "|value|" = ~"|value|"
+
+    ; in-place
+    sample: "a |value| b"
+    render 'sample
+    ensure -> "a |value| b" = sample
+    passed
+]
+
+topic « render - strings inside tags
+do [
+    x: ["a" "b"]
+    ensure -> "items: a, b" = ~"items: |join.with:\", \" x|"
+    ensure -> "items: a, b" = ~{items: |join.with:", " x|}
+    passed
+
+    ; with a `|` in them
+    ensure -> "items: a|b!" = ~{items: |join.with:"|" x|!}
+    ensure -> "items: a|b!" = ~"items: |join.with:\"|\" x|!"
+    ensure -> "<ul><li>a</li><li>b</li></ul>" = ~{<ul>|join map x 'i -> ~"<li>|i|</li>"|</ul>}
+    ensure -> "a|b" = ~{|join.with: {|} x|}
+    ensure -> "a|b" = ~{|join.with: '|' x|}
+    ensure -> {a"b, a"b} = ~{|join.with: '"' x|, |join.with: '"' x|}
+    ensure -> ["" "a|b" "!"] = render.parts {|join.with:"|" x|!}
+    ensure -> "[|> a]" = render.template {[<| "|> " ++ first x |>]}
+    passed
+
+    ; a string that never ends is not one
+    ensure -> {the 5" a pipe} = ~{the 5" |first x| pipe}
+    ensure -> {a 5" b} = ~{|first x ; it's 5" wide| 5" |last x|}
+    passed
+
+    ; escaped quotes, after a `|`
+    ensure -> {a"b|c} = "a\"b|c"
+    ensure -> {|a"b} = "|a\"b"
+    ensure -> {a |b "c" d} = "a |b \"c\" d"
+    ensure -> 4 = size "|a\\"
+    passed
+]
+
+topic « render - .template
+do [
+    ; whatever the code returns goes in
+    n: 5
+    name: "John"
+    ensure -> "John is 5, 1.5 [1 2]" = render.template "<| name |> is <|n|>, <| 1.5 |> <| @[1 2] |>"
+    ensure -> "6" = render.template "<| n + 1 |>"
+    passed
+
+    ; and if it returns nothing (or null), nothing does
+    ensure -> "[]" = render.template "[<| m: 3 |>]"
+    ensure -> "[]" = render.template "[<| null |>]"
+    ensure -> "[3]" = render.template "[<| m: 3 |><| m |>]"
+    passed
+
+    ; code around text
+    ensure -> "0. 1. 2. " = render.template "<| loop 0..2 'i [ |><| i |>. <| ] |>"
+    ensure -> "yes" = render.template "<| if n > 3 [ |>yes<| ] |><| if n > 9 [ |>no<| ] |>"
+    passed
+
+    ; with a comment
+    ensure -> "a5b" = render.template "a<| n ; our number |>b"
+    passed
+
+    ; plain `|`s are just text
+    ensure -> "|n| || 5 |> <|" = render.template "|n| || <| n |> |> <|"
+    ensure -> "<||>5" = render.template "<||><| n |>"
+    ensure -> "no tags" = render.template "no tags"
+    passed
+
+    ; the text is left exactly as it is
+    ensure -> "a\r\nb5\r\n" = render.template "a\r\nb<| n |>\r\n"
+    ensure -> "a\nb5\n" = render.template "a\nb<| n |>\n"
+    ensure -> "\r\n- 0\r\n- 1" = render.template "<| loop 0..1 'i [ |>\r\n- <| i |><| ] |>"
+    ensure -> "»» 5 ««" = render.template "»» <| n |> ««"
+    passed
+]
+
+topic « render - .recursive
+do [
+    x: 2
+    value: "|x|"
+    another: "<|value|>"
+    ensure -> "x: 2" = render.recursive "x: |value|"
+    ensure -> "x: <2>" = render.recursive "x: |another|"
+    ensure -> "nothing" = render.recursive "nothing"
+    passed
+
+    ; in templates, too
+    value: "<| x |>"
+    ensure -> "x: 2" = render.template.recursive "x: <| value |>"
+    passed
+
+    ; a value with itself inside
+    value: "|value|"
+    ensure -> "|value|" = render.recursive "|value|"
+    passed
+
+    ; in-place
+    value: "|x|"
+    sample: "a |value| b"
+    render.recursive 'sample
+    ensure -> "a 2 b" = sample
+    passed
+]
+
+topic « render - .parts
+do [
+    ; text, value, text, value, ..., text
+    name: "John"
+    age: 42
+    ensure -> ["Hi " "John" ", you are " 42 "!"] = render.parts "Hi |name|, you are |age|!"
+    passed
+
+    ; always some text around the values
+    ensure -> ["" 42 ""] = render.parts "|age|"
+    ensure -> ["" 42 "" "John" ""] = render.parts "|age||name|"
+    ensure -> ["no values"] = render.parts "no values"
+    ensure -> [""] = render.parts ""
+    ensure -> ["a||b"] = render.parts "a||b"
+    passed
+
+    ; the values are left as they are
+    figure: #[file: "primes.png"]
+    ensure -> figure = get render.parts "see |figure|" 1
+    ensure -> null? get render.parts "|null|" 1
+    ensure -> null? get render.parts "| |" 1
+    ensure -> [1 2 3] = get render.parts "|map 0..2 'x -> x+1|" 1
+    passed
+
+    ; and never rendered themselves
+    name: "|age|"
+    ensure -> ["" "|age|" ""] = render.parts "|name|"
+    passed
+
+    ; in-place
+    sample: "|age|!"
+    render.parts 'sample
+    ensure -> ["" 42 "!"] = sample
+    passed
+]
+
+topic « render - .template.parts
+do [
+    name: "John"
+    age: 42
+    ensure -> ["Hi " "John" ", you are " 42 "!"] = render.template.parts "Hi <| name |>, you are <| age |>!"
+    ensure -> ["" 42 "" "John" ""] = render.template.parts "<| age |><| name |>"
+    ensure -> ["no |age| values"] = render.template.parts "no |age| values"
+    ensure -> [""] = render.template.parts ""
+    passed
+
+    ; code around text: still text, value, text, value, ..., text
+    ensure -> ["<ul><li>" 1 "</li><li>" 2 "</li></ul>"] = render.template.parts "<ul><| loop 1..2 'i [ |><li><| i |></li><| ] |></ul>"
+    ensure -> ["a, b, c"] = render.template.parts "a<| if true [ |>, b<| ] |><| if false [ |>, no<| ] |>, c"
+    ensure -> ["a" 1 "" 2 "" 3 "b"] = render.template.parts "a<| loop 1..3 'i -> i |>b"
+    passed
+
+    ; nothing & null
+    ensure -> ["ab"] = render.template.parts "a<| m: 3 |>b"
+    ensure -> null? get render.template.parts "a<| null |>b" 1
+    passed
+
+    ; a value that is exactly like the text
+    name: "Hi "
+    ensure -> ["Hi " "Hi " ""] = render.template.parts "Hi <| name |>"
+    name: "<| age |>"
+    ensure -> ["Hi " "<| age |>" ""] = render.template.parts "Hi <| name |>"
+    ensure -> ["Hi " "<| age |>" ""] = render.template.parts.recursive "Hi <| name |>"
+    passed
+
+    ; in-place - and more than once
+    loop 1..3 'age [
+        sample: "<| age |>!"
+        render.template.parts 'sample
+        ensure -> @["" age "!"] = sample
+    ]
+    passed
+]
+
+topic « render - .template: with given tags
+do [
+    name: "John"
+    items: ["a" "b"]
+    ensure -> "Hi John!" = render.template: ["#{" "}"] "Hi #{name}!"
+    ensure -> "Hi John, <| name |>!" = render.template: ["<%" "%>"] "Hi <% name %>, <| name |>!"
+    ensure -> "<ul><li>a</li><li>b</li></ul>" = render.template: ["{{" "}}"] "<ul>{{ loop items 'i [ }}<li>{{ i }}</li>{{ ] }}</ul>"
+    ensure -> "Hi John!" = render.template: ["$" "$"] "Hi $name$!"
+    passed
+
+    ; the closing tag, inside the code's strings
+    ensure -> "<a}b>" = render.template: ["#{" "}"] "<#{\"a}b\"}>"
+    ensure -> "<3>" = render.template: ["#{" "}"] "<#{size {a b}}>"
+    passed
+
+    ; the same text, with different tags
+    sample: "<| name |> #{name}"
+    ensure -> "John #{name}" = render.template sample
+    ensure -> "<| name |> John" = render.template: ["#{" "}"] sample
+    ensure -> "John #{name}" = render.template sample
+    passed
+
+    ; along with the other options
+    ensure -> ["Hi " "John" "!"] = render.template: ["#{" "}"].parts "Hi #{name}!"
+    inner: "#{name}"
+    ensure -> "Hi #{name}!" = render.template: ["#{" "}"] "Hi #{inner}!"
+    ensure -> "Hi John!" = render.template: ["#{" "}"].recursive "Hi #{inner}!"
+    render.template: ["#{" "}"] 'inner
+    ensure -> "John" = inner
+    passed
+
+    ; not proper tags
+    ensure -> throws? [render.template: ["#{"] "Hi #{name}!"]
+    ensure -> throws? [render.template: ["#{" ""] "Hi #{name}!"]
+    ensure -> throws? [render.template: ["" "}"] "Hi #{name}!"]
+    ensure -> throws? [render.template: ["#{" 1] "Hi #{name}!"]
+    passed
+]
+
 topic « replace
 do [
     str: "hello"
@@ -519,3 +751,18 @@ print numeric? '7'
 ; not even valid code
 print map ["(" ")" "[" "{" "\"" "0xzz"] => numeric?
 print numeric? '('
+
+
+topic « prefix? / suffix? with a regex
+; (any match ending where the string ends - not just the first one)
+print suffix? "hello" {/\w/}
+print suffix? "hello" {/l./}
+print suffix? "ab" {/a|ab/}
+print suffix? "world" {/\d/}
+print suffix? "a\nb" {/a$/m}
+print suffix? "hello" {/LO/i}
+; (the whole pattern is anchored, alternatives included)
+print prefix? "hello" {/\w+/}
+print prefix? "xb" {/a|b/}
+print prefix? "a\nb" {/^b/m}
+print prefix? "Hello" {/he/i}

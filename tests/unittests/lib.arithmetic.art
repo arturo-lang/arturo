@@ -2710,6 +2710,31 @@ do [
     'a ^ 2
     ensure -> a = 16777216
     passed
+
+    ; way too large
+    tooLarge?: function [action :block][
+        result: try action
+        and? -> error? result
+             -> contains? result\message "number too large"
+    ]
+    huge: 4611686018427387904
+    ensure -> tooLarge? [3 ^ huge]
+    ensure -> tooLarge? [10 ^ 100000000000]
+    ensure -> tooLarge? [(neg 2) ^ huge]
+    ensure -> tooLarge? [(2 ^ 100) ^ huge]
+    ensure -> tooLarge? [shl 2 ^ 100 huge]
+    ensure -> tooLarge? [b: 3  'b ^ huge]
+    ensure -> tooLarge? [b: 2 ^ 100  'b ^ huge]
+    ensure -> tooLarge? [b: 2 ^ 100  shl 'b huge]
+    passed
+
+    ; ...but these are fine
+    ensure -> 1 = 1 ^ huge
+    ensure -> 1 = (neg 1) ^ huge
+    ensure -> 0 = 0 ^ huge
+    ensure -> (2 ^ 101) = shl 2 ^ 100 1
+    ensure -> 100001 = size to :string 10 ^ 100000
+    passed
     
     topic "pow - :integer :floating"
     

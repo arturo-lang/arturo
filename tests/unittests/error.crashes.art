@@ -1,0 +1,96 @@
+; helper functions
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+fixture: $[name] -> relative ~"errorpositions/|name|.art"
+; always with a regular stack: FreeBSD's is 512MB,
+; and filling it up takes minutes (or hours, if it's emulated)
+limit: (sys\os = 'windows)? -> "" -> "ulimit -s 8192; "
+run: $[name] -> execute ~{|limit||sys\binary| --colorless "|fixture name|"}
+
+; tests
+
+topic "missing arguments in arithmetic operations"
+do [
+    ensure -> contains? run "missing-add-args" "Not enough arguments"
+    passed
+]
+
+topic "nothing to store"
+do [
+    ensure -> contains? run "missing-store-value" "Not enough arguments"
+    passed
+]
+
+topic "functions set to something else, by the time they're called: just a value"
+do [
+    lettersOf: #[a: 1 b: 2]
+    words: function [x][ keys x ]
+    ensure -> ["a" "b"] = words lettersOf
+    loop 1..1 'm [ words: ["not" "a" "function"] ]
+    ensure -> 3 = size words lettersOf
+    passed
+]
+
+wasOne: function [x][ x + 1 ]
+pairOf: function [x y][ @[x y] ]
+if true [ wasOne: "one" ]
+ensure -> ["one" "two"] = pairOf wasOne "two"
+passed
+
+again: function [n][ n * 10 ]
+loop 1..3 'i [
+    print again i
+    if i = 2 -> again: "no more"
+]
+
+replacedOne: function [][
+    one: function [n][ n + 1 ]
+    before: one 1
+    loop 1..1 'm [ one: "changed" ]
+    then_: one 1
+    @[before then_]
+]
+print replacedOne
+
+swapped: function [n][ n + 1 ]
+do [ swapped: function [n][ n - 1 ] ]
+print swapped 10
+
+define :adder [
+    init: method [by][ this\by: by ]
+    amount: method [][ this\by ]
+    add: method [x][ x + this\by ]
+]
+ten: to :adder [10]!
+viaMethod: function [x][ "function" ]
+loop 1..2 'i [
+    print viaMethod ten
+    viaMethod: var 'ten\amount
+]
+viaMethodToo: function [x y][ "function" ]
+loop 1..2 'i [
+    print viaMethodToo ten 5
+    viaMethodToo: var 'ten\add
+]
+
+topic "a deep recursion is fine"
+do [
+    ensure -> "3000" = strip run "deep-recursion"
+    passed
+]
+
+topic "a runaway recursion is a regular error"
+do [
+    out: run "stack-overflow"
+    ensure -> contains? out "Stack overflow"
+    ensure -> contains? out "VM Error"
+    ensure -> not? contains? out "Internal Error"
+    passed
+]
+
+topic "crashes are reported"
+do [
+    ensure -> contains? run "native-overflow" "Internal Error"
+    passed
+]

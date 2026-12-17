@@ -160,3 +160,6 @@ hello, Ada HELLO, ADA bye
 param
 x=1 y=2 x=3 y=4 2 
 true false 
+2 mine 
+2 mine 
+2 mine 

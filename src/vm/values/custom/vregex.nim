@@ -107,7 +107,10 @@ proc contains*(str: string, rx: VRegex, at: int): bool =
 
 proc startsWith*(str: string, rx: VRegex): bool =
     when defined(WEB):
-        cstring(str).startsWith(rx)
+        # (sticky: anchored at 0, whatever the flags -
+        # & the whole pattern, alternatives included)
+        let anchored = newRegExp(cstring("(?:" & $(rx.source) & ")"), cstring($(rx.flags) & "y"))
+        cstring(str).contains(anchored)
     else:
         let match = str.find(rx)
         if not match.isNone:
@@ -116,14 +119,13 @@ proc startsWith*(str: string, rx: VRegex): bool =
             return false
 
 proc endsWith*(str: string, rx: VRegex): bool =
+    # (any match that ends where the string ends -
+    # not just the first one)
     when defined(WEB):
-        cstring(str).endsWith(rx)
+        let anchored = newRegExp(cstring("(?:" & $(rx.source) & ")(?![\\s\\S])"), rx.flags)
+        cstring(str).contains(anchored)
     else:
-        let match = str.find(rx)
-        if not match.isNone:
-            return match.get.matchBounds.b == str.len - 1
-        else:
-            return false
+        str.contains(re("(?:" & rx.pattern & ")\\z"))
 
 proc replaceAll*(str: string, rx: VRegex, with: string): string =
     when defined(WEB):

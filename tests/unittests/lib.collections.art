@@ -1762,8 +1762,8 @@ do [
     ensure -> [5 5 5] = number
     passed
 
-    array: [[1 2 3]], repeat 'array 3
-    ensure -> [[1 2 3] [1 2 3] [1 2 3]] = array
+    blk: [[1 2 3]], repeat 'blk 3
+    ensure -> [[1 2 3] [1 2 3] [1 2 3]] = blk
     passed
 
 ]
@@ -3528,6 +3528,18 @@ do [
     ensure -> not? zero? 0..0
     ensure -> not? zero? 0..1
     ensure -> not? zero? 0..10
+    passed
+
+    ensure -> zero? 0:1
+    ensure -> not? zero? 1:2
+    big: to :rational [1000000000000000000000000000000 1]
+    ensure -> zero? big - big
+    ensure -> not? zero? big
+    ensure -> zero? to :complex [0 0]
+    ensure -> not? zero? to :complex [0 1]
+    ensure -> zero? 0`m
+    ensure -> not? zero? 2`m
+    ensure -> zero? 3`m - 3`m
     passed
 
 ]

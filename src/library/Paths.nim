@@ -66,12 +66,16 @@ proc defineModule*(moduleName: string) =
             
             print absolute "./test.txt"
             ; /Users/admin/Desktop/test.txt
+
+            print absolute "/Users/admin/test.txt"
+            ; /Users/admin/test.txt
             """:
                 #=======================================================
-                let relativePath = joinPath(currentSourceFolder(), x.s)
-                let fullPath = joinPath(getCurrentDir(), relativePath)
+                # (the script's folder may be relative, or not:
+                # it depends on how it's been run)
+                let folder = absolutePath(currentSourceFolder())
                 
-                push(newString(normalizedPath(fullPath)))
+                push(newString(normalizedPath(absolutePath(x.s, folder))))
 
     builtin "extract",
         alias       = unaliased, 

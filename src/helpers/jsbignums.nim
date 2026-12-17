@@ -156,6 +156,10 @@ func xorI*(x: var JsBigInt, y: JsBigInt) {.inline.} = x = x xor y
 func shlI*(x: var JsBigInt, y: culong) {.inline.} = x = x shl y
 func shrI*(x: var JsBigInt, y: culong) {.inline.} = x = x shr y
 
+# (JavaScript throws on its own, when it's too large)
+func powExponent*(x: JsBigInt, y: int): culong {.inline.} = culong(y)
+func shlCount*(x: JsBigInt, y: int): culong {.inline.} = culong(y)
+
 #=======================================
 # Number theory
 #=======================================
