@@ -1,17 +1,19 @@
-import relative {../../commons/functions}!
-
-suite "sample" [
-
-    test.async "returns an element present in the source" [
-        block: ["apple" "appricot" "banana"]
-        assert -> in? (sample block) block
-        assert -> string? (sample block)
+describe "sample" [
+    it.async "returns an element present in the source block" [
+        input: ["apple" "apricot" "banana"]
+        expects -> in? (sample input) input
     ]
 
-    test.async "works with ranges and preserves the type" [
-        rng: 'a'..'z'
-        assert -> in? (sample rng) rng
-        assert -> char? (sample rng)
+    it.async "preserves the type of a sampled block element" [
+        expects -> string? sample ["apple" "apricot" "banana"]
     ]
 
+    it.async "returns an element within the source range" [
+        input: 'a'..'z'
+        expects -> in? (sample input) input
+    ]
+
+    it.async "preserves the type of a sampled range element" [
+        expects -> char? sample 'a'..'z'
+    ]
 ]
