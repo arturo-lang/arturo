@@ -65,3 +65,9 @@ describe "reverse.exact" [
     ]
 
 ]
+
+describe "reverse legacy call forms and bounds" [
+    it.async "rejects reversing an infinite range" [
+        expects -> throws? [reverse 1..∞]
+    ]
+]
