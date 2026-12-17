@@ -60,6 +60,10 @@
 [+] passed!
 [+] passed!
 
+>> render - the values are not rendered themselves
+[+] passed!
+[+] passed!
+
 >> render - .parts
 [+] passed!
 [+] passed!
