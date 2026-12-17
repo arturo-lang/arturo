@@ -1,0 +1,17 @@
+describe "prefix?" [
+    it.async "matches a regex at the start" [
+        expects -> prefix? "hello" {/\w+/}
+    ]
+
+    it.async "anchors every alternative to the start" [
+        expects -> not? prefix? "xb" {/a|b/}
+    ]
+
+    it.async "does not treat the start of a later line as the start of the string" [
+        expects -> not? prefix? "a\nb" {/^b/m}
+    ]
+
+    it.async "honors the case-insensitive flag" [
+        expects -> prefix? "Hello" {/he/i}
+    ]
+]
