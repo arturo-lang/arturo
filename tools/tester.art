@@ -69,11 +69,6 @@ unless key? env "ARTURO_TEST_NETWORK" ->
 'exclusions ++ excluded "slow"
 
 canExecute?: function [scr][
-    ; TODO(unittests/lib.collections) Test failing for FreeBSD builds
-    ;  probable reason is `store` trying to save to a path that hasn't been 
-    ;  configured yet inside our VM
-    ;  labels: freebsd, unit-test
-
     not? in? scr exclusions
 ]
 
@@ -165,6 +160,8 @@ print color #gray ~"  Build: |buildInfo|\n"
 
 supertime: in's benchmark.get [
     runSet "Unit Tests" "../tests/unittests"
+    ; Keep running shared fixtures natively until their Unitt migration is complete.
+    runSet "Shared Legacy Tests" "../tests/web/legacy"
     runSet "Errors" "../tests/errors"
     runSet "Examples" "../../examples/src/rosetta"
 ]
