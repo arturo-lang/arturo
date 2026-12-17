@@ -86,27 +86,34 @@ describe "get - object" [
 
 ]
 
-; TODO(Collections\get) Tests not working
-;  related: https://github.com/arturo-lang/arturo/issues/2153
-;  labels: bug, unit-tests
-; suite "get - store" [
+describe "get on a database-backed store" [
+    lifetime.each.scratch []
 
-;     test "supports db-like stores" [
-;         p: store "test.db"
-;         p\name: "John"
-;         p\surname: "Doe"
-
-;         assert -> "John" = get p 'name
-;         assert -> "Doe" = get p 'surname
-;         assert -> "John" = get p "name"
-;         assert -> "Doe" = get p "surname"
-;         assert -> "John" = p\name
-;         assert -> "Doe" = p\surname
-;         assert -> "John" = p\["name"]
-;         assert -> "Doe" = p\["surname"]
-;     ]
-
-; ]
+    it.async.cases: #[
+        args: [expression expected]
+        rows: [
+            ["get data 'name" "John"]
+            ["get data 'surname" "Doe"]
+            ["get data \"name\"" "John"]
+            ["get data \"surname\"" "Doe"]
+            ["data\\name" "John"]
+            ["data\\surname" "Doe"]
+            ["data\\[\"name\"]" "John"]
+            ["data\\[\"surname\"]" "Doe"]
+        ]
+    ] "reads a stored value" [
+        script: join.path @[dir "read.art"]
+        location: write.json.compact (join.path @[dir "data"]) null
+        write ~{
+            data: store.db |location|
+            data\name: "John"
+            data\surname: "Doe"
+            print |expression|
+        } script
+        actual: strip execute ~{"|sys\binary|" --colorless "|script|"}
+        expects -> expected = actual
+    ]
+]
 
 describe "get - block and ranges" [
 
