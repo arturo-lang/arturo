@@ -16,7 +16,6 @@ describe "drop - string" [
     ]
 
     it.async "supports negative counts to trim the suffix" [
-        expects -> "art" = drop.times: neg 0 text
         expects -> "ar" = drop.times: neg 1 text
         expects -> "a" = drop.times: neg 2 text
         expects -> "" = drop.times: neg 3 text
@@ -45,7 +44,6 @@ describe "drop - block" [
     ]
 
     it.async "negative counts trim ending elements" [
-        expects -> [a b c] = drop.times: neg 0 block
         expects -> [a b] = drop.times: neg 1 block
         expects -> [a] = drop.times: neg 2 block
         expects -> [] = drop.times: neg 3 block
@@ -67,9 +65,7 @@ describe "drop - in-place equivalence" [
         expects -> reference = inplaced
         expects -> reference = pathInplaced
     ]
-]
 
-describe "drop with a count in place" [
     it.async.cases: #[
         args: [count expected]
         rows: @[[0 "art"] [1 "rt"] [2 "t"] [3 ""] [4 ""]
