@@ -33,9 +33,7 @@ describe "every?" [
         discard every? [1 2] 'item -> item = 5
         expects -> 10 = item
     ]
-]
 
-describe "every legacy call forms and bounds" [
     it.async "accepts null for a parameterless predicate" [
         expects -> every? 1..5 ø -> true
     ]
