@@ -519,3 +519,18 @@ print numeric? '7'
 ; not even valid code
 print map ["(" ")" "[" "{" "\"" "0xzz"] => numeric?
 print numeric? '('
+
+
+topic « prefix? / suffix? with a regex
+; (any match ending where the string ends - not just the first one)
+print suffix? "hello" {/\w/}
+print suffix? "hello" {/l./}
+print suffix? "ab" {/a|ab/}
+print suffix? "world" {/\d/}
+print suffix? "a\nb" {/a$/m}
+print suffix? "hello" {/LO/i}
+; (the whole pattern is anchored, alternatives included)
+print prefix? "hello" {/\w+/}
+print prefix? "xb" {/a|b/}
+print prefix? "a\nb" {/^b/m}
+print prefix? "Hello" {/he/i}

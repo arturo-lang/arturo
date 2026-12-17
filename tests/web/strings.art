@@ -4,3 +4,7 @@ print lower "ARTURO"
 print size "abcdef"
 print reverse "abcd"
 print replace "foo bar foo" "foo" "baz"
+print suffix? "hello" {/\w/}
+print suffix? "ab" {/a|ab/}
+print prefix? "xb" {/a|b/}
+print suffix? "a\nb" {/a$/m}
