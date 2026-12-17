@@ -1,32 +1,47 @@
 import relative {../../commons/functions}!
 
 
-suite "index" [
+describe "index" [
 
-    test.async "locates substrings inside strings" [
-        assert -> 0 = index "Arturo" "Art"
-        assert -> 3 = index "Arturo" "uro"
+    it.async "locates substrings inside strings" [
+        expects -> 0 = index "Arturo" "Art"
+        expects -> 3 = index "Arturo" "uro"
     ]
 
-    test.async "allows maps to map values back to keys" [
+    it.async "allows maps to map values back to keys" [
         user: #[
             name: "John"
             surname: "Doe"
         ]
-        assert -> "name" = index user "John"
-        assert -> "surname" = index user "Doe"
+        expects -> "name" = index user "John"
+        expects -> "surname" = index user "Doe"
     ]
 
-    test.async "works on blocks" [
+    it.async "works on blocks" [
         a: ["zero" "one" "two"]
-        assert -> 0 = index a "zero"
-        assert -> 1 = index a "one"
-        assert -> 2 = index a "two"
+        expects -> 0 = index a "zero"
+        expects -> 1 = index a "one"
+        expects -> 2 = index a "two"
     ]
 
-    test.async "finds numbers inside ranges" [
-        assert -> 1 = index range 0 10 1
-        assert -> 0 = index 5..10 5
+    it.async "finds numbers inside ranges" [
+        expects -> 1 = index range 0 10 1
+        expects -> 0 = index 5..10 5
     ]
 
+    it.async "finds a character in a string" [
+        expects -> 1 = index "abc" 'b'
+    ]
+
+    it.async "finds a literal in a string" [
+        expects -> 1 = index "abc" 'b
+    ]
+
+    it.async "rejects an integer when searching a string" [
+        expects -> throws? [index "a1c" 1]
+    ]
+
+    it.async "rejects a block when searching a string" [
+        expects -> throws? [index "abc" [1]]
+    ]
 ]
