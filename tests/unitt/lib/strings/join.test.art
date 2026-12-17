@@ -1,38 +1,38 @@
-describe "Join Operations" [
+describe "join.words" [
 
-    it.async "join with words separates words by spaces" [
+    it.async "separates elements with spaces" [
         expects -> equal? "a b c" join.words ["a", "b", "c"]
     ]
 
-    it.async "join with words is the same as join.with: ' ' separator" [
+    it.async "matches join.with: ' ' separator" [
         data: ["hello", "world"]
         expects -> equal? (join.words data) (join.with: ' ' data)
     ]
 
-    it.async "join with words on empty list returns empty string" [
+    it.async "returns an empty string for an empty block" [
         expects -> equal? "" join.words []
     ]
 
 ]
 
-describe "Join Lines Operations" [
+describe "join.lines" [
 
     it.async "join with lines separates words by \\n" [
         expects -> equal? "a\nb\nc" join.lines ["a", "b", "c"]
     ]
 
-    it.async "join with lines is the same as join.with: '\\n' separator" [
+    it.async "matches join.with: '\\n' separator" [
         data: ["hello", "world"]
         expects -> equal? (join.lines data) (join.with: '\n' data)
     ]
 
-    it.async "join with lines on empty list returns empty string" [
+    it.async "returns an empty string for an empty block" [
         expects -> equal? "" join.lines []
     ]
 
 ]
 
-describe "join through paths" [
+describe "join in place" [
     it.async "joins a block through a path" [
         blk: ["one" "two" "three"]
 
