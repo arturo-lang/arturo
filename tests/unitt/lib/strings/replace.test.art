@@ -1,0 +1,39 @@
+describe "replace" [
+    it.async "replaces a multibyte match without splitting characters" [
+        expects -> "h_ło" = replace "héłło" {/é./} "_"
+    ]
+
+    it.async "accepts a single-item replacement block for a literal match" [
+        expects -> "1a3" = replace "123" "2" ["a"]
+    ]
+
+    it.async "ignores unused replacement items for a literal match" [
+        expects -> "1a3" = replace "123" "2" ["a" "b"]
+    ]
+
+    it.async "reuses a single replacement for every regex match" [
+        expects -> "1x3x" = replace "1232" {/2/} ["x"]
+    ]
+
+    it.async "accepts a replacement block in place" [
+        input: "hello"
+        replace 'input "l" ["L"]
+        expects -> "heLLo" = input
+    ]
+
+    it.async "replaces a substring through a path" [
+        direct: "hello"
+        nested: #[sample: new direct]
+        replace 'direct "l" "x"
+        replace 'nested\sample "l" "x"
+        expects -> direct = nested\sample
+    ]
+
+    it.async "replaces multiple substrings through a path" [
+        direct: "hello"
+        nested: #[sample: new direct]
+        replace 'direct ["h" "o"] ["x" "z"]
+        replace 'nested\sample ["h" "o"] ["x" "z"]
+        expects -> direct = nested\sample
+    ]
+]
