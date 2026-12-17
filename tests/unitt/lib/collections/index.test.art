@@ -44,9 +44,7 @@ describe "index" [
     it.async "rejects a block when searching a string" [
         expects -> throws? [index "abc" [1]]
     ]
-]
 
-describe "index on Unicode strings" [
     it.async "returns a character offset for a Unicode string" [
         expects -> 4 = index "héllo" "o"
     ]
