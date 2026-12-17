@@ -897,7 +897,7 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "once"      : ({Logical},"render just once (default)"),
             "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
-            "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render"),
+            "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render (not with .parts)"),
             "template"  : ({Logical},"render as a template, with <| code |> tags - also around text")
         },
         returns     = {String,Block,Nothing},
