@@ -297,8 +297,8 @@ do [
     ensure -> "x: |x|" = render.once "x: |value|"
 
     ; not even in templates
-    value: "<||= x ||>"
-    ensure -> "x: <||= x ||>" = render.template "x: <||= value ||>"
+    value: "<| x |>"
+    ensure -> "x: <| x |>" = render.template "x: <| value |>"
     passed
 
     ; a value with itself inside
@@ -309,6 +309,37 @@ do [
     sample: "a |value| b"
     render 'sample
     ensure -> "a |value| b" = sample
+    passed
+]
+
+topic « render - .template
+do [
+    ; whatever the code returns goes in
+    n: 5
+    name: "John"
+    ensure -> "John is 5, 1.5 [1 2]" = render.template "<| name |> is <|n|>, <| 1.5 |> <| @[1 2] |>"
+    ensure -> "6" = render.template "<| n + 1 |>"
+    passed
+
+    ; and if it returns nothing (or null), nothing does
+    ensure -> "[]" = render.template "[<| m: 3 |>]"
+    ensure -> "[]" = render.template "[<| null |>]"
+    ensure -> "[3]" = render.template "[<| m: 3 |><| m |>]"
+    passed
+
+    ; code around text
+    ensure -> "0. 1. 2. " = render.template "<| loop 0..2 'i [ |><| i |>. <| ] |>"
+    ensure -> "yes" = render.template "<| if n > 3 [ |>yes<| ] |><| if n > 9 [ |>no<| ] |>"
+    passed
+
+    ; with a comment
+    ensure -> "a5b" = render.template "a<| n ; our number |>b"
+    passed
+
+    ; plain `|`s are just text
+    ensure -> "|n| || 5 |> <|" = render.template "|n| || <| n |> |> <|"
+    ensure -> "<||>5" = render.template "<||><| n |>"
+    ensure -> "no tags" = render.template "no tags"
     passed
 ]
 
@@ -323,8 +354,8 @@ do [
     passed
 
     ; in templates, too
-    value: "<||= x ||>"
-    ensure -> "x: 2" = render.template.recursive "x: <||= value ||>"
+    value: "<| x |>"
+    ensure -> "x: 2" = render.template.recursive "x: <| value |>"
     passed
 
     ; a value with itself inside
