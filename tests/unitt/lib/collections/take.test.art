@@ -111,3 +111,19 @@ suite "take in-place" [
     ]
 
 ]
+
+describe "take on Unicode strings" [
+    it.async "takes a Unicode prefix" [
+        expects -> "hé" = take "héllo" 2
+    ]
+
+    it.async "takes a Unicode suffix with a negative count" [
+        expects -> "lé" = take "hellé" neg 2
+    ]
+
+    it.async "takes a Unicode prefix in place" [
+        input: "héllo"
+        take 'input 2
+        expects -> "hé" = input
+    ]
+]
