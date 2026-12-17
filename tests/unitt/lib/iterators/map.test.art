@@ -58,9 +58,7 @@ describe "map" [
         discard map input 'item ['input ++ item + 10, item]
         expects -> [1 2 3 11 12 13] = input
     ]
-]
 
-describe "map parameter groups and method calls" [
     it.async "discards an incomplete final parameter group" [
         actual: map 1..5 [left right] -> @[left right]
         expects -> [[1 2] [3 4]] = actual
@@ -70,7 +68,9 @@ describe "map parameter groups and method calls" [
         actual: map.with:'i 1..5 [left right] -> @[i left right]
         expects -> [[0 1 2] [1 3 4]] = actual
     ]
+]
 
+describe "map method calls" [
     define :mapTestDog [
         init: method [name][this\name: name]
         hi: method [][~"|this\name| says hi"]
