@@ -1,72 +1,69 @@
 import relative {../../commons/functions}!
 
 
-suite "last" [
+describe "last" [
 
-    test.async "returns tail for strings, blocks, ranges" [
-        assert -> 'o' = last "Arturo"
-        assert -> "o" <> last "Arturo"
-        assert -> "uro" = last.n: 3 "Arturo"
-        assert -> "three" = last ["one" "two" "three"]
-        assert -> ["two" "three"] = last.n: 2 ["one" "two" "three"]
-        assert -> 10 = last 5..10
-        assert -> (8..10) = last.n: 3 5..10
+    it.async "returns tail for strings, blocks, ranges" [
+        expects -> 'o' = last "Arturo"
+        expects -> "o" <> last "Arturo"
+        expects -> "uro" = last.n: 3 "Arturo"
+        expects -> "three" = last ["one" "two" "three"]
+        expects -> ["two" "three"] = last.n: 2 ["one" "two" "three"]
+        expects -> 10 = last 5..10
+        expects -> (8..10) = last.n: 3 5..10
     ]
 
-    test.async "handles infinite ranges" [
-        assert -> infinite = last 5..infinite
-        assert -> infinite = last.n: 2 5..infinite
+    it.async "handles infinite ranges" [
+        expects -> infinite = last 5..infinite
+        expects -> infinite = last.n: 2 5..infinite
     ]
 
-    test.async "works with large and stepping numeric ranges" [
+    it.async "works with large and stepping numeric ranges" [
         a: range 0 499
         b: range.step: 2 0 499
         c: range.step: 3 0 499
 
-        assert -> 499 = last a
-        assert -> 498 = last b
-        assert -> 498 = last c
-        assert -> [497 498 499] = @last.n: 3 a
-        assert -> [494 496 498] = @last.n: 3 b
-        assert -> [492 495 498] = @last.n: 3 c
-        assert -> (497..499) = last.n: 3 a
-        assert -> (range.step: 2 494 498) = last.n: 3 b
-        assert -> (range.step: 3 492 498) = last.n: 3 c
+        expects -> 499 = last a
+        expects -> 498 = last b
+        expects -> 498 = last c
+        expects -> [497 498 499] = @last.n: 3 a
+        expects -> [494 496 498] = @last.n: 3 b
+        expects -> [492 495 498] = @last.n: 3 c
+        expects -> (497..499) = last.n: 3 a
+        expects -> (range.step: 2 494 498) = last.n: 3 b
+        expects -> (range.step: 3 492 498) = last.n: 3 c
     ]
 
-    test.async "supports char ranges" [
+    it.async "supports char ranges" [
         a: range 'a' 'l'
         b: range.step: 2 'a' 'l'
 
-        assert -> 'l' = last a
-        assert -> 'k' = last b
-        assert -> ['k' 'l'] = @last.n: 2 a
-        assert -> ['i' 'k'] = @last.n: 2 b
-        assert -> ('k'..'l') = last.n: 2 a
-        assert -> (range.step: 2 'i' 'k') = last.n: 2 b
+        expects -> 'l' = last a
+        expects -> 'k' = last b
+        expects -> ['k' 'l'] = @last.n: 2 a
+        expects -> ['i' 'k'] = @last.n: 2 b
+        expects -> ('k'..'l') = last.n: 2 a
+        expects -> (range.step: 2 'i' 'k') = last.n: 2 b
     ]
 
-    test.async "respects reversed ranges" [
-        assert -> 1 = last range.step: 2 5 0
-        assert -> [2 1 0] = @last.n: 3 range 5 0
-        assert -> [3 1] = @last.n: 2 range.step: 2 5 0
-        assert -> (2..0) = last.n: 3 range 5 0
-        assert -> (range.step: 2 3 1) = last.n: 2 range.step: 2 5 0
+    it.async "respects reversed ranges" [
+        expects -> 1 = last range.step: 2 5 0
+        expects -> [2 1 0] = @last.n: 3 range 5 0
+        expects -> [3 1] = @last.n: 2 range.step: 2 5 0
+        expects -> (2..0) = last.n: 3 range 5 0
+        expects -> (range.step: 2 3 1) = last.n: 2 range.step: 2 5 0
     ]
 
-    test.async "throws for negative n values" [
+    it.async "throws for negative n values" [
         expects.to: 'throws? [[ last.n: (neg 2) range 0 5 ]]
     ]
 
-    test.async "out-of-bounds n values clamps the tail" [
+    it.async "out-of-bounds n values clamps the tail" [
         expects.be: 'equal? [ "Arturo", last.n: 10 "Arturo" ]
         expects.be: 'equal? [ ["one" "two" "three"], last.n: 10 ["one" "two" "three"] ]
         expects.be: 'equal? [ (0..5), last.n: 10 (range 0 5) ]
     ]
 
-]
-
-describe "last on Unicode strings" [
     it.async "counts characters in a Unicode suffix" [
         expects -> "lé" = last.n:2 "hellé"
     ]
