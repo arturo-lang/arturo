@@ -33,9 +33,7 @@ describe "some?" [
         discard some? [1 2] 'item -> item = 1
         expects -> 10 = item
     ]
-]
 
-describe "some legacy call forms and bounds" [
     it.async "accepts null for a parameterless predicate" [
         expects -> some? 1..5 ø -> true
     ]
