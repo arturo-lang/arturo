@@ -93,3 +93,9 @@ describe "in?.deep" [
     ]
 
 ]
+
+describe "in? on Unicode strings" [
+    it.async "uses character offsets when searching a Unicode string" [
+        expects -> in?.at:2 "l" "héllo"
+    ]
+]
