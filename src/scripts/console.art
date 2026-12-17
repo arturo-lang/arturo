@@ -372,7 +372,7 @@ while [true] [
                     prints color #gray __resultSymbol
                     inspect __got
                 ][
-                    __result: __resultSymbol ++ render.once "|__got|"
+                    __result: __resultSymbol ++ render "|__got|"
                     if Repl\types? -> __result: __result ++ " :" ++ to :string type __got
                 ]
             ]
