@@ -56,3 +56,15 @@ suite "reverse.exact" [
     ]
 
 ]
+
+describe "reverse on Unicode strings" [
+    it.async "reverses Unicode characters" [
+        expects -> "olléh" = reverse "héllo"
+    ]
+
+    it.async "reverses Unicode characters in place" [
+        input: "héllo"
+        reverse 'input
+        expects -> "olléh" = input
+    ]
+]
