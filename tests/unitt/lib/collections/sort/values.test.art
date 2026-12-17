@@ -108,3 +108,29 @@ describe "sort :dictionary by value" [
     ]
 
 ]
+
+describe "sort.values with mixed dictionary values" [
+    it.async "orders mixed dictionary values in ascending order" [
+        input: #[name: "John" surname: "Doe" age: 35 income: 5000]
+        actual: keys sort.values input
+        expects -> ["surname" "name" "age" "income"] = actual
+    ]
+
+    it.async "orders mixed dictionary values in descending order" [
+        input: #[name: "John" surname: "Doe" age: 35 income: 5000]
+        actual: keys sort.values.descending input
+        expects -> ["name" "surname" "income" "age"] = actual
+    ]
+
+    it.async "sorts mixed values in place in ascending order" [
+        input: #[name: "John" surname: "Doe" age: 35 income: 5000]
+        sort.values 'input
+        expects -> ["surname" "name" "age" "income"] = keys input
+    ]
+
+    it.async "sorts mixed values in place in descending order" [
+        input: #[name: "John" surname: "Doe" age: 35 income: 5000]
+        sort.values.descending 'input
+        expects -> ["name" "surname" "income" "age"] = keys input
+    ]
+]
