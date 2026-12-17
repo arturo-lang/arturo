@@ -37,6 +37,7 @@ when not defined(WEB):
     import helpers/html as htmlHelper
     import helpers/xml as xmlHelper
 
+import vm/errors
 import vm/lib
 
 import vm/[eval, exec]
@@ -44,6 +45,20 @@ import vm/[eval, exec]
 import vm/parse
 
 import vm/values/custom/[verror, vrange]
+
+#=======================================
+# Types
+#=======================================
+
+type
+    TemplateTags = tuple[opening, closing: string]
+
+#=======================================
+# Constants
+#=======================================
+
+const
+    DefaultTags: TemplateTags = ("<|", "|>")
 
 #=======================================
 # Variables
@@ -101,11 +116,13 @@ proc fillTexts(code: Value, texts: Table[string,string]) =
         elif v.kind in {Block, Inline}:
             fillTexts(v, texts)
 
-proc execTemplate(s: string, scoped: bool): ValueArray =
-    let key = if scoped: "\0" & s else: s
+proc execTemplate(s: string, tags: TemplateTags, scoped: bool): ValueArray =
+    var key = if scoped: "\0" & s else: s
+    if tags != DefaultTags:
+        key = tags.opening & "\0" & tags.closing & "\0" & key
     var evaled = templateStore.getOrDefault(key, nil)
     if evaled.isNil or not evaled.isUpToDate():
-        let pieces = splitTags(s, "<|", "|>")
+        let pieces = splitTags(s, tags.opening, tags.closing)
         if pieces.len == 1:
             let text = newString(s)
             text.templateText = true
@@ -141,8 +158,8 @@ proc execTemplate(s: string, scoped: bool): ValueArray =
     result = sTopsFrom(stop)
     SP = stop
 
-proc renderTemplate(s: string, scoped: bool): string =
-    for v in execTemplate(s, scoped):
+proc renderTemplate(s: string, tags: TemplateTags, scoped: bool): string =
+    for v in execTemplate(s, tags, scoped):
         if (not v.isNil) and v.kind notin {Null, Nothing}:
             result.add($(v))
 
@@ -154,11 +171,11 @@ proc interpolatedParts(s: string, scoped: bool): ValueArray =
             let value = evalInterpolated(piece, scoped)
             result.add(if value.isNil: VNULL else: value)
 
-proc templateParts(s: string, scoped: bool): ValueArray =
+proc templateParts(s: string, tags: TemplateTags, scoped: bool): ValueArray =
     # (with code around text, there may be more than one
     # text - or value - in a row: so, we have to tidy them up)
     var text: string
-    for v in execTemplate(s, scoped):
+    for v in execTemplate(s, tags, scoped):
         if v.isNil or v.kind == Nothing: continue
         if v.kind == String and v.templateText:
             text.add(v.s)
@@ -898,7 +915,7 @@ proc defineModule*(moduleName: string) =
             "once"      : ({Logical},"render just once (default)"),
             "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
             "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render (not with .parts)"),
-            "template"  : ({Logical},"render as a template, with <| code |> tags - also around text")
+            "template"  : ({Logical,Block},"render as a template, with <| code |> (or given opening & closing) tags - also around text")
         },
         returns     = {String,Block,Nothing},
         example     = """
@@ -927,11 +944,27 @@ proc defineModule*(moduleName: string) =
         ; <ul>
         ; <li>apple</li><li>banana</li>
         ; </ul>
+        ..........
+        ; using different tags
+        name: "John"
+        print render.template: ["#{" "}"] "Hello #{name}!"
+        ; Hello John!
         """:
             #=======================================================
             discard hadAttr("once")
             let recursive = (hadAttr("recursive"))
-            let templated = (hadAttr("template"))
+            var tags = DefaultTags
+            let templated = (
+                if checkAttr("template"):
+                    if aTemplate.kind == Block:
+                        requireAttrValueBlock("template", aTemplate, {String})
+                        aTemplate.requireBlockSize(2)
+                        tags = (aTemplate.a[0].s, aTemplate.a[1].s)
+                        if tags.opening.len == 0 or tags.closing.len == 0:
+                            Error_InvalidValue(currentBuiltinName, ".template:", Dumper(aTemplate), "two non-empty strings")
+                    true
+                else: false
+            )
             let inParts = (hadAttr("parts"))
             let scoped = xKind == String and x.scoped
             var res: string
@@ -943,7 +976,7 @@ proc defineModule*(moduleName: string) =
 
             if inParts:
                 let parts = (
-                    if templated: templateParts(res, scoped)
+                    if templated: templateParts(res, tags, scoped)
                     else: interpolatedParts(res, scoped)
                 )
 
@@ -956,7 +989,7 @@ proc defineModule*(moduleName: string) =
 
             while true:
                 let rendered = (
-                    if templated: renderTemplate(res, scoped)
+                    if templated: renderTemplate(res, tags, scoped)
                     else: renderInterpolated(res, scoped)
                 )
                 let finished = (not recursive) or rendered == res
