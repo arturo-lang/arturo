@@ -58,9 +58,12 @@ describe "render.template.parts" [
     ]
 
     it.async "renders template parts in place for each iteration" [
-        age: 3
-        sample: "<| age |>!"
-        render.template.parts 'sample
-        expects -> ["" 3 "!"] = sample
+        actual: []
+        loop 1..3 'age [
+            sample: "<| age |>!"
+            render.template.parts 'sample
+            'actual ++ @[sample]
+        ]
+        expects -> [["" 1 "!"] ["" 2 "!"] ["" 3 "!"]] = actual
     ]
 ]
