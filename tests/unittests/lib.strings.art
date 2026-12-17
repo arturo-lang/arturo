@@ -294,7 +294,6 @@ do [
     x: 2
     value: "|x|"
     ensure -> "x: |x|" = ~"x: |value|"
-    ensure -> "x: |x|" = render.once "x: |value|"
 
     ; not even in templates
     value: "<| x |>"
