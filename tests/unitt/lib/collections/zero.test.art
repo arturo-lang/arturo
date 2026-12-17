@@ -1,53 +1,30 @@
-import relative {../../commons/functions}!
-
-suite "zero?" [
-
-    test.async "accepts nullish values" [
-        assert -> zero? null
-        assert -> zero? ø
-        assert -> not? zero? infinite
-        assert -> not? zero? ∞
+describe "zero?" [
+    it.async.cases: #[
+        args: [value]
+        rows: @[@[null] @[ø] @[0] @[0.0] @[""] @[ #[] ] @[[]]]
+    ] "recognizes zero or empty values" [
+        expects -> zero? value
     ]
 
-    test.async "evaluates numbers accurately" [
-        assert -> zero? 0
-        assert -> not? zero? 1
-        assert -> not? zero? 5
-        assert -> zero? 0.0
-        assert -> not? zero? 0.1
-        assert -> not? zero? 1.0
-        assert -> not? zero? 1.1
+    it.async.cases: #[
+        args: [value]
+        rows: @[
+            @[infinite] @[∞] @[1] @[5] @[0.1] @[1.0] @[1.1]
+            @["0"] @["1"] @["Arturo"]
+            @[#[name: "Jane"]] @[#[name: "Jane" surname: "Doe"]]
+            @[[a]] @[[a b]] @[[a b c d e f]]
+        ]
+    ] "rejects nonzero or nonempty values" [
+        expects -> not? zero? value
     ]
 
-    test.async "works with strings" [
-        assert -> zero? ""
-        assert -> not? zero? "0"
-        assert -> not? zero? "1"
-        assert -> not? zero? "Arturo"
+    it.async.cases: #[
+        args: [value]
+        rows: @[@[0..0] @[0..1] @[0..10]]
+    ] "rejects a range that contains at least one element" [
+        expects -> not? zero? value
     ]
 
-    test.async "works with dictionaries" [
-        assert -> zero? #[]
-        assert -> not? zero? #[name: "Jane"]
-        assert -> not? zero? #[name: "Jane" surname: "Doe"]
-    ]
-
-    test.async "works with blocks" [
-        assert -> zero? []
-        assert -> not? zero? [a]
-        assert -> not? zero? [a b]
-        assert -> not? zero? [a b c d e f]
-    ]
-
-    test.async "ranges always have a value" [
-        assert -> not? zero? 0..0
-        assert -> not? zero? 0..1
-        assert -> not? zero? 0..10
-    ]
-
-]
-
-describe "zero? for numeric types" [
     it.async "recognizes a zero rational" [
         expects -> zero? 0:1
     ]
