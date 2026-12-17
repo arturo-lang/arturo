@@ -64,6 +64,12 @@
 [+] passed!
 [+] passed!
 
+>> render - strings inside tags
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> render - .template
 [+] passed!
 [+] passed!

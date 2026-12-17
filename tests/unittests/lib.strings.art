@@ -312,6 +312,37 @@ do [
     passed
 ]
 
+topic « render - strings inside tags
+do [
+    x: ["a" "b"]
+    ensure -> "items: a, b" = ~"items: |join.with:\", \" x|"
+    ensure -> "items: a, b" = ~{items: |join.with:", " x|}
+    passed
+
+    ; with a `|` in them
+    ensure -> "items: a|b!" = ~{items: |join.with:"|" x|!}
+    ensure -> "items: a|b!" = ~"items: |join.with:\"|\" x|!"
+    ensure -> "<ul><li>a</li><li>b</li></ul>" = ~{<ul>|join map x 'i -> ~"<li>|i|</li>"|</ul>}
+    ensure -> "a|b" = ~{|join.with: {|} x|}
+    ensure -> "a|b" = ~{|join.with: '|' x|}
+    ensure -> {a"b, a"b} = ~{|join.with: '"' x|, |join.with: '"' x|}
+    ensure -> ["" "a|b" "!"] = render.parts {|join.with:"|" x|!}
+    ensure -> "[|> a]" = render.template {[<| "|> " ++ first x |>]}
+    passed
+
+    ; a string that never ends is not one
+    ensure -> {the 5" a pipe} = ~{the 5" |first x| pipe}
+    ensure -> {a 5" b} = ~{|first x ; it's 5" wide| 5" |last x|}
+    passed
+
+    ; escaped quotes, after a `|`
+    ensure -> {a"b|c} = "a\"b|c"
+    ensure -> {|a"b} = "|a\"b"
+    ensure -> {a |b "c" d} = "a |b \"c\" d"
+    ensure -> 4 = size "|a\\"
+    passed
+]
+
 topic « render - .template
 do [
     ; whatever the code returns goes in
