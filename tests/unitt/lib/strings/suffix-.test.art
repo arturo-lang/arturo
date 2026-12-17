@@ -1,0 +1,25 @@
+describe "suffix?" [
+    it.async "finds a later match at the end of the string" [
+        expects -> suffix? "hello" {/\w/}
+    ]
+
+    it.async "matches a pattern ending at the last character" [
+        expects -> suffix? "hello" {/l./}
+    ]
+
+    it.async "tries an alternative that reaches the end" [
+        expects -> suffix? "ab" {/a|ab/}
+    ]
+
+    it.async "rejects a pattern with no match" [
+        expects -> not? suffix? "world" {/\d/}
+    ]
+
+    it.async "does not treat an earlier newline as the end of the string" [
+        expects -> not? suffix? "a\nb" {/a$/m}
+    ]
+
+    it.async "honors the case-insensitive flag" [
+        expects -> suffix? "hello" {/LO/i}
+    ]
+]
