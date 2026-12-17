@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "cluster" [
 
     it.async "cluster with empty block" [
         expects -> equal? [] cluster [] => even?
@@ -21,9 +21,6 @@ describe "Allowed Operations" [
         expects -> equal? [[7]] cluster [7] => odd?
     ]
 
-]
-
-describe "cluster.value with string labels" [
     it.async "uses each string label as the key for its group" [
         groups: cluster.value 1..10 'item [
             (prime? item)? -> "prime" -> "composite"
