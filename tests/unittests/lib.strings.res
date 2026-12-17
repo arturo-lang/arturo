@@ -60,6 +60,13 @@
 [+] passed!
 [+] passed!
 
+>> render - .parts
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> replace
 [+] passed!
 [+] passed!
