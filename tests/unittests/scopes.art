@@ -767,3 +767,23 @@ define :tidier [
 tidier: to :tidier []!
 tidier\tidy
 print [tidied set? 'dropped]
+
+; loop variables in a function, set by something else too - a param of an
+; inline function, or the loop's own code: the caller's one stays as it was
+echoed: function [v][ v ]
+viaInline: function [items][
+    loop items 'v [ discard echoed v ]
+    size items
+]
+viaLabel: function [items][
+    loop items 'v [ v: v + 1 ]
+    size items
+]
+viaMany: function [items][
+    loop items [k v][ discard echoed k + v ]
+    size items
+]
+v: "mine"
+print [viaInline [5 6] v]
+print [viaLabel [5 6] v]
+print [viaMany [5 6] v]
