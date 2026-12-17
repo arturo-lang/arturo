@@ -1,72 +1,70 @@
 import relative {../../commons/functions}!
 
 
-suite "drop - string" [
+describe "drop - string" [
     text: "art"
 
-    test.async "keeps the original value when no element should be removed" [
-        assert -> "art" = drop.times:0 text
+    it.async "keeps the original value when no element should be removed" [
+        expects -> "art" = drop.times:0 text
     ]
 
-    test.async "removes prefix elements and stops at the string end" [
-        assert -> "rt" = drop text
-        assert -> "t" = drop.times:2 text
-        assert -> "" = drop.times:3 text
-        assert -> "" = drop.times:4 text
+    it.async "removes prefix elements and stops at the string end" [
+        expects -> "rt" = drop text
+        expects -> "t" = drop.times:2 text
+        expects -> "" = drop.times:3 text
+        expects -> "" = drop.times:4 text
     ]
 
-    test.async "supports negative counts to trim the suffix" [
-        assert -> "art" = drop.times: neg 0 text
-        assert -> "ar" = drop.times: neg 1 text
-        assert -> "a" = drop.times: neg 2 text
-        assert -> "" = drop.times: neg 3 text
-        assert -> "" = drop.times: neg 4 text
-    ]
-]
-
-
-suite "drop - block" [
-    block: [a b c]
-
-    test.async "positive counts remove elements from the start" [
-        assert -> [a b c] = drop.times:0 block
-        assert -> [b c] = drop block
-        assert -> [c] = drop.times:2 block
-        assert -> [] = drop.times:3 block
-        assert -> [] = drop.times:4 block
+    it.async "supports negative counts to trim the suffix" [
+        expects -> "art" = drop.times: neg 0 text
+        expects -> "ar" = drop.times: neg 1 text
+        expects -> "a" = drop.times: neg 2 text
+        expects -> "" = drop.times: neg 3 text
+        expects -> "" = drop.times: neg 4 text
     ]
 
-    test.async "negative counts trim ending elements" [
-        assert -> [a b c] = drop.times: neg 0 block
-        assert -> [a b] = drop.times: neg 1 block
-        assert -> [a] = drop.times: neg 2 block
-        assert -> [] = drop.times: neg 3 block
-        assert -> [] = drop.times: neg 4 block
-    ]
-]
-
-
-suite "drop - in-place equivalence" [
-
-    test.async "string drop respects in-place helpers" [
-        [reference inplaced pathInplaced]: fullInplaceEquivalence "art" 'drop []
-        assert -> reference = inplaced
-        assert -> reference = pathInplaced
-    ]
-
-    test.async "block drop respects in-place helpers" [
-        [reference inplaced pathInplaced]: fullInplaceEquivalence [a b c] 'drop []
-        assert -> reference = inplaced
-        assert -> reference = pathInplaced
-    ]
-]
-
-describe "drop on Unicode strings" [
     it.async "drops a leading multibyte character" [
         expects -> "llo" = drop "éllo"
     ]
 
     it.async "drops the requested number of Unicode characters" [
         expects -> "llo" = drop.times:2 "héllo"
+    ]
+]
+
+
+describe "drop - block" [
+    block: [a b c]
+
+    it.async "positive counts remove elements from the start" [
+        expects -> [a b c] = drop.times:0 block
+        expects -> [b c] = drop block
+        expects -> [c] = drop.times:2 block
+        expects -> [] = drop.times:3 block
+        expects -> [] = drop.times:4 block
+    ]
+
+    it.async "negative counts trim ending elements" [
+        expects -> [a b c] = drop.times: neg 0 block
+        expects -> [a b] = drop.times: neg 1 block
+        expects -> [a] = drop.times: neg 2 block
+        expects -> [] = drop.times: neg 3 block
+        expects -> [] = drop.times: neg 4 block
+    ]
+]
+
+
+describe "drop - in-place equivalence" [
+
+    it.async "string drop respects in-place helpers" [
+        [reference inplaced pathInplaced]: fullInplaceEquivalence "art" 'drop []
+        expects -> reference = inplaced
+        expects -> reference = pathInplaced
+    ]
+
+    it.async "block drop respects in-place helpers" [
+        [reference inplaced pathInplaced]: fullInplaceEquivalence [a b c] 'drop []
+        expects -> reference = inplaced
+        expects -> reference = pathInplaced
     ]
 ]
