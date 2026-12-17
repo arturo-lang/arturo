@@ -1,0 +1,46 @@
+describe "outdent through paths" [
+    it.async "outdents a string through a path" [
+        str: {:
+            one
+                two
+                three
+        :}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        outdent 'direct
+        outdent 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "outdents by the requested width through a path" [
+        str: {:
+            one
+                two
+                three
+        :}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        outdent.n: 10 'direct
+        outdent.n: 10 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "removes a custom indentation prefix through a path" [
+        str: {:
+            one
+                two
+                three
+        :}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        outdent.with: "~" 'direct
+        outdent.with: "~" 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]
