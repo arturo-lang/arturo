@@ -31,9 +31,7 @@ describe "maximum" [
     it.async "returns null when the source block is empty" [
         expects -> null = maximum [] 'item -> item
     ]
-]
 
-describe "maximum source values and scores" [
     it.async "returns the source element rather than its square" [
         expects -> 5 = maximum 1..5 'item -> item * item
     ]
