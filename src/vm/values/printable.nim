@@ -724,8 +724,9 @@ func fitsInCurlies(s: string): bool =
 
 func quoted(s: string): string =
     # the string as a `".."` literal, in a way that it can be
-    # read back intact: between `|`s, the parser doesn't process
-    # any escape sequences - so, there, we have to write it as it is
+    # read back intact: between `|`s, the parser doesn't process any
+    # escape sequences (other than `\"`) - so, there, we have to write
+    # it as it is
     if '|' notin s: return escape(s)
 
     result = "\""
@@ -737,6 +738,10 @@ func quoted(s: string): string =
             # an escaped `|` doesn't start any code
             return escape(s).replace("|", "\\x7C")
         result &= (if inCode: $c else: escape($c, "", ""))
+
+    # (it would escape the closing quote)
+    if inCode and s[^1] == '\\':
+        return escape(s).replace("|", "\\x7C")
     result &= "\""
 
 var

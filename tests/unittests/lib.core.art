@@ -22,6 +22,11 @@ do [
         "x |a" ++ bs ++ bs ++ "b| " ++ bs
         "a" ++ bs ++ "b |c| d" ++ bs ++ "e"
         "a|b" ++ bs
+        "a|b" ++ bs ++ bs
+        "a|b" ++ bs ++ bs ++ bs
+        "a|" ++ bs ++ q ++ "b"
+        "a|b|" ++ bs
+        "|" ++ bs
         " |x ++ " ++ q ++ "y" ++ q ++ "| " ++ bs
         " |" ++ q ++ " "
         "|a\nb| \n\t\r"
