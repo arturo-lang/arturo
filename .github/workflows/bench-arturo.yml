@@ -1,11 +1,11 @@
-# TEMPORARY (loop-variable-leak): master vs this branch (release builds with PGO),
+# TEMPORARY (call-of-non-function): master vs this branch (release builds with PGO),
 # on every platform - tools/bench-arturo
 # (& master once more, under another name: to know how much of it is just noise)
 name: Benchmark Arturo
 
 on:
     push:
-        branches: [loop-variable-leak]
+        branches: [call-of-non-function]
     workflow_dispatch:
         inputs:
             runs:
@@ -64,7 +64,7 @@ jobs:
               run: |
                 Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
 
-            - name: Arturo loop-variable-leak (release)
+            - name: Arturo call-of-non-function (release)
               uses: arturo-lang/setup-arturo@v2
               with:
                 do: compile
@@ -88,7 +88,7 @@ jobs:
                 py=$(command -v python3 || command -v python)
                 "$py" bench-src/tools/bench-arturo/run.py \
                     --bin "master=bins/master/arturo$exe" \
-                    --bin "loop-variable-leak=bins/branch/arturo$exe" \
+                    --bin "call-of-non-function=bins/branch/arturo$exe" \
                     --bin "master-again=bins/master/arturo$exe" \
                     --runs "${{ github.event.inputs.runs || '10' }}" \
                     --prefix "${{ matrix.prefix }}" \
