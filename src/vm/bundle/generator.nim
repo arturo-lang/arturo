@@ -12,7 +12,7 @@
 # Libraries
 #=======================================
 
-import algorithm, options, os, osproc, re
+import algorithm, options, os, osproc
 import sequtils, strutils, sugar, tables
 
 import std/private/ospaths2
@@ -234,8 +234,9 @@ proc analyzeInterpolated(conf: BundleConfig, filename: string, str: string) =
     if pieces.len > 0:
         conf.analyzeCode(filename, pieces.join("\n"))
 
-    for m in str.findAll(re"\|([^|\n]+)\|"):
-        conf.analyzeCode(filename, m[1..^2])
+    for i, piece in splitTags(str, "|", "|"):
+        if i mod 2 == 1 and '\n' notin piece:
+            conf.analyzeCode(filename, piece)
 
 proc warnDynamic(filename: string, what: string) =
     ## Code that's only known at runtime: whatever it

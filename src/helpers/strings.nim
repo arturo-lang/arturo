@@ -411,6 +411,38 @@ func parseNumFromString*(s: string, base: int): string =
     for j in countdown(digits.high, 0):
         result.add(char(ord('0') + digits[j]))
 
+proc findTagEnd(s: string, closing: string, start: int): int =
+    ## Where the code of a tag ends: if the closing tag
+    ## is inside one of the code's strings, it doesn't count
+    var i = start
+    while i < s.len:
+        if s.continuesWith(closing, i):
+            return i
+        case s[i]:
+            of '"':
+                inc i
+                while i < s.len and s[i] != '"':
+                    i += (if s[i] == '\\': 2 else: 1)
+            of '{':
+                var level = 1
+                while level > 0 and i+1 < s.len:
+                    inc i
+                    if s[i] == '{': inc level
+                    elif s[i] == '}': dec level
+                if level > 0: break
+            of '\'':
+                # a character, e.g. '"'
+                if i+2 < s.len and s[i+2] == '\'': i += 2
+            of ';':
+                while i+1 < s.len and s[i+1] != '\n' and not s.continuesWith(closing, i+1):
+                    inc i
+            else:
+                discard
+        inc i
+
+    # (there's a string that never ends: better not guess)
+    return s.find(closing, start)
+
 proc splitTags*(s: string, opening, closing: string): seq[string] =
     ## Split given string into: text, code, text, code, ..., text
     ## (so, there's always some text around the code - even if empty)
@@ -418,7 +450,7 @@ proc splitTags*(s: string, opening, closing: string): seq[string] =
     var i = s.find(opening)
     while i >= 0:
         let codeStart = i + opening.len
-        let codeEnd = s.find(closing, codeStart)
+        let codeEnd = s.findTagEnd(closing, codeStart)
         if codeEnd < 0: break
         if codeEnd == codeStart:
             # (nothing in there: not a tag)

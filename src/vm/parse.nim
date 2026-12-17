@@ -306,6 +306,12 @@ template parseString(p: var Parser, stopper: char = Quote) =
                             add(p.value, "\\")
                             add(p.value, p.buf[pos+1])
                             inc(pos, 2)
+                elif p.buf[pos+1] == stopper:
+                    add(p.value, stopper)
+                    inc(pos, 2)
+                elif p.buf[pos+1] == '\\':
+                    add(p.value, "\\\\")
+                    inc(pos, 2)
                 else:
                     add(p.value, p.buf[pos])
                     inc(pos)
