@@ -1,71 +1,71 @@
 import relative {../../commons/functions}!
 
 
-suite "get" [
+describe "get" [
 
-    test.async "indexes strings" [
+    it.async "indexes strings" [
         s: "Arturo"
         i: 0
-        assert -> 'r' = get s 1
-        assert -> 'r' = s\1
-        assert -> 'r' = s\[i + 1]
-        assert -> "Art" = get s 0..2
-        assert -> "Artur" = get s 0..4
-        assert -> "Arturo" = get s 0..5
-        assert -> "orutrA" = get s 5..0
-        assert -> "rutrA" = get s 4..0
-        assert -> "trA" = get s 2..0
-        assert -> "r" = get s 1..1
-        assert -> "Art" = s\[0..2]
-        assert -> "Artur" = s\[0..4]
-        assert -> "Arturo" = s\[0..5]
-        assert -> "orutrA" = s\[5..0]
-        assert -> "rutrA" = s\[4..0]
-        assert -> "trA" = s\[2..0]
-        assert -> "r" = s\[1..1]
+        expects -> 'r' = get s 1
+        expects -> 'r' = s\1
+        expects -> 'r' = s\[i + 1]
+        expects -> "Art" = get s 0..2
+        expects -> "Artur" = get s 0..4
+        expects -> "Arturo" = get s 0..5
+        expects -> "orutrA" = get s 5..0
+        expects -> "rutrA" = get s 4..0
+        expects -> "trA" = get s 2..0
+        expects -> "r" = get s 1..1
+        expects -> "Art" = s\[0..2]
+        expects -> "Artur" = s\[0..4]
+        expects -> "Arturo" = s\[0..5]
+        expects -> "orutrA" = s\[5..0]
+        expects -> "rutrA" = s\[4..0]
+        expects -> "trA" = s\[2..0]
+        expects -> "r" = s\[1..1]
     ]
 
 ]
 
-suite "get - date" [
+describe "get - date" [
 
-    test.async "returns the correct month and day" [
+    it.async "returns the correct month and day" [
         d: to :date .format: "MMM dd" "Jan 15"
-        assert -> 1 = d\month
-        assert -> 15 = d\day
+        expects -> 1 = d\month
+        expects -> 15 = d\day
     ]
 
 ]
 
-suite "get - binary" [
+describe "get - binary" [
 
-    test.async "reads numeric bytes" [
+    it.async "reads numeric bytes" [
         bi: to :binary 65000
-        assert -> 0xE8 = get bi 1
+        expects -> 0xE8 = get bi 1
     ]
 
 ]
 
-suite "get - dictionary" [
+describe "get - dictionary" [
 
-    test.async "retrieves values through symbols and strings" [
+    it.async "retrieves values through symbols and strings" [
         user: #[
             name: "John"
             surname: "Doe"
         ]
 
-        assert -> "John" = user\name
-        assert -> "John" = user\["name"]
-        assert -> "John" = get user 'name
-        assert -> "Doe" = get user 'surname
-        assert -> "Doe" = user\["surname"]
+        expects -> "John" = user\name
+        expects -> "John" = user\["name"]
+        expects -> "John" = get user 'name
+        expects -> "Doe" = get user 'surname
+        expects -> "Doe" = user\["surname"]
     ]
 
 ]
 
-suite "get - object" [
+describe "get - object" [
 
-    test.async "matches property accessors" [
+    it.async "matches property accessors" [
         define :person [
             init: method [name, surname][
                 this\name: capitalize name
@@ -74,14 +74,14 @@ suite "get - object" [
         ]
 
         p: to :person ["John" "Doe"]
-        assert -> "John" = get p 'name
-        assert -> "Doe" = get p 'surname
-        assert -> "John" = get p "name"
-        assert -> "Doe" = get p "surname"
-        assert -> "John" = p\name
-        assert -> "Doe" = p\surname
-        assert -> "John" = p\["name"]
-        assert -> "Doe" = p\["surname"]
+        expects -> "John" = get p 'name
+        expects -> "Doe" = get p 'surname
+        expects -> "John" = get p "name"
+        expects -> "Doe" = get p "surname"
+        expects -> "John" = p\name
+        expects -> "Doe" = p\surname
+        expects -> "John" = p\["name"]
+        expects -> "Doe" = p\["surname"]
     ]
 
 ]
@@ -108,61 +108,61 @@ suite "get - object" [
 
 ; ]
 
-suite "get - block and ranges" [
+describe "get - block and ranges" [
 
-    test.async "indexes blocks and range sequences" [
+    it.async "reads block elements at zero-based indexes" [
         block: ["zero" "one" "two"]
-        assert -> "zero" = get block 0
-        assert -> "zero" = block\0
-        assert -> "one" = get block 1
-        assert -> "one" = block\1
-        assert -> "two" = get block 2
-        assert -> "two" = block\2
+        expects -> "zero" = get block 0
+        expects -> "zero" = block\0
+        expects -> "one" = get block 1
+        expects -> "one" = block\1
+        expects -> "two" = get block 2
+        expects -> "two" = block\2
     ]
 
-    test.async "gets values from ranges" [
-        assert -> 1 = get range 0 10 1
-        assert -> 5 = get 5..10 0
+    it.async "gets values from ranges" [
+        expects -> 1 = get range 0 10 1
+        expects -> 5 = get 5..10 0
     ]
 
 ]
 
-suite "get - bytecode" [
+describe "get - bytecode" [
 
-    test.async "provides metadata members" [
+    it.async "provides metadata members" [
         bt: to.intrepid :bytecode [print "hello"]
-        assert -> ["hello"] = bt\data
-        assert -> [32 189 224] = bt\code
-        assert -> ["hello"] = get bt 'data
-        assert -> [32 189 224] = get bt 'code
-        assert -> ["hello"] = get bt "data"
-        assert -> [32 189 224] = get bt "code"
-        assert -> ["hello"] = bt\["data"]
-        assert -> [32 189 224] = bt\["code"]
+        expects -> ["hello"] = bt\data
+        expects -> [32 189 224] = bt\code
+        expects -> ["hello"] = get bt 'data
+        expects -> [32 189 224] = get bt 'code
+        expects -> ["hello"] = get bt "data"
+        expects -> [32 189 224] = get bt "code"
+        expects -> ["hello"] = bt\["data"]
+        expects -> [32 189 224] = bt\["code"]
     ]
 
 ]
 
-suite "get - complex" [
+describe "get - complex" [
 
-    test.async "exposes real and imaginary parts" [
+    it.async "exposes real and imaginary parts" [
         a: to :complex [1 2]
-        assert -> 1 = a\re
-        assert -> 2 = a\im
-        assert -> 1 = a\real
-        assert -> 2 = a\imaginary
-        assert -> 1 = a\["re"]
-        assert -> 1 = a\["real"]
-        assert -> 2 = a\["im"]
-        assert -> 2 = a\["imaginary"]
-        assert -> 1 = get a 're
-        assert -> 1 = get a 'real
-        assert -> 2 = get a 'im
-        assert -> 2 = get a 'imaginary
-        assert -> 1 = a\0
-        assert -> 2 = a\1
-        assert -> 1 = get a 0
-        assert -> 2 = get a 1
+        expects -> 1 = a\re
+        expects -> 2 = a\im
+        expects -> 1 = a\real
+        expects -> 2 = a\imaginary
+        expects -> 1 = a\["re"]
+        expects -> 1 = a\["real"]
+        expects -> 2 = a\["im"]
+        expects -> 2 = a\["imaginary"]
+        expects -> 1 = get a 're
+        expects -> 1 = get a 'real
+        expects -> 2 = get a 'im
+        expects -> 2 = get a 'imaginary
+        expects -> 1 = a\0
+        expects -> 2 = a\1
+        expects -> 1 = get a 0
+        expects -> 2 = get a 1
     ]
 
 ]
