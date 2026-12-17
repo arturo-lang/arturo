@@ -88,3 +88,19 @@ suite "Test :string operations" [
     ]
 
 ]
+
+describe "chop on Unicode strings" [
+    it.async "chops a trailing multibyte character" [
+        expects -> "hell" = chop "hellé"
+    ]
+
+    it.async "chops the requested number of Unicode characters" [
+        expects -> "hel" = chop.times:2 "hellé"
+    ]
+
+    it.async "chops a multibyte character in place" [
+        input: "hellé"
+        chop 'input
+        expects -> "hell" = input
+    ]
+]
