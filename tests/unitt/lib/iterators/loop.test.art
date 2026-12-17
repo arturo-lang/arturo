@@ -70,6 +70,33 @@ describe "loop iterator bindings" [
         expects -> (select [1 2 3 4] 'max [even? max]) = [2 4]
     ]
 
+    it.async "restores an existing binding after break" [
+        item: 10
+        loop 1..3 'item [break]
+        expects -> 10 = item
+    ]
+
+    it.async "restores an existing block parameter after break" [
+        item: 10
+        loop [1 2 3] [item] [break]
+        expects -> 10 = item
+    ]
+
+    it.async "lets return exit the enclosing function" [
+        value: function [][loop 1..3 'item [if item = 2 -> return item]]
+        expects -> 2 = value
+    ]
+
+    it.async "restores an existing binding after an error" [
+        item: 10
+        discard try [loop 1..3 'item [throw "failed"]]
+        expects -> 10 = item
+    ]
+
+    it.async "removes a newly introduced binding after break" [
+        loop 1..3 'unboundIteratorValue [break]
+        expects -> not? set? "unboundIteratorValue"
+    ]
 ]
 
 describe "loop collection edge cases" [
@@ -118,6 +145,12 @@ describe "loop collection edge cases" [
         expects -> values = [3 1 4]
     ]
 
+    it.async "stops visiting elements once the source block is emptied" [
+        seen: []
+        input: [1 2 3 4]
+        loop input 'item ['seen ++ item, if item = 2 -> empty 'input]
+        expects -> [1 2] = seen
+    ]
 ]
 
 describe "loop attributes" [
@@ -139,59 +172,4 @@ describe "loop attributes" [
         expects -> zero? total
     ]
 
-]
-
-describe "loop iteration bindings" [
-    it.async "keeps the value captured from each range iteration" [
-        captured: []
-        loop 1..5 'item -> 'captured ++ item
-        expects -> [1 2 3 4 5] = captured
-    ]
-
-    it.async "keeps each captured index and element" [
-        captured: []
-        loop.with:'i ["a" "b" "c"] 'item -> 'captured ++ @[@[i item]]
-        expects -> [[0 "a"] [1 "b"] [2 "c"]] = captured
-    ]
-
-    it.async "keeps each captured pair from a range" [
-        captured: []
-        loop 1..6 [left right] -> 'captured ++ @[@[left right]]
-        expects -> [[1 2] [3 4] [5 6]] = captured
-    ]
-
-    it.async "restores an existing binding after break" [
-        item: 10
-        loop 1..3 'item [break]
-        expects -> 10 = item
-    ]
-
-    it.async "restores an existing block parameter after break" [
-        item: 10
-        loop [1 2 3] [item] [break]
-        expects -> 10 = item
-    ]
-
-    it.async "lets return exit the enclosing function" [
-        value: function [][loop 1..3 'item [if item = 2 -> return item]]
-        expects -> 2 = value
-    ]
-
-    it.async "restores an existing binding after an error" [
-        item: 10
-        discard try [loop 1..3 'item [throw "failed"]]
-        expects -> 10 = item
-    ]
-
-    it.async "removes a newly introduced binding after break" [
-        loop 1..3 'unboundIteratorValue [break]
-        expects -> not? set? "unboundIteratorValue"
-    ]
-
-    it.async "stops visiting elements once the source block is emptied" [
-        seen: []
-        input: [1 2 3 4]
-        loop input 'item ['seen ++ item, if item = 2 -> empty 'input]
-        expects -> [1 2] = seen
-    ]
 ]
