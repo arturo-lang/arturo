@@ -46,3 +46,65 @@ suite "pop" [
     ]
 
 ]
+
+describe "pop on Unicode strings" [
+    it.async "returns the last Unicode character" [
+        input: "aé€😀"
+        value: pop 'input
+        expects -> '😀' = value
+    ]
+
+    it.async "removes exactly one Unicode character" [
+        input: "aé€😀"
+        discard pop 'input
+        expects -> "aé€" = input
+    ]
+
+    it.async "returns the requested suffix in characters" [
+        input: "aé€"
+        value: pop.n:2 'input
+        expects -> "é€" = value
+    ]
+
+    it.async "keeps the prefix after removing a Unicode suffix" [
+        input: "aé€"
+        discard pop.n:2 'input
+        expects -> "a" = input
+    ]
+]
+
+describe "pop on short collections" [
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[[1 2 3]] @["hé"]]
+    ] "returns all elements when the count exceeds the size" [
+        remaining: new input
+        value: pop.n:5 'remaining
+        expects -> input = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[@[[1 2 3] []] @["hé" ""]]
+    ] "empties the collection when the count exceeds its size" [
+        remaining: new input
+        discard pop.n:5 'remaining
+        expects -> expected = remaining
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[[]] @[""]]
+    ] "returns null when popping one element from an empty collection" [
+        value: pop 'input
+        expects -> null = value
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[[]] @[""]]
+    ] "returns an empty value of the same type when popping multiple elements" [
+        value: pop.n:2 'input
+        expects -> input = value
+    ]
+]
