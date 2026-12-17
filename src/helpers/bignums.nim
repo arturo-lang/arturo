@@ -13,7 +13,7 @@
 # Libraries
 #=======================================
 
-import math, os
+import bitops, math, os
 
 import extras/gmp
 import extras/mpfr
@@ -1038,6 +1038,32 @@ func `shl`*(x: Int, y: culong): Int =
 
 func `shlI`*(x: Int, y: culong) =
     mpz_mul_2exp(x[], x[], y)
+
+#-----------------------
+# Limits
+#-----------------------
+
+const
+    MaxBits = 4294967296.0      # over a billion digits: 512MB
+
+func requireBits(bits: float) {.inline.} =
+    if unlikely(bits > MaxBits):
+        raise newException(OverflowDefect, "number too large")
+
+func bitsOf(x: int | Int): float =
+    when x is Int: float(mpz_sizeinbase(x[], 2))
+    else: float(1 + fastLog2((if x < 0: uint(not x) + 1 else: uint(x)) or 1))
+
+func powExponent*(x: int | Int, y: int): culong =
+    ## the exponent, for `pow`: if the result would be way too large, it's
+    ## an error (otherwise, we'd run out of memory - or the library would abort)
+    requireBits((bitsOf(x) - 1) * float(y))
+    culong(y)
+
+func shlCount*(x: Int, y: int): culong =
+    ## same, for `shl`
+    requireBits(bitsOf(x) + float(y))
+    culong(y)
 
 #-----------------------
 # Output
