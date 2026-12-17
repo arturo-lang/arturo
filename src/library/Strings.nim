@@ -92,21 +92,21 @@ proc renderInterpolated(s: string, scoped: bool): string =
             if not value.isNil:
                 result.add($(value))
 
-proc renderEmbedded(s: string, scoped: bool): string =
-    let opening = s.find("<||")
-    if opening < 0 or s.find("||>", opening + 3) < 0:
-        return s
-
+proc renderTemplate(s: string, scoped: bool): string =
     let key = if scoped: "\0" & s else: s
     var evaled = templateStore.getOrDefault(key, nil)
     if evaled.isNil or not evaled.isUpToDate():
-        # make necessary substitutions
-        let code = "««" & s.replace("<||=","<|| to :string ").multiReplace(
-            ("||>","««"),
-            ("<||","»»")
-        ) & "»»"
+        let pieces = splitTags(s, "<|", "|>")
+        if pieces.len == 1:
+            return s
 
-        # parse string template
+        # the whole template becomes code, with its text as strings
+        # (so that code can go around it: `<| if x [ |> ... <| ] |>`)
+        var code: string
+        for i, piece in pieces:
+            if i mod 2 == 0: code.add("««" & piece & "»»")
+            else: code.add(piece & "\n")
+
         let parsed = doParse(code, isFile=false)
         if scoped: markAsScopedCode(parsed)
         let (translation, canStore) = doEvalAndCheckSafety(parsed)
@@ -120,10 +120,10 @@ proc renderEmbedded(s: string, scoped: bool): string =
     let arr: ValueArray = sTopsFrom(stop)
     SP = stop
 
-    # and join the different strings
+    # and join whatever there is
     for v in arr:
-        if (not v.isNil) and v.kind==String:
-            result.add(v.s)
+        if (not v.isNil) and v.kind notin {Null, Nothing}:
+            result.add($(v))
 
 #=======================================
 # Definitions
@@ -855,7 +855,7 @@ proc defineModule*(moduleName: string) =
             "once"      : ({Logical},"render just once (default)"),
             "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
             "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render"),
-            "template"  : ({Logical},"render as a template")
+            "template"  : ({Logical},"render as a template, with <| code |> tags - also around text")
         },
         returns     = {String,Block,Nothing},
         example     = """
@@ -874,6 +874,16 @@ proc defineModule*(moduleName: string) =
         greeting: "Hello |name|"
         print render "|greeting|!"                    ; Hello |name|!
         print render.recursive "|greeting|!"          ; Hello John!
+        ..........
+        fruit: ["apple" "banana"]
+        print render.template {
+            <ul>
+            <| loop fruit 'f [ |><li><| f |></li><| ] |>
+            </ul>
+        }
+        ; <ul>
+        ; <li>apple</li><li>banana</li>
+        ; </ul>
         """:
             #=======================================================
             discard hadAttr("once")
@@ -906,7 +916,7 @@ proc defineModule*(moduleName: string) =
 
             while true:
                 let rendered = (
-                    if templated: renderEmbedded(res, scoped)
+                    if templated: renderTemplate(res, scoped)
                     else: renderInterpolated(res, scoped)
                 )
                 let finished = (not recursive) or rendered == res
