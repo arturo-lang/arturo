@@ -483,6 +483,45 @@ do [
     passed
 ]
 
+topic « render - .template: with given tags
+do [
+    name: "John"
+    items: ["a" "b"]
+    ensure -> "Hi John!" = render.template: ["#{" "}"] "Hi #{name}!"
+    ensure -> "Hi John, <| name |>!" = render.template: ["<%" "%>"] "Hi <% name %>, <| name |>!"
+    ensure -> "<ul><li>a</li><li>b</li></ul>" = render.template: ["{{" "}}"] "<ul>{{ loop items 'i [ }}<li>{{ i }}</li>{{ ] }}</ul>"
+    ensure -> "Hi John!" = render.template: ["$" "$"] "Hi $name$!"
+    passed
+
+    ; the closing tag, inside the code's strings
+    ensure -> "<a}b>" = render.template: ["#{" "}"] "<#{\"a}b\"}>"
+    ensure -> "<3>" = render.template: ["#{" "}"] "<#{size {a b}}>"
+    passed
+
+    ; the same text, with different tags
+    sample: "<| name |> #{name}"
+    ensure -> "John #{name}" = render.template sample
+    ensure -> "<| name |> John" = render.template: ["#{" "}"] sample
+    ensure -> "John #{name}" = render.template sample
+    passed
+
+    ; along with the other options
+    ensure -> ["Hi " "John" "!"] = render.template: ["#{" "}"].parts "Hi #{name}!"
+    inner: "#{name}"
+    ensure -> "Hi #{name}!" = render.template: ["#{" "}"] "Hi #{inner}!"
+    ensure -> "Hi John!" = render.template: ["#{" "}"].recursive "Hi #{inner}!"
+    render.template: ["#{" "}"] 'inner
+    ensure -> "John" = inner
+    passed
+
+    ; not proper tags
+    ensure -> throws? [render.template: ["#{"] "Hi #{name}!"]
+    ensure -> throws? [render.template: ["#{" ""] "Hi #{name}!"]
+    ensure -> throws? [render.template: ["" "}"] "Hi #{name}!"]
+    ensure -> throws? [render.template: ["#{" 1] "Hi #{name}!"]
+    passed
+]
+
 topic « replace
 do [
     str: "hello"
