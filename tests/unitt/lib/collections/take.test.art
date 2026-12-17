@@ -123,9 +123,7 @@ describe "take in-place" [
         take 'input 2
         expects -> "hé" = input
     ]
-]
 
-describe "take across count boundaries in place" [
     it.async.cases: #[
         args: [count expected]
         rows: @[[1 "a"] [3 "art"] [4 "art"] @[(neg 2) "rt"] @[(neg 3) "art"] @[(neg 4) "art"]]
