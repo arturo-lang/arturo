@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "map" [
 
     it.async "map with empty block" [
         expects -> equal? [] map [] 'x -> x*x
@@ -32,9 +32,6 @@ describe "Allowed Operations" [
         expects -> equal? [[1 2] [3 4] [5 6]] map 1..6 [x y] -> @[x y]
     ]
 
-]
-
-describe "map control flow and source changes" [
     it.async "omits the current range element after continue" [
         actual: map 1..5 'item [if item = 3 -> continue item]
         expects -> [1 2 4 5] = actual
