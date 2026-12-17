@@ -13,6 +13,10 @@
 no more
 2 changed 
 9
+function
+10
+function
+15
 
 >> a deep recursion is fine
 [+] passed!

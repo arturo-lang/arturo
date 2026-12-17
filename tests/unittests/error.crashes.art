@@ -57,6 +57,23 @@ swapped: function [n][ n + 1 ]
 do [ swapped: function [n][ n - 1 ] ]
 print swapped 10
 
+define :adder [
+    init: method [by][ this\by: by ]
+    amount: method [][ this\by ]
+    add: method [x][ x + this\by ]
+]
+ten: to :adder [10]!
+viaMethod: function [x][ "function" ]
+loop 1..2 'i [
+    print viaMethod ten
+    viaMethod: var 'ten\amount
+]
+viaMethodToo: function [x y][ "function" ]
+loop 1..2 'i [
+    print viaMethodToo ten 5
+    viaMethodToo: var 'ten\add
+]
+
 topic "a deep recursion is fine"
 do [
     ensure -> "3000" = strip run "deep-recursion"

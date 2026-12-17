@@ -220,14 +220,19 @@ proc followToCall(path: Value): Value {.noinline.} =
     elif result.kind == Method:
         push owner
 
+proc callReplaced(v: Value, name: string) {.noinline.} =
+    ## It was a function when the code calling it was compiled,
+    ## but it's been set to something else: so, if it's
+    ## not a method, it's just its value
+    if v.kind == Method: callMethod(v, name)
+    else: push v
+
 template callSymbol(sym: Value, name: string):untyped =
     let fun = sym
     if likely(fun.kind == Function):
         callFunction(fun, name)
     else:
-        # it's been set to something else, after the code
-        # calling it was compiled: so, it's just its value
-        stack.push(fun)
+        callReplaced(fun, name)
 
 template callByIndex(idx: int):untyped =
     callSymbol(FetchSymById(cnst[idx]), cnst[idx].s)
