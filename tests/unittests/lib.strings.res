@@ -117,3 +117,15 @@ false false false false
 true
 false false false false false false 
 false
+
+>> prefix? / suffix? with a regex
+true
+true
+true
+false
+false
+true
+true
+false
+false
+true
