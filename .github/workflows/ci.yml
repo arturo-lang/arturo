@@ -179,7 +179,7 @@ jobs:
                     fi
                 fi
 
-            - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+            - if: env.arturoCanRun == 'true' && matrix.os != 'freebsd' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Add Arturo package binaries to PATH
               run: |
                 if [ "${{ matrix.os }}" = "windows" ]; then
@@ -192,10 +192,22 @@ jobs:
 
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Install Unitt
+              timeout-minutes: 5
               run: |
-                if ! arturo -p install unitt 4.0.0; then
-                    exit 1
+                launcher="$HOME/.arturo/packages/bin/unitt"
+                if [ "${{ matrix.os }}" = "windows" ]; then
+                    launcher="$USERPROFILE/.arturo/packages/bin/unitt.bat"
                 fi
+
+                # The package installer can return success after a download error.
+                for delay in 0 5 15; do
+                    sleep "$delay"
+                    if arturo -p install unitt 4.0.0 && [ -f "$launcher" ]; then
+                        exit 0
+                    fi
+                done
+                echo "Unitt installation failed to create $launcher" >&2
+                exit 1
 
             - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt
