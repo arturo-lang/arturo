@@ -1,69 +1,97 @@
 windows?: (sys\os = "windows")
 
-suite "split" [
+describe "split" [
 
-    test.async "splits :string into [:char]" [
-        assert -> ["A" "r" "t" "u" "r" "o"] = split "Arturo"
+    it.async "splits :string into [:char]" [
+        expects -> ["A" "r" "t" "u" "r" "o"] = split "Arturo"
     ]
 
-    test.async "splits :string in-place" [
+    it.async "splits :string in-place" [
         str: "Arturo"
         split 'str
-        assert -> ["A" "r" "t" "u" "r" "o"] = str
+        expects -> ["A" "r" "t" "u" "r" "o"] = str
     ]
 
-    test.async "keeps blocks intact when not chunking" [
-        assert -> [[1 2 3] [4 5 6] [7 8]] = split [[1 2 3] [4 5 6] [7 8]]
+    it.async "keeps blocks intact when not chunking" [
+        expects -> [[1 2 3] [4 5 6] [7 8]] = split [[1 2 3] [4 5 6] [7 8]]
     ]
 
-    test.async "splits nested in-place values" [
+    it.async "splits nested in-place values" [
         example: #[values: "Arturo"]
         expected: #[values: ["A" "r" "t" "u" "r" "o"]]
 
         split 'example\values
-        assert -> expected = example
+        expects -> expected = example
     ]
 
 ]
 
-suite "split.every" [
+describe "split.every" [
 
-    test.async "splits :string into [:string]" [
-        assert -> ["Art" "uro"] = split.every: 3 "Arturo"
+    it.async "splits :string into [:string]" [
+        expects -> ["Art" "uro"] = split.every: 3 "Arturo"
     ]
 
-    test.async "splits :string in-place" [
+    it.async "splits :string in-place" [
         str: "Arturo"
         split.every: 3 'str
-        assert -> ["Art" "uro"] = str
+        expects -> ["Art" "uro"] = str
     ]
 
-    test.async "groups :block elements by chunk size" [
-        assert -> [[1 2 3] [4 5 6] [7 8]] = split.every: 3 [1 2 3 4 5 6 7 8]
+    it.async "groups :block elements by chunk size" [
+        expects -> [[1 2 3] [4 5 6] [7 8]] = split.every: 3 [1 2 3 4 5 6 7 8]
     ]
 
-    test.async "splits :block in-place" [
+    it.async "splits :block in-place" [
         example: [1 2 3 4 5 6 7 8]
         split.every: 3 'example
-        assert -> [[1 2 3] [4 5 6] [7 8]] = example
+        expects -> [[1 2 3] [4 5 6] [7 8]] = example
+    ]
+
+    it.async "rejects a zero chunk size for a string" [
+        expects -> throws? [split.every: 0 "abc"]
+    ]
+
+    it.async "rejects a zero chunk size for a block" [
+        expects -> throws? [split.every: 0 [1 2 3]]
+    ]
+
+    it.async "rejects a negative chunk size for a string" [
+        expects -> throws? [split.every: neg 1 "abc"]
+    ]
+
+    it.async "rejects a negative chunk size for a block" [
+        expects -> throws? [split.every: neg 1 [1 2 3]]
+    ]
+
+    it.async "rejects a zero chunk size for an in-place split" [
+        input: [1 2 3]
+        rejected?: throws? [split.every: 0 'input]
+        expects -> rejected?
+    ]
+
+    it.async "preserves the input after rejecting an in-place split" [
+        input: [1 2 3]
+        rejected?: throws? [split.every: 0 'input]
+        expects -> [1 2 3] = input
     ]
 ]
 
-suite "split.words" [
+describe "split.words" [
 
-    test.async "splits a :string by spaces" [
-        assert -> ["Arturo" "Programming" "Language"]
+    it.async "splits a :string by spaces" [
+        expects -> ["Arturo" "Programming" "Language"]
             = split.words "Arturo Programming Language"
     ]
 
-    test.async "splits a :string by word in-place" [
+    it.async "splits a :string by word in-place" [
         str: "Arturo Programming Language"
         split.words 'str
-        assert -> ["Arturo" "Programming" "Language"] = str
+        expects -> ["Arturo" "Programming" "Language"] = str
     ]
 
-    test.async ".word takes precedence over .every" [
-        assert.be: 'equal? [
+    it.async ".word takes precedence over .every" [
+        expects.be: 'equal? [
             split.words "Arturo Programming Language"
             split.words.every:2 "Arturo Programming Language"
         ]
@@ -72,7 +100,7 @@ suite "split.words" [
 ]
 
 
-suite "split.lines" [
+describe "split.lines" [
     example: {
         {
             "object": "value",
@@ -81,25 +109,25 @@ suite "split.lines" [
     }
 
     expected: [
-        "{" 
-        "    \"object\": \"value\"," 
-        "    \"array\": [\"value\", \"value\"]," 
+        "{"
+        "    \"object\": \"value\","
+        "    \"array\": [\"value\", \"value\"],"
         "}"
     ]
 
-    test.async "splits :string by newline" [
-        assert -> expected = split.lines example
+    it.async "splits :string by newline" [
+        expects -> expected = split.lines example
     ]
 
-    test.async "splits :string by newline in-place" [
+    it.async "splits :string by newline in-place" [
         example: new example
         split.lines 'example
-        assert -> expected = example
+        expects -> expected = example
     ]
 
-    test.async ".lines takes precedence over .every" [
-        assert.be: 'equal? [
-            split.lines example 
+    it.async ".lines takes precedence over .every" [
+        expects.be: 'equal? [
+            split.lines example
             split.lines.every:2 example
         ]
     ]
@@ -107,7 +135,7 @@ suite "split.lines" [
 ]
 
 
-suite "split.by" [
+describe "split.by" [
 
     example2: {
         Arturo is an independently-developed,
@@ -118,164 +146,134 @@ suite "split.by" [
         and Lisp.
     }
     expected2: [
-        "Arturo is an independently" 
+        "Arturo is an independently"
         "developed"
         "modern programming language"
         "vaguely related to various other ones"
         " including but not limited to"
-        "Logo" 
-        " Rebol" 
-        " Forth" 
-        " Ruby" 
+        "Logo"
+        " Rebol"
+        " Forth"
+        " Ruby"
         " Haskell"
-        " D" 
-        " Smalltalk" 
-        " Tcl" 
+        " D"
+        " Smalltalk"
+        " Tcl"
         "and Lisp"
     ]
 
-    test.async "splits :string by :char" [
-        assert -> ["Arturo" " Nim" " Ruby"] = split.by: "," "Arturo, Nim, Ruby"
+    it.async "splits :string by :char" [
+        expects -> ["Arturo" " Nim" " Ruby"] = split.by: "," "Arturo, Nim, Ruby"
     ]
 
-    test.async "splits :string by :char in-place" [
+    it.async "splits :string by :char in-place" [
         str: "Arturo, Nim, Ruby"
         split.by: "," 'str
-        assert -> ["Arturo" " Nim" " Ruby"] = str
+        expects -> ["Arturo" " Nim" " Ruby"] = str
     ]
 
-    test.async "splits :string by :string" [
-        assert -> ["Arturo" "Nim" "Ruby"] = split.by: ", " "Arturo, Nim, Ruby"
+    it.async "splits :string by :string" [
+        expects -> ["Arturo" "Nim" "Ruby"] = split.by: ", " "Arturo, Nim, Ruby"
     ]
 
-    test.async "splits :string by :string in-place" [
+    it.async "splits :string by :string in-place" [
         str: "Arturo, Nim, Ruby"
         split.by: ", " 'str
-        assert -> ["Arturo" "Nim" "Ruby"] = str
+        expects -> ["Arturo" "Nim" "Ruby"] = str
     ]
 
-    test.async "splits :string by :regex" [
-        assert -> ["Arturo" "Nim" "Ruby"] = split.by: {/,/} "Arturo,Nim,Ruby"
+    it.async "splits :string by :regex" [
+        expects -> ["Arturo" "Nim" "Ruby"] = split.by: {/,/} "Arturo,Nim,Ruby"
     ]
 
-    test.async "splits :string by :regex in-place" [
+    it.async "splits :string by :regex in-place" [
         str: "Arturo,Nim,Ruby"
         split.by: {/,/} 'str
-        assert -> ["Arturo" "Nim" "Ruby"] = str
+        expects -> ["Arturo" "Nim" "Ruby"] = str
     ]
 
-    test.async "splits :string by multiple delimiters" [
-        assert -> expected2 = split.by: ["," "-" ":" "\n" "."] example2
+    it.async "splits :string by multiple delimiters" [
+        expects -> expected2 = split.by: ["," "-" ":" "\n" "."] example2
     ]
 
-    test.async "splits :string by multiple delimiters in-place" [
+    it.async "splits :string by multiple delimiters in-place" [
         example2: new example2
         split.by: ["," "-" ":" "\n" "."] 'example2
-        assert -> expected2 = example2
+        expects -> expected2 = example2
     ]
 
 ]
 
-suite "split.at" [
+describe "split.at" [
 
-    test.async "splits :string at the given index" [
-        assert -> ["hell" "oworld"] = split.at: 4 "helloworld"
+    it.async "splits :string at the given index" [
+        expects -> ["hell" "oworld"] = split.at: 4 "helloworld"
     ]
 
-    test.async "splits :string at the given index in-place" [
+    it.async "splits :string at the given index in-place" [
         str: "helloworld"
         split.at: 4 'str
-        assert -> ["hell" "oworld"] = str
+        expects -> ["hell" "oworld"] = str
     ]
 
-    test.async "splits :block at the given index" [
-        assert -> [["Arturo" " Nim" " Ruby" " Python"] [" C" " CoffeeScript"]]
+    it.async "splits :block at the given index" [
+        expects -> [["Arturo" " Nim" " Ruby" " Python"] [" C" " CoffeeScript"]]
             = split.at: 4 ["Arturo" " Nim" " Ruby" " Python" " C" " CoffeeScript"]
     ]
 
-    test.async "splits :block at the given index in-place" [
+    it.async "splits :block at the given index in-place" [
         arr: ["Arturo" " Nim" " Ruby" " Python" " C" " CoffeeScript"]
         split.at: 4 'arr
-        assert -> [["Arturo" " Nim" " Ruby" " Python"] [" C" " CoffeeScript"]] = arr
-    ]
-]
-
-suite "split.path" [
-
-    test.async "splits unix paths" [
-        assert -> ["directory" "wofilerld"] = split.path "directory/wofilerld"
-        assert -> ["usr" "bin"] = split.path "/usr/bin"
+        expects -> [["Arturo" " Nim" " Ruby" " Python"] [" C" " CoffeeScript"]] = arr
     ]
 
-    test.async "splits unix paths in-place" [
-        p: "directory/wofilerld"
-        split.path 'p
-        assert -> ["directory" "wofilerld"] = p
-    
-        p2: "/usr/bin"
-        split.path 'p2
-        assert -> ["usr" "bin"] = p2
-    ]
-
-    test.skip: not? windows? "splits windows specific paths" [
-        assert -> ["directory" "wofilerld"] = split.path "directory\\wofilerld"
-        assert -> ["usr" "bin"] = split.path "\\usr\\bin"
-    ]
-
-    test.skip: not? windows? "splits windows specific paths in-place" [
-        p: "directory\\wofilerld"
-        split.path 'p
-        assert -> ["directory" "wofilerld"] = p
-    
-        p2: "\\usr\\bin"
-        split.path 'p2
-        assert -> ["usr" "bin"] = p2
-    ]
-
-]
-
-describe "split bounds" [
-    it "rejects a zero chunk size for a string" [
-        expects -> throws? [split.every: 0 "abc"]
-    ]
-
-    it "rejects a zero chunk size for a block" [
-        expects -> throws? [split.every: 0 [1 2 3]]
-    ]
-
-    it "rejects a negative chunk size for a string" [
-        expects -> throws? [split.every: neg 1 "abc"]
-    ]
-
-    it "rejects a negative chunk size for a block" [
-        expects -> throws? [split.every: neg 1 [1 2 3]]
-    ]
-
-    it "returns an empty right block when the index exceeds the length" [
+    it.async "returns an empty right block when the index exceeds the length" [
         expects -> [[1 2 3] []] = split.at: 10 [1 2 3]
     ]
 
-    it "returns an empty right string when the index exceeds the length" [
+    it.async "returns an empty right string when the index exceeds the length" [
         expects -> ["abc" ""] = split.at: 10 "abc"
     ]
 
-    it "rejects a negative block index" [
+    it.async "rejects a negative block index" [
         expects -> throws? [split.at: neg 1 [1 2 3]]
     ]
 
-    it "rejects a negative string index" [
+    it.async "rejects a negative string index" [
         expects -> throws? [split.at: neg 1 "abc"]
     ]
+]
 
-    it "rejects a zero chunk size for an in-place split" [
-        input: [1 2 3]
-        rejected?: throws? [split.every: 0 'input]
-        expects -> rejected?
+describe "split.path" [
+
+    it.async "splits unix paths" [
+        expects -> ["directory" "wofilerld"] = split.path "directory/wofilerld"
+        expects -> ["usr" "bin"] = split.path "/usr/bin"
     ]
 
-    it "preserves the input after rejecting an in-place split" [
-        input: [1 2 3]
-        rejected?: throws? [split.every: 0 'input]
-        expects -> [1 2 3] = input
+    it.async "splits unix paths in-place" [
+        p: "directory/wofilerld"
+        split.path 'p
+        expects -> ["directory" "wofilerld"] = p
+
+        p2: "/usr/bin"
+        split.path 'p2
+        expects -> ["usr" "bin"] = p2
     ]
+
+    it.async.skip: not? windows? "splits windows specific paths" [
+        expects -> ["directory" "wofilerld"] = split.path "directory\\wofilerld"
+        expects -> ["usr" "bin"] = split.path "\\usr\\bin"
+    ]
+
+    it.async.skip: not? windows? "splits windows specific paths in-place" [
+        p: "directory\\wofilerld"
+        split.path 'p
+        expects -> ["directory" "wofilerld"] = p
+
+        p2: "\\usr\\bin"
+        split.path 'p2
+        expects -> ["usr" "bin"] = p2
+    ]
+
 ]
