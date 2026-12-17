@@ -123,3 +123,36 @@ suite "Test :block operations" [
     ]
 
 ]
+
+describe "prepend with mixed input types" [
+    it.async "joins two characters into a string" [
+        expects -> "ba" = prepend 'a' 'b'
+    ]
+
+    it.async "replaces an in-place character with the combined string" [
+        value: 'a'
+        prepend 'value 'b'
+        expects -> "ba" = value
+    ]
+
+    it.async "adds a whole string as one block element" [
+        expects -> ["Art" "u" "r" "o"] = prepend ["u" "r" "o"] "Art"
+    ]
+
+    it.async "adds a whole string to a block in place" [
+        value: ["u" "r" "o"]
+        prepend 'value "Art"
+        expects -> ["Art" "u" "r" "o"] = value
+    ]
+
+    it.async "adds a whole string to a block through a path" [
+        value: #[letters: ["u" "r" "o"]]
+        prepend 'value\letters "Art"
+        expects -> ["Art" "u" "r" "o"] = value\letters
+    ]
+
+    it.async "evaluates nested prepend calls from the innermost call" [
+        actual: prepend ["u" "a" "g" "e"] prepend "u" prepend "a" prepend "g" "e"
+        expects -> ["egau" "u" "a" "g" "e"] = actual
+    ]
+]
