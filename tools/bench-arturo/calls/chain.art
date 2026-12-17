@@ -1,8 +1,0 @@
-; a function that calls another one, that calls another one...
-a_: function [x][ x + 1 ]
-b_: function [x][ a_ x ]
-c_: function [x][ b_ x ]
-d_: function [x][ c_ x ]
-s: 0
-loop 1..600000 'i -> s: s + d_ i
-print s

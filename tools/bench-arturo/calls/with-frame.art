@@ -1,8 +1,0 @@
-; ...with variables of its own
-area: function [w h][
-    r: w * h
-    r
-]
-s: 0
-loop 1..1200000 'i -> s: s + area i 2
-print s

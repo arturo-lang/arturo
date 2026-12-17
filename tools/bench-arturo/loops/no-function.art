@@ -1,5 +1,0 @@
-; loops outside of any function: there's nothing to keep there
-s: 0
-loop 1..1200000 'i ->
-    loop [1 2 3] 'x -> s: s + x
-print s

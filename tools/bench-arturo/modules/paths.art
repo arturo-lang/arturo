@@ -1,8 +1,0 @@
-; public module methods, called through paths (& private ones, from inside)
-calc: module [
-    scaled: method [x][ x * 3 ]
-    combine: method.public [a b][ (\scaled a) + b ]
-]!
-s: 0
-loop 1..200000 'i -> s: s + calc\combine i 1
-print s

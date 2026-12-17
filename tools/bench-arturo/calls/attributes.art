@@ -1,5 +1,0 @@
-; ...given attributes
-scaled: function [x][ x * (attr 'by) ?? 1 ]
-s: 0
-loop 1..800000 'i -> s: s + scaled.by: 3 i
-print s

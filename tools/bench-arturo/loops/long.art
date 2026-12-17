@@ -1,7 +1,0 @@
-; just one loop, that goes on & on: nothing should change here
-sum_: function [n][
-    r: 0
-    loop 1..n 'x -> r: r + x
-    r
-]
-print sum_ 12000000

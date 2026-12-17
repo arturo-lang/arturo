@@ -1,7 +1,0 @@
-; called by others: map, select, fold
-double_: function [x][ x * 2 ]
-big?: function [x][ x > 50 ]
-xs: to :block 1..100
-s: 0
-loop 1..8000 'i -> s: s + size select map xs 'x -> double_ x 'x -> big? x
-print s
