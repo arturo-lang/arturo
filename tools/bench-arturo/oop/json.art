@@ -1,0 +1,6 @@
+; nested values to JSON
+a: #[name: "x" tags: ["a" "b" "c"] in: #[n: [1 2 [3 4 [5 6]]] m: #[k: 1 l: 2]]]
+rows: map 1..20 'i -> a
+s: 0
+loop 1..3500 'i -> s: s + size write.json rows null
+print s

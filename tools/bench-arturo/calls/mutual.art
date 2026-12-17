@@ -1,0 +1,6 @@
+; two functions, calling each other
+isEven: $[n][ (n = 0)? -> true -> isOdd n - 1 ]
+isOdd: $[n][ (n = 0)? -> false -> isEven n - 1 ]
+s: 0
+loop 1..30000 'i -> if isEven i % 40 -> s: s + 1
+print s

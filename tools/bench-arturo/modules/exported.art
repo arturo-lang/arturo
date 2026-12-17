@@ -1,0 +1,10 @@
+; exported module methods, called from (inline) functions
+offset: 1
+calc: module [
+    addUp: method.public [a b][ a + b + offset + size [1 2] ]
+]!
+export calc!
+f: function [x y][ addUp x y ]
+s: 0
+loop 1..200000 'i -> s: s + f i 2
+print s

@@ -1,0 +1,10 @@
+; more than one loop variable - & the position
+pairs: function [xs][
+    r: 0
+    loop.with:'i xs [a b] -> r: r + i + a * b
+    r
+]
+xs: [1 2 3 4]
+s: 0
+loop 1..1000000 'i -> s: s + pairs xs
+print s

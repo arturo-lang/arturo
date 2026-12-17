@@ -1,0 +1,13 @@
+; paths in Strings & templates
+define :user [
+    init: method [name][ \name: name ]
+    initial: method [][ first \name ]
+]
+d: #[name: "john" age: 5]
+u: to :user ["mary"]!
+t: {<||= u\name ||> & <||= d\name ||>}
+s: 0
+loop 1..40000 'i [
+    s: s + (size ~"|d\name| |d\age| |u\name|") + size render.template t
+]
+print s

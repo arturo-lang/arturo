@@ -1,0 +1,5 @@
+; nothing but calls: a function that does (almost) nothing
+same: function [x][ x ]
+s: 0
+loop 1..2500000 'i -> s: same i
+print s

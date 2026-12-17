@@ -1,0 +1,13 @@
+; loops in methods
+define :bag [
+    init: method [items][ \items: items ]
+    total: method [][
+        r: 0
+        loop \items 'x -> r: r + x
+        r
+    ]
+]
+b: to :bag [[1 2 3 4]]!
+s: 0
+loop 1..800000 'i -> s: s + b\total
+print s

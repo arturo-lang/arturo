@@ -1,0 +1,5 @@
+; built-in functions - that have no instruction of their own
+s: 0
+loop 1..1000000 'i -> s: s + size pad "a" 3
+loop 1..1000000 'i -> s: s + gcd @[i 12]
+print s

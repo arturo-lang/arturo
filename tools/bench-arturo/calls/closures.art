@@ -1,0 +1,6 @@
+; functions made by a function
+adder: function [n][ function.import:[n] [x][ x + n ] ]
+addFive: adder 5!
+s: 0
+loop 1..1200000 'i -> s: addFive i
+print s

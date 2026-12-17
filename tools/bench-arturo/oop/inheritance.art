@@ -1,0 +1,15 @@
+; derived types & `super`
+define :animal [
+    init: method [name][ \name: name ]
+    speak: method [n][ n + size \name ]
+]
+define :dog is :animal [
+    init: method [name age][ super name \age: age ]
+    speak: method [n][ \age + super n ]
+]
+s: 0
+loop 1..28000 'i [
+    d: to :dog ["rex" i]!
+    s: s + d\speak i
+]
+print s

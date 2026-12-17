@@ -1,0 +1,5 @@
+; ...without any parameters
+seven: function [][ 7 ]
+s: 0
+loop 1..2500000 'i -> s: s + seven
+print s

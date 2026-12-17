@@ -1,0 +1,13 @@
+; ...the loop's own variable, set by its own code
+shifted: function [xs][
+    r: 0
+    loop xs 'x [
+        x: x + 1
+        r: r + x
+    ]
+    r
+]
+xs: to :block 1..10
+s: 0
+loop 1..480000 'i -> s: s + shifted xs
+print s
