@@ -54,6 +54,10 @@ describe "in?" [
     it.async "rejects an integer when searching a string" [
         expects -> throws? [in? 5 "hello"]
     ]
+
+    it.async "uses character offsets when searching a Unicode string" [
+        expects -> in?.at:2 "l" "héllo"
+    ]
 ]
 
 
@@ -92,10 +96,4 @@ describe "in?.deep" [
         expects -> not? in?.deep "Juan" user
     ]
 
-]
-
-describe "in? on Unicode strings" [
-    it.async "uses character offsets when searching a Unicode string" [
-        expects -> in?.at:2 "l" "héllo"
-    ]
 ]
