@@ -1,6 +1,5 @@
-# TEMPORARY: how fast `render` is - v0.11.0 vs before & after the latest changes
-# (release builds with PGO), on every platform - tools/bench-arturo
-# (& the last one once more, under another name: to know how much of it is just noise)
+# TEMPORARY: how fast `render` is - v0.10.0 (as released) vs v0.11.0 & after the latest
+# changes (release builds with PGO), on every platform - tools/bench-arturo
 name: Benchmark Arturo
 
 on:
@@ -36,6 +35,18 @@ jobs:
               with:
                 path: bench-src
 
+            # (the official download: 0.10.0 can't be built with PGO)
+            - name: Arturo v0.10.0 (as released)
+              shell: bash
+              env:
+                GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                mkdir -p bins/v0.10.0
+                gh release download v0.10.0 -R arturo-lang/arturo -p "arturo-0.10.0-${{ matrix.name }}-mini.zip" -O v0.10.0.zip
+                unzip -q v0.10.0.zip -d bins/v0.10.0
+                chmod +x bins/v0.10.0/arturo*
+                bins/v0.10.0/arturo -v
+
             - name: Arturo v0.11.0 (release)
               uses: arturo-lang/setup-arturo@v2
               with:
@@ -53,34 +64,6 @@ jobs:
                 if [ "${{ matrix.os }}" = "windows" ]; then cp bin/arturo.exe bins/v0.11.0/
                 else cp -R "$arturoDistPath"/. bins/v0.11.0/; fi
                 bins/v0.11.0/arturo -v
-                # (setup-arturo can't install Nim twice in the same place)
-                rm -rf nim
-
-            - name: Clean up after the build (Windows)
-              # (setup-arturo installs MSYS2 & creates bin/ anew: it can't with them there; the next
-              # setup installs the same MSYS2 packages, so all builds find their DLLs later)
-              if: matrix.os == 'windows'
-              shell: pwsh
-              run: |
-                Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64", bin, nim -ErrorAction SilentlyContinue
-
-            - name: Arturo before (release)
-              uses: arturo-lang/setup-arturo@v2
-              with:
-                do: compile
-                token: ${{ secrets.GITHUB_TOKEN }}
-                os: ${{ matrix.os }}
-                arch: ${{ matrix.arch }}
-                src: 40f559a34365577689185a1cd2f22afe34ee316f
-                release: 'true'
-                pgo: 'true'
-
-            - name: Keep it
-              run: |
-                mkdir -p bins/before
-                if [ "${{ matrix.os }}" = "windows" ]; then cp bin/arturo.exe bins/before/
-                else cp -R "$arturoDistPath"/. bins/before/; fi
-                bins/before/arturo -v
                 # (setup-arturo can't install Nim twice in the same place)
                 rm -rf nim
 
@@ -115,10 +98,9 @@ jobs:
                 exe=""; [ "${{ matrix.os }}" = "windows" ] && exe=".exe"
                 py=$(command -v python3 || command -v python)
                 "$py" bench-src/tools/bench-arturo/run.py \
+                    --bin "v0.10.0=bins/v0.10.0/arturo$exe" \
                     --bin "v0.11.0=bins/v0.11.0/arturo$exe" \
-                    --bin "before=bins/before/arturo$exe" \
                     --bin "after=bins/after/arturo$exe" \
-                    --bin "after-again=bins/after/arturo$exe" \
                     --runs "${{ github.event.inputs.runs || '10' }}" \
                     --prefix "${{ matrix.prefix }}" \
                     --platform "${{ matrix.name }}" \

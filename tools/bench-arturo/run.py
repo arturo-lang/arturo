@@ -26,6 +26,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 CATEGORIES = ["interpolation", "templates", "parsing"]
 
+# (0.10.0 runs out of memory there)
+SKIPPED = {("v0.10.0", "parsing/code")}
+
 
 def run(cmd, timeout):
     t0 = time.perf_counter()
@@ -97,6 +100,9 @@ def main():
             # check run (and warm-up): same output as the first binary that runs fine
             ref = None
             for bname, path in bins:
+                if (bname, name) in SKIPPED:
+                    entry["bins"][bname] = {"status": "skipped"}
+                    continue
                 try:
                     _, rc, out = run(prefix + [path, script], args.timeout)
                 except subprocess.TimeoutExpired:
@@ -156,7 +162,7 @@ def fmt_ratio(x):
 
 def pairs(names):
     # (old, new) comparisons
-    return [("v0.11.0", "after"), ("before", "after"), ("v0.11.0", "before"), ("after", "after-again")]
+    return [("v0.10.0", "after"), ("v0.10.0", "v0.11.0"), ("v0.11.0", "after")]
 
 
 def markdown(report):
