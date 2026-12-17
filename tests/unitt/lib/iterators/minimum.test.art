@@ -31,9 +31,7 @@ describe "minimum" [
     it.async "returns null when the source block is empty" [
         expects -> null = minimum [] 'item -> item
     ]
-]
 
-describe "minimum source values and scores" [
     it.async "returns the source element rather than its square" [
         expects -> 1 = minimum 1..5 'item -> item * item
     ]
