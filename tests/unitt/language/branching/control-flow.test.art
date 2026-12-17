@@ -10,21 +10,24 @@ describe "control flow" [
         expects -> trace = ['entered]
     ]
 
-    it "returns from either branch and nested branches" [
+    it "returns from either branch" [
         g: function [x][
             switch x < 5 [return x][return 2*x]
         ]
+        expects -> (map [1 3 5 7] 'x -> g x) = [1 3 10 14]
+    ]
+
+    it "returns from nested branches" [
         h: function [x][
             switch x < 5 [return x][
                 if x = 5 -> return 3*x
                 return 2*x
             ]
         ]
-        expects -> (map [1 3 5 7] 'x -> g x) = [1 3 10 14]
         expects -> (map [1 3 5 7] 'x -> h x) = [1 3 15 14]
     ]
 
-    it "breaks and continues loops" [
+    it "breaks a loop" [
         visited: []
         after: []
         loop 1..5 'x [
@@ -34,6 +37,9 @@ describe "control flow" [
         ]
         expects -> visited = [1 2 3]
         expects -> after = [1 2]
+    ]
+
+    it "continues a loop" [
         visited: []
         after: []
         loop 1..5 'x [
@@ -56,7 +62,7 @@ describe "control flow" [
         expects -> pairs = [1 0 1 1 2 0 2 1 3 0 3 1]
     ]
 
-    it "continues while and until loops" [
+    it "continues a while loop" [
         i: 0
         while [i < 3][
             i: i + 1
@@ -64,6 +70,9 @@ describe "control flow" [
             panic "unreachable"
         ]
         expects -> i = 3
+    ]
+
+    it "skips odd values in a while loop" [
         k: 0
         evenValues: []
         while [k < 5][
@@ -72,6 +81,9 @@ describe "control flow" [
             'evenValues ++ k
         ]
         expects -> evenValues = [2 4]
+    ]
+
+    it "continues an until loop" [
         j: 0
         until [
             j: j + 1
@@ -81,16 +93,25 @@ describe "control flow" [
         expects -> j = 3
     ]
 
-    it "breaks and continues inside when and case" [
+    it "breaks inside when" [
         results: []
         loop 1..5 'i [when [i = 3 -> break] 'results ++ i]
         expects -> results = [1 2]
+    ]
+
+    it "continues inside when" [
         results: []
         loop 1..5 'i [when [odd? i -> continue] 'results ++ i]
         expects -> results = [2 4]
+    ]
+
+    it "breaks inside case" [
         results: []
         loop 1..5 'i [case i [3 -> break] 'results ++ i]
         expects -> results = [1 2]
+    ]
+
+    it "continues inside case" [
         results: []
         loop 1..5 'i [case i [2 -> continue 4 -> continue] 'results ++ i]
         expects -> results = [1 3 5]
