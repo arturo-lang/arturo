@@ -1,52 +1,61 @@
-import relative {../../commons/functions}!
-
-suite "rotate" [
-
-    test.async "rotates blocks and strings using clockwise and counter-clockwise helpers" [
-        assert -> [e a b c d] = rotate [a b c d e] 1
-        assert -> [d e a b c] = rotate [a b c d e] 2
-        assert -> [b c d e a] = rotate.left [a b c d e] 1
-        assert -> [c d e a b] = rotate.left [a b c d e] 2
-
-        assert -> "oHell" = rotate "Hello" 1
-        assert -> "loHel" = rotate "Hello" 2
-        assert -> "elloH" = rotate.left "Hello" 1
-        assert -> "lloHe" = rotate.left "Hello" 2
+describe "rotate" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 [e a b c d]] [2 [d e a b c]]]
+    ] "moves trailing block elements to the front" [
+        expects -> expected = rotate [a b c d e] count
     ]
 
-    test.async "rotates in-place" [
-        blk: [a b c d e]
-        str: "Hello"
-
-        rotate 'blk 2
-        rotate.left 'str 2
-
-        assert -> [d e a b c] = blk
-        assert -> "lloHe" = str
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 "oHell"] [2 "loHel"]]
+    ] "moves trailing characters to the front" [
+        expects -> expected = rotate "Hello" count
     ]
 
-    test.async "rotates in-place nested-value" [
-        example: #[value: [a b c d e]]
-        rotate 'example\value 2
-        expects.be: 'equal? [
-            #[value: [d e a b c]]     
-            example
-        ]
+    it.async "rotates a block in place" [
+        input: [a b c d e]
+        rotate 'input 2
+        expects -> [d e a b c] = input
     ]
 
+    it.async "rotates a string in place" [
+        input: "Hello"
+        rotate 'input 2
+        expects -> "loHel" = input
+    ]
+
+    it.async "rotates a nested block through a path" [
+        input: #[value: [a b c d e]]
+        rotate 'input\value 2
+        expects -> [d e a b c] = input\value
+    ]
 ]
 
+describe "rotate.left" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 [b c d e a]] [2 [c d e a b]]]
+    ] "moves leading block elements to the end" [
+        expects -> expected = rotate.left [a b c d e] count
+    ]
 
-describe "rotate in the remaining in-place directions" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 "elloH"] [2 "lloHe"]]
+    ] "moves leading characters to the end" [
+        expects -> expected = rotate.left "Hello" count
+    ]
+
     it.async "rotates a block left in place" [
         input: [a b c d e]
         rotate.left 'input 2
         expects -> [c d e a b] = input
     ]
 
-    it.async "rotates a string right in place" [
+    it.async "rotates a string left in place" [
         input: "Hello"
-        rotate 'input 2
-        expects -> "loHel" = input
+        rotate.left 'input 2
+        expects -> "lloHe" = input
     ]
 ]
