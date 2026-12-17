@@ -1,30 +1,30 @@
 import relative {../../commons/functions}!
 
 
-suite "insert" [
+describe "insert" [
 
-    test.async "inserts into :string" [
+    it.async "inserts into :string" [
         expects.be: 'equal? [
-            "Arturo Programming Language" 
+            "Arturo Programming Language"
             insert "Arturo Language" 6 " Programming"
         ]
     ]
 
-    test.async "inserts :char into :string" [
+    it.async "inserts :char into :string" [
         expects.be: 'equal? [
-            "CPython" 
+            "CPython"
             insert "Python" 0 'C'
         ]
     ]
 
-    test.async "inserts in-place" [
+    it.async "inserts in-place" [
         py: "Python", insert 'py 0 'C'
         art: "Arturo Language", insert 'art 6 " Programming"
-        assert -> "CPython" = py
-        assert -> "Arturo Programming Language" = art
+        expects -> "CPython" = py
+        expects -> "Arturo Programming Language" = art
     ]
 
-    test.async "in-place path preprends correctly" [
+    it.async "in-place path preprends correctly" [
         blk: "Python"
         a: new blk
         b: #[b: new blk]
@@ -32,7 +32,42 @@ suite "insert" [
         insert 'a 0 'C'
         insert 'b\b 0 'C'
 
-        assert -> a = b\b
+        expects -> a = b\b
     ]
 
+    it.async "rejects an index beyond the end of a block" [
+        expects -> throws? [insert [1 2 3] 10 'x]
+    ]
+
+    it.async "rejects a negative block index" [
+        expects -> throws? [insert [1 2 3] neg 1 'x]
+    ]
+
+    it.async "inserts at the end of a block" [
+        expects -> [1 2 3 'x] = insert [1 2 3] 3 'x
+    ]
+
+    it.async "rejects an index beyond the end of a string" [
+        expects -> throws? [insert "abc" 10 "x"]
+    ]
+
+    it.async "rejects a negative string index" [
+        expects -> throws? [insert "abc" neg 1 "x"]
+    ]
+
+    it.async "inserts at the end of a string" [
+        expects -> "abcx" = insert "abc" 3 "x"
+    ]
+
+    it.async "preserves the block after rejecting an in-place insertion" [
+        valuesAfterFailure: [1 2 3]
+        discard try [insert 'valuesAfterFailure 10 5]
+        expects -> [1 2 3] = valuesAfterFailure
+    ]
+
+    it.async "rejects an out-of-bounds in-place insertion" [
+        input: [1 2 3]
+        rejected?: throws? [insert 'input 10 5]
+        expects -> rejected?
+    ]
 ]
