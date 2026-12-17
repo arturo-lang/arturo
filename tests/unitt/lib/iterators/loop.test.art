@@ -196,3 +196,19 @@ describe "loop attributes" [
     ]
 
 ]
+
+describe "loop with no bound parameters" [
+    it.async.cases: #[
+        args: [body]
+        rows: @[
+            @[[loop 1..3 [] [inc 'visits]]]
+            @[[loop 1..3 ø [inc 'visits]]]
+            @[[loop 1..3 ø -> inc 'visits]]
+            @[[loop 1..3 => [inc 'visits]]]
+        ]
+    ] "runs the body for each source element" [
+        visits: 0
+        do body
+        expects -> 3 = visits
+    ]
+]
