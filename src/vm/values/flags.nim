@@ -33,6 +33,9 @@ type
         IsFalse         # Logical FALSE
         IsMaybe         # Logical MAYBE
 
+        IsTemplateText  # For strings: a template's own text,
+                        #              and not one of the values in it
+
     ValueFlags* = set[ValueFlag]
 
 #=======================================

@@ -95,17 +95,21 @@ proc renderInterpolated(s: string, scoped: bool): string =
 proc fillTexts(code: Value, texts: Table[string,string]) =
     for v in code.a:
         if v.kind == String:
-            if v.s in texts: v.s = texts[v.s]
+            if v.s in texts:
+                v.s = texts[v.s]
+                v.templateText = true
         elif v.kind in {Block, Inline}:
             fillTexts(v, texts)
 
-proc renderTemplate(s: string, scoped: bool): string =
+proc execTemplate(s: string, scoped: bool): ValueArray =
     let key = if scoped: "\0" & s else: s
     var evaled = templateStore.getOrDefault(key, nil)
     if evaled.isNil or not evaled.isUpToDate():
         let pieces = splitTags(s, "<|", "|>")
         if pieces.len == 1:
-            return s
+            let text = newString(s)
+            text.templateText = true
+            return @[text]
 
         # the whole template becomes code, with its text as strings
         # (so that code can go around it: `<| if x [ |> ... <| ] |>`)
@@ -116,6 +120,7 @@ proc renderTemplate(s: string, scoped: bool): string =
         var texts: Table[string,string]
         for i, piece in pieces:
             if i mod 2 == 0:
+                if piece.len == 0: continue
                 let placeholder = "\1" & $(i)
                 texts[placeholder] = piece
                 code.add("««" & placeholder & "»»")
@@ -133,13 +138,35 @@ proc renderTemplate(s: string, scoped: bool): string =
     let stop = SP
     execUnscoped(evaled)
 
-    let arr: ValueArray = sTopsFrom(stop)
+    result = sTopsFrom(stop)
     SP = stop
 
-    # and join whatever there is
-    for v in arr:
+proc renderTemplate(s: string, scoped: bool): string =
+    for v in execTemplate(s, scoped):
         if (not v.isNil) and v.kind notin {Null, Nothing}:
             result.add($(v))
+
+proc interpolatedParts(s: string, scoped: bool): ValueArray =
+    for i, piece in splitTags(s, "|", "|"):
+        if i mod 2 == 0:
+            result.add(newString(piece))
+        else:
+            let value = evalInterpolated(piece, scoped)
+            result.add(if value.isNil: VNULL else: value)
+
+proc templateParts(s: string, scoped: bool): ValueArray =
+    # (with code around text, there may be more than one
+    # text - or value - in a row: so, we have to tidy them up)
+    var text: string
+    for v in execTemplate(s, scoped):
+        if v.isNil or v.kind == Nothing: continue
+        if v.kind == String and v.templateText:
+            text.add(v.s)
+        else:
+            result.add(newString(text))
+            result.add(v)
+            text = ""
+    result.add(newString(text))
 
 #=======================================
 # Definitions
@@ -915,13 +942,10 @@ proc defineModule*(moduleName: string) =
                 res = x.s
 
             if inParts:
-                var parts: ValueArray
-                for i, piece in splitTags(res, "|", "|"):
-                    if i mod 2 == 0:
-                        parts.add(newString(piece))
-                    else:
-                        let value = evalInterpolated(piece, scoped)
-                        parts.add(if value.isNil: VNULL else: value)
+                let parts = (
+                    if templated: templateParts(res, scoped)
+                    else: interpolatedParts(res, scoped)
+                )
 
                 if xKind in {Literal,PathLiteral}:
                     ensureInPlaceAny()

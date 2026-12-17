@@ -791,6 +791,15 @@ template `scoped=`*(val: Value, newVal: bool) =
     var fl = val.flags; fl[IsScoped] = newVal; val.flags = fl
 
 when defined(NANBOX):
+    template templateText*(val: Value): bool =
+        let v {.cursor.} = val
+        isRef(v) and IsTemplateText in heapObj(v).flags
+else:
+    template templateText*(val: Value): bool = IsTemplateText in val.flags
+template `templateText=`*(val: Value, newVal: bool) =
+    var fl = val.flags; fl[IsTemplateText] = newVal; val.flags = fl
+
+when defined(NANBOX):
     # (Logicals are held inline: no need to go through the flags)
     proc b*(val: Value): VLogical {.nbInline.} =
         case val.bits:
