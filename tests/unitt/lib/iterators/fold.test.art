@@ -91,3 +91,9 @@ describe "fold" [
         expects -> "(1+(2+(3+(4+(5+0)))))" = actual
     ]
 ]
+
+describe "fold legacy call forms and bounds" [
+    it.async "adds the values of a range without a seed" [
+        expects -> 55 = fold 1..10 [left right] -> left + right
+    ]
+]
