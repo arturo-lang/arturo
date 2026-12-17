@@ -66,7 +66,7 @@ template replaceStrWith(str: var string, src: Value, dst: Value): untyped =
     elif src.kind==Regex:
         str = str.replaceAll(src.rx, dst.s)
 
-proc evalInterpolated(code: string, scoped: bool): string =
+proc evalInterpolated(code: string, scoped: bool): Value =
     # (each `|...|` is parsed & compiled just once - and,
     # if it comes from scoped code, compiled as such)
     let key = if scoped: "\0" & code else: code
@@ -81,8 +81,13 @@ proc evalInterpolated(code: string, scoped: bool): string =
     let stop = SP
     execUnscoped(evaled)
     # (there may be nothing to pop, e.g. with `| |`)
-    if SP > stop: $(stack.pop())
-    else: ""
+    if SP > stop: stack.pop()
+    else: nil
+
+proc renderInterpolated(code: string, scoped: bool): string =
+    let value = evalInterpolated(code, scoped)
+    if value.isNil: ""
+    else: $(value)
 
 #=======================================
 # Definitions
@@ -812,17 +817,25 @@ proc defineModule*(moduleName: string) =
         },
         attrs       = {
             "once"      : ({Logical},"don't render recursively"),
+            "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
             "template"  : ({Logical},"render as a template")
         },
-        returns     = {String,Nothing},
+        returns     = {String,Block,Nothing},
         example     = """
         x: 2
         greeting: "hello"
         print ~"|greeting|, your number is |x|"       ; hello, your number is 2
+        ..........
+        ; the values are left as they are, and there's always
+        ; some text (even if empty) before and after each one
+        name: "John"
+        render.parts "select * from users where name = |name|"
+        ; => ["select * from users where name = " "John" ""]
         """:
             #=======================================================
             let recursive = not (hadAttr("once"))
             let templated = (hadAttr("template"))
+            let inParts = (hadAttr("parts"))
             let scoped = xKind == String and x.scoped
             var res: string
             if xKind in {Literal,PathLiteral}:
@@ -830,6 +843,22 @@ proc defineModule*(moduleName: string) =
                 res = InPlaced.s
             else:
                 res = x.s
+
+            if inParts:
+                var parts: ValueArray
+                for i, piece in splitTags(res, "|", "|"):
+                    if i mod 2 == 0:
+                        parts.add(newString(piece))
+                    else:
+                        let value = evalInterpolated(piece, scoped)
+                        parts.add(if value.isNil: VNULL else: value)
+
+                if xKind in {Literal,PathLiteral}:
+                    ensureInPlaceAny()
+                    SetInPlaceAny(newBlock(parts))
+                else:
+                    push(newBlock(parts))
+                return
 
             when not defined(WEB):
                 var Interpolated {.global.}: nre.Regex
@@ -888,10 +917,10 @@ proc defineModule*(moduleName: string) =
 
                 while keepGoing:
                     when defined(WEB):
-                        res = res.replaceInterpolated((code: string) => evalInterpolated(code, scoped))
+                        res = res.replaceInterpolated((code: string) => renderInterpolated(code, scoped))
                     else:
                         res = res.replace(Interpolated, proc (match: RegexMatch): string =
-                                    evalInterpolated(match.captures[0], scoped)
+                                    renderInterpolated(match.captures[0], scoped)
                                 )
 
                     # if recursive, check if there's still more embedded tags

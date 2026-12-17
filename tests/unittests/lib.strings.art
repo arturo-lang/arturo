@@ -289,6 +289,42 @@ do [
     passed
 ]
 
+topic « render - .parts
+do [
+    ; text, value, text, value, ..., text
+    name: "John"
+    age: 42
+    ensure -> ["Hi " "John" ", you are " 42 "!"] = render.parts "Hi |name|, you are |age|!"
+    passed
+
+    ; always some text around the values
+    ensure -> ["" 42 ""] = render.parts "|age|"
+    ensure -> ["" 42 "" "John" ""] = render.parts "|age||name|"
+    ensure -> ["no values"] = render.parts "no values"
+    ensure -> [""] = render.parts ""
+    ensure -> ["a||b"] = render.parts "a||b"
+    passed
+
+    ; the values are left as they are
+    figure: #[file: "primes.png"]
+    ensure -> figure = get render.parts "see |figure|" 1
+    ensure -> null? get render.parts "|null|" 1
+    ensure -> null? get render.parts "| |" 1
+    ensure -> [1 2 3] = get render.parts "|map 0..2 'x -> x+1|" 1
+    passed
+
+    ; and never rendered themselves
+    name: "|age|"
+    ensure -> ["" "|age|" ""] = render.parts "|name|"
+    passed
+
+    ; in-place
+    sample: "|age|!"
+    render.parts 'sample
+    ensure -> ["" 42 "!"] = sample
+    passed
+]
+
 topic « replace
 do [
     str: "hello"

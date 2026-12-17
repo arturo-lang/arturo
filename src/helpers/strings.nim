@@ -411,6 +411,26 @@ func parseNumFromString*(s: string, base: int): string =
     for j in countdown(digits.high, 0):
         result.add(char(ord('0') + digits[j]))
 
+proc splitTags*(s: string, opening, closing: string): seq[string] =
+    ## Split given string into: text, code, text, code, ..., text
+    ## (so, there's always some text around the code - even if empty)
+    var textStart = 0
+    var i = s.find(opening)
+    while i >= 0:
+        let codeStart = i + opening.len
+        let codeEnd = s.find(closing, codeStart)
+        if codeEnd < 0: break
+        if codeEnd == codeStart:
+            # (nothing in there: not a tag)
+            i = s.find(opening, i + 1)
+        else:
+            result.add(s[textStart ..< i])
+            result.add(s[codeStart ..< codeEnd])
+            textStart = codeEnd + closing.len
+            i = s.find(opening, textStart)
+
+    result.add(s[textStart .. ^1])
+
 when defined(WEB):
     proc replaceInterpolated*(s: string, replacer: proc (code: string): string): string =
         # same as: s.replace(re"\|([^\|]+)\|", ...)
