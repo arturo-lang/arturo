@@ -201,19 +201,23 @@ describe "remove from strings" [
     ]
 ]
 
-; suite "remove.index" [
+describe "remove.index on blocks" [
+    it.async.cases: #[
+        args: [position expected]
+        rows: [
+            [0 ['b 'c 'd]]
+            [1 ['a 'c 'd]]
+            [2 ['a 'b 'd]]
+            [3 ['a 'b 'c]]
+        ]
+    ] "removes the element at the selected index" [
+        actual: remove.index ['a 'b 'c 'd] position
+        expects -> expected = actual
+    ]
 
-;     test "removes at index" [
-;         assert -> equal? ['b 'c 'd] ['a 'b 'c 'd] remove.index:0
-;         assert -> equal? ['a 'c 'd] ['a 'b 'c 'd] remove.index:1
-;         assert -> equal? ['a 'b 'd] ['a 'b 'c 'd] remove.index:2
-;         assert -> equal? ['a 'b 'c] ['a 'b 'c 'd] remove.index:3
-;     ]
-
-;     test "removes in-place at index" [
-;         a: ['a 'b 'c 'd]
-;         remove.index:1 'a
-;         assert -> equal? ['a 'c 'd] a
-;     ]
-
-; ]
+    it.async "removes the selected element in place" [
+        input: ['a 'b 'c 'd]
+        remove.index 'input 1
+        expects -> ['a 'c 'd] = input
+    ]
+]
