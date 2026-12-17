@@ -92,6 +92,13 @@ proc renderInterpolated(s: string, scoped: bool): string =
             if not value.isNil:
                 result.add($(value))
 
+proc fillTexts(code: Value, texts: Table[string,string]) =
+    for v in code.a:
+        if v.kind == String:
+            if v.s in texts: v.s = texts[v.s]
+        elif v.kind in {Block, Inline}:
+            fillTexts(v, texts)
+
 proc renderTemplate(s: string, scoped: bool): string =
     let key = if scoped: "\0" & s else: s
     var evaled = templateStore.getOrDefault(key, nil)
@@ -102,12 +109,21 @@ proc renderTemplate(s: string, scoped: bool): string =
 
         # the whole template becomes code, with its text as strings
         # (so that code can go around it: `<| if x [ |> ... <| ] |>`)
+        #
+        # the text itself is not parsed, since it should be left
+        # exactly as it is (e.g. its line endings): we fill it in later
         var code: string
+        var texts: Table[string,string]
         for i, piece in pieces:
-            if i mod 2 == 0: code.add("««" & piece & "»»")
-            else: code.add(piece & "\n")
+            if i mod 2 == 0:
+                let placeholder = "\1" & $(i)
+                texts[placeholder] = piece
+                code.add("««" & placeholder & "»»")
+            else:
+                code.add(piece & "\n")
 
         let parsed = doParse(code, isFile=false)
+        fillTexts(parsed, texts)
         if scoped: markAsScopedCode(parsed)
         let (translation, canStore) = doEvalAndCheckSafety(parsed)
         evaled = translation

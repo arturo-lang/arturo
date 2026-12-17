@@ -341,6 +341,13 @@ do [
     ensure -> "<||>5" = render.template "<||><| n |>"
     ensure -> "no tags" = render.template "no tags"
     passed
+
+    ; the text is left exactly as it is
+    ensure -> "a\r\nb5\r\n" = render.template "a\r\nb<| n |>\r\n"
+    ensure -> "a\nb5\n" = render.template "a\nb<| n |>\n"
+    ensure -> "\r\n- 0\r\n- 1" = render.template "<| loop 0..1 'i [ |>\r\n- <| i |><| ] |>"
+    ensure -> "»» 5 ««" = render.template "»» <| n |> ««"
+    passed
 ]
 
 topic « render - .recursive
