@@ -1,0 +1,13 @@
+; `is?` & typed parameters, with derived types
+define :base [x][]
+define :child is :base [y][]
+b: to :base [1]!
+c: to :child [1 2]!
+f: function [o :base n :integer][ n + o\x ]
+s: 0
+loop 1..220000 'i [
+    if is? :base c -> s: s + 1
+    if is? :base b -> s: s + 1
+    s: s + (f b i) + f c i
+]
+print s

@@ -1,0 +1,14 @@
+
+; functions passed around as params & called through them
+apply: function [fn x][fn x]
+twice: function [fn x][fn fn x]
+compose: function [fa fb x][fa fb x]
+inc: function [x][x + 1]
+dbl: function [x][x * 2]
+s: 0
+loop 1..150000 'i [
+    s: s + apply var 'inc i
+    s: s + twice var 'dbl i
+    s: s + compose var 'inc var 'dbl i
+]
+print s

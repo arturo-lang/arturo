@@ -1,0 +1,9 @@
+; object methods, called through paths (& from inside)
+define :counter [
+    init: method [start][ \total: start ]
+    step: method [x][ \total: \total + x ]
+    twice: method [x][ \step x \step x ]
+]
+c: to :counter [0]!
+loop 1..200000 'i -> c\twice i
+print c\total

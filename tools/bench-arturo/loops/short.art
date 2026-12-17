@@ -1,0 +1,11 @@
+; a lot of tiny loops, each one in a function call: all
+; we see is how long it takes for a loop to start & end
+total: function [xs][
+    r: 0
+    loop xs 'x -> r: r + x
+    r
+]
+xs: [1 2 3]
+s: 0
+loop 1..1600000 'i -> s: s + total xs
+print s

@@ -1,0 +1,9 @@
+; flattening, searching & removing duplicates, in nested blocks
+a: map 1..60 'i -> @[i @[i+1 @[i+2 i+3]]]
+s: 0
+loop 1..4500 'i [
+    s: s + size flatten a
+    if contains?.deep a 999 -> s: s + 1
+    s: s + size unique a
+]
+print s

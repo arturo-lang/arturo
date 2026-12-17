@@ -1,0 +1,14 @@
+; plain functions - with locals, exports & recursion: nothing to do with methods
+cnt: 0
+bump: function [n].export:[cnt][ cnt: cnt + n ]
+ack: function [m n][
+    if m = 0 -> return n + 1
+    if n = 0 -> return ack m-1 1
+    ack m-1 ack m n-1
+]
+local: function [a b][ c: a + b d: c * 2 d - a ]
+s: 0
+loop 1..500000 'i [ bump i s: s + local i 2 ]
+print cnt
+print s
+print ack 2 60

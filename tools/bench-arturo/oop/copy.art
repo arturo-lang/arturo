@@ -1,0 +1,11 @@
+; copying nested values
+define :holder [items info][]
+t: #[name: "x" tags: ["a" "b" "c"] in: #[n: [1 2 [3 4 [5 6]]] m: #[k: 1 l: 2]]]
+h: to :holder @[t [1 2 3]]!
+s: 0
+loop 1..90000 'i [
+    u: new t
+    w: new h
+    s: s + (size u\tags) + size w\info
+]
+print s

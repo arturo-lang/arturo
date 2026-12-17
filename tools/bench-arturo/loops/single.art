@@ -1,0 +1,12 @@
+; ...just one item, three loops one after the other
+once: function [xs][
+    r: 0
+    loop xs 'x -> r: r + x
+    loop xs 'y -> r: r + y
+    loop xs 'z -> r: r + z
+    r
+]
+xs: [7]
+s: 0
+loop 1..1000000 'i -> s: s + once xs
+print s

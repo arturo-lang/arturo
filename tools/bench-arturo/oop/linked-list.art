@@ -1,0 +1,16 @@
+; objects holding objects
+define :cell [v next][]
+lst: null
+loop 1..300 'i -> lst: to :cell @[i lst]!
+total: function [l][
+    r: 0
+    cur: l
+    while [not? null? cur][
+        r: r + cur\v
+        cur: cur\next
+    ]
+    r
+]
+s: 0
+loop 1..2500 'i -> s: s + total lst
+print s

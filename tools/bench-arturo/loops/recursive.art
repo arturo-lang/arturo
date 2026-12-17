@@ -1,0 +1,8 @@
+; a loop in a function that calls itself: a lot of frames, at the same time
+walk: function [depth][
+    if zero? depth -> return 1
+    r: 0
+    loop [1 2 3] 'x -> r: r + walk depth - 1
+    r
+]
+print walk 13
