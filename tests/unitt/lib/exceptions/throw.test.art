@@ -1,0 +1,20 @@
+describe "throw" [
+    it "preserves or replaces the kind when an error is rethrown" [
+        customErr: to :errorKind "Custom"
+        otherErr: to :errorKind "Other"
+        err: try -> throw.as: customErr "Some error"
+
+        again: try -> throw err
+        expects -> customErr = again\kind
+        expects -> "Some error" = again\message
+
+        again: try -> throw try -> 1 / 0
+        expects -> arithmeticError = again\kind
+
+        ; same error, only of another kind
+        again: try -> throw.as: otherErr err
+        expects -> otherErr = again\kind
+        expects -> "Some error" = again\message
+        expects -> customErr = err\kind
+    ]
+]

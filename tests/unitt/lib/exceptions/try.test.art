@@ -1,4 +1,53 @@
-describe "try and stack" [
+describe "try" [
+    it "returns the default runtime error" [
+        defect: $[] -> throw "Some error"
+        err: try -> defect
+
+        expects -> :error = type err
+        expects -> :errorKind = type err\kind
+        expects -> :string = type err\message
+
+        expects -> runtimeError = err\kind
+        expects -> "Some error" = err\message
+    ]
+
+    it "returns the selected custom error kind" [
+        customErr: to :errorKind "Custom"
+        defect: $[] -> throw.as: customErr "Some error"
+        err: try -> defect
+
+        expects -> :error = type err
+        expects -> :errorKind = type err\kind
+        expects -> :string = type err\message
+
+        expects -> customErr = err\kind
+        expects -> "Custom" = err\kind\label
+        expects -> "Some error" = err\message
+    ]
+
+    it "returns the last value of a successful evaluation" [
+        defect: $[] -> return "Everything is fine! :)"
+        res: try -> defect
+
+        expects -> "Everything is fine! :)" = res
+        expects -> null = try [x: 1]
+        expects -> 3 = try [1 2 3]
+    ]
+
+    it "lets return, break, and continue escape" [
+        f: function [][ try [ return 1 ] 2 ]
+
+        expects -> 1 = f
+
+        collected: []
+        loop 1..5 'i [ try [ if i = 3 -> break ] 'collected ++ i ]
+        expects -> [1 2] = collected
+
+        collected: []
+        loop 1..4 'i [ try [ if i = 2 -> continue ] 'collected ++ i ]
+        expects -> [1 3 4] = collected
+    ]
+
     it "restores the stack after successful calls, failed calls, and overflow" [
         ; whatever an interrupted expression
         ; had already pushed, shouldn't stay there

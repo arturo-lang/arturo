@@ -1,4 +1,4 @@
-describe "try and memoization" [
+describe "function.memoize" [
     it "does not cache failed calls" [
         f: function [x].memoize [
             if x = 0 -> throw "boom"
