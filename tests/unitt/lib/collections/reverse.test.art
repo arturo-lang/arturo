@@ -1,63 +1,47 @@
 import relative {../../commons/functions}!
 
-suite "reverse" [
+describe "reverse" [
 
     ; :block
 
-    test.async "reverses :block" [
-        assert -> [4 3 2 1] = reverse [1 2 3 4]
+    it.async "reverses :block" [
+        expects -> [4 3 2 1] = reverse [1 2 3 4]
     ]
 
-    test.async "reverses :block in-place" [
+    it.async "reverses :block in-place" [
         a: [1 2 3 4]
         reverse 'a
-        assert -> [4 3 2 1] = a
+        expects -> [4 3 2 1] = a
     ]
 
     ; :string
 
-    test.async "reverses :string" [
-        assert -> "dlroW olleH" = reverse "Hello World"
+    it.async "reverses :string" [
+        expects -> "dlroW olleH" = reverse "Hello World"
     ]
 
-    test.async "reverses :string in-place" [
+    it.async "reverses :string in-place" [
         str: "Hello World"
         reverse 'str
-        assert -> "dlroW olleH" = str
+        expects -> "dlroW olleH" = str
     ]
 
     ; :range
 
-    test.async "reverses :range" [
-        assert -> (10..0) = reverse 0..10
+    it.async "reverses :range" [
+        expects -> (10..0) = reverse 0..10
     ]
 
-    test.async "reverse :range with step" [
-        assert -> [10 8 6 4 2 0] = @reverse range.step:2 0 10
+    it.async "reverse :range with step" [
+        expects -> [10 8 6 4 2 0] = @reverse range.step:2 0 10
     ]
 
-    test.async "reverses :range in-place" [
+    it.async "reverses :range in-place" [
         r: 0..10
         reverse 'r
-        assert -> (10..0) = r
+        expects -> (10..0) = r
     ]
 
-]
-
-
-suite "reverse.exact" [
-
-    test.async "reverses complementary ranges" [
-        assert -> [9 7 5 3 1] = @reverse range.step:2 0 9
-    ]
-
-    test.async "reverses ordinary ranges with the exact same numbers" [
-        assert -> [8 6 4 2 0] = @reverse.exact range.step:2 0 9
-    ]
-
-]
-
-describe "reverse on Unicode strings" [
     it.async "reverses Unicode characters" [
         expects -> "olléh" = reverse "héllo"
     ]
@@ -67,4 +51,17 @@ describe "reverse on Unicode strings" [
         reverse 'input
         expects -> "olléh" = input
     ]
+]
+
+
+describe "reverse.exact" [
+
+    it.async "reverses complementary ranges" [
+        expects -> [9 7 5 3 1] = @reverse range.step:2 0 9
+    ]
+
+    it.async "reverses ordinary ranges with the exact same numbers" [
+        expects -> [8 6 4 2 0] = @reverse.exact range.step:2 0 9
+    ]
+
 ]
