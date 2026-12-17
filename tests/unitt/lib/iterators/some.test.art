@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "some?" [
 
     it.async "some? on empty block is always false" [
         expects -> equal? false some? [] => true
@@ -28,9 +28,6 @@ describe "Allowed Operations" [
         expects -> equal? true some? 1..6 [x y] -> odd? x + y
     ]
 
-]
-
-describe "some? iterator bindings" [
     it.async "restores the iterator binding after the first match" [
         item: 10
         discard some? [1 2] 'item -> item = 1
