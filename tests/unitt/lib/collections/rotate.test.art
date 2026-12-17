@@ -36,3 +36,17 @@ suite "rotate" [
 
 ]
 
+
+describe "rotate in the remaining in-place directions" [
+    it.async "rotates a block left in place" [
+        input: [a b c d e]
+        rotate.left 'input 2
+        expects -> [c d e a b] = input
+    ]
+
+    it.async "rotates a string right in place" [
+        input: "Hello"
+        rotate 'input 2
+        expects -> "loHel" = input
+    ]
+]
