@@ -1,0 +1,5 @@
+describe "match?" [
+    it.async "matches one multibyte character with a single dot" [
+        expects -> match? "é" {/^.$/}
+    ]
+]
