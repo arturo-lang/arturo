@@ -1,160 +1,27 @@
 import relative {../../commons/functions}!
 
-suite "set - string" [
+describe "set - string" [
 
-    test.async "updates characters by index" [
+    it.async "updates characters by index" [
         str: "Aaturo"
         set str 1 'r'
-        assert -> "Arturo" = str
+        expects -> "Arturo" = str
     ]
 
-    test.async "supports multi-step assignment" [
+    it.async "supports multi-step assignment" [
         str: "Aaturo"
         str: "Arturo"
-        assert -> "Arturo" = str
+        expects -> "Arturo" = str
     ]
 
-    test.async "allows bracket indexing" [
+    it.async "allows bracket indexing" [
         str: "Aaturo"
         str\1: 'r'
-        assert -> "Arturo" = str
+        expects -> "Arturo" = str
         str\[1]: 'r'
-        assert -> "Arturo" = str
+        expects -> "Arturo" = str
     ]
 
-]
-
-suite "set - binary" [
-
-    test.async "writes bytes via set" [
-        bi: to :binary 65000
-        set bi 0 1
-        assert -> "01 E8" = ~"|bi|"
-    ]
-
-    test.async "writes bytes via literal indexing" [
-        bi: to :binary 65000
-        bi\0: 1
-        assert -> "01 E8" = ~"|bi|"
-    ]
-
-]
-
-suite "set - dictionary" [
-
-    test.async "updates property keys" [
-        user: #[]
-        set user 'name "John"
-        assert -> "John" = user\name
-
-        set user 'surname "Doe"
-        assert -> "Doe" = user\surname
-
-        set user 'age 36
-        assert -> 36 = get user 'age
-    ]
-
-    test.async "supports string key updates and bracket syntax" [
-        user: #[]
-        set user "name" "Jane"
-        assert -> "Jane" = user\name
-
-        user\surname: "Dio"
-        assert -> "Dio" = user\surname
-
-        user\["age"]: 42
-        assert -> 42 = get user 'age
-    ]
-
-]
-
-suite "set - object" [
-
-    test.async "mutates object fields" [
-        define :person [name, surname]
-        user: to :person ["some" "name"]
-
-        set user 'name "John"
-        assert -> "John" = user\name
-
-        set user 'surname "Doe"
-        assert -> "Doe" = user\surname
-
-        set user 'age 36
-        assert -> 36 = get user 'age
-    ]
-
-    test.async "supports string keys and bracket access" [
-        define :person [name, surname]
-        user: to :person ["some" "name"]
-
-        set user "name" "Jane"
-        assert -> "Jane" = user\name
-
-        user\surname: "Dio"
-        assert -> "Dio" = user\surname
-
-        user\["age"]: 42
-        assert -> 42 = get user 'age
-    ]
-
-]
-
-describe "set - store" [
-    lifetime.each.scratch []
-
-    it "mutates store entries" [
-        script: join.path @[dir "store.art"]
-        storePath: write.json.compact (join.path @[dir "test.json"]) null
-        write ~{
-            s: store.json |storePath|
-            set s 'name "John"
-            ensure -> "John" = s\name
-
-            set s 'surname "Doe"
-            ensure -> "Doe" = s\surname
-
-            set s 'age 36
-            ensure -> 36 = get s 'age
-        } script
-        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
-        expects -> 0 = result\code
-    ]
-
-    it "supports numeric keys" [
-        script: join.path @[dir "store.art"]
-        storePath: write.json.compact (join.path @[dir "test.json"]) null
-        write ~{
-            s: store.json |storePath|
-            set s 0 "John"
-            ensure -> "John" = s\0
-
-            s\[1]: "Doe"
-            ensure -> "Doe" = s\1
-
-            s\[2]: 36
-            ensure -> 36 = get s '2
-        } script
-        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
-        expects -> 0 = result\code
-    ]
-
-]
-
-suite "set - block" [
-
-    test.async "updates block entries" [
-        a: ["zero" "one" "two"]
-        set a 0 "0"
-        assert -> "0" = a\0
-
-        a\[1]: "1"
-        assert -> "1" = a\1
-    ]
-
-]
-
-describe "set on Unicode strings and invalid replacements" [
     it.async "accepts a one-character string as a replacement" [
         input: "Aaturo"
         set input 1 "r"
@@ -190,4 +57,134 @@ describe "set on Unicode strings and invalid replacements" [
         discard try [input\1: 5]
         expects -> "Arturo" = input
     ]
+]
+
+describe "set - binary" [
+
+    it.async "writes bytes via set" [
+        bi: to :binary 65000
+        set bi 0 1
+        expects -> "01 E8" = ~"|bi|"
+    ]
+
+    it.async "writes bytes via literal indexing" [
+        bi: to :binary 65000
+        bi\0: 1
+        expects -> "01 E8" = ~"|bi|"
+    ]
+
+]
+
+describe "set - dictionary" [
+
+    it.async "updates property keys" [
+        user: #[]
+        set user 'name "John"
+        expects -> "John" = user\name
+
+        set user 'surname "Doe"
+        expects -> "Doe" = user\surname
+
+        set user 'age 36
+        expects -> 36 = get user 'age
+    ]
+
+    it.async "supports string key updates and bracket syntax" [
+        user: #[]
+        set user "name" "Jane"
+        expects -> "Jane" = user\name
+
+        user\surname: "Dio"
+        expects -> "Dio" = user\surname
+
+        user\["age"]: 42
+        expects -> 42 = get user 'age
+    ]
+
+]
+
+describe "set - object" [
+
+    it.async "mutates object fields" [
+        define :person [name, surname]
+        user: to :person ["some" "name"]
+
+        set user 'name "John"
+        expects -> "John" = user\name
+
+        set user 'surname "Doe"
+        expects -> "Doe" = user\surname
+
+        set user 'age 36
+        expects -> 36 = get user 'age
+    ]
+
+    it.async "supports string keys and bracket access" [
+        define :person [name, surname]
+        user: to :person ["some" "name"]
+
+        set user "name" "Jane"
+        expects -> "Jane" = user\name
+
+        user\surname: "Dio"
+        expects -> "Dio" = user\surname
+
+        user\["age"]: 42
+        expects -> 42 = get user 'age
+    ]
+
+]
+
+describe "set - store" [
+    lifetime.each.scratch []
+
+    it.async "mutates store entries" [
+        script: join.path @[dir "store.art"]
+        storePath: write.json.compact (join.path @[dir "test.json"]) null
+        write ~{
+            s: store.json |storePath|
+            set s 'name "John"
+            ensure -> "John" = s\name
+
+            set s 'surname "Doe"
+            ensure -> "Doe" = s\surname
+
+            set s 'age 36
+            ensure -> 36 = get s 'age
+        } script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> 0 = result\code
+    ]
+
+    it.async "supports numeric keys" [
+        script: join.path @[dir "store.art"]
+        storePath: write.json.compact (join.path @[dir "test.json"]) null
+        write ~{
+            s: store.json |storePath|
+            set s 0 "John"
+            ensure -> "John" = s\0
+
+            s\[1]: "Doe"
+            ensure -> "Doe" = s\1
+
+            s\[2]: 36
+            ensure -> 36 = get s '2
+        } script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> 0 = result\code
+    ]
+
+]
+
+describe "set - block" [
+
+    it.async "updates block entries" [
+        a: ["zero" "one" "two"]
+        set a 0 "0"
+        expects -> "0" = a\0
+
+        a\[1]: "1"
+        expects -> "1" = a\1
+    ]
+
 ]
