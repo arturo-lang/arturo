@@ -1,0 +1,35 @@
+describe "match" [
+    it.async "matches repeated multibyte characters" [
+        expects -> ["łł"] = match "héłło日" {/ł+/}
+    ]
+
+    it.async "matches multibyte characters in a character class" [
+        expects -> ["本" "語"] = match "日本語" {/[本語]/}
+    ]
+
+    it.async "counts characters rather than bytes" [
+        expects -> 3 = match.count "日本語" {/./}
+    ]
+
+    it.async "matches an escaped regex metacharacter literally" [
+        expects -> ["é.ł"] = match "é.ł" to :regex escape.regex "é.ł"
+    ]
+
+    it.async "reports literal match bounds in character offsets" [
+        expects -> "[2..2 3..3]" = to :string match.bounds "héllo" "l"
+    ]
+
+    it.async "reports regex match bounds in character offsets" [
+        expects -> "[3..4]" = to :string match.bounds "héllo" {/lo/}
+    ]
+
+    it.async "reports full match bounds in character offsets" [
+        result: match.full "héllo" {/(l)(o)/}
+        expects -> "[3..4]" = to :string @[result\matches\0\1]
+    ]
+
+    it.async "reports capture bounds in character offsets" [
+        result: match.full "héllo" {/(l)(o)/}
+        expects -> "[3..3 4..4]" = to :string result\captures\0\1
+    ]
+]
