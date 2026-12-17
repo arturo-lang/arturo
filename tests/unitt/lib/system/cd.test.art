@@ -1,7 +1,9 @@
 describe "cd" [
     lifetime.each.scratch [
         startingDirectory: path\current
-        childDirectory: join.path @[dir "child directory"]
+        cd dir
+        childDirectory: join.path @[path\current "child directory"]
+        cd startingDirectory
         write.directory ø childDirectory
         resume
         cd startingDirectory
