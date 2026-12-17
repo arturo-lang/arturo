@@ -35,3 +35,20 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "arrange parameter groups and scored ranges" [
+    it.async "skips an input that cannot fill the parameter group" [
+        actual: arrange [[1]] [left right] [left]
+        expects -> [] = actual
+    ]
+
+    it.async "orders complete pairs by their second element" [
+        actual: arrange [3 1 2 4] [left right] [right]
+        expects -> [[3 1] [2 4]] = actual
+    ]
+
+    it.async "orders a range by descending score" [
+        actual: arrange.descending 1..5 'item -> size factors.prime item
+        expects -> [4 2 3 5 1] = actual
+    ]
+]
