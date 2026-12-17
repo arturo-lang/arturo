@@ -1,0 +1,38 @@
+describe "error source positions" [
+    it "reports the correct file and line after imports and syntax errors" [
+        fixtureDir: join.path @[path\current "tests/unittests/errorpositions"]
+        fixture: function [name].import:[fixtureDir] -> join.path @[fixtureDir ~"|name|.art"]
+        reportsAt?: function [name file line].import:[fixture] [
+            output: execute ~{"|sys\binary|" --colorless "|fixture name|"}
+            and? [contains? output fixture file] [contains? output ~"Line: |line|"]
+        ]
+        expects -> reportsAt? "after-import" "after-import" 3
+        expects -> reportsAt? "nested-main" "nested" 3
+        expects -> reportsAt? "syntax-broken" "syntax-broken" 2
+        expects -> reportsAt? "syntax-in-module" "syntax-broken" 2
+        expects -> reportsAt? "after-caught-do" "after-caught-do" 4
+    ]
+
+    it "restores frames after caught do and import failures" [
+        fixture: join.path @[path\current "tests/unittests/errorpositions/failing.art"]
+        before: relative "x"
+        wasStandalone: standalone?
+        try [do fixture]
+        expects -> wasStandalone = standalone?
+        expects -> before = relative "x"
+        try [import fixture]
+        expects -> wasStandalone = standalone?
+        expects -> before = relative "x"
+    ]
+
+    it "restores frames after memoized imported functions" [
+        fixture: join.path @[path\current "tests/unittests/errorpositions/memoized.art"]
+        import.force fixture
+        before: relative "x"
+        wasStandalone: standalone?
+        expects -> 2 = inc 1
+        expects -> 2 = inc 1
+        expects -> wasStandalone = standalone?
+        expects -> before = relative "x"
+    ]
+]
