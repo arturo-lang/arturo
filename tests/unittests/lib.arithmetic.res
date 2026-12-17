@@ -533,6 +533,8 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
+[+] passed!
 
 >> pow - :integer :floating
 [+] passed!
