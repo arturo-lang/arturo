@@ -107,9 +107,6 @@ describe "sort :dictionary by value" [
         expects -> expected = sort.sensitive.values.descending.as: 'es dict
     ]
 
-]
-
-describe "sort.values with mixed dictionary values" [
     it.async "orders mixed dictionary values in ascending order" [
         input: #[name: "John" surname: "Doe" age: 35 income: 5000]
         actual: keys sort.values input
