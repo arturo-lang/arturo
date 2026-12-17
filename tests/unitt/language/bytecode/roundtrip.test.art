@@ -1,0 +1,144 @@
+describe "bytecode scripts" [
+    lifetime.each.scratch [
+        sourceDir: join.path @[path\current "tests/unittests/bytecode"]
+        loop list sourceDir 'file [
+            write read file join.path @[dir ((extract.filename file) ++ ".art")]
+        ]
+        fixture: $[name] -> join.path @[dir ~"|name|.art"]
+        resume
+    ]
+    it "compiles, executes and validates bytecode" [
+        runSource: $[path, args] -> execute ~{"|sys\binary|" --colorless "|path|" |args|}
+        compile: $[path] -> execute ~{"|sys\binary|" --colorless -c "|path|"}
+        runBytecode: $[path, args] -> execute ~{"|sys\binary|" --colorless -x "|path|" |args|}
+
+        ; compiles the fixture, runs it both from source
+        ; and from bytecode & checks that the output is the same
+        roundtrip: function [name][
+            src: fixture name
+            args: (name = "args") ? -> "one two" -> ""
+            expected: runSource src args
+            compile src
+            expects -> file? src ++ ".bcode"
+            got: runBytecode src ++ ".bcode" args
+            delete src ++ ".bcode"
+            if expected <> got [
+                print "expected:" print expected
+                print "got:" print got
+            ]
+            expects -> expected = got
+        ]
+
+        ; tests
+
+        fixtures: sort map select list dir 'f -> suffix? f ".art"
+                             'f -> replace extract.filename f ".art" ""
+        loop fixtures 'name [
+            print ~"   - |name|"
+            roundtrip name
+        ]
+
+        do [
+            src: fixture "basics"
+            compile src
+            expects -> file? src ++ ".bcode"
+            expects -> 0 < size read.binary src ++ ".bcode"
+            delete src ++ ".bcode"
+        ]
+
+        do [
+            src: join.path @[dir "big.art"]
+            write "s: \"" ++ (repeat "a" 3000000) ++ "\"\nprint size s" src
+            compile src
+            output: runBytecode src ++ ".bcode" ""
+            delete src
+            delete src ++ ".bcode"
+            expects -> "3000000" = strip output
+        ]
+
+        do [
+            output: runBytecode join.path @[dir "doesnotexist.bcode"] ""
+            expects -> contains? output "doesn't exist"
+        ]
+
+        do [
+            expects -> contains? runBytecode fixture "basics" "" "not valid bytecode"
+
+            garbage: join.path @[dir "garbage.bcode"]
+            write "this is definitely not bytecode" garbage
+            output: runBytecode garbage ""
+            delete garbage
+            expects -> contains? output "not valid bytecode"
+        ]
+
+        do [
+            src: fixture "basics"
+            compile src
+            full: read.binary src ++ ".bcode"
+            delete src ++ ".bcode"
+
+            truncated: join.path @[dir "truncated.bcode"]
+            loop @[4 12 20 dec size full] 'cut [
+                write.binary slice full 0 cut-1 truncated
+                expects -> contains? runBytecode truncated "" "not valid bytecode"
+            ]
+            delete truncated
+        ]
+
+        do [
+            b: to :bytecode [1 + 2]
+            expects -> :bytecode = type b
+            expects -> 3 = do b
+        ]
+
+        do [
+            target: join.path @[dir "written.bcode"]
+
+            b: to :bytecode [x: 5:3 x + 1:3]
+            write b target
+            expects -> file? target
+            c: read.bytecode target
+            expects -> :bytecode = type c
+            expects -> 2 = do c
+
+            b: to :bytecode [d: #["b c": 1 a: 2] d\["b c"] + d\a]
+            write b target
+            expects -> 3 = do read.bytecode target
+
+            b: to :bytecode ["Γειά σου" ++ " κόσμε"]
+            write b target
+            expects -> "Γειά σου κόσμε" = do read.bytecode target
+
+            delete target
+        ]
+
+        do [
+            expects -> throws? [read.bytecode join.path @[dir "doesnotexist.bcode"]]
+            expects -> throws? [read.bytecode fixture "basics"]
+        ]
+
+        do [
+            ; symbol literals
+            expects -> '+ = '+
+            expects -> not? '+ = '-
+            expects -> 1 = index ['- '+ '*] '+
+
+            ; unit prefixes, as written in code
+            expects -> "1:1`um" = express 1`um
+            expects -> "2:1`km" = express 2`km
+            expects -> 1`um = do express 1`um
+
+            ; constant folding with results that have no literal form
+            x: 3 - 5
+            expects -> x = neg 2
+            expects -> (2.0 - 5.5) = neg 3.5
+
+            b: to :bytecode [y: 3 - 5 z: '<=> @[y z 1`um 5:3]]
+            target: join.path @[dir "values.bcode"]
+            write b target
+            expectedValues: @[neg 2 '<=> 1`um 5:3]
+            expects -> expectedValues = do read.bytecode target
+            delete target
+        ]
+    ]
+]
