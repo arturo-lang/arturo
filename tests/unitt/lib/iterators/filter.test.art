@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "filter" [
 
     it.async "filter with empty block" [
         expects -> equal? [] filter [] => odd?
@@ -36,9 +36,6 @@ describe "Allowed Operations" [
         expects -> equal? ["the" "fox" "dog"] filter ["the" "fox" "lazy" "dog"] 'w -> 3 < size w
     ]
 
-]
-
-describe "filter match limits" [
     it.async "drops the entire first pair when the limit is one" [
         expects -> [3 4 5 6] = filter.first:1 [1 2 3 4 5 6] [x y] -> true
     ]
