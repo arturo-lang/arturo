@@ -1,0 +1,15 @@
+describe "numeric?" [
+    it.async.cases: #[
+        args: [input]
+        rows: [["3.14"] ["18966"] ["-5"] ["3:5"] ["0xff"] ['7']]
+    ] "recognizes a numeric string or character" [
+        expects -> numeric? input
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: [["hello"] ["123xxy"] [""] ["1 2"] ["("] [")"] ["["] ["{"] ["\""] ["0xzz"] ['(']]
+    ] "rejects nonnumeric text and malformed input" [
+        expects -> not? numeric? input
+    ]
+]
