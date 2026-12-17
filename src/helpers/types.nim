@@ -20,14 +20,11 @@ import vm/values/value
 # Methods
 #=======================================
 
-proc isOfType*(tp: Value, v: Value, maybeEmpty = false): bool =
+proc isOfType*(tp: Value, v: Value): bool =
     ## Does given value match the type specification?
     ## (`:T`, `[:T]` for a block of them - or `[N :T]`,
     ## for a block of exactly N of them)
-    ##
-    ## **Hint:** For a parameter (or a field), `[:T]` may be empty
     if tp.kind == Block:
-        let maybeEmpty = maybeEmpty or not tp.data.isNil
         if not isTypeSpec(tp):
             Error_InvalidTypeSpecification($(tp))
 
@@ -42,11 +39,9 @@ proc isOfType*(tp: Value, v: Value, maybeEmpty = false): bool =
 
         if counted:
             if v.a.len != tp.a[0].i: return false
-        elif v.a.len == 0:
-            return maybeEmpty
 
         for item in v.a:
-            if not isOfType(elem, item, maybeEmpty):
+            if not isOfType(elem, item):
                 return false
         return true
 

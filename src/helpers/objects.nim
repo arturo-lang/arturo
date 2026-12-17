@@ -392,7 +392,7 @@ proc setPlainFields(obj: Value, args: ValueArray): bool =
     let fields {.cursor.} = obj.proto.plain
     if fields.len == 0 or fields.len != args.len: return false
     for i in 0..fields.high:
-        if fields[i].types.len > 0 and not fields[i].types.anyIt(isOfType(it, args[i], maybeEmpty = true)):
+        if fields[i].types.len > 0 and not fields[i].types.anyIt(isOfType(it, args[i])):
             return false
     for i in 0..fields.high:
         obj.o[fields[i].name] = (if args[i].readonly: copyValue(args[i]) else: args[i])

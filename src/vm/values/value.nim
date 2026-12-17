@@ -648,13 +648,6 @@ func isTypeSpec*(v: Value): bool =
 template isParamType(v: Value): bool =
     v.kind == Type or isTypeSpec(v)
 
-func paramType(v: Value): Value =
-    # an empty block is fine for a `[:T]` parameter: the type
-    # it's been given - as its data - is what tells it apart,
-    # from the one of a plain `is?`
-    if v.kind == Block: newBlock(v.a, data = v)
-    else: v
-
 func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value = nil, exports: Value = nil, memoize: bool = false, forceInline: bool = false, inPath: ref string = nil): Value {.inline.} =
     ## create Function value with given parameters,
     ## generate type checkers, and process info if necessary
@@ -696,7 +689,7 @@ func newFunctionFromDefinition*(params: ValueArray, main: Value, imports: Value 
                 var types: ValueArray = @[newString("function"), argNames, newInteger(args.len - 1)]
                 while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
-                    typeArr.add(paramType(params[i+1]))
+                    typeArr.add(params[i+1])
                     types.add(params[i+1])
                     argTypes[varName.s].incl(if params[i+1].kind == Type: params[i+1].t else: Block)
                     if hasCallableType:
@@ -821,7 +814,7 @@ func newMethodFromDefinition*(params: ValueArray, main: Value, isDistinct: bool 
                 var types: ValueArray = @[newString("method"), argNames, newInteger(args.len - 1)]
                 while i+1 < params.len and isParamType(params[i+1]):
                     typeArr.add(newWord("is?"))
-                    typeArr.add(paramType(params[i+1]))
+                    typeArr.add(params[i+1])
                     types.add(params[i+1])
                     argTypes[varName.s].incl(if params[i+1].kind == Type: params[i+1].t else: Block)
                     if hasCallableType:

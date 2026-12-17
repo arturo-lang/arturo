@@ -84,5 +84,4 @@ define :shelf [
 ]
 shelf: to :shelf [[]]!
 print shelf\many
-; (asking is something else: an empty block, is a block of what?)
-print [is? [:integer] [] is? [0 :integer] []]
+print [is? [:integer] [] is? [0 :integer] [] is? [1 :integer] []]
