@@ -312,6 +312,34 @@ do [
     passed
 ]
 
+topic « render - .recursive
+do [
+    x: 2
+    value: "|x|"
+    another: "<|value|>"
+    ensure -> "x: 2" = render.recursive "x: |value|"
+    ensure -> "x: <2>" = render.recursive "x: |another|"
+    ensure -> "nothing" = render.recursive "nothing"
+    passed
+
+    ; in templates, too
+    value: "<||= x ||>"
+    ensure -> "x: 2" = render.template.recursive "x: <||= value ||>"
+    passed
+
+    ; a value with itself inside
+    value: "|value|"
+    ensure -> "|value|" = render.recursive "|value|"
+    passed
+
+    ; in-place
+    value: "|x|"
+    sample: "a |value| b"
+    render.recursive 'sample
+    ensure -> "a 2 b" = sample
+    passed
+]
+
 topic « render - .parts
 do [
     ; text, value, text, value, ..., text
