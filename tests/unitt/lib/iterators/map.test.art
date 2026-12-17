@@ -93,3 +93,14 @@ describe "map method calls" [
         expects -> ["0: Dex says hi" "1: Rex says hi"] = actual
     ]
 ]
+
+describe "map with a single parameter in a block" [
+    it.async "binds each element to the parameter" [
+        expects -> [1 2 3] = map 1..3 [item] -> item
+    ]
+
+    it.async "provides the index alongside the bound element" [
+        actual: map.with:'i 1..5 [item] -> @[i item]
+        expects -> [[0 1] [1 2] [2 3] [3 4] [4 5]] = actual
+    ]
+]
