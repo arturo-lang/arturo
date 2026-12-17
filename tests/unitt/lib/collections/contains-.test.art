@@ -46,6 +46,14 @@ describe "contains? for :string types" [
     it.async "uses character offsets for a regular expression match" [
         expects -> contains?.at:2 "héllo" {/l/}
     ]
+
+    it.async "matches a regex at the requested Unicode character offset" [
+        expects -> contains?.at:1 "é日x" {/日/}
+    ]
+
+    it.async "does not match a regex at a later Unicode character offset" [
+        expects -> not? contains?.at:2 "é日x" {/日/}
+    ]
 ]
 
 describe "contains? for :range types" [
