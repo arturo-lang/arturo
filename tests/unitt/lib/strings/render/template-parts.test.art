@@ -1,4 +1,4 @@
-describe "render .template.parts" [
+describe "render.template.parts" [
     it.async "alternates literal text and evaluated template values" [
         name: "John"
         age: 42
@@ -12,66 +12,47 @@ describe "render .template.parts" [
     ]
 
     it.async "keeps interpolation tags as literal text" [
-        name: "John"
         age: 42
         expects -> ["no |age| values"] = render.template.parts "no |age| values"
     ]
 
     it.async "returns an empty text part for empty input" [
-        name: "John"
-        age: 42
         expects -> [""] = render.template.parts ""
     ]
 
     it.async "preserves text and values generated inside a template loop" [
-        name: "John"
-        age: 42
         expects -> ["<ul><li>" 1 "</li><li>" 2 "</li></ul>"] = render.template.parts "<ul><| loop 1..2 'i [ |><li><| i |></li><| ] |></ul>"
     ]
 
     it.async "combines text across template conditions" [
-        name: "John"
-        age: 42
         expects -> ["a, b, c"] = render.template.parts "a<| if true [ |>, b<| ] |><| if false [ |>, no<| ] |>, c"
     ]
 
     it.async "separates consecutive loop results with empty text" [
-        name: "John"
-        age: 42
         expects -> ["a" 1 "" 2 "" 3 "b"] = render.template.parts "a<| loop 1..3 'i -> i |>b"
     ]
 
     it.async "combines text around an assignment with no result" [
-        name: "John"
-        age: 42
         expects -> ["ab"] = render.template.parts "a<| m: 3 |>b"
     ]
 
     it.async "preserves a null template result" [
-        name: "John"
-        age: 42
         expects -> null? get render.template.parts "a<| null |>b" 1
     ]
 
     it.async "keeps a value even when it matches surrounding text" [
-        name: "John"
-        age: 42
         name: "Hi "
         expects -> ["Hi " "Hi " ""] = render.template.parts "Hi <| name |>"
     ]
 
     it.async "keeps template tags inside a value" [
-        name: "John"
         age: 42
-        name: "Hi "
         name: "<| age |>"
         expects -> ["Hi " "<| age |>" ""] = render.template.parts "Hi <| name |>"
     ]
 
     it.async "keeps template tags inside a value even with recursive mode" [
-        name: "John"
         age: 42
-        name: "Hi "
         name: "<| age |>"
         expects -> ["Hi " "<| age |>" ""] = render.template.parts.recursive "Hi <| name |>"
     ]
