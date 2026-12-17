@@ -29,3 +29,11 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "some? iterator bindings" [
+    it.async "restores the iterator binding after the first match" [
+        item: 10
+        discard some? [1 2] 'item -> item = 1
+        expects -> 10 = item
+    ]
+]
