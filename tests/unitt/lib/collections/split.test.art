@@ -212,6 +212,9 @@ describe "split.by" [
         expects -> expected2 = example2
     ]
 
+    it.async "splits on a regex that matches multibyte characters" [
+        expects -> ["h" "ł" "o"] = split.by: {/é|ł(?=o)/} "héłło"
+    ]
 ]
 
 describe "split.at" [
