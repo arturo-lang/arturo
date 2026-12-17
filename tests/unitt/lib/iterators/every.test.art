@@ -1,31 +1,31 @@
 describe "every?" [
 
     it.async "every? on empty block is vacuously true" [
-        expects -> equal? true every? [] => true
+        expects -> every? [] => true
     ]
 
     it.async "every? when all elements satisfy predicate" [
-        expects -> equal? true every? 1..5 'x -> x > 0
+        expects -> every? 1..5 'x -> x > 0
     ]
 
     it.async "every? returns false when one element fails" [
-        expects -> equal? false every? 1..5 'x -> even? x
+        expects -> not? every? 1..5 'x -> even? x
     ]
 
     it.async "every? with always-false predicate over non-empty input" [
-        expects -> equal? false every? 1..5 'x -> x > 10
+        expects -> not? every? 1..5 'x -> x > 10
     ]
 
     it.async "every? with strict-bound predicate is true at the boundary" [
-        expects -> equal? true every? 1..5 'x -> x < 6
+        expects -> every? 1..5 'x -> x < 6
     ]
 
     it.async "every?.with using index" [
-        expects -> equal? false every?.with:'i 1..5 'x -> i > 5
+        expects -> not? every?.with:'i 1..5 'x -> i > 5
     ]
 
     it.async "every? with multi-param block" [
-        expects -> equal? true every? 1..6 [x y] -> odd? x + y
+        expects -> every? 1..6 [x y] -> odd? x + y
     ]
 
     it.async "restores the iterator binding after the first mismatch" [
