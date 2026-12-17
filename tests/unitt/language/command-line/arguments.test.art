@@ -12,7 +12,8 @@ describe "command-line arguments" [
         ]
     ] "exposes raw and parsed arguments" [
         fixture: join.path @[path\current "tests/unitt/language/command-line/fixture/arguments.art"]
-        output: execute ~{"|sys\binary|" --colorless "|fixture|" |arguments|}
+        command: render {"|sys\binary|" --colorless "|fixture|" |arguments|}
+        output: execute command
         resultPath: join.path @[dir "arguments.json"]
         write output resultPath
         result: read.json resultPath

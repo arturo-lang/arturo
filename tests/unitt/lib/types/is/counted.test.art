@@ -39,3 +39,17 @@ describe "counted block type specifications" [
         expects -> not? is? [:integer] point
     ]
 ]
+
+describe "type checks for empty blocks" [
+    it.async "matches a variable-length typed block" [
+        expects -> is? [:integer] []
+    ]
+
+    it.async "matches a zero-length typed block" [
+        expects -> is? [0 :integer] []
+    ]
+
+    it.async "rejects a positive-length typed block" [
+        expects -> not? is? [1 :integer] []
+    ]
+]

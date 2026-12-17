@@ -17,3 +17,14 @@ describe "method parameters with counted blocks" [
         expects -> error? try [to :rectangle ["rect" [3]]]
     ]
 ]
+
+describe "empty typed blocks in method parameters" [
+    it.async "accepts an empty block in a constructor" [
+        define :shelf [
+            init: method [books [:string]][\books: books]
+            count: method [][size \books]
+        ]
+        shelf: to :shelf [[]]!
+        expects -> 0 = shelf\count
+    ]
+]
