@@ -99,7 +99,7 @@ jobs:
                 token: ${{ secrets.GITHUB_TOKEN }}
                 os: ${{ matrix.os }}
                 arch: ${{ matrix.arch }}
-                src: f9edd67ad6db5264d31cb6cdcbb13459dbacbe22
+                src: a9ded4831e900a61b2974bb0a601609b7db8fba3
                 release: 'true'
                 pgo: 'true'
 
