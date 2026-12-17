@@ -1,8 +1,7 @@
-describe "render .recursive" [
+describe "render.recursive" [
     it.async "renders a substituted interpolation tag" [
         x: 2
         value: "|x|"
-        another: "<|value|>"
         expects -> "x: 2" = render.recursive "x: |value|"
     ]
 
@@ -14,24 +13,17 @@ describe "render .recursive" [
     ]
 
     it.async "returns plain text unchanged" [
-        x: 2
-        value: "|x|"
-        another: "<|value|>"
         expects -> "nothing" = render.recursive "nothing"
     ]
 
     it.async "renders a substituted template tag" [
         x: 2
-        value: "|x|"
-        another: "<|value|>"
         value: "<| x |>"
         expects -> "x: 2" = render.template.recursive "x: <| value |>"
     ]
 
     it.async "stops on a self-referencing value" [
         x: 2
-        value: "|x|"
-        another: "<|value|>"
         value: "<| x |>"
         value: "|value|"
         expects -> "|value|" = render.recursive "|value|"
@@ -39,10 +31,6 @@ describe "render .recursive" [
 
     it.async "renders a substituted value in place" [
         x: 2
-        value: "|x|"
-        another: "<|value|>"
-        value: "<| x |>"
-        value: "|value|"
         value: "|x|"
         sample: "a |value| b"
         render.recursive 'sample
