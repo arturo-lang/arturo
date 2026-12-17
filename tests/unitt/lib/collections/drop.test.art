@@ -68,3 +68,25 @@ describe "drop - in-place equivalence" [
         expects -> reference = pathInplaced
     ]
 ]
+
+describe "drop with a count in place" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: @[[0 "art"] [1 "rt"] [2 "t"] [3 ""] [4 ""]
+               @[(neg 1) "ar"] @[(neg 2) "a"] @[(neg 3) ""] @[(neg 4) ""]]
+    ] "trims the selected end of a string" [
+        input: "art"
+        drop.times:count 'input
+        expects -> expected = input
+    ]
+
+    it.async.cases: #[
+        args: [count expected]
+        rows: @[[0 [a b c]] [1 [b c]] [2 [c]] [3 []] [4 []]
+               @[(neg 1) [a b]] @[(neg 2) [a]] @[(neg 3) []] @[(neg 4) []]]
+    ] "trims the selected end of a block" [
+        input: [a b c]
+        drop.times:count 'input
+        expects -> expected = input
+    ]
+]
