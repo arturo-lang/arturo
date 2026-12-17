@@ -471,6 +471,7 @@ do [
     ensure -> ["Hi " "Hi " ""] = render.template.parts "Hi <| name |>"
     name: "<| age |>"
     ensure -> ["Hi " "<| age |>" ""] = render.template.parts "Hi <| name |>"
+    ensure -> ["Hi " "<| age |>" ""] = render.template.parts.recursive "Hi <| name |>"
     passed
 
     ; in-place - and more than once
