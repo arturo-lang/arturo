@@ -61,3 +61,28 @@ topic « define
 define :pair [label :string values [2 :integer]]
 print to :pair ["ab" [1 2]]
 print error? try [to :pair ["ab" [1 2 3]]]
+
+topic « empty ones
+many: function [xs [:integer]][ size xs ]
+print [many [1 2] many []]
+print error? try [many ["a"]]
+print error? try [many 1]
+grid: function [rows [[:integer]]][ map rows 'row -> size row ]
+print grid [[1 2] [] [3]]
+print error? try [grid [[1] ["a"]]]
+one: function [x :integer [:string]][ x ]
+print size one []
+print error? try [one [1]]
+exactly: function [xs [2 :integer]][ xs ]
+print error? try [exactly []]
+define :basket [owner :string items [:string]]
+print to :basket ["ann" []]
+print error? try [to :basket ["ann" [1]]]
+define :shelf [
+    init: method [books [:string]][ \books: books ]
+    many: method [][ size \books ]
+]
+shelf: to :shelf [[]]!
+print shelf\many
+; (asking is something else: an empty block, is a block of what?)
+print [is? [:integer] [] is? [0 :integer] []]
