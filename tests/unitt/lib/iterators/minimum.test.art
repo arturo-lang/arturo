@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "minimum" [
 
     it.async "minimum returns element with lowest predicate value" [
         expects -> equal? 17 minimum [4 17 20] 'x -> size factors.prime x
@@ -28,9 +28,6 @@ describe "Allowed Operations" [
         expects -> equal? "foo" minimum ["foo" "barbaz" "qux"] 'x -> size x
     ]
 
-]
-
-describe "minimum on empty input" [
     it.async "returns null when the source block is empty" [
         expects -> null = minimum [] 'item -> item
     ]
