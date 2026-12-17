@@ -65,3 +65,13 @@ suite "last" [
     ]
 
 ]
+
+describe "last on Unicode strings" [
+    it.async "counts characters in a Unicode suffix" [
+        expects -> "lé" = last.n:2 "hellé"
+    ]
+
+    it.async "returns the entire string for an oversized count" [
+        expects -> "abc" = last.n:10 "abc"
+    ]
+]
