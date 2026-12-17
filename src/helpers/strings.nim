@@ -430,31 +430,3 @@ proc splitTags*(s: string, opening, closing: string): seq[string] =
             i = s.find(opening, textStart)
 
     result.add(s[textStart .. ^1])
-
-when defined(WEB):
-    proc replaceInterpolated*(s: string, replacer: proc (code: string): string): string =
-        # same as: s.replace(re"\|([^\|]+)\|", ...)
-        var i = 0
-        while i < s.len:
-            if s[i] == '|':
-                let j = s.find('|', i+1)
-                if j > i+1:
-                    result.add replacer(s[i+1 ..< j])
-                    i = j+1
-                    continue
-            result.add s[i]
-            inc i
-
-    proc hasInterpolated*(s: string): bool =
-        # same as: s.find(re"\|([^\|]+)\|").isSome
-        var i = s.find('|')
-        while i >= 0:
-            let j = s.find('|', i+1)
-            if j > i+1: return true
-            i = j
-        return false
-
-    proc hasEmbeddable*(s: string): bool =
-        # same as: s.contains(re"(?s)(\<\|\|.*?\|\|\>)")
-        let i = s.find("<||")
-        return i >= 0 and s.find("||>", i+3) >= 0
