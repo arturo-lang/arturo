@@ -445,6 +445,43 @@ do [
     passed
 ]
 
+topic « render - .template.parts
+do [
+    name: "John"
+    age: 42
+    ensure -> ["Hi " "John" ", you are " 42 "!"] = render.template.parts "Hi <| name |>, you are <| age |>!"
+    ensure -> ["" 42 "" "John" ""] = render.template.parts "<| age |><| name |>"
+    ensure -> ["no |age| values"] = render.template.parts "no |age| values"
+    ensure -> [""] = render.template.parts ""
+    passed
+
+    ; code around text: still text, value, text, value, ..., text
+    ensure -> ["<ul><li>" 1 "</li><li>" 2 "</li></ul>"] = render.template.parts "<ul><| loop 1..2 'i [ |><li><| i |></li><| ] |></ul>"
+    ensure -> ["a, b, c"] = render.template.parts "a<| if true [ |>, b<| ] |><| if false [ |>, no<| ] |>, c"
+    ensure -> ["a" 1 "" 2 "" 3 "b"] = render.template.parts "a<| loop 1..3 'i -> i |>b"
+    passed
+
+    ; nothing & null
+    ensure -> ["ab"] = render.template.parts "a<| m: 3 |>b"
+    ensure -> null? get render.template.parts "a<| null |>b" 1
+    passed
+
+    ; a value that is exactly like the text
+    name: "Hi "
+    ensure -> ["Hi " "Hi " ""] = render.template.parts "Hi <| name |>"
+    name: "<| age |>"
+    ensure -> ["Hi " "<| age |>" ""] = render.template.parts "Hi <| name |>"
+    passed
+
+    ; in-place - and more than once
+    loop 1..3 'age [
+        sample: "<| age |>!"
+        render.template.parts 'sample
+        ensure -> @["" age "!"] = sample
+    ]
+    passed
+]
+
 topic « replace
 do [
     str: "hello"

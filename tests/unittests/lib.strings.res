@@ -91,6 +91,13 @@
 [+] passed!
 [+] passed!
 
+>> render - .template.parts
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> replace
 [+] passed!
 [+] passed!
