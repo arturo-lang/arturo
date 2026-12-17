@@ -70,9 +70,7 @@ describe "first" [
     it.async "counts characters in a Unicode prefix" [
         expects -> "hé" = first.n:2 "héllo"
     ]
-]
 
-describe "first legacy call forms and bounds" [
     it.async "returns a finite prefix from an infinite range" [
         expects -> (1..3) = first.n:3 1..∞
     ]
