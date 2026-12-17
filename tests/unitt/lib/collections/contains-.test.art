@@ -169,3 +169,13 @@ describe "test .at attribute" [
     ]
 
 ]
+
+describe "contains? on Unicode strings" [
+    it.async "uses character offsets for a string match" [
+        expects -> contains?.at:2 "héllo" "l"
+    ]
+
+    it.async "uses character offsets for a regular expression match" [
+        expects -> contains?.at:2 "héllo" {/l/}
+    ]
+]
