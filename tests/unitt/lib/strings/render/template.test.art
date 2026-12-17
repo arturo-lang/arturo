@@ -1,0 +1,81 @@
+describe "render .template" [
+    it.async "renders several expression types in one template" [
+        n: 5
+        name: "John"
+        expects -> "John is 5, 1.5 [1 2]" = render.template "<| name |> is <|n|>, <| 1.5 |> <| @[1 2] |>"
+    ]
+
+    it.async "evaluates arithmetic in an expression tag" [
+        n: 5
+        name: "John"
+        expects -> "6" = render.template "<| n + 1 |>"
+    ]
+
+    it.async "omits a tag that only assigns a value" [
+        expects -> "[]" = render.template "[<| m: 3 |>]"
+    ]
+
+    it.async "omits a null result" [
+        expects -> "[]" = render.template "[<| null |>]"
+    ]
+
+    it.async "makes a template assignment visible to the next tag" [
+        expects -> "[3]" = render.template "[<| m: 3 |><| m |>]"
+    ]
+
+    it.async "executes a loop across template tags" [
+        expects -> "0. 1. 2. " = render.template "<| loop 0..2 'i [ |><| i |>. <| ] |>"
+    ]
+
+    it.async "includes only the text selected by template conditions" [
+        n: 5
+        name: "John"
+        expects -> "yes" = render.template "<| if n > 3 [ |>yes<| ] |><| if n > 9 [ |>no<| ] |>"
+    ]
+
+    it.async "ignores a comment inside a tag" [
+        n: 5
+        name: "John"
+        expects -> "a5b" = render.template "a<| n ; our number |>b"
+    ]
+
+    it.async "preserves literal pipes and unmatched delimiters" [
+        n: 5
+        name: "John"
+        expects -> "|n| || 5 |> <|" = render.template "|n| || <| n |> |> <|"
+    ]
+
+    it.async "preserves an empty tag as text" [
+        n: 5
+        name: "John"
+        expects -> "<||>5" = render.template "<||><| n |>"
+    ]
+
+    it.async "returns plain text unchanged" [
+        expects -> "no tags" = render.template "no tags"
+    ]
+
+    it.async "preserves CRLF line endings" [
+        n: 5
+        name: "John"
+        expects -> "a\r\nb5\r\n" = render.template "a\r\nb<| n |>\r\n"
+    ]
+
+    it.async "preserves LF line endings" [
+        n: 5
+        name: "John"
+        expects -> "a\nb5\n" = render.template "a\nb<| n |>\n"
+    ]
+
+    it.async "preserves CRLF line endings inside a loop" [
+        n: 5
+        name: "John"
+        expects -> "\r\n- 0\r\n- 1" = render.template "<| loop 0..1 'i [ |>\r\n- <| i |><| ] |>"
+    ]
+
+    it.async "preserves Unicode text around tags" [
+        n: 5
+        name: "John"
+        expects -> "»» 5 ««" = render.template "»» <| n |> ««"
+    ]
+]
