@@ -67,7 +67,7 @@ runSet: function [ttl,location,minified?].export:[supersuccess,supertotal,supers
     ]
 
     print "\n"
-    print pad.left render.template "<||= success ||> of <||= size tests ||> tasks succeeded ◀" 69
+    print pad.left (~"|success| of |size tests| tasks succeeded ◀") 69
     print ""
 
     ;inspect sort.by:'tim indiTimes

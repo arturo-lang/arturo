@@ -64,6 +64,13 @@
 [+] passed!
 [+] passed!
 
+>> render - .template
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> render - .recursive
 [+] passed!
 [+] passed!
