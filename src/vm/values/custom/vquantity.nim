@@ -423,7 +423,19 @@ proc convertQuantity*(q: Quantity, atoms: Atoms): Quantity =
         if q.signature != getSignature(atoms):
             Error_CannotConvertDifferentDimensions(getProperty(q), getProperty(atoms))
         
-        result = toQuantity(convertTemperature(q.original, q.atoms[0].unit.u.core, atoms[0].unit.u.core), atoms)
+        # (prefixes, e.g. `mK`, are just a scale: applied before
+        # converting & undone after)
+        let fromU = q.atoms[0].unit
+        let toU = atoms[0].unit
+
+        var v = q.original
+        if fromU.p != No_Prefix:
+            v = v * Powers[ord(fromU.p) + 18]
+        v = convertTemperature(v, fromU.u.core, toU.u.core)
+        if toU.p != No_Prefix:
+            v = v / Powers[ord(toU.p) + 18]
+
+        result = toQuantity(v, atoms)
     else:
         result = q.convertTo(atoms)
 
