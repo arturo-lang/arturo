@@ -65,3 +65,32 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "fold direction and numeric seeds" [
+    it.async "multiplies range elements starting from a numeric seed" [
+        actual: fold.seed:1 1..10 [acc item] -> acc * item
+        expects -> 3628800 = actual
+    ]
+
+    it.async "subtracts from the first element when folding left" [
+        actual: fold 1..3 [left right] -> left - right
+        expects -> (neg 6) = actual
+    ]
+
+    it.async "applies subtraction from the right when requested" [
+        actual: fold.right 1..3 [left right] -> left - right
+        expects -> 2 = actual
+    ]
+
+    it.async "places the seed at the start of a left fold" [
+        input: to [:string] 1..5
+        actual: fold.seed:"0" input [left right] -> "(" ++ left ++ "+" ++ right ++ ")"
+        expects -> "(((((0+1)+2)+3)+4)+5)" = actual
+    ]
+
+    it.async "places the seed at the end of a right fold" [
+        input: to [:string] 1..5
+        actual: fold.right.seed:"0" input [left right] -> "(" ++ left ++ "+" ++ right ++ ")"
+        expects -> "(1+(2+(3+(4+(5+0)))))" = actual
+    ]
+]
