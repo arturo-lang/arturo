@@ -22,3 +22,14 @@ describe "Allowed Operations" [
     ]
 
 ]
+
+describe "cluster.value with string labels" [
+    it.async "uses each string label as the key for its group" [
+        groups: cluster.value 1..10 'item [
+            (prime? item)? -> "prime" -> "composite"
+        ]
+        actual: #.raw flatten.once groups
+        expected: #[composite: [1 4 6 8 9 10] prime: [2 3 5 7]]
+        expects -> expected = actual
+    ]
+]
