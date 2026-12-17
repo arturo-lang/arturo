@@ -1,57 +1,91 @@
 describe "binary collections" [
-    it "converts to a block and hashes and deduplicates values" [
+    it "converts binary to a block" [
         expects -> (to :block to :binary [1 2 3 4]) = [1 2 3 4]
+    ]
+
+    it "hashes distinct binary values differently" [
         expects -> (hash to :binary [1]) <> hash to :binary [2]
+    ]
+
+    it "deduplicates binary values" [
         expects -> (size unique @[to :binary [1] to :binary [2] to :binary [1]]) = 2
     ]
 
-    it "joins and repeats binary values" [
+    it "joins binary values" [
         expects -> (join @[to :binary [1 2] to :binary [3]]) = to :binary [1 2 3]
         expects -> (join.with:"," @[to :binary [1] to :binary [2]]) = to :binary [1 44 2]
+    ]
+
+    it "repeats binary values" [
         expects -> (repeat to :binary [0 1] 3) = to :binary [0 1 0 1 0 1]
         result: to :binary [7]
         repeat 'result 2
         expects -> result = to :binary [7 7]
     ]
 
-    it "slices, takes, drops, and mutates binary values" [
+    it "slices binary values" [
         b: to :binary [1 2 3 4]
         expects -> (slice b 1 2) = to :binary [2 3]
-        expects -> (take b 2) = to :binary [1 2]
-        expects -> (take b neg 2) = to :binary [3 4]
-        expects -> (drop b) = to :binary [2 3 4]
-        expects -> (drop.times: 2 b) = to :binary [3 4]
-        expects -> empty? drop.times: 10 b
         s: to :binary [9 8 7]
         slice 's 0 1
         expects -> s = to :binary [9 8]
+    ]
+
+    it "takes bytes from binary values" [
+        b: to :binary [1 2 3 4]
+        expects -> (take b 2) = to :binary [1 2]
+        expects -> (take b neg 2) = to :binary [3 4]
+        s: to :binary [9 8]
         take 's 1
         expects -> s = to :binary [9]
+    ]
+
+    it "drops bytes from binary values" [
+        b: to :binary [1 2 3 4]
+        expects -> (drop b) = to :binary [2 3 4]
+        expects -> (drop.times: 2 b) = to :binary [3 4]
+        expects -> empty? drop.times: 10 b
+        s: to :binary [9]
         drop 's
         expects -> empty? s
     ]
 
-    it "finds the first and last bytes and reverses values" [
+    it "reads first bytes" [
         b: to :binary [1 2 3 4]
         expects -> (first b) = 1
         expects -> (first.n: 2 b) = to :binary [1 2]
+        expects -> null? first to :binary []
+    ]
+
+    it "reads last bytes" [
+        b: to :binary [1 2 3 4]
         expects -> (last b) = 4
         expects -> (last.n: 2 b) = to :binary [3 4]
-        expects -> null? first to :binary []
+    ]
+
+    it "reverses binary values" [
+        b: to :binary [1 2 3 4]
         expects -> (reverse b) = to :binary [4 3 2 1]
         d: to :binary [1 2 3]
         reverse 'd
         expects -> d = to :binary [3 2 1]
-        expects -> not? empty? b
+    ]
+
+    it "detects empty binary values" [
+        expects -> not? empty? to :binary [1 2 3 4]
         expects -> empty? to :binary []
     ]
 
-    it "finds bytes and subsequences" [
+    it "finds byte and subsequence indices" [
         b: to :binary [1 2 3 4]
         expects -> (index b 3) = 2
         expects -> (index b to :binary [3 4]) = 2
         expects -> null? index b 9
         expects -> null? index b 300
+    ]
+
+    it "checks binary containment" [
+        b: to :binary [1 2 3 4]
         expects -> contains? b 2
         expects -> contains? b to :binary [2 3]
         expects -> not? contains? b to :binary [3 2]
@@ -62,12 +96,18 @@ describe "binary collections" [
         expects -> not? in? to :binary [4 5] b
     ]
 
-    it "iterates over bytes without changing the source" [
+    it "iterates over binary bytes" [
         b: to :binary [1 2 3 4]
         values: []
         loop b 'x -> 'values ++ x
         expects -> values = [1 2 3 4]
+        expects -> b = to :binary [1 2 3 4]
+    ]
+
+    it "maps over binary bytes" [
+        b: to :binary [1 2 3 4]
         expects -> (map b 'x -> x * 2) = [2 4 6 8]
         expects -> b = to :binary [1 2 3 4]
     ]
+
 ]
