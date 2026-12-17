@@ -98,6 +98,13 @@
 [+] passed!
 [+] passed!
 
+>> render - .template: with given tags
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> replace
 [+] passed!
 [+] passed!
