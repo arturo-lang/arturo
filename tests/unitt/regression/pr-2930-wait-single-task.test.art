@@ -1,0 +1,11 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2930
+; Wait attributes accept a single task.
+
+describe "PR-2930: wait attributes accept a single task" [
+    it "wait attributes accept a single task" [
+        expects -> [2] = wait.all do.async [1 + 1]
+        expects -> 2 = wait.first do.async [1 + 1]
+        expects -> [2] = wait.any: 1 do.async [1 + 1]
+        expects -> error? first wait.all do.async [throw "x"]
+    ]
+]

@@ -1,0 +1,14 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2926
+; Verify character and alternative prefixes and suffixes are removed correctly.
+
+describe "PR-2926: character and alternative prefixes and suffixes are removed correctly" [
+    it "removes character and alternative prefixes and suffixes" [
+        expects -> (remove.prefix "hello" 'h') = "ello"
+        expects -> (remove.suffix "hello" 'o') = "hell"
+        expects -> (remove.prefix "--flag" ["--" "-"]) = "flag"
+        expects -> (remove.suffix "file.tar.gz" [".zip" ".gz"]) = "file.tar"
+        text: "hello.txt"
+        remove.suffix 'text [".md" ".txt"]
+        expects -> text = "hello"
+    ]
+]

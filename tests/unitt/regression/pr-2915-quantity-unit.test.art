@@ -1,0 +1,12 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2915
+; Quantity conversion preserves the requested unit.
+
+describe "PR-2915: quantity conversion preserves the requested unit" [
+    it "quantity conversion preserves the requested unit" [
+        expects -> 5`m = to.unit:"m" :quantity 5
+        expects -> 2.5`m = to.unit:'m :quantity 2.5
+        expects -> 1:2`m = to.unit:'m :quantity 1:2
+        expects -> 300`cm = to.unit:'cm :quantity 3`m
+        expects -> throws? [to.unit:'m :quantity 3`s]
+    ]
+]
