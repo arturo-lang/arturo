@@ -1,70 +1,81 @@
 import relative {../../commons/functions}!
 
 
-suite "in?" [
+describe "in?" [
 
-    test.async "matches strings and regexes" [
+    it.async "matches strings and regexes" [
         str: "Arturo"
-        assert -> in? "Art" str
-        assert -> in? 't' str
-        assert -> in? {/[Art]/} str
-        assert -> not? in? "Football" str
-        assert -> in?.at:0 "Art" str
-        assert -> not? in?.at:2 "Art" str
+        expects -> in? "Art" str
+        expects -> in? 't' str
+        expects -> in? {/[Art]/} str
+        expects -> not? in? "Football" str
+        expects -> in?.at:0 "Art" str
+        expects -> not? in?.at:2 "Art" str
     ]
 
-    test.async "verifies block membership" [
+    it.async "verifies block membership" [
         block: ["Arturo" "Python" "Ruby"]
-        assert -> in? "Arturo" block
-        assert -> not? in? "F#" block
-        assert -> in?.at:0 "Arturo" block
-        assert -> not? in?.at:2 "Python" block
+        expects -> in? "Arturo" block
+        expects -> not? in? "F#" block
+        expects -> in?.at:0 "Arturo" block
+        expects -> not? in?.at:2 "Python" block
     ]
 
-    test.async "supports range membership" [
+    it.async "supports range membership" [
         rng: 1..10
-        assert -> in? 5 rng
-        assert -> not? in? 0 rng
-        assert -> in? 5 1..10
-        assert -> not? in? 0 1..10
-        assert -> in?.at:0 1 1..10
-        assert -> not? in?.at:0 0 1..10
+        expects -> in? 5 rng
+        expects -> not? in? 0 rng
+        expects -> in? 5 1..10
+        expects -> not? in? 0 1..10
+        expects -> in?.at:0 1 1..10
+        expects -> not? in?.at:0 0 1..10
     ]
 
-    test.async "works with dictionaries" [
+    it.async "works with dictionaries" [
         dict: #[ name: "John" surname: "Doe" ]
-        assert -> in? "name" keys dict
-        assert -> in?.at:0 "name" keys dict
-        assert -> not? in?.at:1 "name" keys dict
-        assert -> not? in? "id" keys dict
-        assert -> in? "John" dict
-        assert -> in?.at:0 "John" dict
-        assert -> not? in?.at:1 "John" dict
-        assert -> not? in? "Jane" dict
+        expects -> in? "name" keys dict
+        expects -> in?.at:0 "name" keys dict
+        expects -> not? in?.at:1 "name" keys dict
+        expects -> not? in? "id" keys dict
+        expects -> in? "John" dict
+        expects -> in?.at:0 "John" dict
+        expects -> not? in?.at:1 "John" dict
+        expects -> not? in? "Jane" dict
     ]
 
+    it.async "finds a character in a string" [
+        expects -> in? 'e' "hello"
+    ]
+
+    it.async "finds a literal in a string" [
+        expects -> in? 'ell "hello"
+    ]
+
+    it.async "rejects an integer when searching a string" [
+        expects -> throws? [in? 5 "hello"]
+    ]
 ]
 
 
-suite "in?.deep" [
+describe "in?.deep" [
 
     nested: [1 2 4 [3 4 [5 6] 7] 8 [9 10]]
 
-    test.async "finds values inside nested blocks" [
-        assert -> in?.deep 6 nested
-        assert -> in?.deep 5 nested
-        assert -> in?.deep 8 nested
-        assert -> in?.deep 9 nested
-        assert -> in?.deep 3 nested
-        assert -> in?.deep 4 nested
-        assert -> in?.deep 2 nested
-        assert -> in?.deep 1 nested
-        assert -> in?.deep 10 nested
-        assert -> not? in?.deep 0 nested
-        assert -> not? in?.deep 11 nested
+    it.async "finds values inside nested blocks" [
+        expects -> in?.deep 6 nested
+        expects -> in?.deep 5 nested
+        expects -> in?.deep 8 nested
+        expects -> in?.deep 9 nested
+        expects -> in?.deep 3 nested
+        expects -> in?.deep 4 nested
+        expects -> in?.deep 2 nested
+        expects -> in?.deep 1 nested
+        expects -> in?.deep 10 nested
+        expects -> not? in?.deep 0 nested
+        expects -> not? in?.deep 11 nested
     ]
 
-    test.async "recursively searches dictionaries" [
+    it.async "recursively searches dictionaries" [
         user: #[
             name: "John"
             surname: "Doe"
@@ -74,11 +85,11 @@ suite "in?.deep" [
             ]
         ]
 
-        assert -> in?.deep "John" user
-        assert -> in?.deep "Jane" user
-        assert -> in?.deep "Doe" user
-        assert -> not? in?.deep "Joshep" user
-        assert -> not? in?.deep "Juan" user
+        expects -> in?.deep "John" user
+        expects -> in?.deep "Jane" user
+        expects -> in?.deep "Doe" user
+        expects -> not? in?.deep "Joshep" user
+        expects -> not? in?.deep "Juan" user
     ]
 
 ]
