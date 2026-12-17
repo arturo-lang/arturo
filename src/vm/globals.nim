@@ -695,7 +695,7 @@ template retrieveConfig*(globalKey: string, attrKey: string): untyped =
         configFound = true
         config = globalConfig.d
     
-    if (let attrConfig = getAttr(attrKey); attrConfig != VNULL):
+    if (let attrConfig = getAttr(attrKey); attrConfig != VNULL and attrConfig.kind == Dictionary):
         configFound = true
         config = attrConfig.d
 

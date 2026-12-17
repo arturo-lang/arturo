@@ -32,6 +32,20 @@
 >> wait - :block without .all, .first or .any
 [+] passed!
 
+>> wait - :task with .all, .first or .any
+[+] passed!
+
+>> wait — for an event
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
+>> wait — for an event nobody will ever emit
+[+] passed!
+
 >> cancel
 [+] passed!
 
@@ -50,6 +64,7 @@
 [+] passed!
 
 >> do.isolated — sync subprocess execution
+[+] passed!
 [+] passed!
 [+] passed!
 
@@ -78,6 +93,11 @@
 >> :event value
 [+] passed!
 
+>> :event — .unique
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> on / emit — payload via .with:
 [+] passed!
 
@@ -88,6 +108,11 @@
 [+] passed!
 
 >> on .id + off id — per-handler unsubscribe
+[+] passed!
+
+>> listening?
+[+] passed!
+[+] passed!
 [+] passed!
 
 >> task callbacks — on.done

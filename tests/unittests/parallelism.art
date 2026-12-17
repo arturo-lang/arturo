@@ -149,6 +149,81 @@ do [
 
 ]
 
+topic "wait - :task with .all, .first or .any"
+do [
+
+    ; (as a block of one)
+    ensure -> [2] = wait.all do.async [1 + 1]
+    ensure -> 2 = wait.first do.async [1 + 1]
+    ensure -> [2] = wait.any: 1 do.async [1 + 1]
+    ensure -> error? first wait.all do.async [throw "x"]
+    passed
+
+]
+
+topic "wait — for an event"
+do [
+
+    E: event 'awaited
+
+    ; its payload - or null, if there's none
+    do.async [ pause 20 emit.with: 42 E ]
+    ensure -> 42 = wait E
+    do.async [ pause 20 emit E ]
+    ensure -> null? wait E
+    passed
+
+    ; only the one we're waiting for
+    do.async [ pause 10 emit.with: 1 event 'another pause 10 emit.with: 2 E ]
+    ensure -> 2 = wait E
+    passed
+
+    ; its handlers go first - & `off` is just for them
+    trace: []
+    on.with:'p E [ 'trace ++ p ]
+    do.async [ pause 20 emit.with: 'first E ]
+    'trace ++ wait E
+    ensure -> trace = ['first 'first]
+    do.async [ pause 10 off E emit.with: 'second E ]
+    'trace ++ wait E
+    ensure -> trace = ['first 'first 'second]
+    passed
+
+    ; .timeout
+    ensure -> error? wait.timeout: 20 E
+    ensure -> error? wait.timeout: 0.02`s E
+    do.async [ pause 20 emit.with: 43 E ]
+    ensure -> 43 = wait.timeout: 5000 E
+    ; (nobody's waiting anymore)
+    emit E
+    drain
+    passed
+
+    ; more than one, waiting for the same
+    waiting: map 1..3 'x -> do.async [ wait E ]
+    pause 20
+    emit.with: 'all E
+    ensure -> ['all 'all 'all] = wait.all waiting
+    passed
+
+    ; from another process
+    do.async.isolated [ emit.with: "hi" event 'awaited  pause 100 ]
+    ensure -> "hi" = wait E
+    drain
+    passed
+
+]
+
+topic "wait — for an event nobody will ever emit"
+do [
+
+    ; (in a process of its own: here, there may well be something still running)
+    result: execute ~{"|sys\binary|" -e "print try [ wait event 'never ]"}
+    ensure -> contains? result "can never happen"
+    passed
+
+]
+
 topic "cancel"
 do [
 
@@ -233,6 +308,13 @@ do [
     ; (same as `do.async.isolated`)
     parent: 99
     ensure -> 7 = do.isolated [3 + 4]
+    passed
+
+    ; a failure comes back as an :error (as with `wait`)
+    r: do.isolated [throw "boom"]
+    ensure -> error? r
+    ensure -> "boom" = r\message
+    ensure -> error? wait do.async.isolated [1 / 0]
     passed
 
 ]
@@ -332,6 +414,51 @@ do [
 ]
 
 
+topic ":event — .unique"
+do [
+
+    ensure -> (event 'click) = event 'click
+    A: event.unique 'click
+    B: event.unique 'click
+    ensure -> A = A
+    ensure -> A <> B
+    ensure -> A <> event 'click
+    passed
+
+    ; each with its own handlers
+    trace: []
+    on event 'click [ 'trace ++ 'plain ]
+    on A [ 'trace ++ 'a ]
+    on.with:'p B [ 'trace ++ p ]
+    emit A
+    emit.with: 'b B
+    drain
+    ensure -> trace = ['a 'b]
+
+    off A
+    emit A
+    emit event 'click
+    drain
+    ensure -> trace = ['a 'b 'plain]
+    off event 'click
+    passed
+
+    ; (& another process has its own ones, too)
+    trace: []
+    loop @[A B] 'one -> on one [ 'trace ++ 'notOurs ]
+    on event 'ours [ 'trace ++ 'ours ]
+    wait do.async.isolated [
+        emit event.unique 'click
+        emit event.unique 'click
+        emit event 'ours
+        pause 100
+    ]
+    drain
+    ensure -> trace = ['ours]
+    passed
+
+]
+
 topic "on / emit — payload via .with:"
 do [
 
@@ -398,6 +525,46 @@ do [
 
 ]
 
+
+topic "listening?"
+do [
+
+    E: event 'heard
+    ensure -> not? listening? E
+
+    ; handlers
+    on E []
+    id: on.id E []
+    ensure -> listening? E
+    ensure -> not? listening? event 'unheard
+    off id
+    ensure -> listening? E
+    off E
+    ensure -> not? listening? E
+    id: on.id E []
+    off id
+    ensure -> not? listening? E
+    passed
+
+    ; ...just once
+    on.once E []
+    ensure -> listening? E
+    emit E
+    ensure -> not? listening? E
+    passed
+
+    ; somebody waiting
+    t: do.async [ wait E ]
+    pause 10
+    ensure -> listening? E
+    emit E
+    wait t
+    ensure -> not? listening? E
+    wait.timeout: 10 E
+    ensure -> not? listening? E
+    passed
+
+]
 
 topic "task callbacks — on.done"
 do [

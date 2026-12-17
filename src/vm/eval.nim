@@ -25,6 +25,16 @@ import vm/[ast, bytecode, errors, globals, values/value]
 import vm/values/custom/[vbinary, vlogical]
 
 #=======================================
+# Constants
+#=======================================
+
+const
+    # how many translations we keep around, at most:
+    # blocks made while running (e.g. `print @[x y]`, in a loop) may
+    # well be different every single time - and they'd just pile up
+    MaxStoredTranslations = 4096
+
+#=======================================
 # Variables
 #=======================================
 
@@ -616,6 +626,8 @@ proc doEvalAndCheckSafety*(root: Value, isDictionary=false, isFunctionBlock=fals
     #dump(newBytecode(result))
     when useStored:
         if canStore and (vhash != -1):
+            if unlikely(StoredTranslations.len >= MaxStoredTranslations):
+                StoredTranslations.clear()
             StoredTranslations[vhash] = res
             if cacheable: root.cachedTrans = res
         return (res, canStore)

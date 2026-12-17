@@ -43,10 +43,15 @@ template bundleUses*(module: static string): bool =
 # Helpers
 #=======================================
 
+proc bundledAs*(path: string): string =
+    ## What a file is listed as in the bundle
+    ## (with forward slashes: on Windows, paths come with backslashes)
+    path.replace('\\', '/')
+
 proc importedAs*(name: string, version = ""): string =
     ## What an imported package/file/library is listed as
     ## in the bundle: the name/path `import` is given when run
     ## (the same for the bundler & the bundle - on every OS)
-    result = name.normalizedPath().replace('\\', '/')
+    result = name.normalizedPath().bundledAs()
     if version != "":
         result &= " " & version

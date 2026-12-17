@@ -199,6 +199,10 @@ func toRational*(x: float): VRational =
     # too big for an int (it'd overflow, below): a whole number
     # anyway, so it's exact as a big one
     # (in Web builds, normal ints are exact only up to 2^53)
+    # NaN has no rational value (& it'd never get out of the loop below)
+    if x != x:
+        Error_CannotConvert("nan :floating", "rational")
+
     const IntLimit = when defined(WEB): 9007199254740992.0 else: 9223372036854775808.0
     if abs(x) >= IntLimit and abs(x) != Inf:
         return toBigRational(x)
@@ -810,12 +814,19 @@ func `mod`*(x, y: VRational): VRational =
 func `^`*(x: VRational, y: int): VRational =
     # power of VRational with int exponent
     if x.rKind == NormalRational:
+        if y < 0 and x.num == 0:
+            raise newException(DivByZeroDefect, "division by zero")
         overflowGuard("pow"):
             result = VRational()
             result.rKind = NormalRational
             if y < 0:
                 tryOp: powIntWithOverflow(x.den, -y, result.num)
                 tryOp: powIntWithOverflow(x.num, -y, result.den)
+                # (the sign goes to the numerator)
+                tryOp: result.den == low(int)
+                if result.den < 0:
+                    result.num = -result.num
+                    result.den = -result.den
             else:
                 tryOp: powIntWithOverflow(x.num, y, result.num)
                 tryOp: powIntWithOverflow(x.den, y, result.den)
@@ -962,8 +973,10 @@ func reciprocal*(x: VRational): VRational =
         else:
             raise newException(DivByZeroDefect, "division by zero")
     else:
-        result.rKind = BigRational
-        result.br = inv(x.br)
+        result = VRational(
+            rKind: BigRational,
+            br: inv(x.br)
+        )
 
 func abs*(x: VRational): VRational =
     # absolute value of VRational

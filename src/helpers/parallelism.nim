@@ -15,7 +15,7 @@
 import asyncdispatch, asyncfile, httpclient, httpcore
 import os, osproc
 import std/[monotimes, tempfiles]
-import streams, strtabs, strutils, times
+import sequtils, streams, strtabs, strutils, times
 when defined(posix):
     import posix
 elif defined(windows):
@@ -256,7 +256,7 @@ proc runUntilFutureDone*[T](fut: Future[T]): T =
     while not fut.finished:
         if scheduler.ready.len == 0 and not hasPendingOperations():
             raise newException(CatchableError,
-                "runUntilFutureDone: no pending work, future will never complete")
+                "waiting for something that can never happen: there's nothing else running")
         runOneStep()
     when T is void:
         fut.read()
@@ -318,6 +318,42 @@ var inboundEventDispatcher*: proc(name: string, payload: Value) {.gcsafe.} = nil
 
 proc setInboundEventDispatcher*(fn: proc(name: string, payload: Value) {.gcsafe.}) =
     inboundEventDispatcher = fn
+
+#=======================================
+# Waiting for events
+#=======================================
+
+# whoever's waiting for an event, by its name
+var eventWaiters: Table[string, seq[Future[Value]]]
+
+proc waitForEvent*(name: string, timeoutMs: int = -1): Value =
+    ## Block until event with given name is emitted & return its
+    ## payload. On timeout returns :error
+    let fut = newFuture[Value]("waitForEvent")
+    eventWaiters.mgetOrPut(name, @[]).add(fut)
+    try:
+        if timeoutMs >= 0 and not coopWait withTimeout(fut, timeoutMs):
+            return newError(RuntimeErr, "wait timed out")
+        result = coopWait fut
+    finally:
+        # (if it never came)
+        eventWaiters.withValue(name, waiting):
+            waiting[].keepItIf(it != fut)
+
+proc isAwaited*(name: string): bool =
+    ## Is anybody waiting for event with given name?
+    eventWaiters.getOrDefault(name).len > 0
+
+proc wakeEventWaiters*(name: string, payload: Value) =
+    ## Event with given name has just been emitted: on the
+    ## next dispatcher tick, as its handlers - & after them
+    var waiting: seq[Future[Value]]
+    if eventWaiters.pop(name, waiting):
+        sleepAsync(0).addCallback(proc() {.gcsafe.} =
+            {.cast(gcsafe).}:
+                for fut in waiting:
+                    if not fut.finished: fut.complete(payload)
+        )
 
 # Cross-process channels: wire format is uniform 4-line records.
 #   SEND     name  payload  ""
@@ -766,11 +802,11 @@ proc runInChildProcess*(tsk: VTask, blockSrc: string): Future[Value] {.async.} =
     let resFileEmbed = resFile.replace('\\', '/')
     let errFileEmbed = errFile.replace('\\', '/')
     let wrapped =
-        "__err__: try.verbose [\n" &
+        "__err__: try [\n" &
         "    __res__: do " & safeBlock & "\n" &
         "    write express.safe __res__ \"" & resFileEmbed & "\"\n" &
         "]\n" &
-        "unless null? __err__ [\n" &
+        "if error? __err__ [\n" &
         "    write express.safe #[kind: __err__\\kind\\label msg: __err__\\message] \"" & errFileEmbed & "\"\n" &
         "]"
     # (whatever has been printed so far comes first)

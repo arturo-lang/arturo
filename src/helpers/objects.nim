@@ -12,6 +12,8 @@
 
 import std/sequtils, strutils, sugar, tables
     
+import helpers/types
+
 import vm/values/[value, comparison]
 import vm/values/custom/[vsymbol]
 
@@ -202,6 +204,15 @@ func generatedConstructor*(params: ValueArray): Value {.inline.} =
     
     return nil
 
+proc plainFields*(params: ValueArray): seq[PlainField] =
+    ## the fields of a type defined with nothing but these
+    ## (e.g. `define :point [x :integer y :integer]`) & their types:
+    ## so that they can be set directly, without calling a constructor
+    for item in params:
+        if item.kind in {Word, Literal, String}: result.add((item.s, @[]))
+        elif result.len == 0: return @[]
+        else: result[^1].types.add(item)
+
 func mentionsSuper*(blk: Value): bool =
     for item in blk.a:
         if item.kind in {Word, Label} and item.s == SuperRef: return true
@@ -357,6 +368,9 @@ proc uninjectingThis*(fun: Value): Value {.inline.} =
 
 proc injectingSuper*(fun: Value, super: Value): Value {.inline.} =
     result = copyValue(fun)
+    # (with a body of its own: another method, with the
+    # very same one, may be sharing it)
+    result.mmain = newBlock(fun.mmain.a)
 
     let injection = @[
         newLabel(SuperRef), newWord("function"), newBlock(super.mparams.map((w)=>newWord(w))), super.mmain
@@ -364,17 +378,35 @@ proc injectingSuper*(fun: Value, super: Value): Value {.inline.} =
 
     result.mmain.a.insert(injection)
 
+proc findMagic(pr: Prototype) =
+    ## the magic methods of given type: we only have to look once
+    for k,v in pr.content:
+        if v.kind == Method and not v.mdistinct:
+            processMagic(pr.magic, k, v)
+    discard pr.magic.pop(ConstructorM, pr.constructor)
+    pr.hasMagic = true
+
+proc setPlainFields(obj: Value, args: ValueArray): bool =
+    ## for a type with nothing but fields: set them right away - if
+    ## they're all fine (otherwise, its constructor has more to say)
+    let fields {.cursor.} = obj.proto.plain
+    if fields.len == 0 or fields.len != args.len: return false
+    for i in 0..fields.high:
+        if fields[i].types.len > 0 and not fields[i].types.anyIt(isOfType(it, args[i])):
+            return false
+    for i in 0..fields.high:
+        obj.o[fields[i].name] = (if args[i].readonly: copyValue(args[i]) else: args[i])
+    true
+
 proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
     # create basic object
+    if not pr.hasMagic: findMagic(pr)
     result = newObject(pr)
 
-    # migrate all content and 
-    # process magic method accordingly
-    var magicMethods = MagicMethods()
+    # migrate all content
+    # (methods are never changed: no need for one's own)
     for k,v in pr.content:
-        result.o[k] = copyValue(v)
-        if v.kind == Method and not v.mdistinct:
-            processMagic(magicMethods, k, v)
+        result.o[k] = (if v.kind == Method: v else: copyValue(v))
 
     # verify arguments
     checkArguments(pr, values)
@@ -391,12 +423,13 @@ proc generateNewObject*(pr: Prototype, values: ValueArray | ValueDict): Value =
     
     # perform initialization 
     # using the available constructor
-    if (let constructor = magicMethods.getOrDefault(ConstructorM); not constructor.isNil):
+    if not pr.constructor.isNil and not setPlainFields(result, args):
         args.insert(result)
-        constructor(args)
+        pr.constructor(args)
 
     # embed magic methods as well
-    result.magic = magicMethods
+    # (only now: its constructor sets its fields, as they are)
+    result.magic = pr.magic
 
 proc methodAsFunction*(meth: Value, obj: Value): Value =
     ## Given method of `obj`, as a function: calling it is the very

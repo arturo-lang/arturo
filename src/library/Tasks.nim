@@ -26,7 +26,7 @@ when not defined(WEB):
 
     import helpers/parallelism as ParallelismHelper
 
-    import vm/values/custom/[vtask, verror]
+    import vm/values/custom/[vevent, vtask, verror]
 
 when not defined(WEB):
     import vm/errors
@@ -50,9 +50,9 @@ proc defineModule*(moduleName: string) =
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "block until given task is finished and return its result",
+            description = "block until given task is finished - or given event is emitted - and return its result",
             args        = {
-                "task"  : {Task,Block}
+                "task"  : {Task,Event,Block}
             },
             attrs       = {
                 "all"     : ({Logical},"wait for all tasks in the given block to settle and return their results in order"),
@@ -73,19 +73,29 @@ proc defineModule*(moduleName: string) =
             ; settle for first N (completion order)
             top3: wait.any: 3 tasks
             top3: wait.any.cancel: 3 tasks       ; abort remaining
+            ..........
+            ; wait for an event: we get its payload
+            data: wait DataReady
+            data: wait.timeout: 5`s DataReady    ; ...or an :error, if it takes too long
             """:
                 #=======================================================
-                if (hadAttr("all")):
+                # (.all, .first & .any with a single task: as a block of one)
+                let ts = if xKind == Task and Attrs.len > 0: newBlock(@[x]) else: x
+
+                if xKind == Event:
+                    push ParallelismHelper.waitForEvent(x.evt.name,
+                        if checkAttr("timeout"): timeoutMsOf(aTimeout) else: -1)
+                elif (hadAttr("all")):
                     # block until each task settles, return values in input order
-                    for t in x.a:
+                    for t in ts.a:
                         if unlikely(t.kind != Task):
                             showWrongValueTypeError(currentBuiltinName, t, "", {Task})
-                    var resolved: ValueArray = newSeq[Value](x.a.len)
+                    var resolved: ValueArray = newSeq[Value](ts.a.len)
                     let hasDeadline = checkAttr("timeout")
                     let deadline =
                         if hasDeadline: epochTime() + timeoutMsOf(aTimeout) / 1000
                         else: 0.0
-                    for i, t in x.a.pairs:
+                    for i, t in ts.a.pairs:
                         if hasDeadline:
                             let remainingMs = max(0, int((deadline - epochTime()) * 1000))
                             if not ParallelismHelper.coopWait withTimeout(t.tsk.future, remainingMs):
@@ -105,11 +115,11 @@ proc defineModule*(moduleName: string) =
                     push newBlock(resolved)
                 elif (hadAttr("first")):
                     # first to settle wins (success or failure); `.cancel` aborts the rest
-                    for t in x.a:
+                    for t in ts.a:
                         if unlikely(t.kind != Task):
                             showWrongValueTypeError(currentBuiltinName, t, "", {Task})
                     let winner = newFuture[Value]("Tasks.waitFirst")
-                    for t in x.a:
+                    for t in ts.a:
                         let cap = t
                         cap.tsk.future.addCallback(proc(fin: Future[Value]) {.gcsafe.} =
                             {.cast(gcsafe).}:
@@ -137,7 +147,7 @@ proc defineModule*(moduleName: string) =
                         )
                     let res = ParallelismHelper.coopWait winner
                     let killLosers = hadAttr("cancel")
-                    for t in x.a:
+                    for t in ts.a:
                         if t.tsk.state == taskPending and killLosers:
                             t.tsk.cancel()
                     push res
@@ -147,14 +157,14 @@ proc defineModule*(moduleName: string) =
                     let target = aAny.i
                     if target < 1:
                         Error_InvalidValue(currentBuiltinName, ".any:", Dumper(aAny), "a positive :integer")
-                    if target > x.a.len:
-                        Error_InvalidValue(currentBuiltinName, ".any:", Dumper(aAny), "at most " & $(x.a.len) & " (the number of tasks)")
-                    for t in x.a:
+                    if target > ts.a.len:
+                        Error_InvalidValue(currentBuiltinName, ".any:", Dumper(aAny), "at most " & $(ts.a.len) & " (the number of tasks)")
+                    for t in ts.a:
                         if unlikely(t.kind != Task):
                             showWrongValueTypeError(currentBuiltinName, t, "", {Task})
                     var collected: ValueArray = @[]
                     let sentinel = newFuture[Value]("Tasks.waitAny")
-                    for t in x.a:
+                    for t in ts.a:
                         let cap = t
                         cap.tsk.future.addCallback(proc(fin: Future[Value]) {.gcsafe.} =
                             {.cast(gcsafe).}:
@@ -181,7 +191,7 @@ proc defineModule*(moduleName: string) =
                         )
                     discard ParallelismHelper.coopWait sentinel
                     let killLosers = hadAttr("cancel")
-                    for t in x.a:
+                    for t in ts.a:
                         if t.tsk.state == taskPending and killLosers:
                             t.tsk.cancel()
                     push newBlock(collected)

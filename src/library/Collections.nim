@@ -1689,14 +1689,20 @@ proc defineModule*(moduleName: string) =
                     if yKind notin {String, Char, Literal, Word, Block}:
                         Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
-                        if yKind != Char:
-                            SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
-                        else:
+                        if yKind == Char:
                             SetInPlaceAny(newString(InPlaced.s.removeFirst($(y.c))))
+                        elif yKind == Block:
+                            SetInPlaceAny(newString(InPlaced.s.removeFirst(y.a)))
+                        else:
+                            SetInPlaceAny(newString(InPlaced.s.removeFirst(y.s)))
                     elif (hadAttr("prefix")):
-                        InPlaced.s.removePrefix(y.s)
+                        if yKind == Char: InPlaced.s.removePrefix($(y.c))
+                        elif yKind == Block: InPlaced.s.removePrefix(y.a)
+                        else: InPlaced.s.removePrefix(y.s)
                     elif (hadAttr("suffix")):
-                        InPlaced.s.removeSuffix(y.s)
+                        if yKind == Char: InPlaced.s.removeSuffix($(y.c))
+                        elif yKind == Block: InPlaced.s.removeSuffix(y.a)
+                        else: InPlaced.s.removeSuffix(y.s)
                     else:
                         SetInPlaceAny(newString(InPlaced.s.removeAll(y)))
                 elif InPlaced.kind == Block:
@@ -1746,17 +1752,23 @@ proc defineModule*(moduleName: string) =
                     if yKind notin {String, Char, Literal, Word, Block}:
                         Error_IncompatibleValueType(currentBuiltinName, valueKind(y), ":string, :char or :literal")
                     if (hadAttr("once")):
-                        if yKind != Char:
-                            push(newString(x.s.removeFirst(y.s)))
-                        else:
+                        if yKind == Char:
                             push(newString(x.s.removeFirst($(y.c))))
+                        elif yKind == Block:
+                            push(newString(x.s.removeFirst(y.a)))
+                        else:
+                            push(newString(x.s.removeFirst(y.s)))
                     elif (hadAttr("prefix")):
                         var ret = x.s
-                        ret.removePrefix(y.s)
+                        if yKind == Char: ret.removePrefix($(y.c))
+                        elif yKind == Block: ret.removePrefix(y.a)
+                        else: ret.removePrefix(y.s)
                         push(newString(ret))
                     elif (hadAttr("suffix")):
                         var ret = x.s
-                        ret.removeSuffix(y.s)
+                        if yKind == Char: ret.removeSuffix($(y.c))
+                        elif yKind == Block: ret.removeSuffix(y.a)
+                        else: ret.removeSuffix(y.s)
                         push(newString(ret))
                     else:
                         push(newString(x.s.removeAll(y)))

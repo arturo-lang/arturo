@@ -38,6 +38,14 @@ let currentBuiltinName = "to"
 # Helpers
 #=======================================
 
+proc unitFrom(aUnit: Value): VUnit {.inline.} =
+    ## the unit asked for via `.unit:` - if any
+    if aUnit.isNil: @[] else: parseAtoms(aUnit.s)
+
+proc inUnit(q: Value, aUnit: Value): Value {.inline.} =
+    ## given quantity, in the unit asked for via `.unit:` - if any
+    if aUnit.isNil: q else: newQuantity(q.q.convertQuantity(unitFrom(aUnit)))
+
 proc parseFL(s: string): float =
     result = 0.0
     let L = parseutils.parseFloat(s, result, 0)
@@ -59,8 +67,10 @@ const
 # Methods
 #=======================================
 
-proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Value =
+proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil, aUnit:Value = nil): Value =
     if unlikely(y.kind == tp):
+        if tp == Quantity:
+            return inUnit(y, aUnit)
         return y
     else:
         case y.kind:
@@ -123,7 +133,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                             else:
                                 return newString(toString(y.bi))
                     of Quantity:
-                        return newQuantity(y, @[])
+                        return newQuantity(y, unitFrom(aUnit))
                     of Date:
                         if y.iKind==BigInteger:
                             throwConversionFailed("Make sure the timestamp fits in 64 bits.")
@@ -171,7 +181,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         else:
                             return newString($(y.f))
                     of Quantity:
-                        return newQuantity(y, @[])
+                        return newQuantity(y, unitFrom(aUnit))
                     of Binary:
                         return newBinary(numberToBinary(y.f))
                     else: throwCannotConvert()
@@ -218,7 +228,7 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                                 newInteger(getDenominator(y.rat, big=true))
                             ])
                     of Quantity:
-                        return newQuantity(y, @[])
+                        return newQuantity(y, unitFrom(aUnit))
                     else: throwCannotConvert()
 
             of Version:
@@ -411,9 +421,9 @@ proc convertedValueToType*(x, y: Value, tp: ValueKind, aFormat:Value = nil): Val
                         requireValue(secondElem, {Unit, Word, Literal, String})
                         
                         if secondElem.kind == Unit:
-                            return newQuantity(firstElem, secondElem.u)
+                            return inUnit(newQuantity(firstElem, secondElem.u), aUnit)
                         else:
-                            return newQuantity(firstElem, secondElem.s)
+                            return inUnit(newQuantity(firstElem, secondElem.s), aUnit)
 
                     of Color:
                         requireBlockSize(y, 3, 4)

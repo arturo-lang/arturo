@@ -5379,3 +5379,21 @@ do [
 
     passed
 ]
+
+topic « to :quantity - with a unit
+do [
+    ensure -> 5`m = to.unit:"m" :quantity 5
+    ensure -> `m = to :unit to.unit:"m" :quantity 5
+    ensure -> 2.5`m = to.unit:'m :quantity 2.5
+    ensure -> 1:2`m = to.unit:'m :quantity 1:2
+
+    ensure -> `cm = to :unit to.unit:'cm :quantity 3`m
+    ensure -> 300`cm = to.unit:'cm :quantity 3`m
+    ensure -> `cm = to :unit to.unit:'cm :quantity [3 m]
+    ensure -> [`m `m] = to [:unit] to.unit:'m [:quantity] [1 2]
+
+    ensure -> throws? [ to.unit:'m :quantity 3`s ]
+    ensure -> 5`m = to :quantity 5`m
+
+    passed
+]

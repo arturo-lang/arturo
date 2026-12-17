@@ -1073,7 +1073,7 @@ proc defineModule*(moduleName: string) =
             rule        = PrefixPrecedence,
             description = "import given package",
             args        = {
-                "package"   : {String,Literal,Block}
+                "package"   : {String,Literal,PathLiteral,Block}
             },
             attrs       = {
                 "version"   : ({Version},"specify package version"),
@@ -1115,6 +1115,8 @@ proc defineModule*(moduleName: string) =
                 import "somepackage/extras"         ; import an optional part of a package:
                                                     ; one its `info.art` says it provides, e.g.
                                                     ;     provides: #[extras: {src/extras}]
+
+                import 'somepackage\extras          ; (the very same)
                 ..........
                 d: import.lean "dummy"              ; importing a package as a dictionary
                                                     ; for better namespace isolation
@@ -1168,6 +1170,8 @@ proc defineModule*(moduleName: string) =
                                 names.add(item.s)
                             importNativeLibrary(names)
                         else:
+                            if xKind notin {String, Literal}:
+                                Error_LibraryNotLoaded($(x))
                             importNativeLibrary(@[x.s])
                         return
 
@@ -1184,12 +1188,19 @@ proc defineModule*(moduleName: string) =
                 var importOnly: seq[string] = @[]
 
                 var verspec = (true, NoPackageVersion)
+                # (a path is a part of a package: 'somepackage\extras)
+                let packageName = proc (v: Value): string =
+                    if v.kind in {Path, PathLiteral}:
+                        v.p.map((p) => (if p.kind in {Word, Literal, String}: p.s else: $(p))).join("/")
+                    else:
+                        v.s
+
                 var pkgs: seq[string]
-                if xKind in {String, Literal}:
-                    pkgs.add(x.s)
+                if xKind in {String, Literal, PathLiteral}:
+                    pkgs.add(packageName(x))
                 else:
-                    requireValueBlock(x, {String, Literal, Word})
-                    pkgs = x.a.map((p)=>p.s)
+                    requireValueBlock(x, {String, Literal, Word, Path, PathLiteral})
+                    pkgs = x.a.map(packageName)
 
                 let multiple = pkgs.len > 1
                 
@@ -1363,7 +1374,7 @@ proc defineModule*(moduleName: string) =
                         SetSym(symbol.s, newBlock(unpackedBuffer), safe=true)
 
                     # Right side
-                    for idx in leftItems..(x.a.high):
+                    for idx in (leftItems + 1)..x.a.high:
                         let symbol = x.a[idx]
                         SetSym(symbol.s, y.a[idx + diff], safe=true)
 

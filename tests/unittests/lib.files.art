@@ -1305,3 +1305,16 @@ do [
     deleteTestFolder
     print "passed!"
 ]
+
+topic « exists? -- whatever there is at that path
+do [
+    ensure -> exists? "."
+    ensure -> not? exists? "nothing-like-that"
+    ensure -> not? exists? ""
+    ; (a device is not a file: but it's there)
+    unless sys\os = 'windows [
+        ensure -> exists? "/dev/null"
+        ensure -> not? file? "/dev/null"
+    ]
+    print "passed!"
+]
