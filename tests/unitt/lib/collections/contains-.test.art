@@ -71,6 +71,9 @@ describe "contains? for :range types" [
         expects -> not? contains? (range.step: 2 1 10) 2
     ]
 
+    it.async "rejects an integer outside a character range" [
+        expects -> not? contains? 'a'..'e' 99
+    ]
 ]
 
 describe "contains? for :block types" [
@@ -176,10 +179,4 @@ describe "test .at attribute" [
         expects -> not? contains?.at: neg 1 dict "Doe"
     ]
 
-]
-
-describe "contains- legacy call forms and bounds" [
-    it.async "rejects an integer outside a character range" [
-        expects -> not? contains? 'a'..'e' 99
-    ]
 ]
