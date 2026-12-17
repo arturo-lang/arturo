@@ -34,3 +34,37 @@ describe "every?" [
         expects -> 10 = item
     ]
 ]
+
+describe "every legacy call forms and bounds" [
+    it.async "accepts null for a parameterless predicate" [
+        expects -> every? 1..5 ø -> true
+    ]
+
+    it.async "accepts an empty parameter block" [
+        expects -> every? 1..5 [] -> true
+    ]
+
+    it.async "accepts a parameterless thick arrow" [
+        expects -> every? 1..5 => true
+    ]
+
+    it.async "returns false when an index is even" [
+        expects -> not? every?.with:'i 1..5 'x -> odd? i
+    ]
+
+    it.async "returns true when every index is in bounds" [
+        expects -> every?.with:'i 1..5 'x -> i < 6
+    ]
+
+    it.async "returns false when a grouped sum is even" [
+        expects -> not? every?.with:'i 1..5 [x y] -> odd? i + x + y
+    ]
+
+    it.async "returns false when a grouped sum does not exceed the bound" [
+        expects -> not? every?.with:'i 1..5 [x y] -> 9 < i + x + y
+    ]
+
+    it.async "returns true when every grouped sum is below the bound" [
+        expects -> every?.with:'i 1..5 [x y] -> 9 > i + x + y
+    ]
+]
