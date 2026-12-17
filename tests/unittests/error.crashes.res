@@ -5,6 +5,15 @@
 >> nothing to store
 [+] passed!
 
+>> functions set to something else, by the time they're called: just a value
+[+] passed!
+[+] passed!
+10
+20
+no more
+2 changed 
+9
+
 >> a deep recursion is fine
 [+] passed!
 
