@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "maximum" [
 
     it.async "maximum returns element with highest predicate value" [
         expects -> equal? 8 maximum 1..10 'x -> size factors.prime x
@@ -28,9 +28,6 @@ describe "Allowed Operations" [
         expects -> equal? "barbaz" maximum ["foo" "barbaz" "qux"] 'x -> size x
     ]
 
-]
-
-describe "maximum on empty input" [
     it.async "returns null when the source block is empty" [
         expects -> null = maximum [] 'item -> item
     ]
