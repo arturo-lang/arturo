@@ -2,7 +2,7 @@ windows?: (sys\os = "windows")
 
 describe "split" [
 
-    it.async "splits :string into [:char]" [
+    it.async "splits a string into single-character strings" [
         expects -> ["A" "r" "t" "u" "r" "o"] = split "Arturo"
     ]
 
@@ -75,6 +75,16 @@ describe "split.every" [
         rejected?: throws? [split.every: 0 'input]
         expects -> [1 2 3] = input
     ]
+
+    it.async "groups nested blocks without flattening them" [
+        expects -> [[[1 2 3] [4 5 6]] [[7 8]]] = split.every:2 [[1 2 3] [4 5 6] [7 8]]
+    ]
+
+    it.async "groups nested blocks in place" [
+        input: [[1 2 3] [4 5 6] [7 8]]
+        split.every:2 'input
+        expects -> [[[1 2 3] [4 5 6]] [[7 8]]] = input
+    ]
 ]
 
 describe "split.words" [
@@ -90,7 +100,7 @@ describe "split.words" [
         expects -> ["Arturo" "Programming" "Language"] = str
     ]
 
-    it.async ".word takes precedence over .every" [
+    it.async ".words takes precedence over .every" [
         expects.be: 'equal? [
             split.words "Arturo Programming Language"
             split.words.every:2 "Arturo Programming Language"
@@ -276,16 +286,4 @@ describe "split.path" [
         expects -> ["usr" "bin"] = p2
     ]
 
-]
-
-describe "split into chunks of nested values" [
-    it.async "groups nested blocks without flattening them" [
-        expects -> [[[1 2 3] [4 5 6]] [[7 8]]] = split.every:2 [[1 2 3] [4 5 6] [7 8]]
-    ]
-
-    it.async "groups nested blocks in place" [
-        input: [[1 2 3] [4 5 6] [7 8]]
-        split.every:2 'input
-        expects -> [[[1 2 3] [4 5 6]] [[7 8]]] = input
-    ]
 ]
