@@ -116,6 +116,7 @@ XML/Input
 net.errors
 net.tls
 lib.system.cd
+lib.paths.absolute
 runtime.DirectoryNotFound
 bytecode
 attributes
