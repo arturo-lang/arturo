@@ -38,3 +38,15 @@ suite "squeeze" [
     ]
 
 ]
+
+describe "squeeze on Unicode strings" [
+    it.async "collapses repeated multibyte characters" [
+        expects -> "hélo" = squeeze "héééllo"
+    ]
+
+    it.async "collapses repeated multibyte characters in place" [
+        input: "hééllo"
+        squeeze 'input
+        expects -> "hélo" = input
+    ]
+]
