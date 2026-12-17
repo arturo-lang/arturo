@@ -854,6 +854,7 @@ proc defineModule*(moduleName: string) =
         attrs       = {
             "once"      : ({Logical},"render just once (default)"),
             "parts"     : ({Logical},"get a block with the text and the values in it, one after the other"),
+            "recursive" : ({Logical},"keep rendering the result, until there's nothing left to render"),
             "template"  : ({Logical},"render as a template")
         },
         returns     = {String,Block,Nothing},
@@ -867,9 +868,16 @@ proc defineModule*(moduleName: string) =
         name: "John"
         render.parts "select * from users where name = |name|"
         ; => ["select * from users where name = " "John" ""]
+        ..........
+        ; careful: whatever is in the values gets executed, too
+        name: "John"
+        greeting: "Hello |name|"
+        print render "|greeting|!"                    ; Hello |name|!
+        print render.recursive "|greeting|!"          ; Hello John!
         """:
             #=======================================================
             discard hadAttr("once")
+            let recursive = (hadAttr("recursive"))
             let templated = (hadAttr("template"))
             let inParts = (hadAttr("parts"))
             let scoped = xKind == String and x.scoped
@@ -896,10 +904,14 @@ proc defineModule*(moduleName: string) =
                     push(newBlock(parts))
                 return
 
-            res = (
-                if templated: renderEmbedded(res, scoped)
-                else: renderInterpolated(res, scoped)
-            )
+            while true:
+                let rendered = (
+                    if templated: renderEmbedded(res, scoped)
+                    else: renderInterpolated(res, scoped)
+                )
+                let finished = (not recursive) or rendered == res
+                res = rendered
+                if finished: break
 
             if xKind in {Literal,PathLiteral}:
                 ensureInPlaceAny()

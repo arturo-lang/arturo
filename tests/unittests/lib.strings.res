@@ -64,6 +64,12 @@
 [+] passed!
 [+] passed!
 
+>> render - .recursive
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> render - .parts
 [+] passed!
 [+] passed!
