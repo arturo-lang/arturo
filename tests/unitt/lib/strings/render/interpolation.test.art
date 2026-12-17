@@ -1,4 +1,4 @@
-describe "render" [
+describe "render interpolation" [
     it.async "updates a string through a path" [
         x: 2
         greeting: "hello"
@@ -24,5 +24,14 @@ describe "render" [
 
     it.async "makes assignments visible to later tags" [
         expects -> "[1]" = ~"|a: 1|[|a|]"
+    ]
+
+    it.async "renders an interpolation tag through the operator alias" [
+        x: 2
+        expects -> "x: 2" = ~"x: |x|"
+    ]
+
+    it.async "preserves an empty input string" [
+        expects -> "" = render ""
     ]
 ]
