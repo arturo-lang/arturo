@@ -1,0 +1,45 @@
+describe "pad through paths" [
+    it.async "pads the start of a string through a path" [
+        str: "good"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        pad 'direct 10
+        pad 'nested\sample 10
+        expects -> direct = nested\sample
+    ]
+
+    it.async "pads the end of a string through a path" [
+        str: "good"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        pad.right 'direct 10
+        pad.right 'nested\sample 10
+        expects -> direct = nested\sample
+    ]
+
+    it.async "centers a string through a path" [
+        str: "good"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        pad.center 'direct 10
+        pad.center 'nested\sample 10
+        expects -> direct = nested\sample
+    ]
+
+    it.async "pads with the requested character through a path" [
+        str: "good"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        pad.with: 'a' 'direct 10
+        pad.with: 'a' 'nested\sample 10
+        expects -> direct = nested\sample
+    ]
+]
