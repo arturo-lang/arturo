@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "every?" [
 
     it.async "every? on empty block is vacuously true" [
         expects -> equal? true every? [] => true
@@ -28,9 +28,6 @@ describe "Allowed Operations" [
         expects -> equal? true every? 1..6 [x y] -> odd? x + y
     ]
 
-]
-
-describe "every? iterator bindings" [
     it.async "restores the iterator binding after the first mismatch" [
         item: 10
         discard every? [1 2] 'item -> item = 5
