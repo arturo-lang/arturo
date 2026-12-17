@@ -177,3 +177,9 @@ describe "test .at attribute" [
     ]
 
 ]
+
+describe "contains- legacy call forms and bounds" [
+    it.async "rejects an integer outside a character range" [
+        expects -> not? contains? 'a'..'e' 99
+    ]
+]
