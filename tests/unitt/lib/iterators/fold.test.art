@@ -1,4 +1,4 @@
-describe "Allowed Operations" [
+describe "fold" [
 
     it.async "fold with no seed and empty string" [
         expects -> block? fold "" [x y][x ++ y]
@@ -21,7 +21,7 @@ describe "Allowed Operations" [
     ]
 
     it.async "fold with string seed and short string" [
-        expects -> equal? "TESTt"fold.seed:"TEST" "t" [x y][x ++ y]
+        expects -> equal? "TESTt" fold.seed:"TEST" "t" [x y][x ++ y]
     ]
 
     it.async "fold with empty seed string and empty string" [
@@ -64,9 +64,6 @@ describe "Allowed Operations" [
         expects -> equal? "xy" fold.seed:"" 'x'..'y' [x y][x ++ y]
     ]
 
-]
-
-describe "fold direction and numeric seeds" [
     it.async "multiplies range elements starting from a numeric seed" [
         actual: fold.seed:1 1..10 [acc item] -> acc * item
         expects -> 3628800 = actual
