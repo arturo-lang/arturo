@@ -59,6 +59,8 @@ not mixed up: false false true
 type of: true false 
 subtype: true false 
 type (imported again): false 
+native types: true true 3 
+native types (in a module): true false 
 in its module only: true false false 
 imported in a module: true true false 
 executed in a module: true false 

@@ -186,6 +186,11 @@ print ["subtype:" point? to :spot [1 2 3]!  place? to :spot [1 2 3]]
 ; importing it again is fine
 print ["type (imported again):" throws? [ import relative "imports/types/places.art" ]]
 
+; native ones are the same, everywhere
+import relative "imports/types/natives.art"!
+print ["native types:" :i32 = first widths  contains? widths :f64  size unique widths ++ [:i32 :f64 :u8]]
+print ["native types (in a module):" wide? :i64  wide? :i32]
+
 ; one defined in a module stays there
 import relative "imports/types/secrets.art"!
 print ["in its module only:" secret? newSecret  is? :point newSecret  secret? newPlace]
