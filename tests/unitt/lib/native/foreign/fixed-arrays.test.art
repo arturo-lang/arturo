@@ -1,0 +1,21 @@
+describe "foreign with fixed-size arrays" [
+    it.async.skip:(not? in? 'ffi sys\features) "copies a fixed-size native array back to the destination" [
+        copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] bytes :csize] :pointer
+        destination: [0 0 0 0]
+        discard copyFour 'destination [1 2 3 4] 16
+        expects -> [1 2 3 4] = destination
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects input shorter than the declared native array" [
+        copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] bytes :csize] :pointer
+        destination: [0 0 0 0]
+        expects -> throws? [copyFour 'destination [1 2 3] 16]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "passes fixed-size arrays to a comparison callback" [
+        sortFive: foreign 'qsort ['items [5 :i32] count :csize width :csize cmp [[a [1 :i32] b [1 :i32]] :cint]] :nothing
+        input: [5 3 1 4 2]
+        sortFive 'input 5 4 function [a b][a\0 - b\0]
+        expects -> [1 2 3 4 5] = input
+    ]
+]
