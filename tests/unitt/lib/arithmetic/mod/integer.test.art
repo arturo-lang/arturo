@@ -157,3 +157,25 @@ describe "mod operator alias" [
         expects -> 3 = 7 % 4
     ]
 ]
+
+describe "mod at big-number boundaries" [
+    it.async "returns zero for the signed minimum modulo negative one" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 0 = mod smallest (neg 1)
+    ]
+
+    it.async "returns zero for a normal integer modulo negative one" [
+        expects -> 0 = mod 7 (neg 1)
+    ]
+
+    it.async "updates the signed minimum to its remainder in place" [
+        smallest: sub (neg 9223372036854775807) 1
+        mod 'smallest (neg 1)
+        expects -> 0 = smallest
+    ]
+
+    it.async "computes the remainder of a big integer" [
+        large: 99999999999999999999
+        expects -> 1 = mod large 7
+    ]
+]
