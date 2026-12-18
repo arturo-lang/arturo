@@ -52,3 +52,15 @@ describe "repeat" [
         expects -> [] = repeat [1 2] 0
     ]
 ]
+
+describe "repeat at big-number boundaries" [
+    it.async "accepts a narrowed big-integer result as a repetition count" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> "aaa" = repeat "a" normalized
+    ]
+
+    it.async "rejects a big integer as a repetition count" [
+        large: 99999999999999999999
+        expects -> throws? [repeat "x" large]
+    ]
+]
