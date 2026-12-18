@@ -1,0 +1,6 @@
+describe "digits at big-number boundaries" [
+    it.async "returns the decimal digits of the signed minimum" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> [9 2 2 3 3 7 2 0 3 6 8 5 4 7 7 5 8 0 8] = digits smallest
+    ]
+]
