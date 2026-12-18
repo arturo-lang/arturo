@@ -1,0 +1,9 @@
+describe "cos with angle quantities" [
+    it.async "returns one-half at sixty degrees" [
+        expects -> 0.1 > abs 0.5 - cos 60`degrees
+    ]
+
+    it.async "returns one at zero degrees" [
+        expects -> 1.0 = cos 0`degrees
+    ]
+]
