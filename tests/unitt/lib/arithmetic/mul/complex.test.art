@@ -1,32 +1,20 @@
 describe "mul with :complex :complex" [
-    it.async "evaluates a * b" [
-        a: to :complex [3 2]
-        b: to :complex @[3 neg 2]
-        expects -> (to :complex @[13 0]) = a * b
-    ]
-
     it.async "evaluates mul a b" [
         a: to :complex [3 2]
         b: to :complex @[3 neg 2]
-        expects -> (to :complex @[13 0]) = mul a b
-    ]
-
-    it.async "evaluates b * a" [
-        a: to :complex [3 2]
-        b: to :complex @[3 neg 2]
-        expects -> (to :complex @[13 0]) = b * a
+        expects -> (to :complex @[13 0]) = (mul a b)
     ]
 
     it.async "evaluates mul b a" [
         a: to :complex [3 2]
         b: to :complex @[3 neg 2]
-        expects -> (to :complex @[13 0]) = mul b a
+        expects -> (to :complex @[13 0]) = (mul b a)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :complex [3 2] b: to :complex @[3 neg 2] 'a * b a] [(to :complex @[13 0])]]
+            [[a: to :complex [3 2] b: to :complex @[3 neg 2] (mul 'a b) a] [(to :complex @[13 0])]]
             [[a: to :complex [3 2] b: to :complex @[3 neg 2] mul 'a b a] [(to :complex @[13 0])]]
         ]
     ] "updates the target in place" [
@@ -37,43 +25,30 @@ describe "mul with :complex :complex" [
 ]
 
 describe "mul with :complex :rational" [
-    it.async "evaluates a * b" [
-        a: to :complex [1 2]
-        b: to :rational [3 5]
-        expected: to :complex [0.6 1.2]
-        expects -> expected = a * b
-    ]
-
-    it.async "rejects b * a" [
-        a: to :complex [1 2]
-        b: to :rational [3 5]
-        expects -> throws? -> b * a
-    ]
-
     it.async "evaluates mul a b" [
         a: to :complex [1 2]
         b: to :rational [3 5]
         expected: to :complex [0.6 1.2]
-        expects -> expected = mul a b
+        expects -> expected = (mul a b)
     ]
 
-    it.async "rejects mul b a" [
+    it.async "rejects (mul b a)" [
         a: to :complex [1 2]
         b: to :rational [3 5]
-        expects -> throws? -> mul b a
+        expects -> throws? -> (mul b a)
     ]
 
-    it.async "updates the operand in place with 'a * b" [
+    it.async "updates the operand in place with (mul 'a b)" [
         a: to :complex [1 2]
         b: to :rational [1 1]
-        'a * b
+        (mul 'a b)
         expects -> a = to :complex [1 2]
     ]
 
     it.async "rejects mul 'b a" [
         a: to :complex [1 2]
         b: to :rational [1 1]
-        'a * b
+        (mul 'a b)
         b: to :rational [3 5]
         expects -> throws? -> mul 'b a
     ]
@@ -82,24 +57,24 @@ describe "mul with :complex :rational" [
 describe "mul with :complex :quantity" [
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> 30`N * to :complex [1 2]
-            -> 30`W * to :complex [1 2]
+            -> (mul 30`N to :complex [1 2])
+            -> (mul 30`W to :complex [1 2])
             -> mul 30`N to :complex [1 2]
             -> mul 30`W to :complex [1 2]
-            -> (to :complex [1 2]) * 30`N
-            -> (to :complex [1 2]) * 30`W
+            -> (mul (to :complex [1 2]) 30`N)
+            -> (mul (to :complex [1 2]) 30`W)
             -> mul (to :complex [1 2]) 30`N
             -> mul (to :complex [1 2]) 30`W
         ] => throws?
     ]
 
-    it.async "rejects 'a * to :complex [1 2]" [
+    it.async "rejects (mul 'a to :complex [1 2])" [
         a: 30`N
-        expects -> throws? -> 'a * to :complex [1 2]
+        expects -> throws? -> (mul 'a to :complex [1 2])
     ]
 
-    it.async "rejects 'a * 30`N" [
+    it.async "rejects (mul 'a 30`N)" [
         a: to :complex [1 2]
-        expects -> throws? -> 'a * 30`N
+        expects -> throws? -> (mul 'a 30`N)
     ]
 ]
