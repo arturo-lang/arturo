@@ -1,0 +1,21 @@
+describe "hidden?" [
+    lifetime.each.scratch []
+
+    it.async "does not classify a regular filename as hidden" [
+        location: join.path @[dir "visible.txt"]
+        write "sample" location
+        expects -> not? hidden? location
+    ]
+
+    it.async.skip:(sys\os = 'windows) "recognizes a leading dot on Unix" [
+        location: join.path @[dir ".hidden"]
+        write "sample" location
+        expects -> hidden? location
+    ]
+
+    it.async.skip:(sys\os <> 'windows) "does not treat a leading dot as the Windows hidden attribute" [
+        location: join.path @[dir ".visible"]
+        write "sample" location
+        expects -> not? hidden? location
+    ]
+]
