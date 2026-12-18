@@ -1,0 +1,11 @@
+describe "function with native parameter types" [
+    it.async "accepts an argument within the native type range" [
+        twice: function [value :u8][2 * value]
+        expects -> 200 = twice 100
+    ]
+
+    it.async "rejects an argument outside the native type range" [
+        twice: function [value :u8][2 * value]
+        expects -> throws? [twice 300]
+    ]
+]
