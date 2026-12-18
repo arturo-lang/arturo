@@ -1,0 +1,239 @@
+describe "add with :floating :floating" [
+    it.async "evaluates 1.0 + 1.0" [
+        expects -> 2 = 1.0 + 1.0
+    ]
+
+    it.async "evaluates add 1.0 1.0" [
+        expects -> 2 = add 1.0 1.0
+    ]
+
+    it.async "checks that 2.0 = 1.0 + 1.0" [
+        expects -> 2.0 = 1.0 + 1.0
+    ]
+
+    it.async "checks that 2.0 = add 1.0 1.0" [
+        expects -> 2.0 = add 1.0 1.0
+    ]
+
+    it.async "evaluates 1.5 + 2.5" [
+        expects -> 4 = 1.5 + 2.5
+    ]
+
+    it.async "evaluates 2.5 + 1.5" [
+        expects -> 4 = 2.5 + 1.5
+    ]
+
+    it.async "evaluates add 1.5 2.5" [
+        expects -> 4 = add 1.5 2.5
+    ]
+
+    it.async "evaluates add 2.5 1.5" [
+        expects -> 4 = add 2.5 1.5
+    ]
+
+    it.async "checks that 4.0 = 1.5 + 2.5" [
+        expects -> 4.0 = 1.5 + 2.5
+    ]
+
+    it.async "checks that 4.0 = 2.5 + 1.5" [
+        expects -> 4.0 = 2.5 + 1.5
+    ]
+
+    it.async "checks that 4.0 = add 1.5 2.5" [
+        expects -> 4.0 = add 1.5 2.5
+    ]
+
+    it.async "checks that 4.0 = add 2.5 1.5" [
+        expects -> 4.0 = add 2.5 1.5
+    ]
+
+    it.async "updates the operand in place with add 'a 1.5" [
+        a: 2.5
+        add 'a 1.5
+        expects -> a = 4.0
+    ]
+
+    it.async "updates the operand in place with 'a + 1.5" [
+        a: 2.5
+        add 'a 1.5
+        'a + 1.5
+        expects -> a = 5.5
+    ]
+
+    it.async "evaluates 1.5 + (neg 1.5)" [
+        expects -> 0 = 1.5 + (neg 1.5)
+    ]
+
+    it.async "evaluates (neg 1.5) + 1.5" [
+        expects -> 0 = (neg 1.5) + 1.5
+    ]
+
+    it.async "evaluates add 1.5 (neg 1.5)" [
+        expects -> 0 = add 1.5 (neg 1.5)
+    ]
+
+    it.async "evaluates add (neg 1.5) 1.5" [
+        expects -> 0 = add (neg 1.5) 1.5
+    ]
+]
+
+describe "add with :floating :complex" [
+    it.async "evaluates a + 1.5" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = a + 1.5
+    ]
+
+    it.async "evaluates 1.5 + a" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = 1.5 + a
+    ]
+
+    it.async "evaluates add a 1.5" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = add a 1.5
+    ]
+
+    it.async "evaluates add 1.5 a" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = add 1.5 a
+    ]
+
+    it.async "updates the operand in place with 'a + 1.5" [
+        a: to :complex [1 2]
+        'a + 1.5
+        expects -> (to :complex [2.5 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with add 'a 1.5" [
+        a: to :complex [1 2]
+        'a + 1.5
+        add 'a 1.5
+        expects -> (to :complex [4 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with 'a + to :complex [1 2]" [
+        a: 1.5
+        'a + to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with add 'a to :complex [1 2]" [
+        a: 1.5
+        add 'a to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = a
+    ]
+]
+
+describe "add with :floating :rational" [
+    it.async "evaluates a + 0.5" [
+        a: to :rational [3 5]
+        expected: to :rational [11 10]
+        expects -> expected = a + 0.5
+    ]
+
+    it.async "evaluates 0.5 + a" [
+        a: to :rational [3 5]
+        expected: to :rational [11 10]
+        expects -> expected = 0.5 + a
+    ]
+
+    it.async "evaluates add a 0.5" [
+        a: to :rational [3 5]
+        expected: to :rational [11 10]
+        expects -> expected = add a 0.5
+    ]
+
+    it.async "evaluates add 0.5 a" [
+        a: to :rational [3 5]
+        expected: to :rational [11 10]
+        expects -> expected = add 0.5 a
+    ]
+
+    it.async "updates the operand in place with 'a + 0.5" [
+        a: to :rational [3 5]
+        'a + 0.5
+        expects -> a = to :rational [11 10]
+    ]
+
+    it.async "updates the operand in place with add 'a 1.0" [
+        a: to :rational [3 5]
+        'a + 0.5
+        add 'a 1.0
+        expects -> a = to :rational [21 10]
+    ]
+]
+
+describe "add with :floating :quantity" [
+    it.async "evaluates 30`N + 5.5" [
+        expects -> 35.5 = 30`N + 5.5
+    ]
+
+    it.async "evaluates 30`W + 5.5" [
+        expects -> 35.5 = 30`W + 5.5
+    ]
+
+    it.async "evaluates add 30`N 5.5" [
+        expects -> 35.5 = add 30`N 5.5
+    ]
+
+    it.async "evaluates add 30`W 5.5" [
+        expects -> 35.5 = add 30`W 5.5
+    ]
+
+    it.async "checks that 35.5`N = 30`N + 5.5" [
+        expects -> 35.5`N = 30`N + 5.5
+    ]
+
+    it.async "checks that 35.5`W = 30`W + 5.5" [
+        expects -> 35.5`W = 30`W + 5.5
+    ]
+
+    it.async "checks that 35.5`N = add 30`N 5.5" [
+        expects -> 35.5`N = add 30`N 5.5
+    ]
+
+    it.async "checks that 35.5`W = add 30`W 5.5" [
+        expects -> 35.5`W = add 30`W 5.5
+    ]
+
+    it.async "updates the operand in place with a: 30`N, 'a + 5.5" [
+        a: 30`N, 'a + 5.5
+        expects -> 35.5`N = a
+    ]
+
+    it.async "checks that 35.5 = a" [
+        a: 30`N, 'a + 5.5
+        expects -> 35.5 = a
+    ]
+
+    it.async "rejects 5.5 + 30`N" [
+        expects -> throws? -> 5.5 + 30`N
+    ]
+
+    it.async "rejects 'a + 30`N" [
+        a: 5.5
+        expects -> throws? -> 'a + 30`N
+    ]
+]
+
+describe "add with :floating :color" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> 1.5 + #red
+            -> #red + 1.5
+            -> add 1.5 #red
+            -> add #red 1.5
+        ] => throws?
+    ]
+
+    it.async "rejects add 'a #red, 'a + #red, add 'b 1.5, add 'b + 1.5" [
+        a: 1.5
+        b: #red
+        expects -> every? @[
+            -> add 'a #red
+            -> 'a + #red
+            -> add 'b 1.5
+            -> add 'b + 1.5
+        ] => throws?
+    ]
+]
