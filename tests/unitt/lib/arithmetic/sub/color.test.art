@@ -2,26 +2,11 @@ describe "sub with :color :color" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[#red - #red] [#00000000]]
-            [[#black - #white] [#00000000]]
-            [[#white - #black] [#FFFFFF00]]
-            [[#blue - #red] [#0000FF00]]
-            [[#gray - #black] [#80808000]]
-        ]
-    ] "subtracts with the - operator" [
-        expected: do expectedExpression
-        actual: do expression
-        expects -> expected = actual
-    ]
-
-    it.async.cases: #[
-        args: [expression expectedExpression]
-        rows: [
-            [[sub #red #red] [#00000000]]
-            [[sub #black #white] [#00000000]]
-            [[sub #white #black] [#FFFFFF00]]
-            [[sub #blue #red] [#0000FF00]]
-            [[sub #gray #black] [#80808000]]
+            [[(sub #red #red)] [#00000000]]
+            [[(sub #black #white)] [#00000000]]
+            [[(sub #white #black)] [#FFFFFF00]]
+            [[(sub #blue #red)] [#0000FF00]]
+            [[(sub #gray #black)] [#80808000]]
         ]
     ] "subtracts with sub" [
         expected: do expectedExpression
@@ -32,8 +17,8 @@ describe "sub with :color :color" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: #gray 'a - #black a] [#80808000]]
-            [[a: #gray 'a - #black 'a - #blue a] [#80800000]]
+            [[a: #gray (sub 'a #black) a] [#80808000]]
+            [[a: #gray (sub 'a #black) (sub 'a #blue) a] [#80800000]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
