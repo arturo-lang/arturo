@@ -56,3 +56,10 @@ suite "size - null" [
     ]
 
 ]
+
+describe "size at big-number boundaries" [
+    it.async "accepts a narrowed big-integer result as a range bound" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 3 = size 1..normalized
+    ]
+]
