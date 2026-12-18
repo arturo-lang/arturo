@@ -1,0 +1,13 @@
+describe "compare at big-number boundaries" [
+    it.async "compares large rationals in ascending order" [
+        left: 9223372036854775807:2
+        right: 9223372036854775806:1
+        expects -> (neg 1) = compare left right
+    ]
+
+    it.async "compares large rationals in descending order" [
+        left: 9223372036854775807:2
+        right: 9223372036854775806:1
+        expects -> 1 = compare right left
+    ]
+]
