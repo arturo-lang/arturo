@@ -1,0 +1,9 @@
+describe "scalar" [
+
+    it.async "returns the right scalar" [
+        ensure -> equal? 200 scalar 200`USD
+        ensure -> equal? 100 scalar 100`USD
+        ensure -> equal? 100 scalar 100`EUR
+    ]
+
+]
