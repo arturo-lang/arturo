@@ -199,16 +199,16 @@ describe "fdiv operator alias" [
 ]
 
 describe "fdiv at big-number boundaries" [
-    it.async "divides two big integers as floats" [
-        expects -> 2.0 = fdiv (pow 2 70) (pow 2 69)
-    ]
-
-    it.async "divides a big integer by a normal integer as a float" [
-        expects -> 1.152921504606847e+18 = fdiv (pow 2 70) 1024
-    ]
-
-    it.async "divides a normal integer by a big integer as a float" [
-        expects -> 8.470329472543003e-22 = fdiv 1 (pow 2 70)
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[(pow 2 70) (pow 2 69) 2.0]
+            @[(pow 2 70) 1024 1.152921504606847e+18]
+            @[1 (pow 2 70) 8.470329472543003e-22]
+        ]
+    ] "divides when either operand is a big integer" [
+        actual: fdiv left right
+        expects -> expected = actual
     ]
 
     it.async "divides a big integer in place as a float" [
