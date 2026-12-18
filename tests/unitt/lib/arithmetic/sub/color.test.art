@@ -1,65 +1,56 @@
 describe "sub with :color :color" [
-    it.async "evaluates #red - #red" [
-        expects -> #00000000 = #red - #red
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[#red - #red] [#00000000]]
+            [[#black - #white] [#00000000]]
+            [[#white - #black] [#FFFFFF00]]
+            [[#blue - #red] [#0000FF00]]
+            [[#gray - #black] [#80808000]]
+        ]
+    ] "subtracts with the - operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates #black - #white" [
-        expects -> #00000000 = #black - #white
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[sub #red #red] [#00000000]]
+            [[sub #black #white] [#00000000]]
+            [[sub #white #black] [#FFFFFF00]]
+            [[sub #blue #red] [#0000FF00]]
+            [[sub #gray #black] [#80808000]]
+        ]
+    ] "subtracts with sub" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates #white - #black" [
-        expects -> #FFFFFF00 = #white - #black
-    ]
-
-    it.async "evaluates sub #red #red" [
-        expects -> #00000000 = sub #red #red
-    ]
-
-    it.async "evaluates sub #black #white" [
-        expects -> #00000000 = sub #black #white
-    ]
-
-    it.async "evaluates sub #white #black" [
-        expects -> #FFFFFF00 = sub #white #black
-    ]
-
-    it.async "evaluates #blue - #red" [
-        expects -> #0000FF00 = #blue - #red
-    ]
-
-    it.async "evaluates #gray - #black" [
-        expects -> #80808000 = #gray - #black
-    ]
-
-    it.async "evaluates sub #blue #red" [
-        expects -> #0000FF00 = sub #blue #red
-    ]
-
-    it.async "evaluates sub #gray #black" [
-        expects -> #80808000 = sub #gray #black
-    ]
-
-    it.async "updates the operand in place with 'a - #black" [
-        a: #gray
-        'a - #black
-        expects -> #80808000 = a
-    ]
-
-    it.async "updates the operand in place with 'a - #blue" [
-        a: #gray
-        'a - #black
-        'a - #blue
-        expects -> #80800000 = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: #gray 'a - #black a] [#80808000]]
+            [[a: #gray 'a - #black 'a - #blue a] [#80800000]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
 describe "sub with :color :quantity" [
-    it.async "rejects #red + 30`N" [
-        expects -> throws? -> #red + 30`N
-    ]
-
-    it.async "rejects 30`N + #red" [
-        expects -> throws? -> 30`N + #red
+    it.async.cases: #[
+        args: [expression]
+        rows: [
+            [[#red + 30`N]]
+            [[30`N + #red]]
+        ]
+    ] "rejects invalid operands for sub" [
+        expects -> throws? expression
     ]
 
     it.async "rejects 'a + 30`N" [
