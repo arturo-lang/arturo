@@ -1,0 +1,13 @@
+describe "directory?" [
+    lifetime.each.scratch []
+
+    it.async "recognizes a newly created directory" [
+        location: join.path @[dir "created"]
+        write.directory null location
+        expects -> directory? location
+    ]
+
+    it.async "rejects a missing directory" [
+        expects -> not? directory? join.path @[dir "missing"]
+    ]
+]
