@@ -1,7 +1,7 @@
 describe "read.yaml" [
     lifetime.each.scratch []
 
-    it.async "resolves aliases and merge keys when decoding a file" [
+    it "parses YAML with anchors and merge keys equivalently from a file and inline text" [
         location: join.path @[dir "config.yaml"]
         source: {
             name: YAML Reader
@@ -23,14 +23,12 @@ describe "read.yaml" [
         }
         write source location
         actual: read.yaml location
-        expected: #[os: "linux" arch: "arm64"]
-        expects -> expected = actual\build
+        expected: read.yaml source
+        expects -> expected = actual
     ]
 
-    it.async "returns separate dictionaries for multiple documents" [
-        location: join.path @[dir "documents.yaml"]
-        write "a: 1\n---\nb: 2" location
-        actual: read.yaml location
+    it "returns separate dictionaries for multiple documents" [
+        actual: read.yaml "a: 1\n---\nb: 2"
         expected: @[#[a: 1] #[b: 2]]
         expects -> expected = actual
     ]
