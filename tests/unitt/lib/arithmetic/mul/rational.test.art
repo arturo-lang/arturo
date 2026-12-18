@@ -1,0 +1,109 @@
+describe "mul with :rational :rational" [
+    it.async "evaluates a * b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [3 10]) = a * b
+    ]
+
+    it.async "evaluates b * a" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [3 10]) = b * a
+    ]
+
+    it.async "evaluates mul a b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [3 10]) = mul a b
+    ]
+
+    it.async "evaluates mul b a" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [3 10]) = mul b a
+    ]
+
+    it.async "updates the operand in place with 'a * b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        'a * b
+        expects -> (to :rational [3 10]) = a
+    ]
+
+    it.async "updates the operand in place with mul 'a b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        'a * b
+        mul 'a b
+        expects -> (to :rational [3 20]) = a
+    ]
+
+    it.async "checks that (to :rational [6 40]) = a" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        'a * b
+        mul 'a b
+        expects -> (to :rational [6 40]) = a
+    ]
+]
+
+describe "mul with :rational :quantity" [
+    it.async "evaluates 30`N * to :rational [1 2]" [
+        expects -> 15 = 30`N * to :rational [1 2]
+    ]
+
+    it.async "evaluates 30`W * to :rational [1 2]" [
+        expects -> 15 = 30`W * to :rational [1 2]
+    ]
+
+    it.async "evaluates mul 30`N to :rational [1 2]" [
+        expects -> 15 = mul 30`N to :rational [1 2]
+    ]
+
+    it.async "evaluates mul 30`W to :rational [1 2]" [
+        expects -> 15 = mul 30`W to :rational [1 2]
+    ]
+
+    it.async "checks that 15`N = 30`N * to :rational [1 2]" [
+        expects -> 15`N = 30`N * to :rational [1 2]
+    ]
+
+    it.async "checks that 15`W = 30`W * to :rational [1 2]" [
+        expects -> 15`W = 30`W * to :rational [1 2]
+    ]
+
+    it.async "checks that 15`N = mul 30`N to :rational [1 2]" [
+        expects -> 15`N = mul 30`N to :rational [1 2]
+    ]
+
+    it.async "checks that 15`W = mul 30`W to :rational [1 2]" [
+        expects -> 15`W = mul 30`W to :rational [1 2]
+    ]
+
+    it.async "evaluates 1:2 * 30`N" [
+        expects -> 15`N = 1:2 * 30`N
+    ]
+
+    it.async "evaluates 1:2 * 30`W" [
+        expects -> 15`W = 1:2 * 30`W
+    ]
+
+    it.async "evaluates mul 1:2 30`N" [
+        expects -> 15`N = mul 1:2 30`N
+    ]
+
+    it.async "evaluates mul 1:2 30`W" [
+        expects -> 15`W = mul 1:2 30`W
+    ]
+
+    it.async "updates the operand in place with a: 30`N, 'a * to :rational [1 2]" [
+        a: 30`N, 'a * to :rational [1 2]
+        expects -> 15 = a
+    ]
+
+    it.async "updates the operand in place with 'a * 30`N" [
+        a: to :rational [1 2]
+        'a * 30`N
+        expects -> 15 = a
+    ]
+]
