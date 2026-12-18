@@ -1,39 +1,27 @@
 describe "add with :rational :rational" [
-    it.async "evaluates a + b" [
-        a: to :rational [3 5]
-        b: to :rational [1 2]
-        expects -> (to :rational [11 10]) = a + b
-    ]
-
-    it.async "evaluates b + a" [
-        a: to :rational [3 5]
-        b: to :rational [1 2]
-        expects -> (to :rational [11 10]) = b + a
-    ]
-
     it.async "evaluates add a b" [
         a: to :rational [3 5]
         b: to :rational [1 2]
-        expects -> (to :rational [11 10]) = add a b
+        expects -> (to :rational [11 10]) = (add a b)
     ]
 
     it.async "evaluates add b a" [
         a: to :rational [3 5]
         b: to :rational [1 2]
-        expects -> (to :rational [11 10]) = add b a
+        expects -> (to :rational [11 10]) = (add b a)
     ]
 
-    it.async "updates the operand in place with 'a + b" [
+    it.async "updates the operand in place with (add 'a b)" [
         a: to :rational [3 5]
         b: to :rational [1 2]
-        'a + b
+        (add 'a b)
         expects -> (to :rational [11 10]) = a
     ]
 
     it.async "updates the operand in place with add 'a b" [
         a: to :rational [3 5]
         b: to :rational [1 2]
-        'a + b
+        (add 'a b)
         add 'a b
         expects -> (to :rational [8 5]) = a
     ]
@@ -41,7 +29,7 @@ describe "add with :rational :rational" [
     it.async "checks that (to :rational [32 20]) = a" [
         a: to :rational [3 5]
         b: to :rational [1 2]
-        'a + b
+        (add 'a b)
         add 'a b
         expects -> (to :rational [32 20]) = a
     ]
@@ -50,8 +38,8 @@ describe "add with :rational :rational" [
 describe "add with :rational :quantity" [
     it.async "checks that all? @[" [
         expects -> all? @[
-            "61:2`N" = express 30`N + to :rational [1 2]
-            "61:2`W" = express 30`W + to :rational [1 2]
+            "61:2`N" = express (add 30`N to :rational [1 2])
+            "61:2`W" = express (add 30`W to :rational [1 2])
             "61:2`N" = express add 30`N to :rational [1 2]
             "61:2`W" = express add 30`W to :rational [1 2]
         ]
@@ -59,21 +47,21 @@ describe "add with :rational :quantity" [
 
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> (to :rational [1 2]) + 30`N
-            -> (to :rational [1 2]) + 30`W
+            -> (add (to :rational [1 2]) 30`N)
+            -> (add (to :rational [1 2]) 30`W)
             -> add (to :rational [1 2]) 30`N
             -> add (to :rational [1 2]) 30`W
         ] => throws?
     ]
 
     it.async "evaluates express a" [
-        a: 30`N, 'a + to :rational [1 2]
+        a: 30`N, (add 'a to :rational [1 2])
         expects -> "61:2`N" = express a
     ]
 
-    it.async "rejects 'a + 30`N" [
+    it.async "rejects (add 'a 30`N)" [
         a: to :rational [1 2]
-        expects -> throws? -> 'a + 30`N
+        expects -> throws? -> (add 'a 30`N)
     ]
 ]
 
@@ -81,21 +69,21 @@ describe "add with :rational :color" [
     it.async "rejects unsupported operand combinations" [
         a: to :rational [3 5]
         expects -> every? @[
-            -> a + #red
-            -> #red + a
+            -> (add a #red)
+            -> (add #red a)
             -> add a #red
             -> add #red a
         ] => throws?
     ]
 
-    it.async "rejects add 'a b, 'a + b, add 'b a, 'b + a" [
+    it.async "rejects add 'a b, (add 'a b), add 'b a, (add 'b a)" [
         a: to :rational [3 5]
         b: #red
         expects -> every? @[
             -> add 'a b
-            -> 'a + b
+            -> (add 'a b)
             -> add 'b a
-            -> 'b + a
+            -> (add 'b a)
         ] => throws?
     ]
 ]
