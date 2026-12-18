@@ -7,17 +7,17 @@ describe "sub with :quantity :quantity" [
             @[1`m 20`cm 0.8`m]
             @[20`cm 1`m (neg 80`cm)]
         ]
-    ] "subtracts with the - operator" [
-        actual: left - right
+    ] "subtracts with sub" [
+        actual: sub left right
         expects -> expected = actual
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: 20`N, 'a - neg 30`N a] [50`N]]
-            [[a: 20`N, 'a - neg 30`N a] [50]]
-            [[a: 20`N, 'a - neg 30`N a: 1`m, 'a - neg 20`cm a] [1.2`m]]
+            [[a: 20`N, (sub 'a neg 30`N) a] [50`N]]
+            [[a: 20`N, (sub 'a neg 30`N) a] [50]]
+            [[a: 20`N, (sub 'a neg 30`N) a: 1`m, (sub 'a neg 20`cm) a] [1.2`m]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
