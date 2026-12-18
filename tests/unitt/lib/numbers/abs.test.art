@@ -1,0 +1,6 @@
+describe "abs at big-number boundaries" [
+    it.async "promotes the absolute value of the signed minimum" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 9223372036854775808 = abs smallest
+    ]
+]
