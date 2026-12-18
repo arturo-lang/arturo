@@ -1,0 +1,186 @@
+describe "mul with :floating :floating" [
+    it.async "evaluates 1.0 * 1.0" [
+        expects -> 1 = 1.0 * 1.0
+    ]
+
+    it.async "evaluates mul 1.0 1.0" [
+        expects -> 1 = mul 1.0 1.0
+    ]
+
+    it.async "evaluates 1.5 * 3.0" [
+        expects -> 4.5 = 1.5 * 3.0
+    ]
+
+    it.async "evaluates mul 1.5 3.0" [
+        expects -> 4.5 = mul 1.5 3.0
+    ]
+
+    it.async "evaluates 3.0 * 1.5" [
+        expects -> 4.5 = 3.0 * 1.5
+    ]
+
+    it.async "evaluates mul 3.0 1.5" [
+        expects -> 4.5 = mul 3.0 1.5
+    ]
+
+    it.async "updates the operand in place with mul 'a 3.0" [
+        a: 1.5
+        mul 'a 3.0
+        expects -> a = 4.5
+    ]
+
+    it.async "updates the operand in place with 'a * 0.5" [
+        a: 1.5
+        mul 'a 3.0
+        'a * 0.5
+        expects -> a = 2.25
+    ]
+]
+
+describe "mul with :floating :complex" [
+    it.async "evaluates a * 2.0" [
+        a: to :complex [2 5]
+        expects -> (to :complex [4 10]) = a * 2.0
+    ]
+
+    it.async "evaluates mul a 2.0" [
+        a: to :complex [2 5]
+        expects -> (to :complex [4 10]) = mul a 2.0
+    ]
+
+    it.async "evaluates 1.0 * a" [
+        a: to :complex [1 2]
+        expects -> a = 1.0 * a
+    ]
+
+    it.async "evaluates mul 1.0 a" [
+        a: to :complex [1 2]
+        expects -> a = mul 1.0 a
+    ]
+
+    it.async "updates the operand in place with 'a * 2.0" [
+        a: to :complex [2 5]
+        'a * 2.0
+        expects -> a = to :complex [4 10]
+    ]
+
+    it.async "updates the operand in place with mul 'a 2.0" [
+        a: to :complex [2 5]
+        'a * 2.0
+        mul 'a 2.0
+        expects -> a = to :complex [8 20]
+    ]
+
+    it.async "updates the operand in place with 'a * to :complex [2 5]" [
+        a: 2.0
+        'a * to :complex [2 5]
+        expects -> a = to :complex [4 10]
+    ]
+
+    it.async "updates the operand in place with mul 'a to :complex [2 5]" [
+        a: 4.0
+        mul 'a to :complex [2 5]
+        expects -> a = to :complex [8 20]
+    ]
+]
+
+describe "mul with :floating :rational" [
+    it.async "evaluates a * 2" [
+        a: to :rational [1 2]
+        expects -> (to :rational [1 1]) = a * 2
+    ]
+
+    it.async "evaluates mul a 2" [
+        a: to :rational [1 2]
+        expects -> (to :rational [1 1]) = mul a 2
+    ]
+
+    it.async "checks that (2 * a) = a * 2" [
+        a: to :rational [1 2]
+        expects -> (2 * a) = a * 2
+    ]
+
+    it.async "checks that (mul 2 a) = mul a 2" [
+        a: to :rational [1 2]
+        expects -> (mul 2 a) = mul a 2
+    ]
+
+    it.async "updates the operand in place with 'a * 2.0" [
+        a: to :rational [3 5]
+        'a * 2.0
+        expects -> a = to :rational [6 5]
+    ]
+
+    it.async "updates the operand in place with mul 'a 2.0" [
+        a: to :rational [3 5]
+        'a * 2.0
+        mul 'a 2.0
+        expects -> a = to :rational [12 5]
+    ]
+
+    it.async "updates the operand in place with 'a * to :rational [3 5]" [
+        a: 2.0
+        'a * to :rational [3 5]
+        expects -> a = to :rational [6 5]
+    ]
+
+    it.async "updates the operand in place with mul 'a to :rational [3 5]" [
+        a: 2.0
+        mul 'a to :rational [3 5]
+        expects -> a = to :rational [6 5]
+    ]
+]
+
+describe "mul with :floating :quantity" [
+    it.async "evaluates 30`N * 0.5" [
+        expects -> 15 = 30`N * 0.5
+    ]
+
+    it.async "evaluates 30`W * 0.5" [
+        expects -> 15 = 30`W * 0.5
+    ]
+
+    it.async "evaluates mul 30`N 0.5" [
+        expects -> 15 = mul 30`N 0.5
+    ]
+
+    it.async "evaluates mul 30`W 0.5" [
+        expects -> 15 = mul 30`W 0.5
+    ]
+
+    it.async "checks that 15`N = 30`N * 0.5" [
+        expects -> 15`N = 30`N * 0.5
+    ]
+
+    it.async "checks that 15`W = 30`W * 0.5" [
+        expects -> 15`W = 30`W * 0.5
+    ]
+
+    it.async "checks that 15`N = mul 30`N 0.5" [
+        expects -> 15`N = mul 30`N 0.5
+    ]
+
+    it.async "checks that 15`W = mul 30`W 0.5" [
+        expects -> 15`W = mul 30`W 0.5
+    ]
+
+    it.async "updates the operand in place with a: 30`N, 'a * 0.5" [
+        a: 30`N, 'a * 0.5
+        expects -> 15`N = a
+    ]
+
+    it.async "checks that 15 = a" [
+        a: 30`N, 'a * 0.5
+        expects -> 15 = a
+    ]
+
+    it.async "evaluates 0.5 * 30`N" [
+        expects -> 15`N = 0.5 * 30`N
+    ]
+
+    it.async "updates the operand in place with 'a * 30`N" [
+        a: 0.5
+        'a * 30`N
+        expects -> 15`N = a
+    ]
+]
