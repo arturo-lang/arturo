@@ -1,33 +1,21 @@
 describe "div with :complex :complex" [
-    it.async "evaluates a / b" [
-        a: to :complex [3 2]
-        b: to :complex @[3 neg 2]
-        expects -> (to :complex @[5.0 / 13, 12.0 / 13]) = a / b
-    ]
-
     it.async "evaluates div a b" [
         a: to :complex [3 2]
         b: to :complex @[3 neg 2]
-        expects -> (to :complex @[5.0 / 13, 12.0 / 13]) = div a b
-    ]
-
-    it.async "evaluates b / a" [
-        a: to :complex [3 2]
-        b: to :complex @[3 neg 2]
-        expects -> (to :complex @[5.0 / 13, neg (12.0 / 13)]) = b / a
+        expects -> (to :complex @[(div 5.0 13), (div 12.0 13)]) = (div a b)
     ]
 
     it.async "evaluates div b a" [
         a: to :complex [3 2]
         b: to :complex @[3 neg 2]
-        expects -> (to :complex @[5.0 / 13, neg (12.0 / 13)]) = div b a
+        expects -> (to :complex @[(div 5.0 13), neg ((div 12.0 13))]) = (div b a)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :complex [3 2] b: to :complex @[3 neg 2] 'a / b a] [(to :complex @[5.0 / 13, 12.0 / 13])]]
-            [[a: to :complex [3 2] b: to :complex @[3 neg 2] div 'a b a] [(to :complex @[5.0 / 13, 12.0 / 13])]]
+            [[a: to :complex [3 2] b: to :complex @[3 neg 2] (div 'a b) a] [(to :complex @[(div 5.0 13), (div 12.0 13)])]]
+            [[a: to :complex [3 2] b: to :complex @[3 neg 2] div 'a b a] [(to :complex @[(div 5.0 13), (div 12.0 13)])]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -37,41 +25,34 @@ describe "div with :complex :complex" [
 ]
 
 describe "div with :complex :rational" [
-    it.async "evaluates a / b" [
-        a: to :complex [1 2]
-        b: to :rational [3 5]
-        expected: to :complex @[1//3//5 2//3//5]
-        expects -> expected = a / b
-    ]
-
     it.async "evaluates div a b" [
         a: to :complex [1 2]
         b: to :rational [3 5]
         expected: to :complex @[1//3//5 2//3//5]
-        expects -> expected = div a b
+        expects -> expected = (div a b)
     ]
 
     it.async "rejects unsupported operand combinations" [
         a: to :complex [1 2]
         b: to :rational [3 5]
         expects -> every? @[
-            -> b / a
+            -> (div b a)
             -> div b a
         ] => throws?
     ]
 
-    it.async "updates the operand in place with 'a / b" [
+    it.async "updates the operand in place with (div 'a b)" [
         expected: to :complex @[1//3//5 2//3//5]
         a: to :complex [1 2]
         b: to :rational [3 5]
-        'a / b
+        (div 'a b)
         expects -> a = expected
     ]
 
     it.async "rejects div 'b a" [
         a: to :complex [1 2]
         b: to :rational [3 5]
-        'a / b
+        (div 'a b)
         expects -> throws? -> div 'b a
     ]
 ]
@@ -79,24 +60,24 @@ describe "div with :complex :rational" [
 describe "div with :complex :quantity" [
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> 30`N / to :complex [1 2]
-            ->  30`W / to :complex [1 2]
+            -> (div 30`N to :complex [1 2])
+            ->  (div 30`W to :complex [1 2])
             -> div 30`N to :complex [1 2]
             -> div 30`W to :complex [1 2]
-            -> (to :complex [1 2]) / 30`N
-            -> (to :complex [1 2]) / 30`W
+            -> (div (to :complex [1 2]) 30`N)
+            -> (div (to :complex [1 2]) 30`W)
             -> div (to :complex [1 2]) 30`N
             -> div (to :complex [1 2]) 30`W
         ] => throws?
     ]
 
-    it.async "rejects 'a / to :complex [1 2]" [
+    it.async "rejects (div 'a to :complex [1 2])" [
         a: 30`N
-        expects -> throws? -> 'a / to :complex [1 2]
+        expects -> throws? -> (div 'a to :complex [1 2])
     ]
 
-    it.async "rejects 'a / 30`N" [
+    it.async "rejects (div 'a 30`N)" [
         a: to :complex [1 2]
-        expects -> throws? -> 'a / 30`N
+        expects -> throws? -> (div 'a 30`N)
     ]
 ]
