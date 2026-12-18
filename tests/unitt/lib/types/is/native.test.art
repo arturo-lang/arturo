@@ -1,0 +1,15 @@
+describe "is? with native types" [
+    it.async.cases: #[
+        args: [nativeType value]
+        rows: @[@[:u8 255] @[:i8 (neg 128)] @[:i32 (sub (pow 2 31) 1)] @[:f32 3] @[:f64 1.5]]
+    ] "accepts a value that fits the native type" [
+        expects -> is? nativeType value
+    ]
+
+    it.async.cases: #[
+        args: [nativeType value]
+        rows: @[@[:u8 256] @[:u8 (neg 1)] @[:i8 (neg 129)] @[:i32 (pow 2 31)] @[:i64 "x"]]
+    ] "rejects an incompatible or out-of-range value" [
+        expects -> not? is? nativeType value
+    ]
+]
