@@ -1,0 +1,11 @@
+describe "read.json" [
+    lifetime.each.scratch []
+
+    it.async "parses JSON fields from a file" [
+        location: join.path @[dir "data.json"]
+        source: {{"name":"Arturo","version":"0.9.83","build":"b/12","platform":"amd/win10"}}
+        write source location
+        expected: #[name: "Arturo" version: "0.9.83" build: "b/12" platform: "amd/win10"]
+        expects -> expected = read.json location
+    ]
+]
