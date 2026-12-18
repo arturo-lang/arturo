@@ -1,0 +1,54 @@
+describe "foreign callbacks and array write-back" [
+    it.async.cases: #[
+        args: [descending? expected]
+        rows: @[@[false [3 7 19 42]] @[true [42 19 7 3]]]
+    ].skip:(not? in? 'ffi sys\features) "writes sorted values back through a reference argument" [
+        sortNative: foreign 'qsort ['base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        values: [42 7 19 3]
+        cmp: function [a b].import:[descending?][descending? ? -> b - a -> a - b]
+        sortNative 'values 4 4 (var 'cmp)
+        expects -> expected = values
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "leaves an array unchanged when passed by value" [
+        sortNative: foreign 'qsort [base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        values: [3 1 2]
+        sortNative values 3 4 function [a b][a - b]
+        expects -> [3 1 2] = values
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects a callback with the wrong number of parameters" [
+        sortNative: foreign 'qsort ['base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        values: [3 1 2]
+        expects -> throws? [sortNative 'values 3 4 function [a][a]]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "propagates an exception raised by a callback" [
+        sortNative: foreign 'qsort ['base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        values: [3 1 2]
+        expects -> throws? [sortNative 'values 3 4 function [a b][throw "boom"]]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "keeps the original array when a callback fails" [
+        sortNative: foreign 'qsort ['base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        values: [3 1 2]
+        discard try [sortNative 'values 3 4 function [a b][throw "boom"]]
+        expects -> [3 1 2] = values
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "can sort successfully after a callback failure" [
+        sortNative: foreign 'qsort ['base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        values: [3 1 2]
+        discard try [sortNative 'values 3 4 function [a b][throw "boom"]]
+        sortNative 'values 3 4 function [a b][a - b]
+        expects -> [1 2 3] = values
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "accepts a long-lived callback pointer" [
+        sortNative: foreign 'qsort ['base [:i32] count :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        cmp: callback [a :pointer b :pointer] :cint [(to :i32 a) - (to :i32 b)]
+        values: [9 8 7]
+        sortNative 'values 3 4 cmp
+        expects -> [7 8 9] = values
+    ]
+]
