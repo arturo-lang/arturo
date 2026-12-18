@@ -47,13 +47,22 @@ describe "read.xml document structure" [
         expects -> ["art" "py" "rb"] = identifiers
     ]
 
-    it.async "preserves nested element text" [
+    it.async.cases: #[
+        args: [tag expected]
+        rows: [
+            ["name" ["Arturo Programming Language" "CPython" "Ruby"]]
+            ["author" ["Yanis Zafiropulos" "Guido van Rossum" "Yukihiro Matsumoto"]]
+            ["category" ["Scripting and Concatenative" "Scripting and Object Oriented" "Scripting and Object Oriented"]]
+        ]
+    ] "preserves text from each nested element" [
         root: findXmlChild document "languages"
         children: select root\children 'child -> child\kind = 'element
-        python: children\1
-        label: findXmlChild python "name"
-        content: first label\children
-        expects -> "CPython" = content\value
+        actual: map children 'child [
+            node: findXmlChild child tag
+            content: first node\children
+            content\value
+        ]
+        expects -> expected = actual
     ]
 ]
 
