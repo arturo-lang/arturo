@@ -15,3 +15,12 @@ describe "sort" [
         expects -> expected = sort example
     ]
 ]
+
+describe "sort at big-number boundaries" [
+    it.async "orders mixed big integers, floats, and infinities" [
+        large: pow 10 100
+        actual: sort @[∞ large (neg ∞) 1.0e300]
+        expected: @[(neg ∞) large 1.0e+300 ∞]
+        expects -> expected = actual
+    ]
+]
