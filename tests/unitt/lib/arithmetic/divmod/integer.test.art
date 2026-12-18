@@ -163,3 +163,23 @@ describe "divmod operator alias" [
         expects -> [3 1] = 7 /% 2
     ]
 ]
+
+describe "divmod at big-number boundaries" [
+    it.async "returns a big quotient and zero remainder for the signed minimum" [
+        smallest: sub (neg 9223372036854775807) 1
+        actual: divmod smallest (neg 1)
+        expects -> [9223372036854775808 0] = actual
+    ]
+
+    it.async "returns a negative quotient and zero remainder for a normal integer" [
+        actual: divmod 7 (neg 1)
+        expected: @[(neg 7) 0]
+        expects -> expected = actual
+    ]
+
+    it.async "updates the signed minimum to the quotient and remainder in place" [
+        smallest: sub (neg 9223372036854775807) 1
+        divmod 'smallest (neg 1)
+        expects -> [9223372036854775808 0] = smallest
+    ]
+]
