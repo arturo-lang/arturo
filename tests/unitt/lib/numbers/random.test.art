@@ -4,3 +4,34 @@ describe "random at big-number boundaries" [
         expects -> throws? [random 1 large]
     ]
 ]
+
+describe "random bounds" [
+    it.async "accepts integer bounds in reverse order" [
+        samples: map 1..100 'i -> random 6 1
+        expects -> every? samples 'item -> and? item >= 1 item =< 6
+    ]
+
+    it.async "keeps secure integer samples within their bounds" [
+        samples: map 1..1000 'i -> random.secure 1 6
+        expects -> every? samples 'item -> and? item >= 1 item =< 6
+    ]
+
+    it.async "produces every value across a large sample of a small range" [
+        samples: map 1..1000 'i -> random.secure 1 6
+        expects -> [1 2 3 4 5 6] = sort unique samples
+    ]
+
+    it.async "accepts secure integer bounds in reverse order" [
+        samples: map 1..100 'i -> random.secure 6 1
+        expects -> every? samples 'item -> and? item >= 1 item =< 6
+    ]
+
+    it.async "returns the bound when both secure bounds are equal" [
+        expects -> 5 = random.secure 5 5
+    ]
+
+    it.async "keeps secure floating-point samples within their bounds" [
+        samples: map 1..100 'i -> random.secure 0.0 1.0
+        expects -> every? samples 'item -> and? item >= 0.0 item =< 1.0
+    ]
+]
