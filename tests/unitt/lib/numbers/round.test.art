@@ -1,0 +1,11 @@
+describe "round at big-number boundaries" [
+    it.async "rejects a big integer as decimal precision" [
+        large: 99999999999999999999
+        expects -> throws? [round.to:large 2.5]
+    ]
+
+    it.async "rounds a big integer to a floating-point result" [
+        large: 99999999999999999999
+        expects -> 1e+20 = round large
+    ]
+]
