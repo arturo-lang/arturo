@@ -239,3 +239,20 @@ describe "div operator alias" [
         expects -> 3 = 7 / 2
     ]
 ]
+
+describe "div at big-number boundaries" [
+    it.async "promotes the quotient of the signed minimum divided by negative one" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 9223372036854775808 = div smallest (neg 1)
+    ]
+
+    it.async "divides a normal integer by negative one" [
+        expects -> (neg 7) = div 7 (neg 1)
+    ]
+
+    it.async "promotes the quotient in place at the signed minimum" [
+        smallest: sub (neg 9223372036854775807) 1
+        div 'smallest (neg 1)
+        expects -> 9223372036854775808 = smallest
+    ]
+]
