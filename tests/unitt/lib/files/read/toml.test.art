@@ -1,0 +1,64 @@
+describe "read.toml" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [filename]
+        rows: [["config.toml"] ["config.ini"]]
+    ] "parses TOML from either filename extension" [
+        location: join.path @[dir filename]
+        source: {[package]
+name = "TOML Reader"
+version = "1.0.1"
+authors = ["author A", "author B"]
+}
+        write source location
+        expected: #[package: #[name: "TOML Reader" version: "1.0.1" authors: ["author A" "author B"]]]
+        expects -> expected = read.toml location
+    ]
+]
+
+describe "read.toml date and array values" [
+    lifetime.each.scratch [
+        location: join.path @[dir "dates.toml"]
+        write {
+            day = 1979-05-27
+            stamp = 1979-05-27T07:32:10Z
+            spaced = 1979-05-27 07:32:10 # local
+            time = 07:32:00
+            days = [1979-05-27, 1980-01-02]
+            mixed = [1, "two", 3.5, [4]]
+        } location
+        data: read.toml location
+        resume unset 'data
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [['day] ['stamp]]
+    ] "parses date and timestamp fields as dates" [
+        expects -> date? get data field
+    ]
+
+    it.async "preserves the date components" [
+        actual: @[data\day\year data\day\month data\day\day]
+        expects -> [1979 5 27] = actual
+    ]
+
+    it.async "preserves time components in a space-separated timestamp" [
+        actual: @[data\spaced\hour data\spaced\minute data\spaced\second]
+        expects -> [7 32 10] = actual
+    ]
+
+    it.async "keeps a time with no date as text" [
+        expects -> "07:32:00" = data\time
+    ]
+
+    it.async "parses dates nested in arrays" [
+        actual: map data\days 'day -> day\year
+        expects -> [1979 1980] = actual
+    ]
+
+    it.async "preserves the element types in a mixed array" [
+        expects -> [1 "two" 3.5 [4]] = data\mixed
+    ]
+]
