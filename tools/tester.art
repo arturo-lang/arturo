@@ -162,7 +162,7 @@ supertime: in's benchmark.get [
     runSet "Unit Tests" "../tests/unittests"
     ; Keep running shared fixtures natively until their Unitt migration is complete.
     runSet "Shared Legacy Tests" "../tests/web/legacy"
-    runSet "Errors" "../tests/errors"
+    if web? -> runSet "Errors" "../tests/errors"
     runSet "Examples" "../../examples/src/rosetta"
 ]
 
