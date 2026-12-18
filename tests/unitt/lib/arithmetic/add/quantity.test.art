@@ -1,43 +1,29 @@
 describe "add with :quantity :quantity" [
-    it.async "evaluates 20`N + 30`N" [
-        expects -> 50`N = 20`N + 30`N
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[20`N 30`N 50`N]
+            @[30`N 20`N 50`N]
+            @[20`N 30`N 50]
+            @[30`N 20`N 50]
+            @[1`m 20`cm 1.2`m]
+            @[20`cm 1`m 1.2`m]
+        ]
+    ] "adds with the + operator" [
+        actual: left + right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 30`N + 20`N" [
-        expects -> 50`N = 30`N + 20`N
-    ]
-
-    it.async "checks that 50 = 20`N + 30`N" [
-        expects -> 50 = 20`N + 30`N
-    ]
-
-    it.async "checks that 50 = 30`N + 20`N" [
-        expects -> 50 = 30`N + 20`N
-    ]
-
-    it.async "evaluates 1`m + 20`cm" [
-        expects -> 1.2`m = 1`m + 20`cm
-    ]
-
-    it.async "evaluates 20`cm + 1`m" [
-        expects -> 1.2`m = 20`cm + 1`m
-    ]
-
-    it.async "updates the operand in place with a: 20`N, 'a + 30`N" [
-        a: 20`N, 'a + 30`N
-        expects -> 50 = a
-    ]
-
-    it.async "checks that 50`N = a" [
-        a: 20`N, 'a + 30`N
-        a: 20`N, 'a + 30`N
-        expects -> 50`N = a
-    ]
-
-    it.async "updates the operand in place with a: 1`m, 'a + 20`cm" [
-        a: 20`N, 'a + 30`N
-        a: 20`N, 'a + 30`N
-        a: 1`m, 'a + 20`cm
-        expects -> 1.2`m = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 20`N, 'a + 30`N a] [50]]
+            [[a: 20`N, 'a + 30`N a: 20`N, 'a + 30`N a] [50`N]]
+            [[a: 20`N, 'a + 30`N a: 20`N, 'a + 30`N a: 1`m, 'a + 20`cm a] [1.2`m]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
