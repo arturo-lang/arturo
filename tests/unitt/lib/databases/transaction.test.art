@@ -1,0 +1,88 @@
+describe "transaction" [
+    lifetime.each [
+        db: connect ":memory:"
+        query db "CREATE TABLE entries(value)"
+        resume disconnect db
+    ]
+
+    it.async "commits all statements after a successful body" [
+        transaction db [
+            query db "INSERT INTO entries VALUES (1)"
+            query db "INSERT INTO entries VALUES (2)"
+        ]
+        expects -> 2 = query.value db "SELECT count(*) FROM entries"
+    ]
+
+    it.async.cases: #[
+        args: [failure]
+        rows: [
+            [[throw "oops"]]
+            [[query db "INSERT INTO missing_table VALUES (4)"]]
+            [[transaction db [query db "SELECT 1"]]]
+        ]
+    ] "propagates a failure from the body" [
+        expects -> throws? [
+            transaction db [
+                query db "INSERT INTO entries VALUES (3)"
+                do failure
+            ]
+        ]
+    ]
+
+    it.async.cases: #[
+        args: [failure]
+        rows: [
+            [[throw "oops"]]
+            [[query db "INSERT INTO missing_table VALUES (4)"]]
+            [[transaction db [query db "SELECT 1"]]]
+        ]
+    ] "rolls back writes made before a failure" [
+        discard try [
+            transaction db [
+                query db "INSERT INTO entries VALUES (3)"
+                do failure
+            ]
+        ]
+        expects -> 0 = query.value db "SELECT count(*) FROM entries"
+    ]
+
+    it.async "commits the immediate transaction when the enclosing function returns" [
+        run: function [].import:[db][
+            transaction.immediate db [
+                query db "INSERT INTO entries VALUES (5)"
+                return 1
+            ]
+        ]
+        discard run
+        expects -> 1 = query.value db "SELECT count(*) FROM entries"
+    ]
+
+    it.async "commits writes up to a break from the enclosing loop" [
+        loop 1..3 'item [
+            transaction db [
+                query db.with: @[item] "INSERT INTO entries VALUES (?)"
+                if item = 2 -> break
+            ]
+        ]
+        expects -> 2 = query.value db "SELECT count(*) FROM entries"
+    ]
+
+    it.async "returns the value produced by the body" [
+        expects -> 42 = transaction db [query.value db "SELECT 42"]
+    ]
+
+    it.async "rejects a transaction while a manual transaction is open" [
+        query db "BEGIN"
+        rejected?: throws? [transaction db [query db "SELECT 1"]]
+        query db "COMMIT"
+        expects -> rejected?
+    ]
+]
+
+describe "transaction on a closed connection" [
+    it.async "rejects the closed database" [
+        db: connect ":memory:"
+        disconnect db
+        expects -> throws? [transaction db [query db "SELECT 1"]]
+    ]
+]
