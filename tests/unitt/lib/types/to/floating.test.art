@@ -84,3 +84,22 @@ describe "to :floating" [
         expects -> equal? expected (to :floating input)
     ]
 ]
+
+describe "to :floating at big-number boundaries" [
+    it.async "converts a narrowed big-integer result to floating point" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 3.0 = to :floating normalized
+    ]
+
+    it.async "converts a power of two above the signed integer range" [
+        expects -> 1.1805916207174113e+21 = to :floating pow 2 70
+    ]
+
+    it.async "converts a large power of ten" [
+        expects -> 1e+30 = to :floating pow 10 30
+    ]
+
+    it.async "converts a negative big integer" [
+        expects -> (neg 1.1805916207174113e+21) = to :floating neg pow 2 70
+    ]
+]
