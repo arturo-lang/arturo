@@ -87,3 +87,30 @@ describe "add with :rational :color" [
         ] => throws?
     ]
 ]
+
+describe "add at big-number boundaries" [
+    it.async "adds a large negative float without losing the rational fraction" [
+        expects -> (neg 27670116110564327423:3) = add 1:3 (neg 9223372036854775808.0)
+    ]
+
+    it.async "adds a rational to a large float without losing the rational fraction" [
+        expects -> 20000000000000000001:2 = add 1e19 1:2
+    ]
+
+    it.async "keeps the exact reduced sum of rationals with large numerators" [
+        left: to :rational [350319504797410317 3008305720]
+        right: to :rational [248463324791491537 1822766520]
+        expects -> (to :rational [46763677011377125501 185010801780]) = add left right
+    ]
+
+    it.async "updates a large rational sum in place" [
+        left: to :rational [350319504797410317 3008305720]
+        right: to :rational [248463324791491537 1822766520]
+        add 'left right
+        expects -> (to :rational [46763677011377125501 185010801780]) = left
+    ]
+
+    it.async "promotes the numerator when adding rationals near the signed limit" [
+        expects -> 9223372043074250999:9223372037000249999 = add 3037000500:3037000499 1:3037000501
+    ]
+]
