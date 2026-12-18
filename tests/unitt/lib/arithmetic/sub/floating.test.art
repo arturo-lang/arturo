@@ -9,20 +9,6 @@ describe "sub with :floating :floating" [
             @[2.5 1.5 1.0]
             @[1.5 (neg 1.5) 3]
             @[(neg 1.5) 1.5 (neg 3.0)]
-        ]
-    ] "subtracts with the - operator" [
-        actual: left - right
-        expects -> expected = actual
-    ]
-
-    it.async.cases: #[
-        args: [left right expected]
-        rows: @[
-            @[3.0 1.0 2]
-            @[1.5 2.5 (neg 1)]
-            @[2.5 1.5 1]
-            @[1.5 2.5 (neg 1.0)]
-            @[2.5 1.5 1.0]
             @[1.5 (neg 1.5) 3.0]
             @[(neg 1.5) 1.5 (neg 3)]
         ]
@@ -35,7 +21,7 @@ describe "sub with :floating :floating" [
         args: [expression expectedExpression]
         rows: [
             [[a: 2.5 sub 'a 1.5 a] [1.0]]
-            [[a: 2.5 sub 'a 1.5 'a - 1.5 a] [neg 0.5]]
+            [[a: 2.5 sub 'a 1.5 (sub 'a 1.5) a] [neg 0.5]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -45,32 +31,22 @@ describe "sub with :floating :floating" [
 ]
 
 describe "sub with :floating :complex" [
-    it.async "evaluates a - 1.5" [
-        a: to :complex [1 2]
-        expects -> (to :complex @[(neg 0.5) 2.0]) = a - 1.5
-    ]
-
-    it.async "evaluates 1.5 - a" [
-        a: to :complex [1 2]
-        expects -> (to :complex @[0.5 neg 2]) = 1.5 - a
-    ]
-
     it.async "evaluates sub a 1.5" [
         a: to :complex [1 2]
-        expects -> (to :complex @[(neg 0.5) 2.0]) = sub a 1.5
+        expects -> (to :complex @[(neg 0.5) 2.0]) = (sub a 1.5)
     ]
 
     it.async "evaluates sub 1.5 a" [
         a: to :complex [1 2]
-        expects -> (to :complex @[0.5 neg 2]) = sub 1.5 a
+        expects -> (to :complex @[0.5 neg 2]) = (sub 1.5 a)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :complex [1 2] 'a - 1.5 a] [to :complex @[(neg 0.5) 2.0]]]
-            [[a: to :complex [1 2] 'a - 1.5 sub 'a 1.5 a] [to :complex @[(neg 2.0) 2.0]]]
-            [[a: 1.5 'a - to :complex [1 2] a] [to :complex @[0.5 neg 2.0]]]
+            [[a: to :complex [1 2] (sub 'a 1.5) a] [to :complex @[(neg 0.5) 2.0]]]
+            [[a: to :complex [1 2] (sub 'a 1.5) sub 'a 1.5 a] [to :complex @[(neg 2.0) 2.0]]]
+            [[a: 1.5 (sub 'a to :complex [1 2]) a] [to :complex @[0.5 neg 2.0]]]
             [[a: 1.5 sub 'a to :complex [1 2] a] [to :complex @[0.5 neg 2.0]]]
         ]
     ] "updates the target in place" [
@@ -81,35 +57,23 @@ describe "sub with :floating :complex" [
 ]
 
 describe "sub with :floating :rational" [
-    it.async "evaluates a - 0.5" [
-        a: to :rational [3 5]
-        expected: to :rational [1 10]
-        expects -> expected = a - 0.5
-    ]
-
-    it.async "evaluates 0.5 - a" [
-        a: to :rational [3 5]
-        expected2: to :rational @[(neg 1) 10]
-        expects -> expected2 = 0.5 - a
-    ]
-
     it.async "evaluates sub a 0.5" [
         a: to :rational [3 5]
         expected: to :rational [1 10]
-        expects -> expected = sub a 0.5
+        expects -> expected = (sub a 0.5)
     ]
 
     it.async "evaluates sub 0.5 a" [
         a: to :rational [3 5]
         expected2: to :rational @[(neg 1) 10]
-        expects -> expected2 = sub 0.5 a
+        expects -> expected2 = (sub 0.5 a)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :rational [3 5] 'a - 0.5 a] [to :rational [1 10]]]
-            [[a: to :rational [3 5] 'a - 0.5 sub 'a 1.0 a] [to :rational @[(neg 9) 10]]]
+            [[a: to :rational [3 5] (sub 'a 0.5) a] [to :rational [1 10]]]
+            [[a: to :rational [3 5] (sub 'a 0.5) sub 'a 1.0 a] [to :rational @[(neg 9) 10]]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -127,51 +91,38 @@ describe "sub with :floating :quantity" [
             @[30`N 5.5 24.5`N]
             @[30`W 5.5 24.5`W]
         ]
-    ] "subtracts with the - operator" [
-        actual: left - right
-        expects -> expected = actual
-    ]
-
-    it.async.cases: #[
-        args: [left right expected]
-        rows: @[
-            @[30`N 5.5 24.5]
-            @[30`W 5.5 24.5]
-            @[30`N 5.5 24.5`N]
-            @[30`W 5.5 24.5`W]
-        ]
     ] "subtracts with sub" [
         actual: sub left right
         expects -> expected = actual
     ]
 
-    it.async "updates the operand in place with a: 30`N, 'a - 5.5" [
-        a: 30`N, 'a - 5.5
+    it.async "updates the operand in place with a: 30`N, (sub 'a 5.5)" [
+        a: 30`N, (sub 'a 5.5)
         expects -> 24.5 = a
     ]
 
-    it.async "rejects 'a - 30`N" [
+    it.async "rejects (sub 'a 30`N)" [
         a: 5.5
-        expects -> throws? -> 'a - 30`N
+        expects -> throws? -> (sub 'a 30`N)
     ]
 ]
 
 describe "sub with :floating :color" [
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> 1.5 - #red
-            -> #red - 1.5
+            -> (sub 1.5 #red)
+            -> (sub #red 1.5)
             -> sub 1.5 #red
             -> sub #red 1.5
         ] => throws?
     ]
 
-    it.async "rejects 'a - #red, 'b - 1.5, sub 'a #red, sub 'b 1.5" [
+    it.async "rejects (sub 'a #red), (sub 'b 1.5), sub 'a #red, sub 'b 1.5" [
         a: 1.5
         b: #red
         expects -> every? @[
-            -> 'a - #red
-            -> 'b - 1.5
+            -> (sub 'a #red)
+            -> (sub 'b 1.5)
             -> sub 'a #red
             -> sub 'b 1.5
         ] => throws?
