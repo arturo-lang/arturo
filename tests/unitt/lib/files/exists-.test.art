@@ -1,0 +1,25 @@
+describe "exists?" [
+    lifetime.each.scratch []
+
+    it.async "recognizes a newly written file" [
+        location: join.path @[dir "file.txt"]
+        write "sample" location
+        expects -> exists? location
+    ]
+
+    it.async "recognizes a directory" [
+        expects -> exists? dir
+    ]
+
+    it.async "rejects a missing path" [
+        expects -> not? exists? join.path @[dir "missing"]
+    ]
+
+    it.async "rejects an empty path" [
+        expects -> not? exists? ""
+    ]
+
+    it.async.skip:(sys\os = 'windows) "recognizes a Unix device path" [
+        expects -> exists? "/dev/null"
+    ]
+]
