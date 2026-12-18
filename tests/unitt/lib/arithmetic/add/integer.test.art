@@ -1,0 +1,258 @@
+describe "add with :integer :integer" [
+    it.async "evaluates 1 + 1" [
+        expects -> 2 = 1 + 1
+    ]
+
+    it.async "evaluates add 1 1" [
+        expects -> 2 = add 1 1
+    ]
+
+    it.async "evaluates 1 + 2" [
+        expects -> 3 = 1 + 2
+    ]
+
+    it.async "evaluates 2 + 1" [
+        expects -> 3 = 2 + 1
+    ]
+
+    it.async "evaluates add 1 2" [
+        expects -> 3 = add 1 2
+    ]
+
+    it.async "evaluates add 2 1" [
+        expects -> 3 = add 2 1
+    ]
+
+    it.async "updates the operand in place with add 'a 1" [
+        a: 2
+        add 'a 1
+        expects -> a = 3
+    ]
+
+    it.async "updates the operand in place with 'a + 1" [
+        a: 2
+        add 'a 1
+        'a + 1
+        expects -> a = 4
+    ]
+
+    it.async "evaluates 1 + (neg 1)" [
+        expects -> 0 = 1 + (neg 1)
+    ]
+
+    it.async "evaluates (neg 1) + 1" [
+        expects -> 0 = (neg 1) + 1
+    ]
+
+    it.async "evaluates add 1 (neg 1)" [
+        expects -> 0 = add 1 (neg 1)
+    ]
+
+    it.async "evaluates add (neg 1) 1" [
+        expects -> 0 = add (neg 1) 1
+    ]
+]
+
+describe "add with :integer :floating" [
+    it.async "evaluates 1 + 1.0" [
+        expects -> 2.0 = 1 + 1.0
+    ]
+
+    it.async "evaluates 1.0 + 1" [
+        expects -> 2.0 = 1.0 + 1
+    ]
+
+    it.async "evaluates add 1 1.0" [
+        expects -> 2.0 = add 1 1.0
+    ]
+
+    it.async "evaluates add 1.0 1" [
+        expects -> 2.0 = add 1.0 1
+    ]
+
+    it.async "updates the operand in place with add 'a 1.0  ; int + float" [
+        a: 2
+        add 'a 1.0  ; int + float
+        expects -> a = 3.0
+    ]
+
+    it.async "updates the operand in place with 'a + 1      ; float + int" [
+        a: 2
+        add 'a 1.0  ; int + float
+        'a + 1      ; float + int
+        expects -> a = 4.0
+    ]
+]
+
+describe "add with :integer :complex" [
+    it.async "evaluates a + 1" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.0 2.0]) = a + 1
+    ]
+
+    it.async "evaluates 1 + a" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.0 2.0]) = 1 + a
+    ]
+
+    it.async "evaluates add a 1" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.0 2.0]) = add a 1
+    ]
+
+    it.async "evaluates add 1 a" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.0 2.0]) = add 1 a
+    ]
+
+    it.async "updates the operand in place with 'a + 1" [
+        a: to :complex [1 2]
+        'a + 1
+        expects -> (to :complex [2.0 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with add 'a 1" [
+        a: to :complex [1 2]
+        'a + 1
+        add 'a 1
+        expects -> (to :complex [3.0 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with 'a + to :complex [1 2]" [
+        a: 1
+        'a + to :complex [1 2]
+        expects -> (to :complex [2.0 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with add 'a to :complex [1 1]" [
+        a: 1
+        add 'a to :complex [1 1]
+        expects -> (to :complex [2 1]) = a
+    ]
+]
+
+describe "add with :integer :rational" [
+    it.async "evaluates a + 1" [
+        a: to :rational [3 5]
+        expected: to :rational [8 5]
+        expects -> expected = a + 1
+    ]
+
+    it.async "evaluates 1 + a" [
+        a: to :rational [3 5]
+        expected: to :rational [8 5]
+        expects -> expected = 1 + a
+    ]
+
+    it.async "evaluates add a 1" [
+        a: to :rational [3 5]
+        expected: to :rational [8 5]
+        expects -> expected = add a 1
+    ]
+
+    it.async "evaluates add 1 a" [
+        a: to :rational [3 5]
+        expected: to :rational [8 5]
+        expects -> expected = add 1 a
+    ]
+
+    it.async "updates the operand in place with 'a + 1" [
+        a: to :rational [3 5]
+        'a + 1
+        expects -> a = to :rational [8 5]
+    ]
+
+    it.async "updates the operand in place with add 'a 1" [
+        a: to :rational [3 5]
+        'a + 1
+        add 'a 1
+        expects -> a = to :rational [13 5]
+    ]
+
+    it.async "updates the operand in place with 'a + to :rational [3 5]" [
+        a: 1
+        'a + to :rational [3 5]
+        expects -> a = to :rational [8 5]
+    ]
+
+    it.async "updates the operand in place with add 'a to :rational [3 5]" [
+        a: 1
+        add 'a to :rational [3 5]
+        expects -> a = to :rational [8 5]
+    ]
+]
+
+describe "add with :integer :quantity" [
+    it.async "evaluates 30`N + 5" [
+        expects -> 35 = 30`N + 5
+    ]
+
+    it.async "evaluates 30`W + 5" [
+        expects -> 35 = 30`W + 5
+    ]
+
+    it.async "evaluates add 30`N 5" [
+        expects -> 35 = add 30`N 5
+    ]
+
+    it.async "evaluates add 30`W 5" [
+        expects -> 35 = add 30`W 5
+    ]
+
+    it.async "checks that 35`N = 30`N + 5" [
+        expects -> 35`N = 30`N + 5
+    ]
+
+    it.async "checks that 35`W = 30`W + 5" [
+        expects -> 35`W = 30`W + 5
+    ]
+
+    it.async "checks that 35`N = add 30`N 5" [
+        expects -> 35`N = add 30`N 5
+    ]
+
+    it.async "checks that 35`W = add 30`W 5" [
+        expects -> 35`W = add 30`W 5
+    ]
+
+    it.async "updates the operand in place with a: 30`N, 'a + 5" [
+        a: 30`N, 'a + 5
+        expects -> 35`N = a
+    ]
+
+    it.async "checks that 35 = a" [
+        a: 30`N, 'a + 5
+        expects -> 35 = a
+    ]
+
+    it.async "rejects 5 + 35`N" [
+        expects -> throws? -> 5 + 35`N
+    ]
+
+    it.async "rejects 'a + 35`N" [
+        a: 5
+        expects -> throws? -> 'a + 35`N
+    ]
+]
+
+describe "add with :integer :color" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> 1 + #red
+            -> #red + 1
+            -> add 1 #red
+            -> add #red 1
+        ] => throws?
+    ]
+
+    it.async "rejects 'a + #red, add 'a + red, 'b + 1, add 'b 1" [
+        a: 1
+        b: #red
+        expects -> every? @[
+            -> 'a + #red
+            -> add 'a + red
+            -> 'b + 1
+            -> add 'b 1
+        ] => throws?
+    ]
+]
