@@ -86,3 +86,10 @@ describe "drop - in-place equivalence" [
         expects -> expected = input
     ]
 ]
+
+describe "drop at big-number boundaries" [
+    it.async "rejects a big integer as the requested count" [
+        large: 99999999999999999999
+        expects -> throws? [drop.times:large [1 2 3]]
+    ]
+]
