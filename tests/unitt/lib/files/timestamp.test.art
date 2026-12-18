@@ -1,0 +1,13 @@
+describe "timestamp" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [field]
+        rows: [['created] ['accessed] ['modified]]
+    ] "returns a date for each file timestamp" [
+        location: join.path @[dir "file.txt"]
+        write "sample text" location
+        stamps: timestamp location
+        expects -> date? get stamps field
+    ]
+]
