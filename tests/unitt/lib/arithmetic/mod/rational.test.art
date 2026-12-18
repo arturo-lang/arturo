@@ -1,0 +1,37 @@
+describe "mod with :rational :rational" [
+    it.async "evaluates b % a" [
+        a: to :rational [1 2]
+        b: to :rational [5 2]
+        expects -> 0 = b % a
+    ]
+
+    it.async "evaluates a % b" [
+        a: to :rational [1 2]
+        b: to :rational [5 2]
+        expects -> 0.5 = a % b
+    ]
+
+    it.async "evaluates mod b a" [
+        a: to :rational [1 2]
+        b: to :rational [5 2]
+        expects -> 0 = mod b a
+    ]
+
+    it.async "evaluates mod a b" [
+        a: to :rational [1 2]
+        b: to :rational [5 2]
+        expects -> 0.5 = mod a b
+    ]
+
+    it.async "updates the operand in place with 'a % to :rational [5 2]" [
+        a: to :rational [1 2]
+        'a % to :rational [5 2]
+        expects -> 0.5 = a
+    ]
+
+    it.async "updates the operand in place with 'b % to :rational [1 2]" [
+        b: to :rational [5 2]
+        'b % to :rational [1 2]
+        expects -> 0 = b
+    ]
+]
