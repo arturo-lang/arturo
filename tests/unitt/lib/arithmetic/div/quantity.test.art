@@ -1,0 +1,36 @@
+describe "div with :quantity :quantity" [
+    it.async "evaluates (20`N) / (5`N)" [
+        expects -> 4 = (20`N) / (5`N)
+    ]
+
+    it.async "evaluates (20`W) / (5`W)" [
+        expects -> 4 = (20`W) / (5`W)
+    ]
+
+    it.async "evaluates div (20`N) (5`N)" [
+        expects -> 4 = div (20`N) (5`N)
+    ]
+
+    it.async "evaluates div (20`W) (5`W)" [
+        expects -> 4 = div (20`W) (5`W)
+    ]
+
+    it.async "evaluates 1`m / 20`cm" [
+        expects -> 5 = 1`m / 20`cm
+    ]
+
+    it.async "evaluates div 1`m 20`cm" [
+        expects -> 5 = div 1`m 20`cm
+    ]
+
+    it.async "updates the operand in place with a: 20`N, 'a / 5`N" [
+        a: 20`N, 'a / 5`N
+        expects -> 4 = a
+    ]
+
+    it.async "updates the operand in place with a: 1`m, 'a / 20`cm" [
+        a: 20`N, 'a / 5`N
+        a: 1`m, 'a / 20`cm
+        expects -> 5 = a
+    ]
+]
