@@ -94,3 +94,9 @@ describe "to :integer" [
     ]
 
 ]
+
+describe "to :integer at big-number boundaries" [
+    it.async "converts a divided big rational to an exact integer" [
+        expects -> 5000000000000000000 = to :integer div (to :rational 1e19) 2
+    ]
+]
