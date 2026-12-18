@@ -1,8 +1,8 @@
 describe "property" [
 
     it.async "returns the right property" [
-        ensure -> equal? 'length property 100`m
-        ensure -> equal? 'speed property 100`m/s
+        expects -> equal? 'length property 100`m
+        expects -> equal? 'speed property 100`m/s
     ]
 
     it.async "supports currency property" [
