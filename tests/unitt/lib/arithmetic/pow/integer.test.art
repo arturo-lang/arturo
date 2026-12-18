@@ -9,6 +9,11 @@ describe "pow with :integer :integer" [
             [[pow neg 2 3] [(neg 8)]]
             [[~"|pow 2 neg 2|"] ["0.25"]]
             [[~"|pow 0.3 neg 3|"] ["37.03703703703704"]]
+            [[(pow (neg 2) 2)] [4]]
+            [[(pow (neg 2) 3)] [(neg 8)]]
+            [[~"|(pow 2 neg 2)|"] ["0.25"]]
+            [[~"|(pow 0.3 neg 3)|"] ["37.03703703703704"]]
+            [[size to :string (pow 10 100000)] [100001]]
         ]
     ] "raises the base to the exponent with pow" [
         expected: do expectedExpression
@@ -35,42 +40,8 @@ describe "pow with :integer :integer" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[4 ^ 1] [4]]
-            [[4 ^ 0] [1]]
-            [[2 ^ 2] [4]]
-            [[(neg 2) ^ 2] [4]]
-            [[(neg 2) ^ 3] [(neg 8)]]
-            [[~"|2 ^ neg 2|"] ["0.25"]]
-            [[~"|0.3 ^ neg 3|"] ["37.03703703703704"]]
-            [[size to :string 10 ^ 100000] [100001]]
-        ]
-    ] "raises the base to the exponent with the ^ operator" [
-        expected: do expectedExpression
-        actual: do expression
-        expects -> expected = actual
-    ]
-
-    it.async "evaluates (4 ^ (5 + 2))" [
-        expects -> ((4 ^ 5) * (4 ^ 2)) = (4 ^ (5 + 2))
-    ]
-
-    it.async "evaluates (5 ^ (6 - 2))" [
-        expects -> ((5 ^ 6) // (5 ^ 2)) = (5 ^ (6 - 2))
-    ]
-
-    it.async "evaluates (7 ^ (4 * 2))" [
-        expects -> ((7 ^ 4) ^ 2) = (7 ^ (4 * 2))
-    ]
-
-    it.async "evaluates ((2 ^ 3) * (3 ^ 3))" [
-        expects -> ((2 * 3) ^ 3) = ((2 ^ 3) * (3 ^ 3))
-    ]
-
-    it.async.cases: #[
-        args: [expression expectedExpression]
-        rows: [
             [[a: 8 pow 'a 4 a] [4096]]
-            [[a: 8 pow 'a 4 'a ^ 2 a] [16777216]]
+            [[a: 8 pow 'a 4 (pow 'a 2) a] [16777216]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -78,102 +49,102 @@ describe "pow with :integer :integer" [
         expects -> expected = actual
     ]
 
-    it.async "rejects [3 ^ huge]" [
+    it.async "rejects [(pow 3 huge)]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
         huge: 4611686018427387904
-        expects -> tooLarge? [3 ^ huge]
+        expects -> tooLarge? [(pow 3 huge)]
     ]
 
-    it.async "rejects [10 ^ 100000000000]" [
+    it.async "rejects [(pow 10 100000000000)]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
-        expects -> tooLarge? [10 ^ 100000000000]
+        expects -> tooLarge? [(pow 10 100000000000)]
     ]
 
-    it.async "rejects [(neg 2) ^ huge]" [
-        tooLarge?: function [action :block][
-            result: try action
-            and? -> error? result
-                 -> contains? result\message "number too large"
-        ]
-        huge: 4611686018427387904
-        expects -> tooLarge? [(neg 2) ^ huge]
-    ]
-
-    it.async "rejects [(2 ^ 100) ^ huge]" [
+    it.async "rejects [(pow (neg 2) huge)]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
         huge: 4611686018427387904
-        expects -> tooLarge? [(2 ^ 100) ^ huge]
+        expects -> tooLarge? [(pow (neg 2) huge)]
     ]
 
-    it.async "rejects [shl 2 ^ 100 huge]" [
+    it.async "rejects [(pow (pow 2 100) huge)]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
         huge: 4611686018427387904
-        expects -> tooLarge? [shl 2 ^ 100 huge]
+        expects -> tooLarge? [(pow (pow 2 100) huge)]
     ]
 
-    it.async "rejects [b: 3  'b ^ huge]" [
+    it.async "rejects [shl (pow 2 100) huge]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
         huge: 4611686018427387904
-        expects -> tooLarge? [b: 3  'b ^ huge]
+        expects -> tooLarge? [shl (pow 2 100) huge]
     ]
 
-    it.async "rejects [b: 2 ^ 100  'b ^ huge]" [
+    it.async "rejects [b: 3  (pow 'b huge)]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
         huge: 4611686018427387904
-        expects -> tooLarge? [b: 2 ^ 100  'b ^ huge]
+        expects -> tooLarge? [b: 3  (pow 'b huge)]
     ]
 
-    it.async "rejects [b: 2 ^ 100  shl 'b huge]" [
+    it.async "rejects [b: (pow 2 100)  (pow 'b huge)]" [
         tooLarge?: function [action :block][
             result: try action
             and? -> error? result
                  -> contains? result\message "number too large"
         ]
         huge: 4611686018427387904
-        expects -> tooLarge? [b: 2 ^ 100  shl 'b huge]
+        expects -> tooLarge? [b: (pow 2 100)  (pow 'b huge)]
     ]
 
-    it.async "evaluates 1 ^ huge" [
+    it.async "rejects [b: (pow 2 100)  shl 'b huge]" [
+        tooLarge?: function [action :block][
+            result: try action
+            and? -> error? result
+                 -> contains? result\message "number too large"
+        ]
         huge: 4611686018427387904
-        expects -> 1 = 1 ^ huge
+        expects -> tooLarge? [b: (pow 2 100)  shl 'b huge]
     ]
 
-    it.async "evaluates (neg 1) ^ huge" [
+    it.async "evaluates pow 1 huge" [
         huge: 4611686018427387904
-        expects -> 1 = (neg 1) ^ huge
+        expects -> 1 = (pow 1 huge)
     ]
 
-    it.async "evaluates 0 ^ huge" [
+    it.async "evaluates pow (neg 1) huge" [
         huge: 4611686018427387904
-        expects -> 0 = 0 ^ huge
+        expects -> 1 = (pow (neg 1) huge)
     ]
 
-    it.async "evaluates shl 2 ^ 100 1" [
-        expects -> (2 ^ 101) = shl 2 ^ 100 1
+    it.async "evaluates pow 0 huge" [
+        huge: 4611686018427387904
+        expects -> 0 = (pow 0 huge)
+    ]
+
+    it.async "evaluates shl (pow 2 100) 1" [
+        expects -> ((pow 2 101)) = shl (pow 2 100) 1
     ]
 ]
 
@@ -181,13 +152,13 @@ describe "pow with :integer :floating" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[1 ^ 1.0] [1]]
-            [[0 ^ 1.0] [0]]
-            [[~"|2 ^ 0.5|"] ["1.4142135623730951"]]
-            [[1.0 ^ 2] [1]]
-            [[8 ^ 4.0] [4096]]
+            [[(pow 1 1.0)] [1]]
+            [[(pow 0 1.0)] [0]]
+            [[~"|(pow 2 0.5)|"] ["1.4142135623730951"]]
+            [[(pow 1.0 2)] [1]]
+            [[(pow 8 4.0)] [4096]]
         ]
-    ] "raises the base to the exponent with the ^ operator" [
+    ] "raises the base to the exponent with pow" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
@@ -206,12 +177,12 @@ describe "pow with :integer :floating" [
         expects -> expected = actual
     ]
 
-    it.async "evaluates 1.0 ^ 1" [
-        expects -> (1 ^ 1.0) = 1.0 ^ 1
+    it.async "evaluates pow 1.0 1" [
+        expects -> ((pow 1 1.0)) = (pow 1.0 1)
     ]
 
-    it.async "evaluates 0.0 ^ 1" [
-        expects -> (0 ^ 1.0) = 0.0 ^ 1
+    it.async "evaluates pow 0.0 1" [
+        expects -> ((pow 0 1.0)) = (pow 0.0 1)
     ]
 
     it.async "evaluates pow 1.0 1" [
@@ -226,7 +197,7 @@ describe "pow with :integer :floating" [
         args: [expression expectedExpression]
         rows: [
             [[a: 8 pow 'a 4.0 a] [4096.0]]
-            [[a: 8 pow 'a 4.0 'a ^ 2 a] [16777216.0]]
+            [[a: 8 pow 'a 4.0 (pow 'a 2) a] [16777216.0]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -236,25 +207,26 @@ describe "pow with :integer :floating" [
 ]
 
 describe "pow with :integer :rational" [
-    it.async "evaluates a ^ 3" [
-        a: to :rational [1 2]
-        expects -> (to :rational [1 8]) = a ^ 3
-    ]
-
     it.async "evaluates pow a 3" [
         a: to :rational [1 2]
-        expects -> (to :rational [1 8]) = pow a 3
+        expects -> (to :rational [1 8]) = (pow a 3)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :rational [3 5] 'a ^ 2 a] [to :rational [9 25]]]
+            [[a: to :rational [3 5] (pow 'a 2) a] [to :rational [9 25]]]
             [[a: to :rational [3 5] pow 'a 2 a] [to :rational [9 25]]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
+    ]
+]
+
+describe "pow operator alias" [
+    it.async "supports ^ as an alias for pow" [
+        expects -> 8 = 2 ^ 3
     ]
 ]
