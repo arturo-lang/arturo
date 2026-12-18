@@ -6,7 +6,7 @@ describe "write.yaml" [
         rows: @[@[false] @[true]]
     ] "preserves strings and arrays across a YAML file round trip" [
         location: join.path @[dir "data.yaml"]
-        input: #[name: "Arturo" version: "1.9.83" build: "b/12" platforms: ["amd/win10" "arm64/linux"]]
+        input: #[name: "Arturo" version: "1.9.83" tags: ["fast" "small" "true" ""] nested: #[a: 1 b: 2.5 c: null]]
         compact? ? [write.yaml.compact input location]
         [write.yaml input location]
         expects -> input = read.yaml location
@@ -14,7 +14,19 @@ describe "write.yaml" [
 
     it.async "outputs YAML text when the destination is null" [
         actual: write.yaml [1 2 3] null
-        expects -> string? actual
+        expects -> ["- 1" "- 2" "- 3"] = split.lines strip actual
+    ]
+
+    it.async "writes a compact mapping with quoted ambiguous strings" [
+        input: #[name: "Arturo" version: "1.9.83" tags: ["fast" "small" "true" ""] nested: #[a: 1 b: 2.5 c: null]]
+        actual: write.yaml.compact input null
+        expects -> {{name: Arturo, version: 1.9.83, tags: [fast, small, "true", ""], nested: {a: 1, b: 2.5, c: null}}} = strip actual
+    ]
+
+    it.async "writes multiline text as a YAML literal block" [
+        input: #[notes: "first line\nsecond line"]
+        actual: split.lines strip write.yaml input null
+        expects -> ["notes: |-" "  first line" "  second line"] = actual
     ]
 
     it.async "serializes quantities using their formatted units" [
