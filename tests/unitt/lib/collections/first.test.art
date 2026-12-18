@@ -75,3 +75,14 @@ describe "first" [
         expects -> (1..3) = first.n:3 1..∞
     ]
 ]
+
+describe "first at big-number boundaries" [
+    it.async "rejects a big integer as the requested count" [
+        large: 99999999999999999999
+        expects -> throws? [first.n:large [1 2 3]]
+    ]
+
+    it.async "accepts a normal integer as the requested count" [
+        expects -> [1 2] = first.n:2 [1 2 3]
+    ]
+]
