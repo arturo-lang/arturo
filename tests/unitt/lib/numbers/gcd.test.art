@@ -1,0 +1,11 @@
+describe "gcd at big-number boundaries" [
+    it.async "takes the greatest common divisor of the signed minimum and six" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 2 = gcd @[smallest 6]
+    ]
+
+    it.async "promotes the greatest common divisor of two signed minima" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 9223372036854775808 = gcd @[smallest smallest]
+    ]
+]
