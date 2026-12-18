@@ -9,3 +9,9 @@ describe "gcd at big-number boundaries" [
         expects -> 9223372036854775808 = gcd @[smallest smallest]
     ]
 ]
+
+describe "gcd with no operands" [
+    it.async "returns zero for an empty block" [
+        expects -> 0 = gcd []
+    ]
+]
