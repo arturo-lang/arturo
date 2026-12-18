@@ -9,3 +9,45 @@ describe "round at big-number boundaries" [
         expects -> 1e+20 = round large
     ]
 ]
+
+describe "round" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[2.1 2.0]
+            @[2.9 3.0]
+            @[(neg 3.5) (neg 4.0)]
+            @[4 4]
+            @[(neg 4) (neg 4)]
+            @[7:2 4]
+            @[29:10 3]
+            @[21:10 2]
+            @[(neg 7:2) (neg 4)]
+            @[(neg 29:10) (neg 3)]
+            @[(neg 21:10) (neg 2)]
+        ]
+    ] "rounds to the nearest integer value" [
+        actual: round input
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[2.1]
+            @[2.9]
+            @[(neg 3.5)]
+            @[4]
+            @[(neg 4)]
+            @[7:2]
+            @[29:10]
+            @[21:10]
+            @[(neg 7:2)]
+            @[(neg 29:10)]
+            @[(neg 21:10)]
+            @[3.5]
+        ]
+    ] "returns a floating value" [
+        expects -> floating? round input
+    ]
+]
