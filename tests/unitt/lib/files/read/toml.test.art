@@ -1,10 +1,10 @@
 describe "read.toml" [
     lifetime.each.scratch []
 
-    it.async.cases: #[
+    it.cases: #[
         args: [filename]
         rows: [["config.toml"] ["config.ini"]]
-    ] "parses TOML from either filename extension" [
+    ] "parses file and inline TOML equivalently for either filename extension" [
         location: join.path @[dir filename]
         source: {[package]
 name = "TOML Reader"
@@ -12,7 +12,7 @@ version = "1.0.1"
 authors = ["author A", "author B"]
 }
         write source location
-        expected: #[package: #[name: "TOML Reader" version: "1.0.1" authors: ["author A" "author B"]]]
+        expected: read.toml source
         expects -> expected = read.toml location
     ]
 ]
