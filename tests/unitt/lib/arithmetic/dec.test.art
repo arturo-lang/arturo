@@ -1,0 +1,94 @@
+describe "dec" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[5 4]
+            @[1 0]
+            @[0 (neg 1)]
+        ]
+    ] "evaluates integer operands" [
+        value: dec input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[5.5 4.5]
+            @[1.0 0.0]
+            @[0.125 (neg 0.875)]
+        ]
+    ] "evaluates floating-point operands" [
+        value: dec input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(to :complex [5 2]) (to :complex [4 2])]
+            @[(to :complex [1.5 2]) (to :complex [0.5 2])]
+            @[(to :complex [0 2]) (to :complex @[neg 1 2])]
+            @[(to :complex @[neg 1 2]) (to :complex @[neg 2 2])]
+        ]
+    ] "updates the real and imaginary components as expected" [
+        value: dec input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[3:5 (neg 2:5)]
+            @[0:2 (neg 1:1)]
+            @[(neg 1:2) (neg 3:2)]
+        ]
+    ] "evaluates rational operands" [
+        value: dec input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[31`N 30`N]
+            @[31`W 30`W]
+            @[1`m 0`m]
+            @[0`m (neg 1`m)]
+        ]
+    ] "preserves quantity units" [
+        value: dec input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[31`N 30]
+            @[31`W 30]
+        ]
+    ] "returns the expected quantity magnitude" [
+        value: dec input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[4 3]
+            @[(to :complex [1 2]) (to :complex [0 2])]
+            @[3:5 (neg 2:5)]
+            @[31`N 30`N]
+        ]
+    ] "updates a variable in place" [
+        value: input
+        dec 'value
+        expects -> expected = value
+    ]
+
+    it.async "updates a floating-point variable in place" [
+        value: 4.6
+        dec 'value
+        expects -> (abs value - 3.6) < 0.000001
+    ]
+]
