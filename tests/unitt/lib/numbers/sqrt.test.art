@@ -1,0 +1,5 @@
+describe "sqrt at big-number boundaries" [
+    it.async "computes the floating-point square root of a big integer" [
+        expects -> 4294967296.0 = sqrt 18446744073709551616
+    ]
+]
