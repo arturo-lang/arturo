@@ -1,0 +1,60 @@
+describe "divmod with :floating :floating" [
+    it.async "evaluates 1.0 /% 1.0" [
+        expects -> [1, 0] = 1.0 /% 1.0
+    ]
+
+    it.async "evaluates divmod 1.0 1.0" [
+        expects -> [1, 0] = divmod 1.0 1.0
+    ]
+
+    it.async "evaluates 1.5 /% 3.0" [
+        expects -> [0.5, 1.5] = 1.5 /% 3.0
+    ]
+
+    it.async "evaluates divmod 1.5 3.0" [
+        expects -> [0.5, 1.5] = divmod 1.5 3.0
+    ]
+
+    it.async "evaluates 3.0 /% 1.5" [
+        expects -> [2.0, 0] = 3.0 /% 1.5
+    ]
+
+    it.async "evaluates divmod 3.0 1.5" [
+        expects -> [2.0, 0] = divmod 3.0 1.5
+    ]
+
+    it.async "updates the operand in place with divmod 'a 3.0" [
+        a: 1.5
+        divmod 'a 3.0
+        expects -> a = [0.5, 1.5]
+    ]
+
+    it.async "updates the operand in place with 'a /% 0.5" [
+        a: 3.0
+        'a /% 0.5
+        expects -> a = [6.0, 0]
+    ]
+]
+
+describe "divmod with :floating :complex" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [2 5]
+        expects -> every? @[
+            -> 2.5 /% a
+            -> a /% 2
+            -> divmod 2.5 a
+            -> divmod a 2.5
+        ] => throws?
+    ]
+
+    it.async "rejects 'a /% b, 'b /% a, divmod 'a b, divmod 'b a" [
+        a: to :complex [2 5]
+        b: 2.5
+        expects -> every? @[
+            -> 'a /% b
+            -> 'b /% a
+            -> divmod 'a b
+            -> divmod 'b a
+        ] => throws?
+    ]
+]
