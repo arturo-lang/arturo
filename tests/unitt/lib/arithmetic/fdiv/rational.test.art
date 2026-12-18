@@ -48,36 +48,32 @@ describe "fdiv with :rational :rational" [
 ]
 
 describe "fdiv with :rational :quantity" [
-    it.async "evaluates 30`N // to :rational [1 2]" [
-        expects -> 60`N = 30`N // to :rational [1 2]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[30`N // to :rational [1 2]] [60`N]]
+            [[30`W // to :rational [1 2]] [60`W]]
+            [[30`N // to :rational [1 2]] [60]]
+            [[30`W // to :rational [1 2]] [60]]
+        ]
+    ] "divides with a floating-point result with the // operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 30`W // to :rational [1 2]" [
-        expects -> 60`W = 30`W // to :rational [1 2]
-    ]
-
-    it.async "evaluates fdiv 30`N to :rational [1 2]" [
-        expects -> 60`N = fdiv 30`N to :rational [1 2]
-    ]
-
-    it.async "evaluates fdiv 30`W to :rational [1 2]" [
-        expects -> 60`W = fdiv 30`W to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = 30`N // to :rational [1 2]" [
-        expects -> 60 = 30`N // to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = 30`W // to :rational [1 2]" [
-        expects -> 60 = 30`W // to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = fdiv 30`N to :rational [1 2]" [
-        expects -> 60 = fdiv 30`N to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = fdiv 30`W to :rational [1 2]" [
-        expects -> 60 = fdiv 30`W to :rational [1 2]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[fdiv 30`N to :rational [1 2]] [60`N]]
+            [[fdiv 30`W to :rational [1 2]] [60`W]]
+            [[fdiv 30`N to :rational [1 2]] [60]]
+            [[fdiv 30`W to :rational [1 2]] [60]]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
     it.async "rejects unsupported operand combinations" [
