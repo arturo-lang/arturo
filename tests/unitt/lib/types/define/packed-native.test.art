@@ -1,0 +1,29 @@
+describe "define.packed with native fields" [
+    define.packed :packedBitmapHeader [magic :u16 size :u32 reserved :u32 offset :u32]
+    define :paddedBitmapHeader [magic :u16 size :u32 reserved :u32 offset :u32]
+    define :extendedBitmapHeader is :packedBitmapHeader [flag :u8 color :u32]
+
+    it.async "decodes the fields of a packed bitmap header" [
+        bytes: to :binary [66 77 70 0 0 0 0 0 0 0 54 0 0 0]
+        header: to.little :packedBitmapHeader bytes
+        actual: @[header\magic header\size header\reserved header\offset]
+        expects -> [19778 70 0 54] = actual
+    ]
+
+    it.async "round-trips a packed bitmap header without inserting padding" [
+        bytes: to :binary [66 77 70 0 0 0 0 0 0 0 54 0 0 0]
+        header: to.little :packedBitmapHeader bytes
+        expects -> bytes = to.little.as: :packedBitmapHeader :binary header
+    ]
+
+    it.async.cases: #[
+        args: [target fields expected]
+        rows: [
+            [:packedBitmapHeader [0 0 0 0] 14]
+            [:paddedBitmapHeader [0 0 0 0] 16]
+            [:extendedBitmapHeader [0 0 0 0 1 2] 19]
+        ]
+    ] "uses the correct byte size for packed, padded, and inherited fields" [
+        expects -> expected = size to.as:target :binary fields
+    ]
+]
