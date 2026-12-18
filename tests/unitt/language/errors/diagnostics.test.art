@@ -1,3 +1,5 @@
+import.version:1.0.0 "snapshot"!
+
 runDiagnostic: function [name][
     script: switch name = "compiler.ScriptNotExists" -> "filenotthere.art" [
         folder: (name = "program.panic.unstyled")? -> "tests/errors" -> "tests/unitt/language/errors/fixture/diagnostics"
@@ -6,16 +8,9 @@ runDiagnostic: function [name][
     execute.code ~{"|sys\binary|" --colorless "|script|"}
 ]
 
-expectedDiagnostic: function [name][
-    snapshot: (name = "program.panic.unstyled")?
-        -> "tests/errors/program.panic.unstyled.res"
-        -> join.path @["tests/unitt/language/errors/fixture/diagnostics" name ++ ".txt"]
-    read.file snapshot
-]
-
 normalizeDiagnostic: function [output][
     normalized: replace (replace output {═} "") "\\" "/"
-    split.words replace normalized "tests/errors/" "tests/unitt/language/errors/fixture/diagnostics/"
+    join.with:" " split.words replace normalized "tests/errors/" "tests/unitt/language/errors/fixture/diagnostics/"
 ]
 
 describe "assertion, panic, and command-line diagnostics" [
@@ -35,8 +30,7 @@ describe "assertion, panic, and command-line diagnostics" [
 
     it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
         result: runDiagnostic name
-        expected: normalizeDiagnostic expectedDiagnostic name
-        expects -> expected = normalizeDiagnostic result\output
+        snapshot ~"diagnostics/|name|.txt" normalizeDiagnostic result\output
     ]
 
     it.async.cases:diagnosticCases "exits with the expected status" [
@@ -61,8 +55,7 @@ describe "parser diagnostics" [
 
     it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
         result: runDiagnostic name
-        expected: normalizeDiagnostic expectedDiagnostic name
-        expects -> expected = normalizeDiagnostic result\output
+        snapshot ~"diagnostics/|name|.txt" normalizeDiagnostic result\output
     ]
 
     it.async.cases:diagnosticCases "exits with the expected status" [
@@ -110,8 +103,7 @@ describe "runtime diagnostics" [
 
     it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
         result: runDiagnostic name
-        expected: normalizeDiagnostic expectedDiagnostic name
-        expects -> expected = normalizeDiagnostic result\output
+        snapshot ~"diagnostics/|name|.txt" normalizeDiagnostic result\output
     ]
 
     it.async.cases:diagnosticCases "exits with the expected status" [

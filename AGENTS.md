@@ -36,6 +36,7 @@
 
 - Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI installs Unitt 4.0.0 with `arturo -p install unitt 4.0.0`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.test.art` suffix.
 - Run the full Unitt suite with `unitt --output failures` or one file with `unitt --file <suite> --output failures`.
+- Diagnostic output tests use the Snapshot package. Install it with `arturo -p install snapshot 1.0.0`. To refresh diagnostic baselines, run `snapshot update --file tests/unitt/language/errors/diagnostics.test.art` from the repository root and review the changes under `specs/snapshots/diagnostics/`.
 - Run `./build.nims test` for legacy unit tests, error cases, and Rosetta examples. The runner requires the Arturo examples repository at `../examples`. For web changes, see the dedicated `tests/web/` checks and the separate `tools/tester.art --web` run in `.github/workflows/ci.yml`.
 - Keep tests deterministic. Follow nearby suites for temporary files and feature checks. Tests that require network access use the `ARTURO_TEST_NETWORK=1` opt-in.
 

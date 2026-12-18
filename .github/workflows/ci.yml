@@ -191,22 +191,25 @@ jobs:
                 fi
 
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
-              name: Install Unitt
+              name: Install Unitt and Snapshot
               timeout-minutes: 5
               run: |
-                launcher="$HOME/.arturo/packages/bin/unitt"
+                package_bin="$HOME/.arturo/packages/bin"
+                extension=""
                 if [ "${{ matrix.os }}" = "windows" ]; then
-                    launcher="$USERPROFILE/.arturo/packages/bin/unitt.bat"
+                    package_bin="$USERPROFILE/.arturo/packages/bin"
+                    extension=".bat"
                 fi
 
                 # The package installer can return success after a download error.
                 for delay in 0 5 15; do
                     sleep "$delay"
-                    if arturo -p install unitt 4.0.0 && [ -f "$launcher" ]; then
+                    if arturo -p install unitt 4.0.0 && [ -f "$package_bin/unitt$extension" ] &&
+                       arturo -p install snapshot 1.0.0 && [ -f "$package_bin/snapshot$extension" ]; then
                         exit 0
                     fi
                 done
-                echo "Unitt installation failed to create $launcher" >&2
+                echo "Installation failed to create Unitt and Snapshot launchers in $package_bin" >&2
                 exit 1
 
             - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
