@@ -11,7 +11,7 @@ describe "foreign managed handles" [
         expects -> "closed" = read.file location
     ]
 
-    it.async.skip:(not? in? 'ffi sys\features) "does not release a handle while another reference remains" [
+    it.async.skip:(not? in? 'ffi sys\features) "keeps a file handle usable through a remaining reference" [
         openFile: foreign.free:'fclose 'fopen [path :string mode :string] :pointer
         putText: foreign 'fputs [text :string handle :pointer] :cint
         location: join.path @[dir "referenced.txt"]
@@ -19,9 +19,10 @@ describe "foreign managed handles" [
         discard putText "pending" handle
         retained: handle
         handle: null
-        actual: size read.file location
-        retained: null
-        expects -> 0 = actual
+        problem: try [discard putText " and retained" retained]
+        release retained
+        if error? problem -> throw problem
+        expects -> "pending and retained" = read.file location
     ]
 
     it.async.skip:(not? in? 'ffi sys\features) "flushes the file when its last reference is dropped" [
