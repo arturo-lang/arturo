@@ -1,0 +1,263 @@
+describe "sub with :integer :integer" [
+    it.async "evaluates 4 - 2" [
+        expects -> 2 = 4 - 2
+    ]
+
+    it.async "evaluates sub 4 2" [
+        expects -> 2 = sub 4 2
+    ]
+
+    it.async "evaluates 5 - 2" [
+        expects -> 3 = 5 - 2
+    ]
+
+    it.async "evaluates sub 5 2" [
+        expects -> 3 = sub 5 2
+    ]
+
+    it.async "checks that 3 <> 2 - 5" [
+        expects -> 3 <> 2 - 5
+    ]
+
+    it.async "evaluates  2 - 5" [
+        expects -> (neg 3) =  2 - 5
+    ]
+
+    it.async "checks that 3 <> sub 2 5" [
+        expects -> 3 <> sub 2 5
+    ]
+
+    it.async "evaluates  sub 2 5" [
+        expects -> (neg 3) =  sub 2 5
+    ]
+
+    it.async "updates the operand in place with sub 'a 1" [
+        a: 2
+        sub 'a 1
+        expects -> a = 1
+    ]
+
+    it.async "updates the operand in place with 'a - 2" [
+        a: 2
+        sub 'a 1
+        'a - 2
+        expects -> a = neg 1
+    ]
+
+    it.async "evaluates 1 - neg 1" [
+        expects -> 2 = 1 - neg 1
+    ]
+
+    it.async "evaluates (neg 1) - 1" [
+        expects -> (neg 2) = (neg 1) - 1
+    ]
+
+    it.async "evaluates sub 1 neg 1" [
+        expects -> 2 = sub 1 neg 1
+    ]
+
+    it.async "evaluates sub neg 1 1" [
+        expects -> (neg 2) = sub neg 1 1
+    ]
+]
+
+describe "sub with :integer :floating" [
+    it.async "evaluates 3 - 1.0" [
+        expects -> 2.0 = 3 - 1.0
+    ]
+
+    it.async "evaluates 3.0 - 1" [
+        expects -> 2.0 = 3.0 - 1
+    ]
+
+    it.async "evaluates sub 3 1.0" [
+        expects -> 2.0 = sub 3 1.0
+    ]
+
+    it.async "evaluates sub 3.0 1" [
+        expects -> 2.0 = sub 3.0 1
+    ]
+
+    it.async "updates the operand in place with sub 'a 1.0  ; int + float" [
+        a: 2
+        sub 'a 1.0  ; int + float
+        expects -> a = 1.0
+    ]
+
+    it.async "updates the operand in place with 'a - 1      ; float + int" [
+        a: 2
+        sub 'a 1.0  ; int + float
+        'a - 1      ; float + int
+        expects -> a = 0.0
+    ]
+]
+
+describe "sub with :integer :complex" [
+    it.async "evaluates a - 1" [
+        a: to :complex [1 2]
+        expects -> (to :complex [0.0 2.0]) = a - 1
+    ]
+
+    it.async "evaluates 1 - a" [
+        a: to :complex [1 2]
+        expects -> (to :complex @[0.0 (neg 2.0)]) = 1 - a
+    ]
+
+    it.async "evaluates sub a 1" [
+        a: to :complex [1 2]
+        expects -> (to :complex [0.0 2.0]) = sub a 1
+    ]
+
+    it.async "evaluates sub 1 a" [
+        a: to :complex [1 2]
+        expects -> (to :complex @[0.0 (neg 2.0)]) = sub 1 a
+    ]
+
+    it.async "updates the operand in place with 'a - 1" [
+        a: to :complex [1 2]
+        'a - 1
+        expects -> (to :complex [0.0 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with sub 'a 1" [
+        a: to :complex [1 2]
+        'a - 1
+        sub 'a 1
+        expects -> (to :complex @[(neg 1.0) 2.0]) = a
+    ]
+
+    it.async "updates the operand in place with 'a - to :complex [1 2]" [
+        a: 1
+        'a - to :complex [1 2]
+        expects -> (to :complex @[0 neg 2]) = a
+    ]
+
+    it.async "updates the operand in place with sub 'a to :complex [1 1]" [
+        a: 1
+        sub 'a to :complex [1 1]
+        expects -> (to :complex @[0 neg 1]) = a
+    ]
+]
+
+describe "sub with :integer :rational" [
+    it.async "evaluates a - 1" [
+        a: to :rational [3 5]
+        expected1: to :rational @[(neg 2) 5]
+        expects -> expected1 = a - 1
+    ]
+
+    it.async "evaluates 1 - a" [
+        a: to :rational [3 5]
+        expected2: to :rational @[2 5]
+        expects -> expected2 = 1 - a
+    ]
+
+    it.async "evaluates sub a 1" [
+        a: to :rational [3 5]
+        expected1: to :rational @[(neg 2) 5]
+        expects -> expected1 = sub a 1
+    ]
+
+    it.async "evaluates sub 1 a" [
+        a: to :rational [3 5]
+        expected2: to :rational @[2 5]
+        expects -> expected2 = sub 1 a
+    ]
+
+    it.async "updates the operand in place with 'a - 1" [
+        a: to :rational [3 5]
+        'a - 1
+        expects -> a = to :rational @[(neg 2) 5]
+    ]
+
+    it.async "updates the operand in place with sub 'a 1" [
+        a: to :rational [3 5]
+        'a - 1
+        sub 'a 1
+        expects -> a = to :rational @[(neg 7) 5]
+    ]
+
+    it.async "updates the operand in place with 'a - to :rational [3 5]" [
+        a: 1
+        'a - to :rational [3 5]
+        expects -> a = to :rational @[2 5]
+    ]
+
+    it.async "updates the operand in place with sub 'a to :rational [3 5]" [
+        a: 1
+        'a - to :rational [3 5]
+        sub 'a to :rational [3 5]
+        expects -> a = to :rational @[(neg 1) 5]
+    ]
+]
+
+describe "sub with :integer :quantity" [
+    it.async "evaluates 30`N - 5" [
+        expects -> 25 = 30`N - 5
+    ]
+
+    it.async "evaluates 30`W - 5" [
+        expects -> 25 = 30`W - 5
+    ]
+
+    it.async "evaluates sub 30`N 5" [
+        expects -> 25 = sub 30`N 5
+    ]
+
+    it.async "evaluates sub 30`W 5" [
+        expects -> 25 = sub 30`W 5
+    ]
+
+    it.async "checks that 25`N = 30`N - 5" [
+        expects -> 25`N = 30`N - 5
+    ]
+
+    it.async "checks that 25`W = 30`W - 5" [
+        expects -> 25`W = 30`W - 5
+    ]
+
+    it.async "checks that 25`N = sub 30`N 5" [
+        expects -> 25`N = sub 30`N 5
+    ]
+
+    it.async "checks that 25`W = sub 30`W 5" [
+        expects -> 25`W = sub 30`W 5
+    ]
+
+    it.async "updates the operand in place with a: 30`N, 'a - 5" [
+        a: 30`N, 'a - 5
+        expects -> 25`N = a
+    ]
+
+    it.async "checks that 25 = a" [
+        a: 30`N, 'a - 5
+        expects -> 25 = a
+    ]
+
+    it.async "rejects 'a - 30`N" [
+        a: 60
+        expects -> throws? -> 'a - 30`N
+    ]
+]
+
+describe "sub with :integer :color" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> 1 - #red
+            -> #red - 1
+            -> sub 1 #red
+            -> sub #red 1
+        ] => throws?
+    ]
+
+    it.async "rejects 'a - #red, 'b - 1, sub 'a #red, sub 'b 1" [
+        a: 1
+        b: #red
+        expects -> every? @[
+            -> 'a - #red
+            -> 'b - 1
+            -> sub 'a #red
+            -> sub 'b 1
+        ] => throws?
+    ]
+]
