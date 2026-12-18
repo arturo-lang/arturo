@@ -9,7 +9,7 @@ describe "error source positions" [
             ["after-caught-do" "after-caught-do" 4]
         ]
     ] "reports the correct file and line" [
-        fixtureDir: join.path @[path\current "tests/unittests/errorpositions"]
+        fixtureDir: join.path @[path\current "tests/unitt/language/errors/fixture/positions"]
         fixture: function [name].import:[fixtureDir] -> join.path @[fixtureDir ~"|name|.art"]
         reportsAt?: function [name file line].import:[fixture] [
             output: execute ~{"|sys\binary|" --colorless "|fixture name|"}
@@ -19,7 +19,7 @@ describe "error source positions" [
     ]
 
     it "restores frames after a caught do failure" [
-        fixture: join.path @[path\current "tests/unittests/errorpositions/failing.art"]
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture/positions/failing.art"]
         before: relative "x"
         wasStandalone: standalone?
         try [do fixture]
@@ -28,7 +28,7 @@ describe "error source positions" [
     ]
 
     it "restores frames after a caught import failure" [
-        fixture: join.path @[path\current "tests/unittests/errorpositions/failing.art"]
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture/positions/failing.art"]
         before: relative "x"
         wasStandalone: standalone?
         try [import fixture]
@@ -37,7 +37,7 @@ describe "error source positions" [
     ]
 
     it "restores frames after memoized imported functions" [
-        fixture: join.path @[path\current "tests/unittests/errorpositions/memoized.art"]
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture/positions/memoized.art"]
         import.force fixture
         before: relative "x"
         wasStandalone: standalone?

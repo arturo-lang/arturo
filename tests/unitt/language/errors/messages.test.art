@@ -1,0 +1,252 @@
+messageFixture: function [name] -> relative ~"fixture/positions/|name|.art"
+runMessageFixture: function [name] -> (execute.code ~{"|sys\binary|" --colorless "|messageFixture name|"})\output
+
+describe "diagnostic messages from scripts" [
+    it.async.cases: #[
+        args: [script fragment]
+        rows: [
+            ["stray-break" "`break` outside of a loop"]
+            ["stray-continue" "`continue` outside of a loop"]
+            ["stray-return" "`return` outside of a function"]
+            ["stray-break" "Line: 2"]
+            ["bad-regex" "Invalid regular expression"]
+            ["bad-regex" "Line: 2"]
+            ["callback-main" "callback-main.art"]
+            ["callback-main" "Line: 5"]
+            ["triple-main" "triple-c.art"]
+            ["triple-main" "Line: 3"]
+            ["triple-after-main" "triple-after-main.art"]
+            ["triple-after-main" "Line: 4"]
+            ["block-main" "block-main.art"]
+            ["block-main" "Line: 6"]
+            ["circular-main" "Circular import"]
+            ["circular-main" "circular-b.art"]
+            ["circular-main" "Line: 3"]
+            ["event-handler" "Division by zero"]
+            ["event-handler" "Line: 4"]
+            ["event-handler" "still running"]
+            ["task-error" "task-error.art:3"]
+            ["after-break" "Line: 1"]
+            ["isolated-error" "isolated-error.art:1"]
+            ["verbose-nim-error" "Value Error"]
+        ]
+    ] "reports the expected diagnostic text" [
+        expects -> contains? runMessageFixture script fragment
+    ]
+
+    it.async.cases: #[
+        args: [script fragment]
+        rows: [["task-error" "Async traceback"] ["verbose-nim-error" "Internal Error"]]
+    ] "omits misleading diagnostic text" [
+        expects -> not? contains? runMessageFixture script fragment
+    ]
+
+    it.async "preserves each task's script context" [
+        expects -> ["false" "true"] = split.lines strip runMessageFixture "fibers-main"
+    ]
+]
+
+describe "diagnostics for long scripts" [
+    lifetime.each.scratch [resume]
+
+    it.async "reports line numbers above 65535" [
+        script: join.path @[dir "generated-long.art"]
+        write ((repeat "\n" 69999) ++ "print 1/0\n") script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> contains? result\output "Line: 70000"
+    ]
+]
+
+describe "diagnostics from compiled bytecode" [
+    lifetime.each.scratch [resume]
+
+    it.async.cases: #[
+        args: [keepSource? fragment]
+        rows: [[true "bytecode.art"] [true "Line: 2"] [false "Division by zero"] [false "Line: 2"]]
+    ] "reports the expected diagnostic when executing bytecode" [
+        script: join.path @[dir "bytecode.art"]
+        compiled: script ++ ".bcode"
+        copy (messageFixture "bytecode") script
+        execute ~{"|sys\binary|" -c "|script|"}
+        unless keepSource? -> delete script
+        result: execute.code ~{"|sys\binary|" --colorless -x "|compiled|"}
+        expects -> contains? result\output fragment
+    ]
+
+    it.async "omits the compiled filename from the diagnostic" [
+        script: join.path @[dir "bytecode.art"]
+        compiled: script ++ ".bcode"
+        copy (messageFixture "bytecode") script
+        execute ~{"|sys\binary|" -c "|script|"}
+        result: execute.code ~{"|sys\binary|" --colorless -x "|compiled|"}
+        expects -> not? contains? result\output ".bcode"
+    ]
+]
+
+describe "error kinds" [
+    it.cases: #[
+        args: [action kind]
+        rows: [
+            [[read.json "[1, 2"] "parseError"]
+            [[read.toml "a = = 3"] "parseError"]
+            [[read.yaml "a: [1, 2"] "parseError"]
+            [[read.csv {a,"b}] "parseError"]
+            [[read.xml "<a><b></a>"] "parseError"]
+            [[to :regex "("] "parseError"]
+            [[c: to :complex [1 2] c\5] "indexError"]
+            [[c: to :complex [1 2] c\foo] "indexError"]
+            [[factorial neg 1] "valueError"]
+            [[to :logical "boom"] "conversionError"]
+            [[decode "%%%"] "valueError"]
+        ]
+    ] "classifies the error by its cause" [
+        problem: try action
+        expects -> (do kind) = problem\kind
+    ]
+
+    it.async "classifies invalid SQL as a database error" [
+        db: connect ":memory:"
+        problem: try [query db "SELEC 1"]
+        disconnect db
+        expects -> databaseError = problem\kind
+    ]
+
+    it.async "throws when converting an invalid regular expression" [
+        expects -> throws? [to :regex "("]
+    ]
+
+    it.cases: #[
+        args: [action position]
+        rows: [[[read.json "[1, 2"] "line 1, column 5"] [[read.csv "a\nb,\"c"] "line 2, column 4"]]
+    ] "reports the parser's line and column" [
+        problem: try action
+        expects -> contains? problem\message position
+    ]
+]
+
+describe "filesystem errors" [
+    lifetime.each.scratch [
+        missingFile: join.path @[dir "nonexistent.txt"]
+        missingDir: join.path @[dir "nonexistent-dir"]
+        target: join.path @[dir "x"]
+        linkSource: messageFixture "bytecode"
+        resume
+    ]
+
+    operations: #[
+        args: [action operation]
+        rows: [
+            [[write "x" join.path @[missingDir "x.txt"]] "Cannot write to"]
+            [[write.json #[a: 1] join.path @[missingDir "x.json"]] "Cannot write to"]
+            [[copy missingFile target] "Cannot copy"]
+            [[copy.directory missingDir target] "Directory not found"]
+            [[move missingFile target] "Cannot move"]
+            [[rename missingFile target] "Cannot rename"]
+            [[symlink linkSource join.path @[missingDir "l"]] "Cannot create link to"]
+        ]
+    ]
+
+    it.cases:operations "classifies failed filesystem operations as system errors" [
+        problem: try action
+        expects -> systemError = problem\kind
+    ]
+
+    it.cases:operations "identifies the failed filesystem operation" [
+        problem: try action
+        expects -> contains? problem\message operation
+    ]
+
+    it.async "allows deleting an absent file" [
+        expects -> not? throws? [delete missingFile]
+    ]
+]
+
+describe "invalid arguments" [
+    it.cases: #[
+        args: [action]
+        rows: [
+            [[ensure []]]
+            [[when ["a" "b"]]]
+            [[when [true "b"]]]
+            [[first.n: neg 1 "abc"]]
+            [[last.n: neg 1 [1 2]]]
+            [[sqrt.integer 2.5]]
+            [[digits.base: 1 10]]
+            [[powmod 3 4 0]]
+            [[(2^100) ^ neg 1 (2^100) >> neg 1]]
+            [[translate "abc" #[a: 1]]]
+            [[remove.index [1 2] "a"]]
+            [[product.cartesian [1 2]]]
+            [[alias "" "print"]]
+            [[alias [] "print"]]
+            [[to :version "1.2"]]
+            [[to [:string] 5]]
+            [[write "x" null]]
+        ]
+    ] "throws an error for invalid input" [
+        expects -> throws? action
+    ]
+
+    it.async "throws when call supplies too few arguments" [
+        two: function [x y][x + y]
+        expects -> throws? [call 'two [1]]
+    ]
+]
+
+describe "empty blocks and input" [
+    it.async "treats an empty block as false in a conjunction" [
+        expects -> not? and? [] true
+    ]
+
+    it.async "treats an empty block as false in a disjunction" [
+        expects -> not? or? [] false
+    ]
+
+    it.async "treats an empty block as false" [
+        expects -> not? []
+    ]
+
+    it.async "maps an empty action to null results" [
+        expected: @[null null]
+        actual: map 1..2 'x []
+        expects -> expected = actual
+    ]
+
+    it.async "selects no elements with an empty predicate" [
+        expects -> [] = select 1..2 'x []
+    ]
+
+    it.async "parses an empty string as null" [
+        expects -> null? parse ""
+    ]
+
+    it.async "returns an empty Cartesian product for empty input" [
+        expects -> [] = product.cartesian []
+    ]
+]
+
+describe "indices and limits" [
+    it.async "returns an empty slice when the end precedes the start" [
+        expects -> [] = slice [1 2 3] 2 0
+    ]
+
+    it.async "reports no match for contains? at an out-of-range index" [
+        expects -> not? contains?.at: 5 [1 2] 1
+    ]
+
+    it.async "reports no match for in? at an out-of-range index" [
+        expects -> not? in?.at: 5 1 [1 2]
+    ]
+
+    it.async.cases: #[args: [input expected] rows: [[5 5] [0 1]]] "clamps against an unbounded upper limit" [
+        expects -> expected = clamp input 1..infinite
+    ]
+
+    it.async "sorts numbers with an English locale" [
+        expects -> [1 3] = sort.as: 'en [3 1]
+    ]
+
+    it.async "keeps both elements when sorting mixed types" [
+        expects -> 2 = size sort ["b" 1]
+    ]
+]
