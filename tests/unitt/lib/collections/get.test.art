@@ -173,3 +173,10 @@ describe "get - complex" [
     ]
 
 ]
+
+describe "get at big-number boundaries" [
+    it.async "accepts a narrowed big-integer result as an index" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 4 = get [1 2 3 4] normalized
+    ]
+]
