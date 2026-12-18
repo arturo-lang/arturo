@@ -1,0 +1,25 @@
+describe "odd?" [
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[3]
+            @[(neg 3)]
+            @[(neg 1)]
+            @[(add (pow 2 70) 1)]
+            @[(neg add (pow 2 70) 1)]
+        ]
+    ] "recognizes matching parity" [
+        expects -> odd? input
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[4]
+            @[(neg 4)]
+            @[0]
+        ]
+    ] "rejects the opposite parity" [
+        expects -> not? odd? input
+    ]
+]
