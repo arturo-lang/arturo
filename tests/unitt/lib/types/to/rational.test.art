@@ -102,3 +102,17 @@ describe "to :rational at big-number boundaries" [
     ]
 
 ]
+
+describe "to :rational with negative decimal values" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(neg 0.75) (neg 3:4)]
+            @[(neg 1.1) (neg 11:10)]
+            @[(neg 123.456) (neg 15432:125)]
+            @[(neg 0.00001) (neg 1:100000)]
+        ]
+    ] "converts a negative decimal to an exact fraction" [
+        expects -> expected = to :rational input
+    ]
+]
