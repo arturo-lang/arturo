@@ -1,86 +1,91 @@
 describe "add with :integer :integer" [
-    it.async "evaluates 1 + 1" [
-        expects -> 2 = 1 + 1
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1 2]
+            @[1 2 3]
+            @[2 1 3]
+            @[1 (neg 1) 0]
+            @[(neg 1) 1 0]
+        ]
+    ] "adds with the + operator" [
+        actual: left + right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates add 1 1" [
-        expects -> 2 = add 1 1
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1 2]
+            @[1 2 3]
+            @[2 1 3]
+            @[1 (neg 1) 0]
+            @[(neg 1) 1 0]
+        ]
+    ] "adds with add" [
+        actual: add left right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 1 + 2" [
-        expects -> 3 = 1 + 2
-    ]
-
-    it.async "evaluates 2 + 1" [
-        expects -> 3 = 2 + 1
-    ]
-
-    it.async "evaluates add 1 2" [
-        expects -> 3 = add 1 2
-    ]
-
-    it.async "evaluates add 2 1" [
-        expects -> 3 = add 2 1
-    ]
-
-    it.async "updates the operand in place with add 'a 1" [
-        a: 2
-        add 'a 1
-        expects -> a = 3
-    ]
-
-    it.async "updates the operand in place with 'a + 1" [
-        a: 2
-        add 'a 1
-        'a + 1
-        expects -> a = 4
-    ]
-
-    it.async "evaluates 1 + (neg 1)" [
-        expects -> 0 = 1 + (neg 1)
-    ]
-
-    it.async "evaluates (neg 1) + 1" [
-        expects -> 0 = (neg 1) + 1
-    ]
-
-    it.async "evaluates add 1 (neg 1)" [
-        expects -> 0 = add 1 (neg 1)
-    ]
-
-    it.async "evaluates add (neg 1) 1" [
-        expects -> 0 = add (neg 1) 1
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 2 add 'a 1 a] [3]]
+            [[a: 2 add 'a 1 'a + 1 a] [4]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
 describe "add with :integer :floating" [
-    it.async "evaluates 1 + 1.0" [
-        expects -> 2.0 = 1 + 1.0
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1.0 2.0]
+            @[1.0 1 2.0]
+        ]
+    ] "adds with the + operator" [
+        actual: left + right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 1.0 + 1" [
-        expects -> 2.0 = 1.0 + 1
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1.0 2.0]
+            @[1.0 1 2.0]
+        ]
+    ] "adds with add" [
+        actual: add left right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates add 1 1.0" [
-        expects -> 2.0 = add 1 1.0
-    ]
-
-    it.async "evaluates add 1.0 1" [
-        expects -> 2.0 = add 1.0 1
-    ]
-
-    it.async "updates the operand in place with add 'a 1.0  ; int + float" [
-        a: 2
-        add 'a 1.0  ; int + float
-        expects -> a = 3.0
-    ]
-
-    it.async "updates the operand in place with 'a + 1      ; float + int" [
-        a: 2
-        add 'a 1.0  ; int + float
-        'a + 1      ; float + int
-        expects -> a = 4.0
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [
+                [
+                    a: 2
+                    add 'a 1.0  ; int + float
+                    a
+                ] [3.0]
+            ]
+            [
+                [
+                    a: 2
+                    add 'a 1.0  ; int + float
+                    'a + 1      ; float + int
+                    a
+                ] [4.0]
+            ]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
@@ -105,29 +110,18 @@ describe "add with :integer :complex" [
         expects -> (to :complex [2.0 2.0]) = add 1 a
     ]
 
-    it.async "updates the operand in place with 'a + 1" [
-        a: to :complex [1 2]
-        'a + 1
-        expects -> (to :complex [2.0 2.0]) = a
-    ]
-
-    it.async "updates the operand in place with add 'a 1" [
-        a: to :complex [1 2]
-        'a + 1
-        add 'a 1
-        expects -> (to :complex [3.0 2.0]) = a
-    ]
-
-    it.async "updates the operand in place with 'a + to :complex [1 2]" [
-        a: 1
-        'a + to :complex [1 2]
-        expects -> (to :complex [2.0 2.0]) = a
-    ]
-
-    it.async "updates the operand in place with add 'a to :complex [1 1]" [
-        a: 1
-        add 'a to :complex [1 1]
-        expects -> (to :complex [2 1]) = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :complex [1 2] 'a + 1 a] [(to :complex [2.0 2.0])]]
+            [[a: to :complex [1 2] 'a + 1 add 'a 1 a] [(to :complex [3.0 2.0])]]
+            [[a: 1 'a + to :complex [1 2] a] [(to :complex [2.0 2.0])]]
+            [[a: 1 add 'a to :complex [1 1] a] [(to :complex [2 1])]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
@@ -156,73 +150,58 @@ describe "add with :integer :rational" [
         expects -> expected = add 1 a
     ]
 
-    it.async "updates the operand in place with 'a + 1" [
-        a: to :rational [3 5]
-        'a + 1
-        expects -> a = to :rational [8 5]
-    ]
-
-    it.async "updates the operand in place with add 'a 1" [
-        a: to :rational [3 5]
-        'a + 1
-        add 'a 1
-        expects -> a = to :rational [13 5]
-    ]
-
-    it.async "updates the operand in place with 'a + to :rational [3 5]" [
-        a: 1
-        'a + to :rational [3 5]
-        expects -> a = to :rational [8 5]
-    ]
-
-    it.async "updates the operand in place with add 'a to :rational [3 5]" [
-        a: 1
-        add 'a to :rational [3 5]
-        expects -> a = to :rational [8 5]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [3 5] 'a + 1 a] [to :rational [8 5]]]
+            [[a: to :rational [3 5] 'a + 1 add 'a 1 a] [to :rational [13 5]]]
+            [[a: 1 'a + to :rational [3 5] a] [to :rational [8 5]]]
+            [[a: 1 add 'a to :rational [3 5] a] [to :rational [8 5]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
 describe "add with :integer :quantity" [
-    it.async "evaluates 30`N + 5" [
-        expects -> 35 = 30`N + 5
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[30`N 5 35]
+            @[30`W 5 35]
+            @[30`N 5 35`N]
+            @[30`W 5 35`W]
+        ]
+    ] "adds with the + operator" [
+        actual: left + right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 30`W + 5" [
-        expects -> 35 = 30`W + 5
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[30`N 5 35]
+            @[30`W 5 35]
+            @[30`N 5 35`N]
+            @[30`W 5 35`W]
+        ]
+    ] "adds with add" [
+        actual: add left right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates add 30`N 5" [
-        expects -> 35 = add 30`N 5
-    ]
-
-    it.async "evaluates add 30`W 5" [
-        expects -> 35 = add 30`W 5
-    ]
-
-    it.async "checks that 35`N = 30`N + 5" [
-        expects -> 35`N = 30`N + 5
-    ]
-
-    it.async "checks that 35`W = 30`W + 5" [
-        expects -> 35`W = 30`W + 5
-    ]
-
-    it.async "checks that 35`N = add 30`N 5" [
-        expects -> 35`N = add 30`N 5
-    ]
-
-    it.async "checks that 35`W = add 30`W 5" [
-        expects -> 35`W = add 30`W 5
-    ]
-
-    it.async "updates the operand in place with a: 30`N, 'a + 5" [
-        a: 30`N, 'a + 5
-        expects -> 35`N = a
-    ]
-
-    it.async "checks that 35 = a" [
-        a: 30`N, 'a + 5
-        expects -> 35 = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 30`N, 'a + 5 a] [35`N]]
+            [[a: 30`N, 'a + 5 a] [35]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
     it.async "rejects 5 + 35`N" [
