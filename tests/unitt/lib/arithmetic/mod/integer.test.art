@@ -2,13 +2,13 @@ describe "mod with :integer :integer" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[1 % 1] [0]]
-            [[0 % 1] [0]]
-            [[1 % 2] [1]]
-            [[2 % 1] [0]]
-            [[8 % neg 4] [0]]
+            [[(mod 1 1)] [0]]
+            [[(mod 0 1)] [0]]
+            [[(mod 1 2)] [1]]
+            [[(mod 2 1)] [0]]
+            [[(mod 8 neg 4)] [0]]
         ]
-    ] "returns the remainder with the % operator" [
+    ] "returns the remainder with mod" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
@@ -29,7 +29,7 @@ describe "mod with :integer :integer" [
 
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> 1 % 0
+            -> (mod 1 0)
             -> mod 1 0
         ] => throws?
     ]
@@ -38,7 +38,7 @@ describe "mod with :integer :integer" [
         args: [expression expectedExpression]
         rows: [
             [[a: 8 mod 'a 4 a] [0]]
-            [[a: 8 'a % 3 a] [2]]
+            [[a: 8 (mod 'a 3) a] [2]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -51,14 +51,14 @@ describe "mod with :integer :floating" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[1 % 1.0] [0]]
-            [[0 % 1.0] [0]]
-            [[1 % 0.5] [0]]
-            [[1.0 % 2] [1]]
-            [[8 % 4.0] [0]]
-            [[8 % neg 4.0] [0]]
+            [[(mod 1 1.0)] [0]]
+            [[(mod 0 1.0)] [0]]
+            [[(mod 1 0.5)] [0]]
+            [[(mod 1.0 2)] [1]]
+            [[(mod 8 4.0)] [0]]
+            [[(mod 8 neg 4.0)] [0]]
         ]
-    ] "returns the remainder with the % operator" [
+    ] "returns the remainder with mod" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
@@ -78,12 +78,12 @@ describe "mod with :integer :floating" [
         expects -> expected = actual
     ]
 
-    it.async "evaluates 1.0 % 1" [
-        expects -> (1 % 1.0) = 1.0 % 1
+    it.async "evaluates mod 1.0 1" [
+        expects -> ((mod 1 1.0)) = (mod 1.0 1)
     ]
 
-    it.async "evaluates 0.0 % 1" [
-        expects -> (0 % 1.0) = 0.0 % 1
+    it.async "evaluates mod 0.0 1" [
+        expects -> ((mod 0 1.0)) = (mod 0.0 1)
     ]
 
     it.async "evaluates mod 1.0 1" [
@@ -96,30 +96,30 @@ describe "mod with :integer :floating" [
 
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> 1 % 0.0
-            -> 1.0 % 0
+            -> (mod 1 0.0)
+            -> (mod 1.0 0)
             -> mod 1 0.0
             -> mod 1.0 0
         ] => throws?
     ]
 
-    it.async "evaluates 8.0 % 4" [
-        expects -> (8 % 4.0) = 8.0 % 4
+    it.async "evaluates mod 8.0 4" [
+        expects -> ((mod 8 4.0)) = (mod 8.0 4)
     ]
 
     it.async "evaluates mod 8.0 4" [
         expects -> (mod 8 4.0) = mod 8.0 4
     ]
 
-    it.async "evaluates 8.0 % neg 4" [
-        expects -> (8 % neg 4.0) = 8.0 % neg 4
+    it.async "evaluates mod 8.0 neg 4" [
+        expects -> ((mod 8 neg 4.0)) = (mod 8.0 neg 4)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
             [[a: 8 mod 'a 4.0 a] [0.0]]
-            [[a: 8 'a % 3 a] [2.0]]
+            [[a: 8 (mod 'a 3) a] [2.0]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -129,35 +129,31 @@ describe "mod with :integer :floating" [
 ]
 
 describe "mod with :integer :rational" [
-    it.async "evaluates 2 % a" [
-        a: to :rational [1 2]
-        expects -> 0 = 2 % a
-    ]
-
-    it.async "evaluates a % 2" [
-        a: to :rational [1 2]
-        expects -> 0.5 = a % 2
-    ]
-
     it.async "evaluates mod 2 a" [
         a: to :rational [1 2]
-        expects -> 0 = mod 2 a
+        expects -> 0 = (mod 2 a)
     ]
 
     it.async "evaluates mod a 2" [
         a: to :rational [1 2]
-        expects -> 0.5 = mod a 2
+        expects -> 0.5 = (mod a 2)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :rational [1 2] 'a % 2 a] [0.5]]
-            [[b: 2 'b % to :rational [1 2] b] [0]]
+            [[a: to :rational [1 2] (mod 'a 2) a] [0.5]]
+            [[b: 2 (mod 'b to :rational [1 2]) b] [0]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
+    ]
+]
+
+describe "mod operator alias" [
+    it.async "supports % as an alias for mod" [
+        expects -> 3 = 7 % 4
     ]
 ]
