@@ -79,3 +79,26 @@ describe "to :binary identity" [
         expects -> converted = original
     ]
 ]
+
+describe "to :binary with native element types" [
+    it.async "encodes signed sixteen-bit elements in big-endian order" [
+        actual: to.big.as:[:i16] :binary @[1 neg 2]
+        expects -> (to :binary [0 1 255 254]) = actual
+    ]
+
+    it.async "encodes negative one as an all-ones signed byte" [
+        actual: to.as: :i8 :binary (neg 1)
+        expects -> (to :binary [255]) = actual
+    ]
+
+    it.async.cases: #[
+        args: [action]
+        rows: [
+            [[to.as:[:u8] :binary [1 300]]]
+            [[to.as: :string :binary "x"]]
+            [[to.as: :u8 :string 1]]
+        ]
+    ] "rejects unsupported native binary conversions" [
+        expects -> throws? action
+    ]
+]
