@@ -1,18 +1,30 @@
 describe "div with :integer :integer" [
-    it.async "evaluates 1 / 1" [
-        expects -> 1 = 1 / 1
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[1 / 1] [1]]
+            [[0 / 1] [0]]
+            [[1 / 2] [0]]
+            [[2 / 1] [2]]
+            [[8 / neg 4] [(neg 2)]]
+        ]
+    ] "divides with the / operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 0 / 1" [
-        expects -> 0 = 0 / 1
-    ]
-
-    it.async "evaluates div 1 1" [
-        expects -> 1 = div 1 1
-    ]
-
-    it.async "evaluates div 0 1" [
-        expects -> 0 = div 0 1
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1 1]
+            @[0 1 0]
+            @[1 2 0]
+            @[2 1 2]
+        ]
+    ] "divides with div" [
+        actual: div left right
+        expects -> expected = actual
     ]
 
     it.async "rejects unsupported operand combinations" [
@@ -22,55 +34,48 @@ describe "div with :integer :integer" [
         ] => throws?
     ]
 
-    it.async "evaluates 1 / 2" [
-        expects -> 0 = 1 / 2
-    ]
-
-    it.async "evaluates 2 / 1" [
-        expects -> 2 = 2 / 1
-    ]
-
-    it.async "evaluates div 1 2" [
-        expects -> 0 = div 1 2
-    ]
-
-    it.async "evaluates div 2 1" [
-        expects -> 2 = div 2 1
-    ]
-
-    it.async "evaluates 8 / neg 4" [
-        expects -> (neg 2) = 8 / neg 4
-    ]
-
-    it.async "updates the operand in place with div 'a 4" [
-        a: 8
-        div 'a 4
-        expects -> a = 2
-    ]
-
-    it.async "updates the operand in place with 'a / 2" [
-        a: 8
-        div 'a 4
-        'a / 2
-        expects -> a = 1
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8 div 'a 4 a] [2]]
+            [[a: 8 div 'a 4 'a / 2 a] [1]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
 describe "div with :integer :floating" [
-    it.async "evaluates 1 / 1.0" [
-        expects -> 1 = 1 / 1.0
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[1 / 1.0] [1]]
+            [[0 / 1.0] [0]]
+            [[1 / 0.5] [2.0]]
+            [[1.0 / 2] [0.5]]
+            [[8 / 4.0] [2.0]]
+            [[8 / neg 4.0] [(neg 2)]]
+        ]
+    ] "divides with the / operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 0 / 1.0" [
-        expects -> 0 = 0 / 1.0
-    ]
-
-    it.async "evaluates div 1 1.0" [
-        expects -> 1 = div 1 1.0
-    ]
-
-    it.async "evaluates div 0 1.0" [
-        expects -> 0 = div 0 1.0
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1.0 1]
+            @[0 1.0 0]
+            @[1 0.5 2.0]
+            @[1.0 2 0.5]
+            @[8 4.0 2.0]
+        ]
+    ] "divides with div" [
+        actual: div left right
+        expects -> expected = actual
     ]
 
     it.async "evaluates 1.0 / 1" [
@@ -98,40 +103,12 @@ describe "div with :integer :floating" [
         ] => throws?
     ]
 
-    it.async "evaluates 1 / 0.5" [
-        expects -> 2.0 = 1 / 0.5
-    ]
-
-    it.async "evaluates 1.0 / 2" [
-        expects -> 0.5 = 1.0 / 2
-    ]
-
-    it.async "evaluates 8 / 4.0" [
-        expects -> 2.0 = 8 / 4.0
-    ]
-
-    it.async "evaluates div 1 0.5" [
-        expects -> 2.0 = div 1 0.5
-    ]
-
-    it.async "evaluates div 1.0 2" [
-        expects -> 0.5 = div 1.0 2
-    ]
-
-    it.async "evaluates div 8 4.0" [
-        expects -> 2.0 = div 8 4.0
-    ]
-
     it.async "evaluates 8.0 / 4" [
         expects -> (8 / 4.0) = 8.0 / 4
     ]
 
     it.async "evaluates div 8.0 4" [
         expects -> (div 8 4.0) = div 8.0 4
-    ]
-
-    it.async "evaluates 8 / neg 4.0" [
-        expects -> (neg 2) = 8 / neg 4.0
     ]
 
     it.async "evaluates 8.0 / neg 4" [
@@ -142,17 +119,16 @@ describe "div with :integer :floating" [
         expects -> (1 / 2.0) = (1 * 0.5)
     ]
 
-    it.async "updates the operand in place with div 'a 4.0" [
-        a: 8
-        div 'a 4.0
-        expects -> a = 2.0
-    ]
-
-    it.async "updates the operand in place with 'a / 2" [
-        a: 8
-        div 'a 4.0
-        'a / 2
-        expects -> a = 1.0
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8 div 'a 4.0 a] [2.0]]
+            [[a: 8 div 'a 4.0 'a / 2 a] [1.0]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
@@ -177,28 +153,18 @@ describe "div with :integer :complex" [
         expects -> (to :complex @[1.0 / 5 neg (2.0 / 5)]) = div 1 a
     ]
 
-    it.async "evaluates ~\"|a|\"" [
-        a: to :complex [2 5]
-        'a / 2
-        expects -> "1.0+2.5i" = ~"|a|"
-    ]
-
-    it.async "checks that \"1.0+2.5i\" = ~\"|a|\"" [
-        a: to :complex [2 5]
-        div 'a 2
-        expects -> "1.0+2.5i" = ~"|a|"
-    ]
-
-    it.async "updates the operand in place with 'a / to :complex [1 2]" [
-        a: 1
-        'a / to :complex [1 2]
-        expects -> (to :complex @[1.0 / 5 neg (2.0 / 5)]) = a
-    ]
-
-    it.async "updates the operand in place with div 'a to :complex [1 2]" [
-        a: 1
-        div 'a to :complex [1 2]
-        expects -> (to :complex @[1.0 / 5 neg (2.0 / 5)]) = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :complex [2 5] 'a / 2 ~"|a|"] ["1.0+2.5i"]]
+            [[a: to :complex [2 5] div 'a 2 ~"|a|"] ["1.0+2.5i"]]
+            [[a: 1 'a / to :complex [1 2] a] [(to :complex @[1.0 / 5 neg (2.0 / 5)])]]
+            [[a: 1 div 'a to :complex [1 2] a] [(to :complex @[1.0 / 5 neg (2.0 / 5)])]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
@@ -233,74 +199,58 @@ describe "div with :integer :rational" [
         expects -> rational? 3 / to :rational [2 1]
     ]
 
-    it.async "updates the operand in place with 'a / 2" [
-        a: to :rational [1 2]
-        'a / 2
-        expects -> a = to :rational [1 4]
-    ]
-
-    it.async "updates the operand in place with div 'a 2" [
-        a: to :rational [1 2]
-        'a / 2
-        div 'a 2
-        expects -> a = to :rational [1 8]
-    ]
-
-    it.async "updates the operand in place with 'a / to :rational [1 2]" [
-        a: 2
-        'a / to :rational [1 2]
-        expects -> a = 4
-    ]
-
-    it.async "updates the operand in place with div 'a to :rational [1 2]" [
-        a: 2
-        div 'a to :rational [1 2]
-        expects -> a = 4
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [1 2] 'a / 2 a] [to :rational [1 4]]]
+            [[a: to :rational [1 2] 'a / 2 div 'a 2 a] [to :rational [1 8]]]
+            [[a: 2 'a / to :rational [1 2] a] [4]]
+            [[a: 2 div 'a to :rational [1 2] a] [4]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
 describe "div with :integer :quantity" [
-    it.async "evaluates 30`N / 5" [
-        expects -> 6 = 30`N / 5
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[30`N 5 6]
+            @[30`W 5 6]
+            @[30`N 5 6`N]
+            @[30`W 5 6`W]
+        ]
+    ] "divides with the / operator" [
+        actual: left / right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 30`W / 5" [
-        expects -> 6 = 30`W / 5
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[30`N 5 6]
+            @[30`W 5 6]
+            @[30`N 5 6`N]
+            @[30`W 5 6`W]
+        ]
+    ] "divides with div" [
+        actual: div left right
+        expects -> expected = actual
     ]
 
-    it.async "evaluates div 30`N 5" [
-        expects -> 6 = div 30`N 5
-    ]
-
-    it.async "evaluates div 30`W 5" [
-        expects -> 6 = div 30`W 5
-    ]
-
-    it.async "checks that 6`N = 30`N / 5" [
-        expects -> 6`N = 30`N / 5
-    ]
-
-    it.async "checks that 6`W = 30`W / 5" [
-        expects -> 6`W = 30`W / 5
-    ]
-
-    it.async "checks that 6`N = div 30`N 5" [
-        expects -> 6`N = div 30`N 5
-    ]
-
-    it.async "checks that 6`W = div 30`W 5" [
-        expects -> 6`W = div 30`W 5
-    ]
-
-    it.async "updates the operand in place with a: 30`N, 'a / 5" [
-        a: 30`N, 'a / 5
-        expects -> 6 = a
-    ]
-
-    it.async "checks that 6`N = a" [
-        a: 30`N, 'a / 5
-        a: 30`N, 'a / 5
-        expects -> 6`N = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 30`N, 'a / 5 a] [6]]
+            [[a: 30`N, 'a / 5 a: 30`N, 'a / 5 a] [6`N]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
     it.async "rejects 1 / 1`N" [
