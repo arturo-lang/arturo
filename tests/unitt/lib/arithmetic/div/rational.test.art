@@ -48,36 +48,32 @@ describe "div with :rational :rational" [
 ]
 
 describe "div with :rational :quantity" [
-    it.async "evaluates 30`N / to :rational [1 2]" [
-        expects -> 60`N = 30`N / to :rational [1 2]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[30`N / to :rational [1 2]] [60`N]]
+            [[30`W / to :rational [1 2]] [60`W]]
+            [[30`N / to :rational [1 2]] [60]]
+            [[30`W / to :rational [1 2]] [60]]
+        ]
+    ] "divides with the / operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 30`W / to :rational [1 2]" [
-        expects -> 60`W = 30`W / to :rational [1 2]
-    ]
-
-    it.async "evaluates div 30`N to :rational [1 2]" [
-        expects -> 60`N = div 30`N to :rational [1 2]
-    ]
-
-    it.async "evaluates div 30`W to :rational [1 2]" [
-        expects -> 60`W = div 30`W to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = 30`N / to :rational [1 2]" [
-        expects -> 60 = 30`N / to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = 30`W / to :rational [1 2]" [
-        expects -> 60 = 30`W / to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = div 30`N to :rational [1 2]" [
-        expects -> 60 = div 30`N to :rational [1 2]
-    ]
-
-    it.async "checks that 60 = div 30`W to :rational [1 2]" [
-        expects -> 60 = div 30`W to :rational [1 2]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[div 30`N to :rational [1 2]] [60`N]]
+            [[div 30`W to :rational [1 2]] [60`W]]
+            [[div 30`N to :rational [1 2]] [60]]
+            [[div 30`W to :rational [1 2]] [60]]
+        ]
+    ] "divides with div" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
     it.async "rejects unsupported operand combinations" [
@@ -89,14 +85,16 @@ describe "div with :rational :quantity" [
         ] => throws?
     ]
 
-    it.async "updates the operand in place with a: 30`N, 'a / to :rational [1 2]" [
-        a: 30`N, 'a / to :rational [1 2]
-        expects -> 60`N = a
-    ]
-
-    it.async "checks that 60 = a" [
-        a: 30`N, 'a / to :rational [1 2]
-        expects -> 60 = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 30`N, 'a / to :rational [1 2] a] [60`N]]
+            [[a: 30`N, 'a / to :rational [1 2] a] [60]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
     it.async "rejects 'a / 30`N" [
