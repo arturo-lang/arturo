@@ -1,0 +1,6 @@
+describe "random at big-number boundaries" [
+    it.async "rejects a big integer as an upper bound" [
+        large: 99999999999999999999
+        expects -> throws? [random 1 large]
+    ]
+]
