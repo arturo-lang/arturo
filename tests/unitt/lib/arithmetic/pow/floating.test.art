@@ -1,0 +1,126 @@
+describe "pow with :floating :floating" [
+    it.async "evaluates pow 4.0 1.0" [
+        expects -> 4.0 = pow 4.0 1.0
+    ]
+
+    it.async "evaluates pow 4.0 0.0" [
+        expects -> 1.0 = pow 4.0 0.0
+    ]
+
+    it.async "evaluates pow 2.0 2.0" [
+        expects -> 4.0 = pow 2.0 2.0
+    ]
+
+    it.async "evaluates pow neg 2.0 2.0" [
+        expects -> 4.0 = pow neg 2.0 2.0
+    ]
+
+    it.async "evaluates pow neg 2.0 3.0" [
+        expects -> (neg 8.0) = pow neg 2.0 3.0
+    ]
+
+    it.async "evaluates ~\"|pow 2.0 neg 2.0|\"" [
+        expects -> "0.25" = ~"|pow 2.0 neg 2.0|"
+    ]
+
+    it.async "evaluates ~\"|pow 0.3 neg 3.0|\"" [
+        expects -> "37.03703703703704" = ~"|pow 0.3 neg 3.0|"
+    ]
+
+    it.async "evaluates (pow 4.0 (1.5 + 0.5))" [
+        expects -> ((pow 4.0 1.5) * (pow 4.0 0.5)) = (pow 4.0 (1.5 + 0.5))
+    ]
+
+    it.async "evaluates (pow 5.0 (6 - 2))" [
+        expects -> ((pow 5.0 6.0) // (pow 5.0 2.0)) = (pow 5.0 (6 - 2))
+    ]
+
+    it.async "evaluates (pow 7.0 (4 * 2))" [
+        expects -> (pow (pow 7.0 4.0) 2.0) = (pow 7.0 (4 * 2))
+    ]
+
+    it.async "evaluates ((pow 2.0 3.0) * (pow 3.0 3.0))" [
+        expects -> (pow (2 * 3) 3.0) = ((pow 2.0 3.0) * (pow 3.0 3.0))
+    ]
+
+    it.async "evaluates 4.0 ^ 1.0" [
+        expects -> 4 = 4.0 ^ 1.0
+    ]
+
+    it.async "evaluates 4.0 ^ 0.0" [
+        expects -> 1 = 4.0 ^ 0.0
+    ]
+
+    it.async "evaluates 2.0 ^ 2.0" [
+        expects -> 4 = 2.0 ^ 2.0
+    ]
+
+    it.async "evaluates (neg 2.0) ^ 2.0" [
+        expects -> 4 = (neg 2.0) ^ 2.0
+    ]
+
+    it.async "evaluates (neg 2.0) ^ 3.0" [
+        expects -> (neg 8) = (neg 2.0) ^ 3.0
+    ]
+
+    it.async "evaluates ~\"|2.0 ^ neg 2.0|\"" [
+        expects ->  "0.25" = ~"|2.0 ^ neg 2.0|"
+    ]
+
+    it.async "evaluates ~\"|0.3 ^ neg 3.0|\"" [
+        expects -> "37.03703703703704" = ~"|0.3 ^ neg 3.0|"
+    ]
+
+    it.async "evaluates (4 ^ (1.5 + 0.5))" [
+        expects -> ((4 ^ 1.5) * (4 ^ 0.5)) = (4 ^ (1.5 + 0.5))
+    ]
+
+    it.async "evaluates (5 ^ (6 - 2))" [
+        expects -> ((5 ^ 6) // (5 ^ 2)) = (5 ^ (6 - 2))
+    ]
+
+    it.async "evaluates (7 ^ (4 * 2))" [
+        expects -> ((7 ^ 4) ^ 2) = (7 ^ (4 * 2))
+    ]
+
+    it.async "evaluates ((2 ^ 3) * (3 ^ 3))" [
+        expects -> ((2 * 3) ^ 3) = ((2 ^ 3) * (3 ^ 3))
+    ]
+
+    it.async "updates the operand in place with pow 'a 4.0" [
+        a: 8.0
+        pow 'a 4.0
+        expects -> a = 4096
+    ]
+
+    it.async "updates the operand in place with 'a ^ 2.0" [
+        a: 8.0
+        pow 'a 4.0
+        'a ^ 2.0
+        expects -> a = 16777216
+    ]
+]
+
+describe "pow with :floating :rational" [
+    it.async "evaluates a ^ 3.0" [
+        a: to :rational [1 2]
+        expects -> (to :rational [1 8]) = a ^ 3.0
+    ]
+
+    it.async "evaluates pow a 3.0" [
+        a: to :rational [1 2]
+        expects -> (to :rational [1 8]) = pow a 3.0
+    ]
+
+    it.async "updates the operand in place with 'a ^ 2.0" [
+        a: to :rational [1 2]
+        'a ^ 2.0
+        expects -> a = to :rational [1 4]
+    ]
+
+    it.async "updates the operand in place with pow 'a 2.0" [
+        a: to :rational [1 2]
+        pow 'a 2.0
+        expects -> a = to :rational [1 4]
+    ]
+]
