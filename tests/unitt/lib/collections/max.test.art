@@ -26,3 +26,10 @@ suite "max" [
     ]
 
 ]
+
+describe "max at big-number boundaries" [
+    it.async "returns infinity from a mix of big integers and floats" [
+        large: pow 10 100
+        expects -> ∞ = max @[large ∞ 1.0e300]
+    ]
+]
