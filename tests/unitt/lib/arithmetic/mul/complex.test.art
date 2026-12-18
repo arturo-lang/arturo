@@ -23,18 +23,16 @@ describe "mul with :complex :complex" [
         expects -> (to :complex @[13 0]) = mul b a
     ]
 
-    it.async "updates the operand in place with 'a * b" [
-        a: to :complex [3 2]
-        b: to :complex @[3 neg 2]
-        'a * b
-        expects -> (to :complex @[13 0]) = a
-    ]
-
-    it.async "updates the operand in place with mul 'a b" [
-        a: to :complex [3 2]
-        b: to :complex @[3 neg 2]
-        mul 'a b
-        expects -> (to :complex @[13 0]) = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :complex [3 2] b: to :complex @[3 neg 2] 'a * b a] [(to :complex @[13 0])]]
+            [[a: to :complex [3 2] b: to :complex @[3 neg 2] mul 'a b a] [(to :complex @[13 0])]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
