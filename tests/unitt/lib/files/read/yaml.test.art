@@ -1,11 +1,12 @@
 describe "read.yaml" [
-    lifetime.each.scratch []
-
-    it "parses YAML with anchors and merge keys equivalently from a file and inline text" [
+    lifetime.each.scratch [
         location: join.path @[dir "config.yaml"]
         source: {
             name: YAML Reader
+            version: 1.0.1
             authors: [author A, author B]
+            license: MIT
+            stars: 42
             big: 123456789012345678901234567890
             ratio: 0.75
             public: true
@@ -23,8 +24,29 @@ describe "read.yaml" [
         }
         write source location
         actual: read.yaml location
+        resume unset 'actual
+    ]
+
+    it "parses YAML with anchors and merge keys equivalently from a file and inline text" [
         expected: read.yaml source
         expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [field expected]
+        rows: @[
+            @['name "YAML Reader"] @['version "1.0.1"] @['authors ["author A" "author B"]]
+            @['license "MIT"] @['stars 42] @['big 123456789012345678901234567890]
+            @['ratio 0.75] @['public true] @['homepage null]
+            @['notes "first line\nsecond line\n"] @['quoted "123"]
+        ]
+    ] "preserves values and types in a YAML mapping" [
+        expects -> expected = get actual field
+    ]
+
+    it.async "resolves an alias and lets the merged mapping override a value" [
+        expected: #[os: "linux" arch: "arm64"]
+        expects -> expected = actual\build
     ]
 
     it "returns separate dictionaries for multiple documents" [
