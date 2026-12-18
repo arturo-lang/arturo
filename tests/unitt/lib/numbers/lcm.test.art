@@ -9,3 +9,18 @@ describe "lcm at big-number boundaries" [
         expects -> 27670116110564327424 = lcm @[3 smallest]
     ]
 ]
+
+describe "lcm boundary cases" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[[] 1]
+            @[[2 9223372036854775807] 18446744073709551614]
+            @[@[neg 4 6] 12]
+            @[@[neg 4] 4]
+            @[[0 0] 0]
+        ]
+    ] "returns a nonnegative result for the input sequence" [
+        expects -> expected = lcm input
+    ]
+]
