@@ -1,0 +1,52 @@
+describe "foreign managed handles" [
+    lifetime.each.scratch []
+
+    it.async.skip:(not? in? 'ffi sys\features) "flushes a file handle when explicitly released" [
+        openFile: foreign.free:'fclose 'fopen [path :string mode :string] :pointer
+        putText: foreign 'fputs [text :string handle :pointer] :cint
+        location: join.path @[dir "explicit.txt"]
+        handle: openFile location "w"
+        discard putText "closed" handle
+        release handle
+        expects -> "closed" = read.file location
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "does not release a handle while another reference remains" [
+        openFile: foreign.free:'fclose 'fopen [path :string mode :string] :pointer
+        putText: foreign 'fputs [text :string handle :pointer] :cint
+        location: join.path @[dir "referenced.txt"]
+        handle: openFile location "w"
+        discard putText "pending" handle
+        retained: handle
+        handle: null
+        actual: size read.file location
+        retained: null
+        expects -> 0 = actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "flushes the file when its last reference is dropped" [
+        openFile: foreign.free:'fclose 'fopen [path :string mode :string] :pointer
+        putText: foreign 'fputs [text :string handle :pointer] :cint
+        location: join.path @[dir "automatic.txt"]
+        handle: openFile location "w"
+        discard putText "on its own" handle
+        retained: handle
+        handle: null
+        retained: null
+        expects -> "on its own" = read.file location
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "returns null when opening a missing file fails" [
+        openFile: foreign.free:'fclose 'fopen [path :string mode :string] :pointer
+        location: join.path @[dir "missing.txt"]
+        expects -> null? openFile location "r"
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects a finalizer on a declaration that does not return a pointer" [
+        expects -> throws? [foreign.free:'free 'abs [value :cint] :cint]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects an unknown finalizer symbol" [
+        expects -> throws? [foreign.free:'nope_nope_nope 'malloc [bytes :csize] :pointer]
+    ]
+]
