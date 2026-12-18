@@ -181,3 +181,13 @@ describe "add operator alias" [
         expects -> 5 = 2 + 3
     ]
 ]
+
+describe "add at big-number boundaries" [
+    it.async "promotes a sum below the signed integer minimum" [
+        expects -> (neg 18000000000000000000) = add (neg 9000000000000000000) (neg 9000000000000000000)
+    ]
+
+    it.async "preserves the fractional part when adding a negative integer and a rational" [
+        expects -> (neg 14999999999:3) = add (neg 5000000000) 1:3
+    ]
+]
