@@ -13,3 +13,19 @@ describe "is? with native types" [
         expects -> not? is? nativeType value
     ]
 ]
+
+describe "is? with fixed-size native arrays" [
+    it.async.cases: #[
+        args: [target input]
+        rows: [[[4 :f32] [1 2 3 4]] [[2 [2 :u8]] [[1 2] [3 255]]]]
+    ] "accepts arrays that match every declared extent and element type" [
+        expects -> is? target input
+    ]
+
+    it.async.cases: #[
+        args: [target input]
+        rows: [[[4 :f32] [1 2 3]] [[2 [2 :u8]] [[1 2] [3 256]]]]
+    ] "rejects a wrong extent or an out-of-range nested element" [
+        expects -> not? is? target input
+    ]
+]
