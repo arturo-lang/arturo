@@ -40,20 +40,28 @@ describe "sub with :rational :rational" [
 ]
 
 describe "sub with :rational :quantity" [
-    it.async "evaluates 30`N - to :rational [1 2]" [
-        expects -> 59:2`N = 30`N - to :rational [1 2]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[30`N - to :rational [1 2]] [59:2`N]]
+            [[30`W - to :rational [1 2]] [59:2`W]]
+        ]
+    ] "subtracts with the - operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 30`W - to :rational [1 2]" [
-        expects -> 59:2`W = 30`W - to :rational [1 2]
-    ]
-
-    it.async "evaluates sub 30`N to :rational [1 2]" [
-        expects -> 59:2`N = sub 30`N to :rational [1 2]
-    ]
-
-    it.async "evaluates sub 30`W to :rational [1 2]" [
-        expects -> 59:2`W = sub 30`W to :rational [1 2]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[sub 30`N to :rational [1 2]] [59:2`N]]
+            [[sub 30`W to :rational [1 2]] [59:2`W]]
+        ]
+    ] "subtracts with sub" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
     it.async "rejects unsupported operand combinations" [
