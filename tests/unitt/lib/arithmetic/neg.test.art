@@ -95,3 +95,11 @@ describe "neg" [
         expects -> (abs value - (0 - 4.6)) < 0.000001
     ]
 ]
+
+describe "neg at big-number boundaries" [
+    it.async "promotes the negation of the signed minimum in place" [
+        smallest: sub (neg 9223372036854775807) 1
+        neg 'smallest
+        expects -> 9223372036854775808 = smallest
+    ]
+]
