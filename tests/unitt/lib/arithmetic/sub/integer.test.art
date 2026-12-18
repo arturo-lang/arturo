@@ -187,3 +187,14 @@ describe "sub operator alias" [
         expects -> 5 = 7 - 2
     ]
 ]
+
+describe "sub at big-number boundaries" [
+    it.async "promotes a difference below the signed integer minimum" [
+        expects -> (neg 18000000000000000000) = sub (neg 9000000000000000000) 9000000000000000000
+    ]
+
+    it.async "returns the exact small difference between two big integers" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 3 = normalized
+    ]
+]
