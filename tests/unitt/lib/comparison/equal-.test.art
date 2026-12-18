@@ -1,0 +1,25 @@
+describe "equal? at big-number boundaries" [
+    it.async "matches a float to an exactly representable big integer" [
+        expects -> equal? 1.0e20 (pow 10 20)
+    ]
+
+    it.async "matches a big integer to an exactly representable float" [
+        expects -> equal? (pow 10 20) 1.0e20
+    ]
+
+    it.async "does not equate a big integer to positive infinity" [
+        large: pow 10 100
+        expects -> not? equal? large ∞
+    ]
+
+    it.async "does not equate NaN to a big integer" [
+        large: pow 10 100
+        expects -> not? equal? (sub ∞ ∞) large
+    ]
+
+    it.async "distinguishes a fractional rational from a larger whole rational" [
+        left: 9223372036854775807:2
+        right: 9223372036854775806:1
+        expects -> not? equal? left right
+    ]
+]
