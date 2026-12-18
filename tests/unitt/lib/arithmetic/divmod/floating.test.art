@@ -1,38 +1,40 @@
 describe "divmod with :floating :floating" [
-    it.async "evaluates 1.0 /% 1.0" [
-        expects -> [1, 0] = 1.0 /% 1.0
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[1.0 /% 1.0] [[1, 0]]]
+            [[1.5 /% 3.0] [[0.5, 1.5]]]
+            [[3.0 /% 1.5] [[2.0, 0]]]
+        ]
+    ] "returns quotient and remainder with the /% operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates divmod 1.0 1.0" [
-        expects -> [1, 0] = divmod 1.0 1.0
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[divmod 1.0 1.0] [[1, 0]]]
+            [[divmod 1.5 3.0] [[0.5, 1.5]]]
+            [[divmod 3.0 1.5] [[2.0, 0]]]
+        ]
+    ] "returns quotient and remainder with divmod" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates 1.5 /% 3.0" [
-        expects -> [0.5, 1.5] = 1.5 /% 3.0
-    ]
-
-    it.async "evaluates divmod 1.5 3.0" [
-        expects -> [0.5, 1.5] = divmod 1.5 3.0
-    ]
-
-    it.async "evaluates 3.0 /% 1.5" [
-        expects -> [2.0, 0] = 3.0 /% 1.5
-    ]
-
-    it.async "evaluates divmod 3.0 1.5" [
-        expects -> [2.0, 0] = divmod 3.0 1.5
-    ]
-
-    it.async "updates the operand in place with divmod 'a 3.0" [
-        a: 1.5
-        divmod 'a 3.0
-        expects -> a = [0.5, 1.5]
-    ]
-
-    it.async "updates the operand in place with 'a /% 0.5" [
-        a: 3.0
-        'a /% 0.5
-        expects -> a = [6.0, 0]
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 1.5 divmod 'a 3.0 a] [[0.5, 1.5]]]
+            [[a: 3.0 'a /% 0.5 a] [[6.0, 0]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
