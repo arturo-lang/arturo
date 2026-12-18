@@ -1,0 +1,70 @@
+findXmlChild: function [parent tag][
+    elements: select parent\children 'child -> child\kind = 'element
+    first select elements 'child -> child\tag = tag
+]
+
+describe "read.xml document structure" [
+    lifetime.each.scratch [
+        location: join.path @[dir "sample.xml"]
+        source: {
+                <?xml version="1.0"?>
+                <languages>
+                <language id="art">
+                    <name>Arturo Programming Language</name>
+                    <author>Yanis Zafiropulos</author>
+                    <category>Scripting and Concatenative</category>
+                </language>
+                <language id="py">
+                    <name>CPython</name>
+                    <author>Guido van Rossum</author>
+                    <category>Scripting and Object Oriented</category>
+                </language>
+                <language id="rb">
+                    <name>Ruby</name>
+                    <author>Yukihiro Matsumoto</author>
+                    <category>Scripting and Object Oriented</category>
+                </language>
+                </languages>
+         }
+        write source location
+        document: read.xml location
+        resume unset 'document
+    ]
+
+    it "parses a file and its inline source equivalently" [
+        expected: read.xml source
+        expects -> expected = document
+    ]
+
+    it.async "returns a document node" [
+        expects -> document\kind = 'document
+    ]
+
+    it.async "preserves nested element attributes" [
+        root: findXmlChild document "languages"
+        children: select root\children 'child -> child\kind = 'element
+        identifiers: map children 'child -> child\attrs\id
+        expects -> ["art" "py" "rb"] = identifiers
+    ]
+
+    it.async "preserves nested element text" [
+        root: findXmlChild document "languages"
+        children: select root\children 'child -> child\kind = 'element
+        python: children\1
+        label: findXmlChild python "name"
+        content: first label\children
+        expects -> "CPython" = content\value
+    ]
+]
+
+describe "read.xml entities" [
+    lifetime.each.scratch []
+
+    it.async "decodes XML entities in text content" [
+        location: join.path @[dir "entities.xml"]
+        write {<a>x &lt; y &amp;&amp; z</a>} location
+        element: first (read.xml location)\children
+        textNode: first element\children
+        expects -> "x < y && z" = textNode\value
+    ]
+]
