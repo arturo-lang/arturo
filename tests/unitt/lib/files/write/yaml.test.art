@@ -1,0 +1,23 @@
+describe "write.yaml" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [compact?]
+        rows: @[@[false] @[true]]
+    ] "preserves strings and arrays across a YAML file round trip" [
+        location: join.path @[dir "data.yaml"]
+        input: #[name: "Arturo" version: "1.9.83" build: "b/12" platforms: ["amd/win10" "arm64/linux"]]
+        compact? ? [write.yaml.compact input location]
+        [write.yaml input location]
+        expects -> input = read.yaml location
+    ]
+
+    it.async "outputs YAML text when the destination is null" [
+        actual: write.yaml [1 2 3] null
+        expects -> string? actual
+    ]
+
+    it.async "serializes quantities using their formatted units" [
+        expects -> contains? write.yaml #[a: 5`m] null "a: 5 m"
+    ]
+]
