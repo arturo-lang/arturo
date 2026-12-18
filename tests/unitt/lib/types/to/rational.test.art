@@ -78,3 +78,29 @@ describe "to :rational" [
     ]
 
 ]
+
+describe "to :rational at big-number boundaries" [
+    it.async "accepts a negative numerator" [
+        expects -> (neg 5000000000:3) = to :rational @[neg 5000000000 3]
+    ]
+
+    it.async "normalizes a negative denominator" [
+        expects -> (neg 5000000000:3) = to :rational @[5000000000 neg 3]
+    ]
+
+    it.async "converts a positive float above the signed integer range" [
+        expects -> 10000000000000000000:1 = to :rational 1e19
+    ]
+
+    it.async "converts a negative float below the signed integer range" [
+        expects -> (neg 15000000000000000000:1) = to :rational (neg 1.5e19)
+    ]
+
+    it.async "converts a float immediately above the signed maximum" [
+        expects -> 9223372036854775808:1 = to :rational 9223372036854775808.0
+    ]
+
+    it.async "converts the exact signed minimum represented as a float" [
+        expects -> (neg 9223372036854775808:1) = to :rational (neg 9223372036854775808.0)
+    ]
+]
