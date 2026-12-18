@@ -203,3 +203,9 @@ describe "mul operator alias" [
         expects -> 12 = 3 * 4
     ]
 ]
+
+describe "mul at big-number boundaries" [
+    it.async "promotes a product below the signed integer minimum" [
+        expects -> (neg 25000000000000000000) = mul (neg 5000000000) 5000000000
+    ]
+]
