@@ -1,0 +1,19 @@
+describe "allocate" [
+    it.async.skip:(not? in? 'ffi sys\features) "returns a pointer" [
+        memory: allocate 8
+        actual: pointer? memory
+        release memory
+        expects -> actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "makes the allocated size available as binary data" [
+        memory: allocate 8
+        actual: size to :binary memory
+        release memory
+        expects -> 8 = actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects a zero-byte allocation" [
+        expects -> throws? [allocate 0]
+    ]
+]
