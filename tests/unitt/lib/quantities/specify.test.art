@@ -1,0 +1,25 @@
+describe "specify" [
+
+    lifecyle [
+        specify.describes: "Arturo Cryptocurrency" .symbol: "ÁRT" 
+            'artc 10`EUR
+        resume
+    ]
+
+    it.async "returns defined property" [
+        expects -> equal? "Arturo Cryptocurrency" property 1`artc 
+    ]
+
+    it.async "returns defined scalar" [
+        expects -> equal? 1 scalar 1`artc
+    ]
+
+    it.async "returns defined string representation" [
+        expects -> equal? "1.00 ÁRT" to :string 1`artc
+        expects -> equal? "31:2`ÁRT" express 15.5`artc
+    ]
+
+    it.async "converts to defined currency" [
+        expects -> equal? 10`EUR 1`artc --> `EUR
+    ]
+]
