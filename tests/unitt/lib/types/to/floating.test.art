@@ -91,15 +91,16 @@ describe "to :floating at big-number boundaries" [
         expects -> 3.0 = to :floating normalized
     ]
 
-    it.async "converts a power of two above the signed integer range" [
-        expects -> 1.1805916207174113e+21 = to :floating pow 2 70
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(pow 2 70) 1.1805916207174113e+21]
+            @[(pow 10 30) 1e+30]
+            @[(neg pow 2 70) (neg 1.1805916207174113e+21)]
+        ]
+    ] "converts positive and negative big integers" [
+        actual: to :floating input
+        expects -> expected = actual
     ]
 
-    it.async "converts a large power of ten" [
-        expects -> 1e+30 = to :floating pow 10 30
-    ]
-
-    it.async "converts a negative big integer" [
-        expects -> (neg 1.1805916207174113e+21) = to :floating neg pow 2 70
-    ]
 ]
