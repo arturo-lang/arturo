@@ -1,55 +1,44 @@
 describe "add with :color :color" [
-    it.async "evaluates #red + #red" [
-        expects -> #red = #red + #red
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[#red + #red] [#red]]
+            [[#black + #white] [#white]]
+            [[#white + #black] [#white]]
+            [[#blue + #red] [#FF00FF]]
+            [[#gray + #black] [#808080]]
+        ]
+    ] "adds with the + operator" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates #black + #white" [
-        expects -> #white = #black + #white
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[add #red #red] [#red]]
+            [[add #black #white] [#white]]
+            [[add #white #black] [#white]]
+            [[add #blue #red] [#FF00FF]]
+            [[add #gray #black] [#808080]]
+        ]
+    ] "adds with add" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 
-    it.async "evaluates #white + #black" [
-        expects -> #white = #white + #black
-    ]
-
-    it.async "evaluates add #red #red" [
-        expects -> #red = add #red #red
-    ]
-
-    it.async "evaluates add #black #white" [
-        expects -> #white = add #black #white
-    ]
-
-    it.async "evaluates add #white #black" [
-        expects -> #white = add #white #black
-    ]
-
-    it.async "evaluates #blue + #red" [
-        expects -> #FF00FF = #blue + #red
-    ]
-
-    it.async "evaluates #gray + #black" [
-        expects -> #808080 = #gray + #black
-    ]
-
-    it.async "evaluates add #blue #red" [
-        expects -> #FF00FF = add #blue #red
-    ]
-
-    it.async "evaluates add #gray #black" [
-        expects -> #808080 = add #gray #black
-    ]
-
-    it.async "updates the operand in place with 'a + #black" [
-        a: #gray
-        'a + #black
-        expects -> #gray = a
-    ]
-
-    it.async "updates the operand in place with 'a + #blue" [
-        a: #gray
-        'a + #black
-        'a + #blue
-        expects -> #8080FF = a
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: #gray 'a + #black a] [#gray]]
+            [[a: #gray 'a + #black 'a + #blue a] [#8080FF]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
     ]
 ]
 
