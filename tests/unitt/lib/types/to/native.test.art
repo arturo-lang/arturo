@@ -1,0 +1,62 @@
+describe "to with native scalar and array types" [
+    it.async.cases: #[
+        args: [target expected]
+        rows: [[:u32 1] [:u8 1] [[:u16] [1 0 2]]]
+    ] "decodes a native value from binary data" [
+        bytes: to :binary [1 0 0 0 2 0]
+        expects -> expected = to target bytes
+    ]
+
+    it.async "limits a native array read to the requested element count" [
+        bytes: to :binary [1 0 0 0 2 0]
+        expects -> [1 0] = to.size:2 [:u16] bytes
+    ]
+
+    it.async.cases: #[
+        args: [target]
+        rows: [[[:u32]] [:u64]]
+    ] "rejects a native read that would consume unavailable bytes" [
+        bytes: to :binary [1 0 0 0 2 0]
+        expects -> throws? [to target bytes]
+    ]
+]
+
+describe "to with explicit byte order" [
+    it.async "decodes a big-endian scalar" [
+        expects -> 258 = to.big :u16 to :binary [1 2]
+    ]
+
+    it.async "decodes a little-endian scalar" [
+        expects -> 513 = to.little :u16 to :binary [1 2]
+    ]
+
+    it.async "keeps the byte sequence when reading one-byte elements" [
+        expects -> [1 2] = to.big [:u8] to :binary [1 2]
+    ]
+
+    it.async "limits a big-endian array read to the requested count" [
+        bytes: to :binary [0 0 0 9 0 0 0 1]
+        expects -> [9] = to.size:1.big [:u32] bytes
+    ]
+
+    it.async "preserves signed array elements across a big-endian round trip" [
+        input: @[1 neg 2 300]
+        bytes: to.big.as:[:i16] :binary input
+        expects -> input = to.big [:i16] bytes
+    ]
+
+    it.async "preserves a float across a big-endian round trip" [
+        bytes: to.big.as: :f64 :binary 2.5
+        expects -> 2.5 = to.big :f64 bytes
+    ]
+
+    it.async "preserves the signed eight-bit value of an all-ones byte" [
+        bytes: to.as: :i8 :binary (neg 1)
+        expects -> (neg 1) = to :i8 bytes
+    ]
+
+    it.async "preserves the signed integer boundary when encoded as unsigned bytes" [
+        bytes: to.as: :u64 :binary 9223372036854775807
+        expects -> 9223372036854775807 = to :u64 bytes
+    ]
+]
