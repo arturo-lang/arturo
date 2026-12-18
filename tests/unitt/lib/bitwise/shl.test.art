@@ -25,3 +25,10 @@ describe "shl" [
         expects -> value = 18446744073709551616
     ]
 ]
+
+describe "shl at big-number boundaries" [
+    it.async "accepts a narrowed big-integer result as a shift count" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 8 = shl 1 normalized
+    ]
+]
