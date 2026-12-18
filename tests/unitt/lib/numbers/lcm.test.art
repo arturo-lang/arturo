@@ -1,0 +1,11 @@
+describe "lcm at big-number boundaries" [
+    it.async "promotes the least common multiple of the signed minimum and two" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 9223372036854775808 = lcm @[smallest 2]
+    ]
+
+    it.async "handles a normal integer before the signed minimum" [
+        smallest: sub (neg 9223372036854775807) 1
+        expects -> 27670116110564327424 = lcm @[3 smallest]
+    ]
+]
