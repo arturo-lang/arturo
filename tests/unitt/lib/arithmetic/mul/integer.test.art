@@ -2,13 +2,13 @@ describe "mul with :integer :integer" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[1 * 1] [1]]
-            [[0 * 1] [0]]
-            [[1 * 2] [2]]
-            [[2 * 1] [2]]
-            [[8 * neg 4] [(neg 32)]]
+            [[(mul 1 1)] [1]]
+            [[(mul 0 1)] [0]]
+            [[(mul 1 2)] [2]]
+            [[(mul 2 1)] [2]]
+            [[(mul 8 neg 4)] [(neg 32)]]
         ]
-    ] "multiplies with the * operator" [
+    ] "multiplies with mul" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
@@ -31,7 +31,7 @@ describe "mul with :integer :integer" [
         args: [expression expectedExpression]
         rows: [
             [[a: 8 mul 'a 4 a] [32]]
-            [[a: 8 mul 'a 4 'a * 2 a] [64]]
+            [[a: 8 mul 'a 4 (mul 'a 2) a] [64]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -44,14 +44,14 @@ describe "mul with :integer :floating" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[1 * 1.0] [1]]
-            [[0 * 1.0] [0]]
-            [[1 * 0.5] [0.5]]
-            [[1.0 * 2] [2]]
-            [[8 * 4.0] [32]]
-            [[8 * neg 4.0] [(neg 32)]]
+            [[(mul 1 1.0)] [1]]
+            [[(mul 0 1.0)] [0]]
+            [[(mul 1 0.5)] [0.5]]
+            [[(mul 1.0 2)] [2]]
+            [[(mul 8 4.0)] [32]]
+            [[(mul 8 neg 4.0)] [(neg 32)]]
         ]
-    ] "multiplies with the * operator" [
+    ] "multiplies with mul" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
@@ -71,12 +71,12 @@ describe "mul with :integer :floating" [
         expects -> expected = actual
     ]
 
-    it.async "evaluates 1.0 * 1" [
-        expects -> (1 * 1.0) = 1.0 * 1
+    it.async "evaluates mul 1.0 1" [
+        expects -> ((mul 1 1.0)) = (mul 1.0 1)
     ]
 
-    it.async "evaluates 0.0 * 1" [
-        expects -> (0 * 1.0) = 0.0 * 1
+    it.async "evaluates mul 0.0 1" [
+        expects -> ((mul 0 1.0)) = (mul 0.0 1)
     ]
 
     it.async "evaluates mul 1.0 1" [
@@ -87,23 +87,23 @@ describe "mul with :integer :floating" [
         expects -> (mul 0 1.0) = mul 0.0 1
     ]
 
-    it.async "evaluates 8.0 * 4" [
-        expects -> (8 * 4.0) = 8.0 * 4
+    it.async "evaluates mul 8.0 4" [
+        expects -> ((mul 8 4.0)) = (mul 8.0 4)
     ]
 
     it.async "evaluates mul 8.0 4" [
         expects -> (mul 8 4.0) = mul 8.0 4
     ]
 
-    it.async "evaluates 8.0 * neg 4" [
-        expects -> (8 * neg 4.0) = 8.0 * neg 4
+    it.async "evaluates mul 8.0 neg 4" [
+        expects -> ((mul 8 neg 4.0)) = (mul 8.0 neg 4)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
             [[a: 8 mul 'a 4.0 a] [32.0]]
-            [[a: 8 mul 'a 4.0 'a * 2 a] [64.0]]
+            [[a: 8 mul 'a 4.0 (mul 'a 2) a] [64.0]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
@@ -113,32 +113,22 @@ describe "mul with :integer :floating" [
 ]
 
 describe "mul with :integer :complex" [
-    it.async "evaluates a * 2" [
-        a: to :complex [2 5]
-        expects -> (to :complex [4 10]) = a * 2
-    ]
-
     it.async "evaluates mul a 2" [
         a: to :complex [2 5]
-        expects -> (to :complex [4 10]) = mul a 2
-    ]
-
-    it.async "evaluates 1 * a" [
-        a: to :complex [1 2]
-        expects -> a = 1 * a
+        expects -> (to :complex [4 10]) = (mul a 2)
     ]
 
     it.async "evaluates mul 1 a" [
         a: to :complex [1 2]
-        expects -> a = mul 1 a
+        expects -> a = (mul 1 a)
     ]
 
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :complex [2 5] 'a * 2 a] [to :complex [4 10]]]
-            [[a: to :complex [2 5] 'a * 2 mul 'a 2 a] [to :complex [8 20]]]
-            [[a: 2 'a * to :complex [2 5] a] [to :complex [4 10]]]
+            [[a: to :complex [2 5] (mul 'a 2) a] [to :complex [4 10]]]
+            [[a: to :complex [2 5] (mul 'a 2) mul 'a 2 a] [to :complex [8 20]]]
+            [[a: 2 (mul 'a to :complex [2 5]) a] [to :complex [4 10]]]
             [[a: 4 mul 'a to :complex [2 5] a] [to :complex [8 20]]]
         ]
     ] "updates the target in place" [
@@ -149,19 +139,14 @@ describe "mul with :integer :complex" [
 ]
 
 describe "mul with :integer :rational" [
-    it.async "evaluates a * 2" [
-        a: to :rational [1 2]
-        expects -> (to :rational [1 1]) = a * 2
-    ]
-
     it.async "evaluates mul a 2" [
         a: to :rational [1 2]
-        expects -> (to :rational [1 1]) = mul a 2
+        expects -> (to :rational [1 1]) = (mul a 2)
     ]
 
-    it.async "checks that (2 * a) = a * 2" [
+    it.async "checks that ((mul 2 a)) = (mul a 2)" [
         a: to :rational [1 2]
-        expects -> (2 * a) = a * 2
+        expects -> ((mul 2 a)) = (mul a 2)
     ]
 
     it.async "checks that (mul 2 a) = mul a 2" [
@@ -172,9 +157,9 @@ describe "mul with :integer :rational" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: to :rational [3 5] 'a * 2 a] [to :rational [6 5]]]
-            [[a: to :rational [3 5] 'a * 2 mul 'a 2 a] [to :rational [12 5]]]
-            [[a: 2 'a * to :rational [3 5] a] [to :rational [6 5]]]
+            [[a: to :rational [3 5] (mul 'a 2) a] [to :rational [6 5]]]
+            [[a: to :rational [3 5] (mul 'a 2) mul 'a 2 a] [to :rational [12 5]]]
+            [[a: 2 (mul 'a to :rational [3 5]) a] [to :rational [6 5]]]
             [[a: 2 mul 'a to :rational [3 5] a] [to :rational [6 5]]]
         ]
     ] "updates the target in place" [
@@ -193,19 +178,6 @@ describe "mul with :integer :quantity" [
             @[5 30`N 150`N]
             @[5 30`W 150`W]
         ]
-    ] "multiplies with the * operator" [
-        actual: left * right
-        expects -> expected = actual
-    ]
-
-    it.async.cases: #[
-        args: [left right expected]
-        rows: @[
-            @[30`N 5 150]
-            @[30`W 5 150]
-            @[5 30`N 150`N]
-            @[5 30`W 150`W]
-        ]
     ] "multiplies with mul" [
         actual: mul left right
         expects -> expected = actual
@@ -214,14 +186,20 @@ describe "mul with :integer :quantity" [
     it.async.cases: #[
         args: [expression expectedExpression]
         rows: [
-            [[a: 30`N, 'a * 5 a] [150`N]]
-            [[a: 30`N, 'a * 5 a] [150]]
-            [[a: 30`N, 'a * 5 a: 5, 'a * 30`N a] [150`N]]
-            [[a: 30`N, 'a * 5 a: 5, 'a * 30`N a] [150]]
+            [[a: 30`N, (mul 'a 5) a] [150`N]]
+            [[a: 30`N, (mul 'a 5) a] [150]]
+            [[a: 30`N, (mul 'a 5) a: 5, (mul 'a 30`N) a] [150`N]]
+            [[a: 30`N, (mul 'a 5) a: 5, (mul 'a 30`N) a] [150]]
         ]
     ] "updates the target in place" [
         expected: do expectedExpression
         actual: do expression
         expects -> expected = actual
+    ]
+]
+
+describe "mul operator alias" [
+    it.async "supports * as an alias for mul" [
+        expects -> 12 = 3 * 4
     ]
 ]
