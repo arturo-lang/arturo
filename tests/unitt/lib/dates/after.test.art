@@ -15,3 +15,10 @@ describe "after" [
         expects -> (after.months:1 date) = date + 1`mo
     ]
 ]
+
+describe "after at big-number boundaries" [
+    it.async "rejects a big integer as the number of days" [
+        large: 99999999999999999999
+        expects -> throws? [after.days:large now]
+    ]
+]
