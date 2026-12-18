@@ -3,19 +3,19 @@ describe "divmod with :complex :complex" [
         a: to :complex [3 2]
         b: to :complex @[3 neg 2]
         expects -> every? @[
-            -> a /% b
-            -> b /% a
+            -> (divmod a b)
+            -> (divmod b a)
             -> divmod a b
             -> divmod b a
         ] => throws?
     ]
 
-    it.async "rejects 'a /% b, 'b /% a, divmod 'a b, divmod 'b a" [
+    it.async "rejects (divmod 'a b), (divmod 'b a), divmod 'a b, divmod 'b a" [
         a: to :complex [3 2]
         b: to :complex @[3 neg 2]
         expects -> every? @[
-            -> 'a /% b
-            -> 'b /% a
+            -> (divmod 'a b)
+            -> (divmod 'b a)
             -> divmod 'a b
             -> divmod 'b a
         ] => throws?
@@ -27,19 +27,19 @@ describe "divmod with :complex :rational" [
         a: to :complex [3 2]
         b: to :rational [3 2]
         expects -> every? @[
-            -> a /% b
-            -> b /% a
+            -> (divmod a b)
+            -> (divmod b a)
             -> divmod a b
             -> divmod b a
         ] => throws?
     ]
 
-    it.async "rejects 'a /% b, 'b /% a, divmod 'a b, divmod 'b a" [
+    it.async "rejects (divmod 'a b), (divmod 'b a), divmod 'a b, divmod 'b a" [
         a: to :complex [3 2]
         b: to :rational [3 2]
         expects -> every? @[
-            -> 'a /% b
-            -> 'b /% a
+            -> (divmod 'a b)
+            -> (divmod 'b a)
             -> divmod 'a b
             -> divmod 'b a
         ] => throws?
@@ -49,24 +49,24 @@ describe "divmod with :complex :rational" [
 describe "divmod with :complex :quantity" [
     it.async "rejects unsupported operand combinations" [
         expects -> every? @[
-            -> 30`N /% to :complex [1 2]
-            -> 30`W /% to :complex [1 2]
+            -> (divmod 30`N to :complex [1 2])
+            -> (divmod 30`W to :complex [1 2])
             -> divmod 30`N to :complex [1 2]
             -> divmod 30`W to :complex [1 2]
-            -> (to :complex [1 2]) /% 30`N
-            -> (to :complex [1 2]) /% 30`W
+            -> (divmod (to :complex [1 2]) 30`N)
+            -> (divmod (to :complex [1 2]) 30`W)
             -> divmod (to :complex [1 2]) 30`N
             -> divmod (to :complex [1 2]) 30`W
         ] => throws?
     ]
 
-    it.async "rejects 'a /% to :complex [1 2]" [
+    it.async "rejects (divmod 'a to :complex [1 2])" [
         a: 30`N
-        expects -> throws? -> 'a /% to :complex [1 2]
+        expects -> throws? -> (divmod 'a to :complex [1 2])
     ]
 
-    it.async "rejects 'a /% 30`N" [
+    it.async "rejects (divmod 'a 30`N)" [
         a: to :complex [1 2]
-        expects -> throws? -> 'a /% 30`N
+        expects -> throws? -> (divmod 'a 30`N)
     ]
 ]
