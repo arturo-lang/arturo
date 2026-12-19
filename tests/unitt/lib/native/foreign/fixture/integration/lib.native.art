@@ -68,7 +68,7 @@ sidesFrom: foreign.from: ./"native/shapes.c" 'sides [] :i32
 print sidesFrom
 
 ; compiled again, when the file - or whatever it includes - changes
-folder: path\temp ++ "arturo c files"
+folder: relative "arturo c files"
 write.directory null folder
 source: folder ++ "/answer.c"
 write "#include \"answer.h\"\nint answer(void) { return ANSWER; }" source
@@ -391,7 +391,7 @@ openFile: foreign.free: 'fclose 'fopen [path :string mode :string] :pointer
 putText: foreign 'fputs [s :string f :pointer] :cint
 
 ; what's written only gets there when the file is closed
-file: "native_handle.txt"
+file: relative "native_handle.txt"
 f: openFile file "w"
 discard putText "closed" f
 print size read file

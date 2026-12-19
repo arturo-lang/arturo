@@ -1,0 +1,14 @@
+import.version:1.0.0 "snapshot"!
+
+describe "native types and foreign library integration" [
+    lifetime.each.scratch [
+        copy.directory (relative "fixture/integration") dir
+        resume
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "matches the native interoperation baseline" [
+        script: join.path @[dir "lib.native.art"]
+        output: execute ~{"|sys\binary|" --colorless "|script|"}
+        snapshot "native/integration.txt" (join.with:"\n" map (split.lines strip output) 'line -> strip.right line)
+    ]
+]
