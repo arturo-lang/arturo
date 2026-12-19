@@ -193,7 +193,7 @@ jobs:
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Set up Unitt and Snapshot
               id: unitt
-              uses: RickBarretto/setup-unitt@v0.1
+              uses: RickBarretto/setup-unitt@v0.2
               with:
                 version: '4.0.1'
                 # Unitt 4.0.1 has no Windows ARM64 bundle.
