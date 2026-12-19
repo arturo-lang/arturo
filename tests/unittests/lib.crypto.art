@@ -88,6 +88,19 @@ do [
 
 ]
 
+topic « encode.url: a URL keeps its slashes & colons
+do [
+    ensure -> "http://foo+bar/" = encode.url "http://foo bar/"
+    ensure -> "http://foo%20bar/" = encode.url.spaces "http://foo bar/"
+    ensure -> "http%3A%2F%2Ffoo+bar%2F" = encode.url.slashes "http://foo bar/"
+    ensure -> "https://example.com:8080/a+b/c%3Fq%3D1%26r%3D12:30" = encode.url "https://example.com:8080/a b/c?q=1&r=12:30"
+    ensure -> "12%3A30%2F2" = encode.url.slashes "12:30/2"
+
+    ensure -> "http://foo bar/" = decode.url encode.url "http://foo bar/"
+    passed
+
+]
+
 topic « encode.spaces
 do [
     str: "Numquam fugiens respexeris"
