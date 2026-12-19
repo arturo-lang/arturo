@@ -35,7 +35,7 @@
 
 ### How to run tests
 
-- Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI sets up Unitt 4.0.1 with `RickBarretto/setup-unitt@v0.2`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.spec.art` suffix.
+- Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI sets up Unitt 4.0.1 with `RickBarretto/setup-unitt@v0.3`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.spec.art` suffix.
 - Set `UNITT_SNAPSHOT_DIR=tests/unitt` when invoking Unitt directly from the repository root. Run all suites with `unitt --output failures` or one file with `unitt --file <suite> --output failures`.
 - Diagnostic output and bytecode tests use the Snapshot package. Install it with `arturo -p install snapshot 1.0.0`. To refresh a suite's baselines, run `snapshot update --file <suite>` with the same `UNITT_SNAPSHOT_DIR` setting and review the changes in the `snapshots/` directory beside the suite.
 - Run `arturo tools/tester.art` for the native Rosetta examples with the Arturo examples repository at `../examples`. The Web test command also uses that checkout and defaults to `bin/arturo.js`. Set `ARTURO_JS` to use a different build.
