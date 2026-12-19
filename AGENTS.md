@@ -12,7 +12,7 @@
 - `./build.nims --ui` — Build with UI (webview, dialogs, clipboard).
 - `./build.nims --web` — Build a JS/Web target.
 - `./build.nims --install` — Install to `~/.arturo/bin`.
-- `./build.nims test` — Run the legacy output-based suite through `tools/tester.art`.
+- `./build.nims test` — Run the native Unitt suite with the local Arturo build when present.
 - `./build.nims docs` — Generate developer docs under `dev-docs/`.
 - Example: `./build.nims --who dev --log --ui` for a verbose dev build.
 
@@ -29,15 +29,15 @@
 
 - Standard-library tests go in `tests/unitt/lib/<module>/<function-or-constant>.test.art`. When that suite grows too large for one file, split it into `tests/unitt/lib/<module>/<function-or-constant>/<topic-or-type-or-attribute>.test.art`. Extend the relevant file when one already exists.
 - Language behavior goes in `tests/unitt/language/<topic>/`. Use the existing `tests/unitt/regression/pr-<number>-<topic>.test.art` convention for PR-specific reproductions.
-- Put new fixture scripts in a nearby `fixture/` directory and give them plain `.art` filenames so Unitt skips them during discovery. Some migrated suites still load fixtures from `tests/unittests/`. Shared Unitt helpers live in `tests/unitt/commons/functions.art`.
-- Existing output-based tests pair an `.art` script with a same-name `.res` file in `tests/unittests/`, `tests/errors/`, or `tests/web/`. Integration tests in `tests/databases/` require external services.
+- Put new fixture scripts in a nearby `fixture/` directory and give them plain `.art` filenames so Unitt skips them during discovery. Shared Unitt helpers live in `tests/unitt/commons/functions.art`.
+- Web output tests pair an `.art` script with a same-name `.res` file in `tests/errors/` or `tests/web/`. Integration tests in `tests/databases/` require external services.
 
 ### How to run tests
 
 - Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI installs Unitt 4.0.0 with `arturo -p install unitt 4.0.0`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.test.art` suffix.
 - Run the full Unitt suite with `unitt --output failures` or one file with `unitt --file <suite> --output failures`.
 - Diagnostic output tests use the Snapshot package. Install it with `arturo -p install snapshot 1.0.0`. To refresh diagnostic baselines, run `snapshot update --file tests/unitt/language/errors/diagnostics.test.art` from the repository root and review the changes under `specs/snapshots/diagnostics/`.
-- Run `./build.nims test` for legacy unit tests, error cases, and Rosetta examples. The runner requires the Arturo examples repository at `../examples`. For web changes, see the dedicated `tests/web/` checks and the separate `tools/tester.art --web` run in `.github/workflows/ci.yml`.
+- Run `arturo tools/tester.art` for the Rosetta examples with the Arturo examples repository at `../examples`. For Web changes, see the dedicated `tests/web/` checks and the separate `tools/tester.art --web` run in `.github/workflows/ci.yml`.
 - Keep tests deterministic. Follow nearby suites for temporary files and feature checks. Tests that require network access use the `ARTURO_TEST_NETWORK=1` opt-in.
 
 ## Commit & Pull Request Guidelines

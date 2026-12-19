@@ -228,8 +228,9 @@ unit-test:
   - changed-files:
     - any-glob-to-any-file:
       - tests/errors/**
-      - tests/unittests/**
-      - tests/web/*
+      - tests/unitt/**
+      - tests/web/**
+      - specs/snapshots/**
 
 values:
   - changed-files:

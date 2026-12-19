@@ -391,7 +391,8 @@ proc performTests*(binary: string): bool =
 
     showHeader "test"
     try:
-        exec fmt"{binary} ./tools/tester.art"
+        let interpreter = quoteShell absolutePath binary
+        exec fmt"unitt --binary={interpreter} --output failures"
     except:
         return false
 
@@ -616,8 +617,8 @@ cmd test, "Run test suite":
             global: paths.targetBin/binary
         )
 
-    unless paths.global.performTests():
-        quit paths.local.performTests().toErrorCode
+    let interpreter = if fileExists(paths.local): paths.local else: paths.global
+    quit interpreter.performTests().toErrorCode
 
 cmd benchmark, "Run benchmark suite":
     ## benchmark:
