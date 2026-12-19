@@ -1,0 +1,63 @@
+describe "parse.data" [
+    it.async.cases: #[
+        args: [source]
+        rows: [[{1 2 3}] ["1\n2\n3"]]
+    ] "parses numeric arrays regardless of line breaks" [
+        expects -> [1 2 3] = parse.data source
+    ]
+
+    it.async.cases: #[
+        args: [source]
+        rows: [[{"one" "two" "three"}] ["\"one\"\n\"two\"\n\"three\""]]
+    ] "parses quoted strings as array elements" [
+        expects -> ["one" "two" "three"] = parse.data source
+    ]
+
+    it.async.cases: #[
+        args: [source]
+        rows: [[{one "two" three 4}] ["one\n\"two\"\nthree\n4"] ["one \"two\"\nthree 4"]]
+    ] "parses mixed arrays without grouping values by line" [
+        expects -> ["one" "two" "three" 4] = parse.data source
+    ]
+
+    it.async.cases: #[
+        args: [source]
+        rows: [[{one ["two" three] 4}] ["one\n[\"two\" three]\n4"]]
+    ] "preserves an explicitly bracketed nested array" [
+        expects -> ["one" ["two" "three"] 4] = parse.data source
+    ]
+
+    it.async.cases: #[
+        args: [source]
+        rows: [[{name: John surname: Doe}] ["name: John\nsurname: Doe"]]
+    ] "uses labels as dictionary keys and bare words as strings" [
+        expected: #[name: "John" surname: "Doe"]
+        expects -> expected = parse.data source
+    ]
+
+    it.async "parses dictionaries nested several levels deep" [
+        parsed: parse.data {
+            name: John
+            address: [country: Spain location: [region: Andalucia city: Granada]]
+        }
+        expected: #[name: "John" address: #[country: "Spain" location: #[region: "Andalucia" city: "Granada"]]]
+        expects -> expected = parsed
+    ]
+
+    it.async "parses an array as a dictionary field" [
+        parsed: parse.data {info: [age: 35 likes: [pizza spaghetti steak]]}
+        expects -> ["pizza" "spaghetti" "steak"] = parsed\info\likes
+    ]
+
+    it.async "parses sibling dictionaries as array elements" [
+        parsed: parse.data {
+            [
+                name: John
+                surname: Doe
+            ]
+            [name: Jane surname: Doe]
+        }
+        expected: @[#[name: "John" surname: "Doe"] #[name: "Jane" surname: "Doe"]]
+        expects -> expected = parsed
+    ]
+]
