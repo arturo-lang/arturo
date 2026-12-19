@@ -23,4 +23,14 @@ describe "div with :quantity :quantity" [
         actual: do expression
         expects -> expected = actual
     ]
+
+    it.async.cases: #[
+        args: [dividend expected]
+        rows: [
+            [15`m 7.5`m] [15`m2 7.5`m2] [15`m3 7.5`m3] [15`g 7.5`g]
+            [15`kph 7.5`kph] [15`kph/h 7.5`kph/h] [15`N 7.5`N] [15`Pa 7.5`Pa]
+        ]
+    ] "preserves the fractional magnitude and unit when dividing by an integer" [
+        expects -> expected = dividend / 2
+    ]
 ]

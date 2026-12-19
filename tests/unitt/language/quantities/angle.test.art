@@ -19,8 +19,6 @@ describe "angle" [
 
         expects -> every? angleSet -> x -> not? conforms? x `degC
 
-        ; once we find a way to support the `pi` value
-        ; as part of a quantity value, this can be re-enabled
 
     ]
 
@@ -34,5 +32,13 @@ describe "angle" [
         expects -> every? [ `gradian `gradians ] => equal? & `grad
         expects -> every? [ `arcminute `arcminutes ] => equal? & `arcmin
         expects -> every? [ `arcsecond `arcseconds ] => equal? & `arcsec
+    ]
+
+    it.async.cases: #[
+        args: [angle divisor]
+        rows: [[1`deg 180] [1`grad 200] [1`arcmin 10800] [1`arcsec 648000]]
+    ] "converts angular units to radians within rounding tolerance" [
+        radians: scalar convert angle `rad
+        expects -> 0.0000001 > abs radians - (pi / divisor)
     ]
 ]

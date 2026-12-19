@@ -51,8 +51,6 @@ describe "illuminance" [
 
     it.async "compares equivalent units" [
         expects -> 1`lx   =   1`cd/m2
-        ; once we find a way to support the `pi` value
-        ; as part of a quantity value, this can be re-enabled
 
     ]
 
@@ -78,5 +76,10 @@ describe "illuminance" [
     it.async "resolves alternative unit names" [
         expects -> every? [ `lux `luxes ] => equal? & `lx
         expects -> every? [ `lambert `lamberts ] => equal? & `Lb
+    ]
+
+    it.async "converts a lambert to candelas per square centimeter" [
+        luminance: scalar convert 1`Lb `cd/cm2
+        expects -> 0.0000001 > abs luminance - (1 / pi)
     ]
 ]
