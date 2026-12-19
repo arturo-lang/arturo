@@ -1,0 +1,176 @@
+describe "do scope" [
+    it.async "makes nested ordinary do bindings visible to their caller" [
+        result: do [
+            a: 9
+            do [
+                b: 4
+                x: a + b
+                do [y: x + b]
+            ]
+            @[a b x y]
+        ]
+        expects -> [9 4 13 17] = result
+    ]
+
+    it.async "returns a scoped value without exporting its bindings" [
+        kept: 1
+        value: do.scoped [
+            kept: 41
+            local: true
+            helper: function [x][x + kept]
+            helper 1
+        ]
+        expects -> 42 = value
+        expects -> 1 = kept
+        expects -> not? set? 'local
+        expects -> not? set? 'helper
+    ]
+
+    it.async "restores a scoped binding after nested scopes and errors" [
+        kept: 1
+        result: do.scoped [
+            kept: 2
+            do.scoped [kept: 3]
+            before: kept
+            problem: try [do.scoped [kept: 4 throw "ouch"]]
+            @[before error? problem kept]
+        ]
+        expected: @[2 true 2]
+        expects -> expected = result
+        expects -> 1 = kept
+    ]
+
+    it.async "starts each scoped repetition with the caller's binding" [
+        kept: 1
+        seen: new []
+        do.times:3 .scoped [kept: kept + 1 append 'seen kept]
+        expects -> [2 2 2] = seen
+        expects -> 1 = kept
+    ]
+
+    it.async "preserves in-place changes made by a scoped block" [
+        changed: #[a: 1]
+        do.scoped [changed\a: 2]
+        expects -> 2 = changed\a
+    ]
+
+    it.async "returns from the enclosing function when a scoped block returns" [
+        firstEven: function [items][
+            found: "none"
+            loop items 'item [
+                do.scoped [found: item if even? item -> return ~"|item|!"]
+            ]
+            found
+        ]
+        expects -> "4!" = firstEven [1 3 4 5]
+        expects -> "none" = firstEven [1 3]
+    ]
+
+    it.async "continues and breaks the enclosing loop from a scoped block" [
+        kept: 1
+        visited: new []
+        loop 1..5 'number [
+            do.scoped [
+                if number = 2 -> continue
+                if number = 4 -> break
+                kept: number
+            ]
+            'visited ++ @[@[number kept]]
+        ]
+        expects -> [[1 1] [3 1]] = visited
+        expects -> 1 = kept
+    ]
+
+    it.async "keeps method locals scoped while allowing updates through this" [
+        define :scopedCounter [
+            init: method [][\total: 0]
+            add: method [n][
+                double: n * 2
+                do.scoped [
+                    double: double + 1
+                    \total: \total + double
+                ]
+                @[double \total]
+            ]
+        ]
+        counter: to :scopedCounter []!
+        expects -> [10 11] = counter\add 5
+    ]
+
+    it.async "applies the same scope rules to string code" [
+        kept: 1
+        result: do.scoped "kept: 10 kept + 1"
+        expects -> 11 = result
+        expects -> 1 = kept
+    ]
+]
+
+describe "scoped iterators" [
+    it.async "isolates a loop's bindings for each item and respects control flow" [
+        sum: 0
+        seen: new []
+        loop.scoped 1..4 'item [
+            sum: sum + item
+            half: item / 2
+            if item = 2 -> continue
+            if item = 4 -> break
+            append 'seen sum
+        ]
+        expects -> [1 3] = seen
+        expects -> 0 = sum
+        expects -> not? set? 'half
+    ]
+
+    it.async "isolates bindings for indexed block and dictionary iteration" [
+        sum: 0
+        seen: new []
+        loop.scoped.with:'index ["a" "b"] [item][sum: index 'seen ++ @[@[sum item]]]
+        loop.scoped #[a: 1 b: 2] [key value][sum: value 'seen ++ @[@[key sum]]]
+        expects -> [[0 "a"] [1 "b"] ["a" 1] ["b" 2]] = seen
+        expects -> 0 = sum
+    ]
+
+    it.async "restores the caller's state after a nested scoped iterator" [
+        sum: 0
+        seen: new []
+        loop.scoped 1..2 'i [
+            sum: i
+            loop.scoped 1..2 'j [sum: sum + j]
+            append 'seen sum
+        ]
+        expects -> [1 2] = seen
+        expects -> 0 = sum
+    ]
+
+    it.async "returns directly from a function through a scoped iterator" [
+        firstBig: function [items][
+            loop.scoped items 'item [sum: item if sum > 2 -> return sum]
+            "none"
+        ]
+        expects -> 3 = firstBig [1 2 3 4]
+        expects -> "none" = firstBig [1 2]
+    ]
+
+    it.async "isolates assignments from a series of scoped iterator actions" [
+        sum: 0
+        expectMap: map.scoped 1..3 'n [sum: n * 10 sum + 1]
+        expectSelect: select.scoped 1..6 'n [sum: n % 2 sum = 0]
+        expectFilter: filter.scoped 1..6 'n [sum: n % 2 sum = 0]
+        expectFold: fold.scoped 1..4 [x y][sum: x * y sum + 1]
+        expectArrange: arrange.scoped [3 1 2] 'n [sum: neg n sum]
+        expectEvery: every?.scoped 1..3 'n [sum: n sum > 0]
+        expectSome: some?.scoped 1..3 'n [sum: n sum > 5]
+        expectEnumerate: enumerate.scoped 1..5 'n [sum: n odd? sum]
+        expectMaximum: maximum.scoped 1..5 'n [sum: neg n sum]
+        expects -> [11 21 31] = expectMap
+        expects -> [2 4 6] = expectSelect
+        expects -> [1 3 5] = expectFilter
+        expects -> 41 = expectFold
+        expects -> [3 2 1] = expectArrange
+        expects -> expectEvery
+        expects -> not? expectSome
+        expects -> 3 = expectEnumerate
+        expects -> 1 = expectMaximum
+        expects -> 0 = sum
+    ]
+]
