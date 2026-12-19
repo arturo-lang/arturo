@@ -190,6 +190,23 @@ jobs:
                     echo "$HOME/.arturo/packages/bin" >> "$GITHUB_PATH"
                 fi
 
+            - if: env.arturoCanRun == 'true' && matrix.os == 'freebsd' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+              name: Stage Snapshot for FreeBSD
+              uses: actions/checkout@v6
+              with:
+                repository: RickBarretto/unitt-snapshot
+                ref: v1.0.0
+                path: snapshot-source
+                persist-credentials: false
+
+            - if: env.arturoCanRun == 'true' && matrix.os == 'freebsd' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+              name: Stage Snapshot package metadata for FreeBSD
+              shell: bash
+              run: |
+                curl --fail --silent --show-error --location --retry 2 \
+                    https://snapshot.pkgr.art/1.0.0/spec \
+                    --output "$GITHUB_WORKSPACE/snapshot-source/1.0.0.art"
+
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Set up Unitt and Snapshot
               id: unitt
@@ -198,17 +215,24 @@ jobs:
                 version: '4.0.1'
                 # Unitt 4.0.1 has no Windows ARM64 bundle.
                 distribution: ${{ matrix.os == 'windows' && matrix.arch == 'arm64' && 'script' || 'bundled' }}
-                plugins: 'snapshot@1.0.0'
+                plugins: ${{ matrix.os != 'freebsd' && 'snapshot@1.0.0' || '' }}
                 freebsd: ${{ matrix.os == 'freebsd' }}
 
             - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt
               timeout-minutes: 15
               run: |
+                set -e
                 if [ "${{ matrix.os }}" = "freebsd" ]; then
                     # Resolve the action's shared staging directory inside the guest.
                     stage="$(basename "$(dirname "${{ steps.unitt.outputs.bin-dir }}")")"
                     export PATH="$GITHUB_WORKSPACE/$stage/bin:$PATH"
+                    # Use the source staged on the host because the guest download can fail.
+                    snapshot_cache="$HOME/.arturo/packages/cache/snapshot/1.0.0"
+                    snapshot_specs="$HOME/.arturo/packages/specs/snapshot"
+                    mkdir -p "$snapshot_cache" "$snapshot_specs"
+                    cp -R "$GITHUB_WORKSPACE/snapshot-source/info.art" "$GITHUB_WORKSPACE/snapshot-source/src" "$snapshot_cache/"
+                    cp "$GITHUB_WORKSPACE/snapshot-source/1.0.0.art" "$snapshot_specs/"
                 fi
                 export UNITT_SNAPSHOT_DIR=tests/unitt
                 cd $GITHUB_WORKSPACE/arturo
