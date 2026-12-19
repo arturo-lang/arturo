@@ -191,33 +191,25 @@ jobs:
                 fi
 
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
-              name: Install Unitt and Snapshot
-              timeout-minutes: 5
-              run: |
-                package_bin="$HOME/.arturo/packages/bin"
-                extension=""
-                if [ "${{ matrix.os }}" = "windows" ]; then
-                    package_bin="$USERPROFILE/.arturo/packages/bin"
-                    extension=".bat"
-                fi
-
-                # The package installer can return success after a download error.
-                for delay in 0 5 15; do
-                    sleep "$delay"
-                    if arturo -p install unitt 4.0.0 && [ -f "$package_bin/unitt$extension" ] &&
-                       arturo -p install snapshot 1.0.0 && [ -f "$package_bin/snapshot$extension" ]; then
-                        exit 0
-                    fi
-                done
-                echo "Installation failed to create Unitt and Snapshot launchers in $package_bin" >&2
-                exit 1
+              name: Set up Unitt and Snapshot
+              id: unitt
+              uses: RickBarretto/setup-unitt@v0.1
+              with:
+                version: '4.0.1'
+                # Unitt 4.0.1 has no Windows ARM64 bundle.
+                distribution: ${{ matrix.os == 'windows' && matrix.arch == 'arm64' && 'script' || 'bundled' }}
+                plugins: 'snapshot@1.0.0'
+                freebsd: ${{ matrix.os == 'freebsd' }}
 
             - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt
               timeout-minutes: 15
               run: |
-                # (FreeBSD runs in a VM: $GITHUB_PATH doesn't reach it)
-                export PATH="$HOME/.arturo/packages/bin:$PATH"
+                if [ "${{ matrix.os }}" = "freebsd" ]; then
+                    # Resolve the action's shared staging directory inside the guest.
+                    stage="$(basename "$(dirname "${{ steps.unitt.outputs.bin-dir }}")")"
+                    export PATH="$GITHUB_WORKSPACE/$stage/bin:$PATH"
+                fi
                 export UNITT_SNAPSHOT_DIR=tests/unitt
                 cd $GITHUB_WORKSPACE/arturo
                 if ! unitt --output failures; then
@@ -230,7 +222,6 @@ jobs:
               shell: pwsh
               working-directory: arturo
               run: |
-                $env:PATH = "$env:USERPROFILE\.arturo\packages\bin;$env:PATH"
                 $env:UNITT_SNAPSHOT_DIR = "tests/unitt"
                 unitt --output failures
 
