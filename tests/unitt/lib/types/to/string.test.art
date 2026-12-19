@@ -148,28 +148,19 @@ describe "to :string" [
         expects -> (to :string "hello") = "hello"
     ]
 
-    it.async ":string => :symbol" [
-        ; Unable to parse here?
-        ;
-        ; expects -> equal? "=>" to :string first [=>]
-        ; expects -> equal? "->" to :string first [->]
-        ; expects -> equal? "!" to :string first [!]
-        ; expects -> equal? "!!" to :string first [!!]
-        ; expects -> equal? "\\" to :string first [\\]
-        ; expects -> equal? "\\\\" to :string first [\\\\]
-        ; expects -> equal? "|" to :string first [|]
-        ; expects -> equal? "|-" to :string first [|-]
-        ; expects -> equal? "|=" to :string first [|=]
-        ; expects -> equal? ":" to :string first [:]
-        ; expects -> equal? "::" to :string first [::]
-        ; expects -> equal? "||" to :string first [||]
-        
-        ; Error: Found extraneous block symbol: closing square bracket (`]`) ???
-        ;
-        ; expects -> equal? "<|" to :string first [<|] 
-        ; expects -> equal? "|>" to :string first [|>] 
-        ; expects -> equal? "<|>" to :string first [<|>] 
+    it.async.cases: #[
+        args: [glyph]
+        rows: [
+            ["=>"] ["->"] ["!"] ["!!"] ["\\"] ["\\\\"] ["|"] ["|-"]
+            ["|="] [":"] ["::"] ["||"] ["<|"] ["|>"] ["<|>"]
+        ]
+    ] "returns the original glyph for symbols with parser syntax" [
+        symbol: to :symbol glyph
+        expects -> symbol? symbol
+        expects -> glyph = to :string symbol
+    ]
 
+    it.async "returns the original glyph for literal symbols" [
         expects -> equal? "<=" to :string first [<=]
         expects -> equal? "<=>" to :string first [<=>]
         expects -> equal? "<<=" to :string first [<<=]
