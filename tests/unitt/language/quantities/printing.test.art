@@ -1,0 +1,10 @@
+describe "printing" [
+    it.async "formats unit symbols and dimensionless results" [
+        expects -> "1 b" = to :string 1`barn
+        expects -> "1 bit" = to :string 1`bit
+        expects -> "1 kbit" = to :string 1`kb
+        expects -> "1 B" = to :string 1`B
+        expects -> "2.5" = to :string 10`m / 4`m
+        expects -> "3 m" = to :string 3`m
+    ]
+]

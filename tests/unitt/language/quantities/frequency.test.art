@@ -1,0 +1,78 @@
+describe "frequency" [
+    lifetime.each [
+        frequencySet: [
+
+            1`Hz
+
+            ; Other custom frequency units
+            ; time ^ -1
+
+            1`1/s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? frequencySet => frequency?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EHz 1`PHz (10 ^ 3)]
+            @[1`PHz 1`THz (10 ^ 3)]
+            @[1`THz 1`GHz (10 ^ 3)]
+            @[1`GHz 1`MHz (10 ^ 3)]
+            @[1`MHz 1`kHz (10 ^ 3)]
+            @[1`kHz 1`hHz 10]
+            @[1`hHz 1`daHz 10]
+            @[1`daHz 1`Hz 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dHz 1`Hz 10]
+            @[1`cHz 1`dHz 10]
+            @[1`mHz 1`cHz 10]
+            @[1`uHz 1`mHz (10 ^ 3)]
+            @[1`nHz 1`uHz (10 ^ 3)]
+            @[1`pHz 1`nHz (10 ^ 3)]
+            @[1`fHz 1`pHz (10 ^ 3)]
+            @[1`aHz 1`fHz (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`Hz   =   1`1/s
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? frequencySet => conforms? `Hz
+
+        expects -> every? frequencySet -> x -> not? conforms? x `t
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`Hz convert 1`1/s `Hz
+        expects -> same? 1`Hz 1`1/s --> `Hz
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`Hz in `Hz 1`1/s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? frequencySet -> x -> 'frequency = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `hertz ] => equal? & `Hz
+    ]
+]

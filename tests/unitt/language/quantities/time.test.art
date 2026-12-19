@@ -1,0 +1,146 @@
+describe "time" [
+    lifetime.each [
+        timeSet: [
+
+            1`as  1`fs  1`ps 1`ns
+            1`us  1`ms  1`cs 1`ds
+            1`s   1`das 1`hs 1`ks
+            1`Ms  1`Gs  1`Ts 1`Ps
+            1`Es
+
+            1`min 1`h
+            1`day 1`wk
+            1`mo 1`yr
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? timeSet => time?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 10`seconds  =    8`seconds + 2
+        expects -> 10`seconds  =  7.5`seconds + 2.5
+        expects -> 10`seconds  = 15:2`seconds + 5:2
+
+        expects -> 5`seconds   =    8`seconds - 3
+        expects -> 5`seconds   =  7.5`seconds - 2.5
+        expects -> 5`seconds   = 15:2`seconds - 5:2
+
+        expects -> 30`seconds  = 15`seconds * 2
+        expects -> 30`seconds  = 60`seconds * 1:2
+
+        expects -> 30`seconds  = 60`seconds /  2
+        expects -> 30`seconds  = 60`seconds // 2
+
+        expects -> 10`seconds  =  8`seconds + 2`seconds
+        expects ->  8`seconds  = 10`seconds - 2`seconds
+
+        expects -> 100`seconds = 40`seconds + 1`minute
+        expects ->  20`seconds = 80`seconds - 1`minute
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`das 1`s 10]
+            @[1`hs 1`das 10]
+            @[1`ks 1`hs 10]
+            @[1`Ms 1`ks (10 ^ 3)]
+            @[1`Gs 1`Ms (10 ^ 3)]
+            @[1`Ts 1`Gs (10 ^ 3)]
+            @[1`Ps 1`Ts (10 ^ 3)]
+            @[1`Es 1`Ps (10 ^ 3)]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`as 1`fs (10 ^ 3)]
+            @[1`fs 1`ps (10 ^ 3)]
+            @[1`ps 1`ns (10 ^ 3)]
+            @[1`ns 1`us (10 ^ 3)]
+            @[1`us 1`ms (10 ^ 3)]
+            @[1`ms 1`cs 10]
+            @[1`cs 1`ds 10]
+            @[1`ds 1`s 10]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "conversion" [
+        expects -> 1`minute = 60`seconds
+        expects ->   1`hour = 60`minutes
+        expects ->    1`day = 24`hours
+        expects ->   1`week = 7`days
+        expects ->  1`month > 4`weeks
+        expects ->  1`month < 5`weeks
+        expects ->   1`year = 12`months
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  6`min.h = 3`min * 2`hour
+        expects ->  1`min/h = 3`min / 3`hour
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? timeSet => conforms? `weeks
+
+        expects -> every? timeSet -> x -> not? conforms? x `m
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 60`seconds convert 1`minute `seconds
+        expects -> same? 60`seconds 1`minute --> `seconds
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 60`seconds in `seconds 1`minute
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? timeSet -> x -> 'time = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? timeSet -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        specify.symbol: "💀" .describes: "eternity" 'eternity 3.5`months
+
+        expects -> (to :literal "eternity") = property 1`eternity
+        expects -> "1 💀" = ~"|1`eternity|"
+        expects -> "31:2`💀" = express 15.5`eternity
+        expects -> 3.5`months = 1`eternity --> `months
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `minute = units 100`minutes
+        expects -> `week   = units 100`weeks
+        expects -> `year   = units 100`years
+
+        expects -> `month <> units 100`years
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [`second `seconds] => equal? & `s
+
+        expects -> every? [`minute `minutes] => equal? & `min
+
+        expects -> every? [`hour `hours `hr `hrs] => equal? & `h
+
+        expects -> equal? `day `days
+
+        expects -> every? [`week `weeks] => equal? & `wk
+
+        expects -> every? [`month `months] => equal? & `mo
+
+        expects -> every? [`year `years] => equal? & `yr
+    ]
+]

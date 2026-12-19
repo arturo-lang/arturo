@@ -1,0 +1,79 @@
+describe "current" [
+    lifetime.each [
+        currentSet: [
+
+            1`A         1`statA
+            1`abA       1`Bi
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? currentSet => current?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EA 1`PA (10 ^ 3)]
+            @[1`PA 1`TA (10 ^ 3)]
+            @[1`TA 1`GA (10 ^ 3)]
+            @[1`GA 1`MA (10 ^ 3)]
+            @[1`MA 1`kA (10 ^ 3)]
+            @[1`kA 1`hA 10]
+            @[1`hA 1`daA 10]
+            @[1`daA 1`A 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dA 1`A 10]
+            @[1`cA 1`dA 10]
+            @[1`mA 1`cA 10]
+            @[1`uA 1`mA (10 ^ 3)]
+            @[1`nA 1`uA (10 ^ 3)]
+            @[1`pA 1`nA (10 ^ 3)]
+            @[1`fA 1`pA (10 ^ 3)]
+            @[1`aA 1`fA (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`abA =   10`A
+        expects -> 1`Bi  =   10`A
+
+        expects -> (~"|1`statA --> `A |") =   "3226034023892129/9671406556917033397649408 A"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? currentSet => conforms? `A
+
+        expects -> every? currentSet -> x -> not? conforms? x `J
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 10`A convert 1`Bi `A
+        expects -> same? 10`A 1`Bi --> `A
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 10`A in `A 1`Bi
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? currentSet -> x -> 'current = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `amp `amps `ampere `amperes ] => equal? & `A
+        expects -> every? [ `abampere `abamperes ] => equal? & `abA
+        expects -> every? [ `biot `biots ] => equal? & `Bi
+    ]
+]

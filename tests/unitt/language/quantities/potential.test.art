@@ -1,0 +1,83 @@
+describe "potential" [
+    lifetime.each [
+        potentialSet: [
+
+            1`V         1`statV         1`abV
+
+            ; Other custom potential units
+            ; power / current
+
+            1`W/A
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? potentialSet => potential?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EV 1`PV (10 ^ 3)]
+            @[1`PV 1`TV (10 ^ 3)]
+            @[1`TV 1`GV (10 ^ 3)]
+            @[1`GV 1`MV (10 ^ 3)]
+            @[1`MV 1`kV (10 ^ 3)]
+            @[1`kV 1`hV 10]
+            @[1`hV 1`daV 10]
+            @[1`daV 1`V 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dV 1`V 10]
+            @[1`cV 1`dV 10]
+            @[1`mV 1`cV 10]
+            @[1`uV 1`mV (10 ^ 3)]
+            @[1`nV 1`uV (10 ^ 3)]
+            @[1`pV 1`nV (10 ^ 3)]
+            @[1`fV 1`pV (10 ^ 3)]
+            @[1`aV 1`fV (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`V   =   1`W/A
+
+        expects -> (~"|1`statV --> `V |") =   "299.792458 V"
+        expects -> (~"|1`abV   --> `V |") =   "1e-8 V"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? potentialSet => conforms? `V
+
+        expects -> every? potentialSet -> x -> not? conforms? x `A
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`V convert 1`W/A `V
+        expects -> same? 1`V 1`W/A --> `V
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`V in `V 1`W/A
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? potentialSet -> x -> 'potential = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `volt `volts ] => equal? & `V
+        expects -> every? [ `statvolt `statvolts ] => equal? & `statV
+        expects -> every? [ `abvolt `abvolts ] => equal? & `abV
+    ]
+]

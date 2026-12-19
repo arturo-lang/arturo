@@ -1,0 +1,78 @@
+describe "kinematicViscosity" [
+    lifetime.each [
+        kinematicViscositySet: [
+
+            1`St
+
+            ; Other custom kinematicViscosity units
+            ; area / time
+
+            1`m2/s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? kinematicViscositySet => kinematicViscosity?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`ESt 1`PSt (10 ^ 3)]
+            @[1`PSt 1`TSt (10 ^ 3)]
+            @[1`TSt 1`GSt (10 ^ 3)]
+            @[1`GSt 1`MSt (10 ^ 3)]
+            @[1`MSt 1`kSt (10 ^ 3)]
+            @[1`kSt 1`hSt 10]
+            @[1`hSt 1`daSt 10]
+            @[1`daSt 1`St 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dSt 1`St 10]
+            @[1`cSt 1`dSt 10]
+            @[1`mSt 1`cSt 10]
+            @[1`uSt 1`mSt (10 ^ 3)]
+            @[1`nSt 1`uSt (10 ^ 3)]
+            @[1`pSt 1`nSt (10 ^ 3)]
+            @[1`fSt 1`pSt (10 ^ 3)]
+            @[1`aSt 1`fSt (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`St   =   1`cm2/s
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? kinematicViscositySet => conforms? `St
+
+        expects -> every? kinematicViscositySet -> x -> not? conforms? x `h
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`St convert 1`cm2/s `St
+        expects -> same? 1`St 1`cm2/s --> `St
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`St in `St 1`cm2/s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? kinematicViscositySet -> x -> "kinematic viscosity" = to :string property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `stokes ] => equal? & `St
+    ]
+]

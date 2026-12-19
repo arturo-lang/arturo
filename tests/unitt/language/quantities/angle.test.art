@@ -1,0 +1,38 @@
+describe "angle" [
+    lifetime.each [
+        angleSet: [
+
+            1`rad       1`deg       1`grad
+            1`arcmin    1`arcsec
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? angleSet => angle?
+
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? angleSet => conforms? `deg
+
+        expects -> every? angleSet -> x -> not? conforms? x `degC
+
+        ; once we find a way to support the `pi` value
+        ; as part of a quantity value, this can be re-enabled
+
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? angleSet -> x -> 'angle = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `radian `radians ] => equal? & `rad
+        expects -> every? [ `degree `degrees ] => equal? & `deg
+        expects -> every? [ `gradian `gradians ] => equal? & `grad
+        expects -> every? [ `arcminute `arcminutes ] => equal? & `arcmin
+        expects -> every? [ `arcsecond `arcseconds ] => equal? & `arcsec
+    ]
+]

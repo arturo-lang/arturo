@@ -1,0 +1,62 @@
+describe "temperature" [
+    lifetime.each [
+        temperatureSet: [
+
+            1`K         1`degC
+            1`degF      1`degR
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? temperatureSet => temperature?
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> "274.1 K"     = ~"|1`oC --> `K|"
+        expects -> "255.9 K"     = ~"|1`oF --> `K|"
+        expects -> "0.6 K"       = ~"|1`oR --> `K|"
+
+        ; (prefixed units)
+        expects -> "1 K"         = ~"|1000`mK --> `K|"
+        expects -> "1000 mK"     = ~"|1`K --> `mK|"
+        expects -> (neg 273.149) = scalar in`degC 1`mK
+        expects -> (neg 272.15)  = scalar 1000`mK --> `degC
+        expects -> 273150        = scalar in`mK 0`degC
+        expects -> 1340.33       = scalar in`degF 1`kK
+    ]
+
+    it.async "comparisons" [
+        expects -> 0`degC = 32`degF
+        expects -> 0`degC = 273.15`K
+        expects -> 32`degF = 0`degC
+        expects -> 273.15`K = 0`degC
+        expects -> 0`degR = 0`K
+        expects -> not? 0`degC = 0`K
+        expects -> not? 0`degC < 1`K
+        expects -> 1`K < 0`degC
+        expects -> 0`degC < 33`degF
+        expects -> not? 1`K > 0`degC
+        expects -> 0`degC > 1`K
+        expects -> 33`degF > 0`degC
+        expects -> 1`m < 2`m
+        expects -> 100`cm = 1`m
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? temperatureSet => conforms? `K
+
+        expects -> every? temperatureSet -> x -> not? conforms? x `t
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? temperatureSet -> x -> 'temperature = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `oC `celsius ] => equal? & `degC
+        expects -> every? [ `oF `fahrenheit ] => equal? & `degF
+        expects -> every? [ `oR `rankine ] => equal? & `degR
+    ]
+]

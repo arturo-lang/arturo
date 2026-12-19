@@ -1,0 +1,16 @@
+describe "powers" [
+    it.async "updates magnitudes and units when raised to a power" [
+        expects -> "4 m²" = to :string 2`m ^ 2
+        expects -> "8 m³" = to :string 2`m ^ 3
+        expects -> "1" = to :string 2`m ^ 0
+        expects -> "0.5 m⁻¹" = to :string 2`m ^ neg 1
+        expects -> "0.25 m⁻²" = to :string 2`m ^ neg 2
+        expects -> "1" = to :string (2`m ^ neg 2) * 2`m ^ 2
+
+        a: 2`m
+        'a ^ neg 1
+        expects -> "0.5 m⁻¹" = to :string a
+
+        expects -> "0.5 s/m" = to :string 2`m/s ^ neg 1
+    ]
+]

@@ -1,0 +1,133 @@
+describe "force" [
+    lifetime.each [
+        forceSet: [
+
+            1`N         1`dyn       1`lbf
+            1`kgf       1`pdl
+
+            ; Other custom force units
+            ; (mass * length)/(time ^ 2)
+
+            1`m.kg/s2   1`km.ton/h2
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? forceSet => force?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 3`N   = 2`N + 1
+        expects -> 3.5`N = 2`N + 1.5
+        expects -> 7.5`N = 5`N + 5:2
+
+        expects -> 1`N   = 2`N - 1
+        expects -> 0.5`N = 2`N - 1.5
+        expects -> 4.5`N = 5`N - 1:2
+
+        expects -> 30`N  = 15`N * 2
+        expects -> 7.5`N = 15`N // 2
+
+        expects -> 2`N   = 1`N + 1`N
+        expects -> 0`N   = 1`N - 1`N
+
+        expects -> 216133:196133`kgf = 1`kgf + 1`N
+        expects -> 176133:196133`kgf = 1`kgf - 1`N
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EN 1`PN (10 ^ 3)]
+            @[1`PN 1`TN (10 ^ 3)]
+            @[1`TN 1`GN (10 ^ 3)]
+            @[1`GN 1`MN (10 ^ 3)]
+            @[1`MN 1`kN (10 ^ 3)]
+            @[1`kN 1`hN 10]
+            @[1`hN 1`daN 10]
+            @[1`daN 1`N 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dN 1`N 10]
+            @[1`cN 1`dN 10]
+            @[1`mN 1`cN 10]
+            @[1`uN 1`mN (10 ^ 3)]
+            @[1`nN 1`uN (10 ^ 3)]
+            @[1`pN 1`nN (10 ^ 3)]
+            @[1`fN 1`pN (10 ^ 3)]
+            @[1`aN 1`fN (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`N       = 1`kg.m/s2
+        expects -> 1`dyn     = 1:100000`N
+        expects -> 1`lbf     = 4.44822`N
+        expects -> 1`kgf     = 9.80665`N
+        expects -> 1`pdl     = 1`lb.ft/s2
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  3`kg.m/s2  =  3`kg/s2 * 1`m
+        expects ->  4`kg.m/s2    =  3`kg.m/s2 + 1000`g.m/s2
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? forceSet => conforms? `km.m/h2
+
+        expects -> every? forceSet -> x -> not? conforms? x `m2
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1000`g.m/s2 convert 1`kg.m/s2 `g.m/s2
+        expects -> same? 1000`g.m/s2 1`kg.m/s2 --> `g.m/s2
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1000`g.m/s2 in `g.m/s2 1`kg.m/s2
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? forceSet -> x -> 'force = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? forceSet -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        specify.symbol: "🚀" .describes: "G-Force" 'gforce 9.81`m/s2 * 1`g
+
+        expects -> "g-force" = to :string property 1`gforce
+        expects -> "1 🚀" = ~"|1`gforce|"
+        expects -> "31:2`🚀" = express 15.5`gforce
+        expects -> 9.81`m.g/s2 = 1`gforce --> `m.g/s2
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `kg.m/s2  = units 100`kg.m/s2
+        expects -> `g.m/s2   = units 100`g.m/s2
+        expects -> `g.km/h2  = units 100`g.km/h2
+
+        expects -> `g.km/h2 <> units 100`kg.km/h2
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `newton `newtons ]   => equal? & `N
+        expects -> every? [ `dyne `dynes ]       => equal? & `dyn
+        expects -> every? [ `poundal `poundals ] => equal? & `pdl
+
+        expects -> equal? `poundsForce   `lbf
+        expects -> equal? `kilogramsForce `kgf
+    ]
+]

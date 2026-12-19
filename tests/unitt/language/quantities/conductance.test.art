@@ -1,0 +1,78 @@
+describe "conductance" [
+    lifetime.each [
+        conductanceSet: [
+
+            1`S
+
+            ; Other custom conductance units
+            ; current / potential
+
+            1`A/V
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? conductanceSet => conductance?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`ES 1`PS (10 ^ 3)]
+            @[1`PS 1`TS (10 ^ 3)]
+            @[1`TS 1`GS (10 ^ 3)]
+            @[1`GS 1`MS (10 ^ 3)]
+            @[1`MS 1`kS (10 ^ 3)]
+            @[1`kS 1`hS 10]
+            @[1`hS 1`daS 10]
+            @[1`daS 1`S 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dS 1`S 10]
+            @[1`cS 1`dS 10]
+            @[1`mS 1`cS 10]
+            @[1`uS 1`mS (10 ^ 3)]
+            @[1`nS 1`uS (10 ^ 3)]
+            @[1`pS 1`nS (10 ^ 3)]
+            @[1`fS 1`pS (10 ^ 3)]
+            @[1`aS 1`fS (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`S   =   1`A/V
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? conductanceSet => conforms? `S
+
+        expects -> every? conductanceSet -> x -> not? conforms? x `A
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`S convert 1`A/V `S
+        expects -> same? 1`S 1`A/V --> `S
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`S in `S 1`A/V
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? conductanceSet -> x -> 'conductance = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> `siemens = `S
+    ]
+]

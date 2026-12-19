@@ -1,0 +1,125 @@
+describe "acceleration" [
+    lifetime.each [
+        accelerationSet: [
+
+            1`Gal
+
+            ; Other custom acceleration units
+            ; length * (time ^ -2)
+
+            1`mm/s2      1`mach/h      1`mph/s
+            1`px/day2    1`in/s2      1`yd/s2
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? accelerationSet => acceleration?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 3`kph/h   = 2`kph/h + 1
+        expects -> 3.5`kph/h = 2`kph/h + 1.5
+        expects -> 7.5`kph/h = 5`kph/h + 5:2
+
+        expects -> 1`kph/h   = 2`kph/h - 1
+        expects -> 0.5`kph/h = 2`kph/h - 1.5
+        expects -> 4.5`kph/h = 5`kph/h - 1:2
+
+        expects -> 30`kph/h  = 15`kph/h * 2
+        expects -> 7.5`kph/h = 15`kph/h // 2
+
+        expects -> 2`kph/h   = 1`kph/h + 1`kph/h
+        expects -> 0`kph/h   = 1`kph/h - 1`kph/h
+
+        expects -> 4.6`kph/h       = 1`kph/h + 1`mps/h
+        expects -> (neg 2.6`kph/h) = 1`kph/h - 1`mps/h
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Em/s2 1`Pm/s2 (10 ^ 3)]
+            @[1`Pm/s2 1`Tm/s2 (10 ^ 3)]
+            @[1`Tm/s2 1`Gm/s2 (10 ^ 3)]
+            @[1`Gm/s2 1`Mm/s2 (10 ^ 3)]
+            @[1`Mm/s2 1`km/s2 (10 ^ 3)]
+            @[1`km/s2 1`hm/s2 10]
+            @[1`hm/s2 1`dam/s2 10]
+            @[1`dam/s2 1`m/s2 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dm/s2 1`m/s2 10]
+            @[1`cm/s2 1`dm/s2 10]
+            @[1`mm/s2 1`cm/s2 10]
+            @[1`um/s2 1`mm/s2 (10 ^ 3)]
+            @[1`nm/s2 1`um/s2 (10 ^ 3)]
+            @[1`pm/s2 1`nm/s2 (10 ^ 3)]
+            @[1`fm/s2 1`pm/s2 (10 ^ 3)]
+            @[1`am/s2 1`fm/s2 (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`Gal     =   1`cm/s2
+        expects -> 1`m/s2    =   12960`km/h2
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  6`mps.yd2/s  =  3`mps/s * 2`yd2
+        expects ->  8`mps/s    =  3`mps/s + 18`kph/s
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? accelerationSet => conforms? `km/h2
+
+        expects -> every? accelerationSet -> x -> not? conforms? x `m2
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 12960`kph/h convert 1`mps/s `kph/h
+        expects -> same? 12960`kph/h 1`mps/s --> `kph/h
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 12960`kph/h in `kph/h 1`mps/s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? accelerationSet -> x -> 'acceleration = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? accelerationSet -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        specify.symbol: "🌎" .describes: "Earth's gravity acceleration" 'earth 9.81`m/s2
+
+        expects -> "earth's gravity acceleration" = to :string property 1`earth
+        expects -> "1 🌎" = ~"|1`earth|"
+        expects -> "31:2`🌎" = express 15.5`earth
+        expects -> 9.81`m/s2 = 1`earth --> `m/s2
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `kph/h    = units 100`kph/h
+        expects -> `mph/h     = units 100`mph/h
+        expects -> `mps/s     = units 100`mps/s
+
+        expects -> `m/s2 <> units 100`m/h2
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `galileo `galileos ] => equal? & `Gal
+    ]
+]

@@ -1,0 +1,74 @@
+describe "dataTransferRate" [
+    lifetime.each [
+        angularVelocitySet: [
+
+            1`bps
+
+            ; Other custom dataTransferRate units
+            ; information / time
+
+            1`bits/s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? angularVelocitySet => dataTransferRate?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Ebps 1`Pbps (10 ^ 3)]
+            @[1`Pbps 1`Tbps (10 ^ 3)]
+            @[1`Tbps 1`Gbps (10 ^ 3)]
+            @[1`Gbps 1`Mbps (10 ^ 3)]
+            @[1`Mbps 1`kbps (10 ^ 3)]
+            @[1`kbps 1`hbps 10]
+            @[1`hbps 1`dabps 10]
+            @[1`dabps 1`bps 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dbps 1`bps 10]
+            @[1`cbps 1`dbps 10]
+            @[1`mbps 1`cbps 10]
+            @[1`ubps 1`mbps (10 ^ 3)]
+            @[1`nbps 1`ubps (10 ^ 3)]
+            @[1`pbps 1`nbps (10 ^ 3)]
+            @[1`fbps 1`pbps (10 ^ 3)]
+            @[1`abps 1`fbps (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`bps   =   1`bit/s
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? angularVelocitySet => conforms? `bps
+
+        expects -> every? angularVelocitySet -> x -> not? conforms? x `kph
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`bps convert 1`bit/s `bps
+        expects -> same? 1`bps 1`bit/s --> `bps
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`bps in `bps 1`bit/s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? angularVelocitySet -> x -> "data-transfer rate" = to :string property x
+    ]
+]

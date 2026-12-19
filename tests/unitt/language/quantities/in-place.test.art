@@ -1,0 +1,52 @@
+describe "in-place operations" [
+    it.async "updates quantities and leaves source conversions independent" [
+        x: 1`m
+        add 'x 1`m
+        expects -> "200 cm" = to :string x --> `cm
+        expects -> 200`cm = x
+
+        x: 1`m
+        add 'x 1
+        expects -> "200 cm" = to :string x --> `cm
+
+        x: 3`m
+        sub 'x 1`m
+        expects -> "200 cm" = to :string x --> `cm
+
+        x: 3`m
+        sub 'x 1
+        expects -> "200 cm" = to :string x --> `cm
+
+        x: 1`m
+        mul 'x 3
+        expects -> "300 cm" = to :string x --> `cm
+
+        x: 6`m
+        div 'x 3
+        expects -> "200 cm" = to :string x --> `cm
+
+        x: 1`m
+        inc 'x
+        expects -> "200 cm" = to :string x --> `cm
+
+        x: 3`m
+        dec 'x
+        expects -> "200 cm" = to :string x --> `cm
+
+        x: 1`m
+        neg 'x
+        expects -> "-100 cm" = to :string x --> `cm
+
+        ; ...without touching the value we converted from
+
+        x: 3`m
+        y: in`m x
+        inc 'y
+        expects -> "3 m" = to :string x
+
+        x: 3`m
+        y: x --> `m
+        inc 'y
+        expects -> "3 m" = to :string x
+    ]
+]

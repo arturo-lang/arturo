@@ -1,0 +1,83 @@
+describe "resistance" [
+    lifetime.each [
+        resistanceSet: [
+
+            1`Ohm         1`statOhm         1`abOhm
+
+            ; Other custom resistance units
+            ; potential / current
+
+            1`V/A
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? resistanceSet => resistance?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EOhm 1`POhm (10 ^ 3)]
+            @[1`POhm 1`TOhm (10 ^ 3)]
+            @[1`TOhm 1`GOhm (10 ^ 3)]
+            @[1`GOhm 1`MOhm (10 ^ 3)]
+            @[1`MOhm 1`kOhm (10 ^ 3)]
+            @[1`kOhm 1`hOhm 10]
+            @[1`hOhm 1`daOhm 10]
+            @[1`daOhm 1`Ohm 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dOhm 1`Ohm 10]
+            @[1`cOhm 1`dOhm 10]
+            @[1`mOhm 1`cOhm 10]
+            @[1`uOhm 1`mOhm (10 ^ 3)]
+            @[1`nOhm 1`uOhm (10 ^ 3)]
+            @[1`pOhm 1`nOhm (10 ^ 3)]
+            @[1`fOhm 1`pOhm (10 ^ 3)]
+            @[1`aOhm 1`fOhm (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`Ohm   =   1`V/A
+
+        expects -> (~"|1`statOhm --> `Ohm |") =   "898755178740 Ω"
+        expects -> (~"|1`abOhm   --> `Ohm |") =   "1e-9 Ω"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? resistanceSet => conforms? `Ohm
+
+        expects -> every? resistanceSet -> x -> not? conforms? x `A
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`Ohm convert 1`V/A `Ohm
+        expects -> same? 1`Ohm 1`V/A --> `Ohm
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`Ohm in `Ohm 1`V/A
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? resistanceSet -> x -> 'resistance = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `ohm `ohms ] => equal? & `Ohm
+        expects -> every? [ `statohm `statohms ] => equal? & `statOhm
+        expects -> every? [ `abohm `abohms ] => equal? & `abOhm
+    ]
+]

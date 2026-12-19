@@ -1,0 +1,623 @@
+describe "length" [
+    it.async "recognizes units of this dimension" [
+        expects -> every? [
+            1`m 1`am 1`fm 1`pm 1`nm 1`um 1`mm 1`cm 1`dm 1`dam 1`hm 1`km 1`Mm
+            1`Gm 1`Tm 1`Pm 1`Em
+
+            1`in 1`ft 1`yd 1`ftm 1`rod 1`mi 1`fur 1`nmi 1`ang 1`au 1`ly
+
+            1`px 1`apx 1`fpx 1`ppx 1`npx 1`upx 1`mpx 1`cpx 1`dpx 1`dapx 1`hpx
+            1`kpx 1`Mpx 1`Gpx 1`Tpx 1`Ppx 1`Epx
+
+            1`pt 1`apt 1`fpt 1`ppt 1`npt 1`upt 1`mpt 1`cpt 1`dpt 1`dapt 1`hpt
+            1`kpt 1`Mpt 1`Gpt 1`Tpt 1`Ppt 1`Ept
+
+            1`pc 1`apc 1`fpc 1`ppc 1`npc 1`upc 1`mpc 1`cpc 1`dpc 1`dapc 1`hpc
+            1`kpc 1`Mpc 1`Gpc 1`Tpc 1`Ppc 1`Epc
+        ] => length?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 3`m   = 2`m + 1
+        expects -> 3.5`m = 2`m + 1.5
+        expects -> 7.5`m = 5`m + 5:2
+
+        expects -> 1`m   = 2`m - 1
+        expects -> 0.5`m = 2`m - 1.5
+        expects -> 4.5`m = 5`m - 1:2
+
+        expects -> 7.5`m = 15`m // 2
+
+        expects -> 2`m    = 1`m + 1`m
+        expects -> 0`m    = 1`m - 1`m
+
+        expects -> 1.01`m = 1`m + 1`cm
+        expects -> 0.99`m = 1`m - 1`cm
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Em 1`Pm (10 ^ 3)]
+            @[1`Pm 1`Tm (10 ^ 3)]
+            @[1`Tm 1`Gm (10 ^ 3)]
+            @[1`Gm 1`Mm (10 ^ 3)]
+            @[1`Mm 1`km (10 ^ 3)]
+            @[1`km 1`hm 10]
+            @[1`hm 1`dam 10]
+            @[1`dam 1`m 10]
+            @[1`Epx 1`Ppx (10 ^ 3)]
+            @[1`Ppx 1`Tpx (10 ^ 3)]
+            @[1`Tpx 1`Gpx (10 ^ 3)]
+            @[1`Gpx 1`Mpx (10 ^ 3)]
+            @[1`Mpx 1`kpx (10 ^ 3)]
+            @[1`kpx 1`hpx 10]
+            @[1`hpx 1`dapx 10]
+            @[1`dapx 1`px 10]
+            @[1`Ept 1`Ppt (10 ^ 3)]
+            @[1`Ppt 1`Tpt (10 ^ 3)]
+            @[1`Tpt 1`Gpt (10 ^ 3)]
+            @[1`Gpt 1`Mpt (10 ^ 3)]
+            @[1`Mpt 1`kpt (10 ^ 3)]
+            @[1`kpt 1`hpt 10]
+            @[1`hpt 1`dapt 10]
+            @[1`dapt 1`pt 10]
+            @[1`Epc 1`Ppc (10 ^ 3)]
+            @[1`Ppc 1`Tpc (10 ^ 3)]
+            @[1`Tpc 1`Gpc (10 ^ 3)]
+            @[1`Gpc 1`Mpc (10 ^ 3)]
+            @[1`Mpc 1`kpc (10 ^ 3)]
+            @[1`kpc 1`hpc 10]
+            @[1`hpc 1`dapc 10]
+            @[1`dapc 1`pc 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dm 1`m 10]
+            @[1`cm 1`dm 10]
+            @[1`mm 1`cm 10]
+            @[1`um 1`mm (10 ^ 3)]
+            @[1`nm 1`um (10 ^ 3)]
+            @[1`pm 1`nm (10 ^ 3)]
+            @[1`fm 1`pm (10 ^ 3)]
+            @[1`am 1`fm (10 ^ 3)]
+            @[1`dpx 1`px 10]
+            @[1`cpx 1`dpx 10]
+            @[1`mpx 1`cpx 10]
+            @[1`upx 1`mpx (10 ^ 3)]
+            @[1`npx 1`upx (10 ^ 3)]
+            @[1`ppx 1`npx (10 ^ 3)]
+            @[1`fpx 1`ppx (10 ^ 3)]
+            @[1`apx 1`fpx (10 ^ 3)]
+            @[1`dpt 1`pt 10]
+            @[1`cpt 1`dpt 10]
+            @[1`mpt 1`cpt 10]
+            @[1`upt 1`mpt (10 ^ 3)]
+            @[1`npt 1`upt (10 ^ 3)]
+            @[1`ppt 1`npt (10 ^ 3)]
+            @[1`fpt 1`ppt (10 ^ 3)]
+            @[1`apt 1`fpt (10 ^ 3)]
+            @[1`dpc 1`pc 10]
+            @[1`cpc 1`dpc 10]
+            @[1`mpc 1`cpc 10]
+            @[1`upc 1`mpc (10 ^ 3)]
+            @[1`npc 1`upc (10 ^ 3)]
+            @[1`ppc 1`npc (10 ^ 3)]
+            @[1`fpc 1`ppc (10 ^ 3)]
+            @[1`apc 1`fpc (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`inch    = 127:5000`meters
+        expects -> 1`foot    = 12`inches
+        expects -> 1`yard    = 3`feet
+        expects -> 1`rods    = 5.5`yards
+        expects -> 1`mile    = 5280`feet
+        expects -> 1`pica    = 12`points
+        expects -> 1`point   = 1:72`inch
+        expects -> 1`pixel   = 1:96`inch
+        expects -> 1`fathom  = 2`yards
+        expects -> 1`furlong = 1:8`miles
+        expects -> 1`angstrom = to :quantity [1:10000000000 `m]
+        expects -> 1`lightYear   = 9460730472580800`m
+        expects -> 1`nauticalMile        = 1852`meters
+        expects -> 1`astronomicalUnit    = 149597870700`m
+    ]
+
+    it.async "math // area" [
+        expects -> 4`in2  = 2`in  * 2`in
+        expects -> 4`ft2  = 2`ft  * 2`ft
+        expects -> 4`yd2  = 2`yd  * 2`yd
+        expects -> 4`ftm2 = 2`ftm * 2`ftm
+        expects -> 4`rod2 = 2`rod * 2`rod
+        expects -> 4`mi2  = 2`mi * 2`mi
+        expects -> 4`fur2 = 2`fur * 2`fur
+        expects -> 4`nmi2 = 2`nmi * 2`nmi
+        expects -> 4`ang2 = 2`ang * 2`ang
+        expects -> 4`au2  = 2`au  * 2`au
+        expects -> 4`ly2  = 2`ly  * 2`ly
+        expects -> 4`px2  = 2`px  * 2`px
+        expects -> 4`pt2  = 2`pt  * 2`pt
+        expects -> 4`pc2  = 2`pc  * 2`pc
+
+        expects -> 4`am2  = 2`am  * 2`am
+        expects -> 4`fm2  = 2`fm  * 2`fm
+        expects -> 4`pm2  = 2`pm  * 2`pm
+        expects -> 4`nm2  = 2`nm  * 2`nm
+        expects -> 4`um2  = 2`um  * 2`um
+        expects -> 4`mm2  = 2`mm  * 2`mm
+        expects -> 4`cm2  = 2`cm  * 2`cm
+        expects -> 4`dm2  = 2`dm  * 2`dm
+        expects -> 4`Nom2 = 2`Nom * 2`Nom
+        expects -> 4`dam2 = 2`dam * 2`dam
+        expects -> 4`hm2  = 2`hm  * 2`hm
+        expects -> 4`km2  = 2`km  * 2`km
+        expects -> 4`Mm2  = 2`Mm  * 2`Mm
+        expects -> 4`Gm2  = 2`Gm  * 2`Gm
+        expects -> 4`Tm2  = 2`Tm  * 2`Tm
+        expects -> 4`Pm2  = 2`Pm  * 2`Pm
+        expects -> 4`Em2  = 2`Em  * 2`Em
+
+        expects -> 4`apc2  = 2`apc  * 2`apc
+        expects -> 4`fpc2  = 2`fpc  * 2`fpc
+        expects -> 4`ppc2  = 2`ppc  * 2`ppc
+        expects -> 4`npc2  = 2`npc  * 2`npc
+        expects -> 4`upc2  = 2`upc  * 2`upc
+        expects -> 4`mpc2  = 2`mpc  * 2`mpc
+        expects -> 4`cpc2  = 2`cpc  * 2`cpc
+        expects -> 4`dpc2  = 2`dpc  * 2`dpc
+        expects -> 4`Nopc2 = 2`Nopc * 2`Nopc
+        expects -> 4`dapc2 = 2`dapc * 2`dapc
+        expects -> 4`hpc2  = 2`hpc  * 2`hpc
+        expects -> 4`kpc2  = 2`kpc  * 2`kpc
+        expects -> 4`Mpc2  = 2`Mpc  * 2`Mpc
+        expects -> 4`Gpc2  = 2`Gpc  * 2`Gpc
+        expects -> 4`Tpc2  = 2`Tpc  * 2`Tpc
+        expects -> 4`Ppc2  = 2`Ppc  * 2`Ppc
+        expects -> 4`Epc2  = 2`Epc  * 2`Epc
+
+        expects -> 4`apt2  = 2`apt  * 2`apt
+        expects -> 4`fpt2  = 2`fpt  * 2`fpt
+        expects -> 4`ppt2  = 2`ppt  * 2`ppt
+        expects -> 4`npt2  = 2`npt  * 2`npt
+        expects -> 4`upt2  = 2`upt  * 2`upt
+        expects -> 4`mpt2  = 2`mpt  * 2`mpt
+        expects -> 4`cpt2  = 2`cpt  * 2`cpt
+        expects -> 4`dpt2  = 2`dpt  * 2`dpt
+        expects -> 4`Nopt2 = 2`Nopt * 2`Nopt
+        expects -> 4`dapt2 = 2`dapt * 2`dapt
+        expects -> 4`hpt2  = 2`hpt  * 2`hpt
+        expects -> 4`kpt2  = 2`kpt  * 2`kpt
+        expects -> 4`Mpt2  = 2`Mpt  * 2`Mpt
+        expects -> 4`Gpt2  = 2`Gpt  * 2`Gpt
+        expects -> 4`Tpt2  = 2`Tpt  * 2`Tpt
+        expects -> 4`Ppt2  = 2`Ppt  * 2`Ppt
+        expects -> 4`Ept2  = 2`Ept  * 2`Ept
+
+        expects -> 4`apx2  = 2`apx  * 2`apx
+        expects -> 4`fpx2  = 2`fpx  * 2`fpx
+        expects -> 4`ppx2  = 2`ppx  * 2`ppx
+        expects -> 4`npx2  = 2`npx  * 2`npx
+        expects -> 4`upx2  = 2`upx  * 2`upx
+        expects -> 4`mpx2  = 2`mpx  * 2`mpx
+        expects -> 4`cpx2  = 2`cpx  * 2`cpx
+        expects -> 4`dpx2  = 2`dpx  * 2`dpx
+        expects -> 4`Nopx2 = 2`Nopx * 2`Nopx
+        expects -> 4`dapx2 = 2`dapx * 2`dapx
+        expects -> 4`hpx2  = 2`hpx  * 2`hpx
+        expects -> 4`kpx2  = 2`kpx  * 2`kpx
+        expects -> 4`Mpx2  = 2`Mpx  * 2`Mpx
+        expects -> 4`Gpx2  = 2`Gpx  * 2`Gpx
+        expects -> 4`Tpx2  = 2`Tpx  * 2`Tpx
+        expects -> 4`Ppx2  = 2`Ppx  * 2`Ppx
+        expects -> 4`Epx2  = 2`Epx  * 2`Epx
+
+        ; ---------------------------------
+
+        expects -> 4`in2  = 2`in  ^ 2
+        expects -> 4`ft2  = 2`ft  ^ 2
+        expects -> 4`yd2  = 2`yd  ^ 2
+        expects -> 4`ftm2 = 2`ftm ^ 2
+        expects -> 4`rod2 = 2`rod ^ 2
+        expects -> 4`mi2  = 2`mi ^ 2
+        expects -> 4`fur2 = 2`fur ^ 2
+        expects -> 4`nmi2 = 2`nmi ^ 2
+        expects -> 4`ang2 = 2`ang ^ 2
+        expects -> 4`au2  = 2`au  ^ 2
+        expects -> 4`ly2  = 2`ly  ^ 2
+        expects -> 4`px2  = 2`px  ^ 2
+        expects -> 4`pt2  = 2`pt  ^ 2
+        expects -> 4`pc2  = 2`pc  ^ 2
+
+        expects -> 4`am2  = 2`am  ^ 2
+        expects -> 4`fm2  = 2`fm  ^ 2
+        expects -> 4`pm2  = 2`pm  ^ 2
+        expects -> 4`nm2  = 2`nm  ^ 2
+        expects -> 4`um2  = 2`um  ^ 2
+        expects -> 4`mm2  = 2`mm  ^ 2
+        expects -> 4`cm2  = 2`cm  ^ 2
+        expects -> 4`dm2  = 2`dm  ^ 2
+        expects -> 4`Nom2 = 2`Nom ^ 2
+        expects -> 4`dam2 = 2`dam ^ 2
+        expects -> 4`hm2  = 2`hm  ^ 2
+        expects -> 4`km2  = 2`km  ^ 2
+        expects -> 4`Mm2  = 2`Mm  ^ 2
+        expects -> 4`Gm2  = 2`Gm  ^ 2
+        expects -> 4`Tm2  = 2`Tm  ^ 2
+        expects -> 4`Pm2  = 2`Pm  ^ 2
+        expects -> 4`Em2  = 2`Em  ^ 2
+
+        expects -> 4`apc2  = 2`apc  ^ 2
+        expects -> 4`fpc2  = 2`fpc  ^ 2
+        expects -> 4`ppc2  = 2`ppc  ^ 2
+        expects -> 4`npc2  = 2`npc  ^ 2
+        expects -> 4`upc2  = 2`upc  ^ 2
+        expects -> 4`mpc2  = 2`mpc  ^ 2
+        expects -> 4`cpc2  = 2`cpc  ^ 2
+        expects -> 4`dpc2  = 2`dpc  ^ 2
+        expects -> 4`Nopc2 = 2`Nopc ^ 2
+        expects -> 4`dapc2 = 2`dapc ^ 2
+        expects -> 4`hpc2  = 2`hpc  ^ 2
+        expects -> 4`kpc2  = 2`kpc  ^ 2
+        expects -> 4`Mpc2  = 2`Mpc  ^ 2
+        expects -> 4`Gpc2  = 2`Gpc  ^ 2
+        expects -> 4`Tpc2  = 2`Tpc  ^ 2
+        expects -> 4`Ppc2  = 2`Ppc  ^ 2
+        expects -> 4`Epc2  = 2`Epc  ^ 2
+
+        expects -> 4`apt2  = 2`apt  ^ 2
+        expects -> 4`fpt2  = 2`fpt  ^ 2
+        expects -> 4`ppt2  = 2`ppt  ^ 2
+        expects -> 4`npt2  = 2`npt  ^ 2
+        expects -> 4`upt2  = 2`upt  ^ 2
+        expects -> 4`mpt2  = 2`mpt  ^ 2
+        expects -> 4`cpt2  = 2`cpt  ^ 2
+        expects -> 4`dpt2  = 2`dpt  ^ 2
+        expects -> 4`Nopt2 = 2`Nopt ^ 2
+        expects -> 4`dapt2 = 2`dapt ^ 2
+        expects -> 4`hpt2  = 2`hpt  ^ 2
+        expects -> 4`kpt2  = 2`kpt  ^ 2
+        expects -> 4`Mpt2  = 2`Mpt  ^ 2
+        expects -> 4`Gpt2  = 2`Gpt  ^ 2
+        expects -> 4`Tpt2  = 2`Tpt  ^ 2
+        expects -> 4`Ppt2  = 2`Ppt  ^ 2
+        expects -> 4`Ept2  = 2`Ept  ^ 2
+
+        expects -> 4`apx2  = 2`apx  ^ 2
+        expects -> 4`fpx2  = 2`fpx  ^ 2
+        expects -> 4`ppx2  = 2`ppx  ^ 2
+        expects -> 4`npx2  = 2`npx  ^ 2
+        expects -> 4`upx2  = 2`upx  ^ 2
+        expects -> 4`mpx2  = 2`mpx  ^ 2
+        expects -> 4`cpx2  = 2`cpx  ^ 2
+        expects -> 4`dpx2  = 2`dpx  ^ 2
+        expects -> 4`Nopx2 = 2`Nopx ^ 2
+        expects -> 4`dapx2 = 2`dapx ^ 2
+        expects -> 4`hpx2  = 2`hpx  ^ 2
+        expects -> 4`kpx2  = 2`kpx  ^ 2
+        expects -> 4`Mpx2  = 2`Mpx  ^ 2
+        expects -> 4`Gpx2  = 2`Gpx  ^ 2
+        expects -> 4`Tpx2  = 2`Tpx  ^ 2
+        expects -> 4`Ppx2  = 2`Ppx  ^ 2
+        expects -> 4`Epx2  = 2`Epx  ^ 2
+    ]
+
+    it.async "math // volume" [
+        expects -> 8`in3  = 2`in  * 2`in  * 2`in
+        expects -> 8`ft3  = 2`ft  * 2`ft  * 2`ft
+        expects -> 8`yd3  = 2`yd  * 2`yd  * 2`yd
+        expects -> 8`ftm3 = 2`ftm * 2`ftm * 2`ftm
+        expects -> 8`rod3 = 2`rod * 2`rod * 2`rod
+        expects -> 8`mi3  = 2`mi  * 2`mi * 2`mi
+        expects -> 8`fur3 = 2`fur * 2`fur * 2`fur
+        expects -> 8`nmi3 = 2`nmi * 2`nmi * 2`nmi
+        expects -> 8`ang3 = 2`ang * 2`ang * 2`ang
+        expects -> 8`au3  = 2`au  * 2`au  * 2`au
+        expects -> 8`ly3  = 2`ly  * 2`ly  * 2`ly
+        expects -> 8`px3  = 2`px  * 2`px  * 2`px
+        expects -> 8`pt3  = 2`pt  * 2`pt  * 2`pt
+        expects -> 8`pc3  = 2`pc  * 2`pc  * 2`pc
+
+        expects -> 8`am3  = 2`am  * 2`am  * 2`am
+        expects -> 8`fm3  = 2`fm  * 2`fm  * 2`fm
+        expects -> 8`pm3  = 2`pm  * 2`pm  * 2`pm
+        expects -> 8`nm3  = 2`nm  * 2`nm  * 2`nm
+        expects -> 8`um3  = 2`um  * 2`um  * 2`um
+        expects -> 8`mm3  = 2`mm  * 2`mm  * 2`mm
+        expects -> 8`cm3  = 2`cm  * 2`cm  * 2`cm
+        expects -> 8`dm3  = 2`dm  * 2`dm  * 2`dm
+        expects -> 8`Nom3 = 2`Nom * 2`Nom * 2`Nom
+        expects -> 8`dam3 = 2`dam * 2`dam * 2`dam
+        expects -> 8`hm3  = 2`hm  * 2`hm  * 2`hm
+        expects -> 8`km3  = 2`km  * 2`km  * 2`km
+        expects -> 8`Mm3  = 2`Mm  * 2`Mm  * 2`Mm
+        expects -> 8`Gm3  = 2`Gm  * 2`Gm  * 2`Gm
+        expects -> 8`Tm3  = 2`Tm  * 2`Tm  * 2`Tm
+        expects -> 8`Pm3  = 2`Pm  * 2`Pm  * 2`Pm
+        expects -> 8`Em3  = 2`Em  * 2`Em  * 2`Em
+
+        expects -> 8`apc3  = 2`apc  * 2`apc  * 2`apc
+        expects -> 8`fpc3  = 2`fpc  * 2`fpc  * 2`fpc
+        expects -> 8`ppc3  = 2`ppc  * 2`ppc  * 2`ppc
+        expects -> 8`npc3  = 2`npc  * 2`npc  * 2`npc
+        expects -> 8`upc3  = 2`upc  * 2`upc  * 2`upc
+        expects -> 8`mpc3  = 2`mpc  * 2`mpc  * 2`mpc
+        expects -> 8`cpc3  = 2`cpc  * 2`cpc  * 2`cpc
+        expects -> 8`dpc3  = 2`dpc  * 2`dpc  * 2`dpc
+        expects -> 8`Nopc3 = 2`Nopc * 2`Nopc * 2`Nopc
+        expects -> 8`dapc3 = 2`dapc * 2`dapc * 2`dapc
+        expects -> 8`hpc3  = 2`hpc  * 2`hpc  * 2`hpc
+        expects -> 8`kpc3  = 2`kpc  * 2`kpc  * 2`kpc
+        expects -> 8`Mpc3  = 2`Mpc  * 2`Mpc  * 2`Mpc
+        expects -> 8`Gpc3  = 2`Gpc  * 2`Gpc  * 2`Gpc
+        expects -> 8`Tpc3  = 2`Tpc  * 2`Tpc  * 2`Tpc
+        expects -> 8`Ppc3  = 2`Ppc  * 2`Ppc  * 2`Ppc
+        expects -> 8`Epc3  = 2`Epc  * 2`Epc  * 2`Epc
+
+        expects -> 8`apt3  = 2`apt  * 2`apt  * 2`apt
+        expects -> 8`fpt3  = 2`fpt  * 2`fpt  * 2`fpt
+        expects -> 8`ppt3  = 2`ppt  * 2`ppt  * 2`ppt
+        expects -> 8`npt3  = 2`npt  * 2`npt  * 2`npt
+        expects -> 8`upt3  = 2`upt  * 2`upt  * 2`upt
+        expects -> 8`mpt3  = 2`mpt  * 2`mpt  * 2`mpt
+        expects -> 8`cpt3  = 2`cpt  * 2`cpt  * 2`cpt
+        expects -> 8`dpt3  = 2`dpt  * 2`dpt  * 2`dpt
+        expects -> 8`Nopt3 = 2`Nopt * 2`Nopt * 2`Nopt
+        expects -> 8`dapt3 = 2`dapt * 2`dapt * 2`dapt
+        expects -> 8`hpt3  = 2`hpt  * 2`hpt  * 2`hpt
+        expects -> 8`kpt3  = 2`kpt  * 2`kpt  * 2`kpt
+        expects -> 8`Mpt3  = 2`Mpt  * 2`Mpt  * 2`Mpt
+        expects -> 8`Gpt3  = 2`Gpt  * 2`Gpt  * 2`Gpt
+        expects -> 8`Tpt3  = 2`Tpt  * 2`Tpt  * 2`Tpt
+        expects -> 8`Ppt3  = 2`Ppt  * 2`Ppt  * 2`Ppt
+        expects -> 8`Ept3  = 2`Ept  * 2`Ept  * 2`Ept
+
+        expects -> 8`apx3  = 2`apx  * 2`apx  * 2`apx
+        expects -> 8`fpx3  = 2`fpx  * 2`fpx  * 2`fpx
+        expects -> 8`ppx3  = 2`ppx  * 2`ppx  * 2`ppx
+        expects -> 8`npx3  = 2`npx  * 2`npx  * 2`npx
+        expects -> 8`upx3  = 2`upx  * 2`upx  * 2`upx
+        expects -> 8`mpx3  = 2`mpx  * 2`mpx  * 2`mpx
+        expects -> 8`cpx3  = 2`cpx  * 2`cpx  * 2`cpx
+        expects -> 8`dpx3  = 2`dpx  * 2`dpx  * 2`dpx
+        expects -> 8`Nopx3 = 2`Nopx * 2`Nopx * 2`Nopx
+        expects -> 8`dapx3 = 2`dapx * 2`dapx * 2`dapx
+        expects -> 8`hpx3  = 2`hpx  * 2`hpx  * 2`hpx
+        expects -> 8`kpx3  = 2`kpx  * 2`kpx  * 2`kpx
+        expects -> 8`Mpx3  = 2`Mpx  * 2`Mpx  * 2`Mpx
+        expects -> 8`Gpx3  = 2`Gpx  * 2`Gpx  * 2`Gpx
+        expects -> 8`Tpx3  = 2`Tpx  * 2`Tpx  * 2`Tpx
+        expects -> 8`Ppx3  = 2`Ppx  * 2`Ppx  * 2`Ppx
+        expects -> 8`Epx3  = 2`Epx  * 2`Epx  * 2`Epx
+
+        ; ---------------------------------
+
+        expects -> 8`in3  = 2`in  ^ 3
+        expects -> 8`ft3  = 2`ft  ^ 3
+        expects -> 8`yd3  = 2`yd  ^ 3
+        expects -> 8`ftm3 = 2`ftm ^ 3
+        expects -> 8`rod3 = 2`rod ^ 3
+        expects -> 8`mi3  = 2`mi  ^ 3
+        expects -> 8`fur3 = 2`fur ^ 3
+        expects -> 8`nmi3 = 2`nmi ^ 3
+        expects -> 8`ang3 = 2`ang ^ 3
+        expects -> 8`au3  = 2`au  ^ 3
+        expects -> 8`ly3  = 2`ly  ^ 3
+        expects -> 8`px3  = 2`px  ^ 3
+        expects -> 8`pt3  = 2`pt  ^ 3
+        expects -> 8`pc3  = 2`pc  ^ 3
+
+        expects -> 8`am3  = 2`am  ^ 3
+        expects -> 8`fm3  = 2`fm  ^ 3
+        expects -> 8`pm3  = 2`pm  ^ 3
+        expects -> 8`nm3  = 2`nm  ^ 3
+        expects -> 8`um3  = 2`um  ^ 3
+        expects -> 8`mm3  = 2`mm  ^ 3
+        expects -> 8`cm3  = 2`cm  ^ 3
+        expects -> 8`dm3  = 2`dm  ^ 3
+        expects -> 8`Nom3 = 2`Nom ^ 3
+        expects -> 8`dam3 = 2`dam ^ 3
+        expects -> 8`hm3  = 2`hm  ^ 3
+        expects -> 8`km3  = 2`km  ^ 3
+        expects -> 8`Mm3  = 2`Mm  ^ 3
+        expects -> 8`Gm3  = 2`Gm  ^ 3
+        expects -> 8`Tm3  = 2`Tm  ^ 3
+        expects -> 8`Pm3  = 2`Pm  ^ 3
+        expects -> 8`Em3  = 2`Em  ^ 3
+
+        expects -> 8`apc3  = 2`apc  ^ 3
+        expects -> 8`fpc3  = 2`fpc  ^ 3
+        expects -> 8`ppc3  = 2`ppc  ^ 3
+        expects -> 8`npc3  = 2`npc  ^ 3
+        expects -> 8`upc3  = 2`upc  ^ 3
+        expects -> 8`mpc3  = 2`mpc  ^ 3
+        expects -> 8`cpc3  = 2`cpc  ^ 3
+        expects -> 8`dpc3  = 2`dpc  ^ 3
+        expects -> 8`Nopc3 = 2`Nopc ^ 3
+        expects -> 8`dapc3 = 2`dapc ^ 3
+        expects -> 8`hpc3  = 2`hpc  ^ 3
+        expects -> 8`kpc3  = 2`kpc  ^ 3
+        expects -> 8`Mpc3  = 2`Mpc  ^ 3
+        expects -> 8`Gpc3  = 2`Gpc  ^ 3
+        expects -> 8`Tpc3  = 2`Tpc  ^ 3
+        expects -> 8`Ppc3  = 2`Ppc  ^ 3
+        expects -> 8`Epc3  = 2`Epc  ^ 3
+
+        expects -> 8`apt3  = 2`apt  ^ 3
+        expects -> 8`fpt3  = 2`fpt  ^ 3
+        expects -> 8`ppt3  = 2`ppt  ^ 3
+        expects -> 8`npt3  = 2`npt  ^ 3
+        expects -> 8`upt3  = 2`upt  ^ 3
+        expects -> 8`mpt3  = 2`mpt  ^ 3
+        expects -> 8`cpt3  = 2`cpt  ^ 3
+        expects -> 8`dpt3  = 2`dpt  ^ 3
+        expects -> 8`Nopt3 = 2`Nopt ^ 3
+        expects -> 8`dapt3 = 2`dapt ^ 3
+        expects -> 8`hpt3  = 2`hpt  ^ 3
+        expects -> 8`kpt3  = 2`kpt  ^ 3
+        expects -> 8`Mpt3  = 2`Mpt  ^ 3
+        expects -> 8`Gpt3  = 2`Gpt  ^ 3
+        expects -> 8`Tpt3  = 2`Tpt  ^ 3
+        expects -> 8`Ppt3  = 2`Ppt  ^ 3
+        expects -> 8`Ept3  = 2`Ept  ^ 3
+
+        expects -> 8`apx3  = 2`apx  ^ 3
+        expects -> 8`fpx3  = 2`fpx  ^ 3
+        expects -> 8`ppx3  = 2`ppx  ^ 3
+        expects -> 8`npx3  = 2`npx  ^ 3
+        expects -> 8`upx3  = 2`upx  ^ 3
+        expects -> 8`mpx3  = 2`mpx  ^ 3
+        expects -> 8`cpx3  = 2`cpx  ^ 3
+        expects -> 8`dpx3  = 2`dpx  ^ 3
+        expects -> 8`Nopx3 = 2`Nopx ^ 3
+        expects -> 8`dapx3 = 2`dapx ^ 3
+        expects -> 8`hpx3  = 2`hpx  ^ 3
+        expects -> 8`kpx3  = 2`kpx  ^ 3
+        expects -> 8`Mpx3  = 2`Mpx  ^ 3
+        expects -> 8`Gpx3  = 2`Gpx  ^ 3
+        expects -> 8`Tpx3  = 2`Tpx  ^ 3
+        expects -> 8`Ppx3  = 2`Ppx  ^ 3
+        expects -> 8`Epx3  = 2`Epx  ^ 3
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  6`m2.yd =   3`m2 * 2`yd
+        expects -> 15`yd2/m = 45`yd2 / 3`m
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? [
+            1`m 1`am 1`fm 1`pm 1`nm 1`um 1`mm 1`cm 1`dm 1`dam 1`hm 1`km 1`Mm
+            1`Gm 1`Tm 1`Pm 1`Em
+
+            1`in 1`ft 1`yd 1`ftm 1`rod 1`mi 1`fur 1`nmi 1`ang 1`au 1`ly
+
+            1`px 1`apx 1`fpx 1`ppx 1`npx 1`upx 1`mpx 1`cpx 1`dpx 1`dapx 1`hpx
+            1`kpx 1`Mpx 1`Gpx 1`Tpx 1`Ppx 1`Epx
+
+            1`pt 1`apt 1`fpt 1`ppt 1`npt 1`upt 1`mpt 1`cpt 1`dpt 1`dapt 1`hpt
+            1`kpt 1`Mpt 1`Gpt 1`Tpt 1`Ppt 1`Ept
+
+            1`pc 1`apc 1`fpc 1`ppc 1`npc 1`upc 1`mpc 1`cpc 1`dpc 1`dapc 1`hpc
+            1`kpc 1`Mpc 1`Gpc 1`Tpc 1`Ppc 1`Epc
+        ] => conforms? `m
+
+        expects -> every? [
+            1`m 1`am 1`fm 1`pm 1`nm 1`um 1`mm 1`cm 1`dm 1`dam 1`hm 1`km 1`Mm
+            1`Gm 1`Tm 1`Pm 1`Em
+
+            1`in 1`ft 1`yd 1`ftm 1`rod 1`mi 1`fur 1`nmi 1`ang 1`au 1`ly
+
+            1`px 1`apx 1`fpx 1`ppx 1`npx 1`upx 1`mpx 1`cpx 1`dpx 1`dapx 1`hpx
+            1`kpx 1`Mpx 1`Gpx 1`Tpx 1`Ppx 1`Epx
+
+            1`pt 1`apt 1`fpt 1`ppt 1`npt 1`upt 1`mpt 1`cpt 1`dpt 1`dapt 1`hpt
+            1`kpt 1`Mpt 1`Gpt 1`Tpt 1`Ppt 1`Ept
+
+            1`pc 1`apc 1`fpc 1`ppc 1`npc 1`upc 1`mpc 1`cpc 1`dpc 1`dapc 1`hpc
+            1`kpc 1`Mpc 1`Gpc 1`Tpc 1`Ppc 1`Epc
+        ] -> x -> not? conforms? x `m2
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 100`cm convert 1`m `cm
+        expects -> same? 100`cm 1`m --> `cm
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 100`cm in `cm 1`m
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? [
+            1`m 1`am 1`fm 1`pm 1`nm 1`um 1`mm 1`cm 1`dm 1`dam 1`hm 1`km 1`Mm
+            1`Gm 1`Tm 1`Pm 1`Em
+
+            1`in 1`ft 1`yd 1`ftm 1`rod 1`mi 1`fur 1`nmi 1`ang 1`au 1`ly
+
+            1`px 1`apx 1`fpx 1`ppx 1`npx 1`upx 1`mpx 1`cpx 1`dpx 1`dapx 1`hpx
+            1`kpx 1`Mpx 1`Gpx 1`Tpx 1`Ppx 1`Epx
+
+            1`pt 1`apt 1`fpt 1`ppt 1`npt 1`upt 1`mpt 1`cpt 1`dpt 1`dapt 1`hpt
+            1`kpt 1`Mpt 1`Gpt 1`Tpt 1`Ppt 1`Ept
+
+            1`pc 1`apc 1`fpc 1`ppc 1`npc 1`upc 1`mpc 1`cpc 1`dpc 1`dapc 1`hpc
+            1`kpc 1`Mpc 1`Gpc 1`Tpc 1`Ppc 1`Epc
+        ] -> x -> 'length = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? [
+            1`m 1`am 1`fm 1`pm 1`nm 1`um 1`mm 1`cm 1`dm 1`dam 1`hm 1`km 1`Mm
+            1`Gm 1`Tm 1`Pm 1`Em
+
+            1`in 1`ft 1`yd 1`ftm 1`rod 1`mi 1`fur 1`nmi 1`ang 1`au 1`ly
+
+            1`px 1`apx 1`fpx 1`ppx 1`npx 1`upx 1`mpx 1`cpx 1`dpx 1`dapx 1`hpx
+            1`kpx 1`Mpx 1`Gpx 1`Tpx 1`Ppx 1`Epx
+
+            1`pt 1`apt 1`fpt 1`ppt 1`npt 1`upt 1`mpt 1`cpt 1`dpt 1`dapt 1`hpt
+            1`kpt 1`Mpt 1`Gpt 1`Tpt 1`Ppt 1`Ept
+
+            1`pc 1`apc 1`fpc 1`ppc 1`npc 1`upc 1`mpc 1`cpc 1`dpc 1`dapc 1`hpc
+            1`kpc 1`Mpc 1`Gpc 1`Tpc 1`Ppc 1`Epc
+        ] -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        specify.symbol: "🛣" .describes: "high distance" 'lejos 1.5`km
+
+        expects -> (to :literal "high distance") = property 1`lejos
+        expects -> "1 🛣" = ~"|1`lejos|"
+        expects -> "31:2`🛣" = express 15.5`lejos
+        expects -> 1500`m = 1`lejos --> `m
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `m = units 100`m
+        expects -> `cm = units 100`cm
+        expects -> `km = units 100`km
+
+        expects -> `cm <> units 100`km
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `meter `meters `metre `metres ] => equal? & `m
+
+        expects -> every? [ `inch `inches ] => equal? & `in
+
+        expects -> every? [ `foot `feet ] => equal? & `ft
+
+        expects -> every? [ `yard `yards ] => equal? & `yd
+
+        expects -> every? [ `fathom `fathoms ] => equal? & `ftm
+
+        expects -> equal? `rod `rods
+
+        expects -> every? [ `mile `miles ] => equal? & `mi
+
+        expects -> every? [ `furlong `furlongs ] => equal? & `fur
+
+        expects -> every? [ `nauticalMile `nauticalMiles ] => equal? & `nmi
+
+        expects -> every? [ `angstrom `angstroms ] => equal? & `ang
+
+        expects -> every? [ `astronomicalUnit `astronomicalUnits ] => equal? & `au
+
+        expects -> every? [ `lightYear `lightYears ] => equal? & `ly
+
+        expects -> every? [ `pixel `pixels ] => equal? & `px
+
+        expects -> every? [ `point `points ] => equal? & `pt
+
+        expects -> every? [ `pica `picas ] => equal? & `pc
+    ]
+]
