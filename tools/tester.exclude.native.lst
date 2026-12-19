@@ -3,3 +3,4 @@ lib.exceptions
 lib.iterators
 lib.strings
 lib.numbers
+paths
