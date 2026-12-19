@@ -1,0 +1,41 @@
+describe "throw" [
+    it "preserves a custom kind when rethrowing an error" [
+        kind: to :errorKind "Custom"
+        original: try [throw.as:kind "Some error"]
+        rethrown: try [throw original]
+        expects -> kind = rethrown\kind
+    ]
+
+    it "preserves an arithmetic error kind when rethrowing" [
+        original: try [1 / 0]
+        rethrown: try [throw original]
+        expects -> arithmeticError = rethrown\kind
+    ]
+
+    it "preserves the message when rethrowing" [
+        original: try [throw "Some error"]
+        rethrown: try [throw original]
+        expects -> original\message = rethrown\message
+    ]
+
+    it "applies the requested kind when rethrowing" [
+        kind: to :errorKind "Other"
+        original: try [throw "Some error"]
+        rethrown: try [throw.as:kind original]
+        expects -> kind = rethrown\kind
+    ]
+
+    it "preserves the message when changing the kind" [
+        kind: to :errorKind "Other"
+        original: try [throw "Some error"]
+        rethrown: try [throw.as:kind original]
+        expects -> original\message = rethrown\message
+    ]
+
+    it "leaves the original kind intact when rethrowing as another kind" [
+        kind: to :errorKind "Other"
+        original: try [throw "Some error"]
+        rethrown: try [throw.as:kind original]
+        expects -> runtimeError = original\kind
+    ]
+]

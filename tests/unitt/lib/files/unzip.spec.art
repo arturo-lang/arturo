@@ -1,0 +1,28 @@
+describe "unzip" [
+    lifetime.each.scratch []
+
+    it.async "preserves the contents of a file archived from another directory" [
+        archive: join.path @[dir "archive.zip"]
+        source: join.path @[dir "created.txt"]
+        target: join.path @[dir "extracted"]
+        write "sample archive text" source
+        zip archive @[source "README.md"]
+        unzip target archive
+        expects -> "sample archive text" = read.file join.path @[target "created.txt"]
+    ]
+
+    it.async "extracts files archived from a different source directory" [
+        archive: join.path @[dir "archive.zip"]
+        source: join.path @[dir "created.txt"]
+        target: join.path @[dir "extracted"]
+        write "sample archive text" source
+        zip archive @[source "README.md"]
+        unzip target archive
+        expects -> exists? join.path @[target "README.md"]
+    ]
+
+    it.async "rejects a missing archive" [
+        archive: join.path @[dir "missing.zip"]
+        expects -> throws? [unzip dir archive]
+    ]
+]

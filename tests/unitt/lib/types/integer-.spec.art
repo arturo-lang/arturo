@@ -1,0 +1,22 @@
+describe "integer? at big-number boundaries" [
+    it.async "narrows a big-integer difference that fits a normal integer" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> not? integer?.big normalized
+    ]
+
+    it.async "narrows a quotient of big integers that fits a normal integer" [
+        expects -> not? integer?.big div (pow 2 70) (pow 2 68)
+    ]
+
+    it.async "recognizes the signed minimum as a normal integer" [
+        expects -> not? integer?.big (neg pow 2 63)
+    ]
+
+    it.async "recognizes the value above the signed maximum as big" [
+        expects -> integer?.big pow 2 63
+    ]
+
+    it.async "narrows an overflowed sum after it returns to the signed range" [
+        expects -> not? integer?.big sub (add 9223372036854775807 1) 1
+    ]
+]

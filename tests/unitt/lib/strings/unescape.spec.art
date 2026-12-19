@@ -1,0 +1,26 @@
+describe "unescape" [
+    it.async "decodes escaped newlines and tabs" [
+        expects -> "a\nb\tc" = unescape {a\nb\tc}
+    ]
+
+    it.async "decodes a hexadecimal escape" [
+        expects -> "A" = unescape {\x41}
+    ]
+
+    it.async "decodes escaped quotes, backslashes, and slashes" [
+        actual: unescape {\"q\" \\ \/}
+        expects -> {"q" \ /} = actual
+    ]
+
+    it.async "preserves an unrecognized escape sequence" [
+        expects -> {\d+} = unescape {\d+}
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: [["a\nb"] ["\t\r\e"] [{say "hi"}] [{C:\new}] ["é日"]]
+    ] "decodes the contents of a quoted escaped string" [
+        expected: ~{"|input|"}
+        expects -> expected = unescape escape input
+    ]
+]

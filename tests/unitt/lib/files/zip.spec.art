@@ -1,0 +1,15 @@
+describe "zip" [
+    lifetime.each.scratch []
+
+    it.async "creates an archive from a path relative to the working directory" [
+        archive: join.path @[dir "archive.zip"]
+        zip archive ["README.md"]
+        expects -> exists? archive
+    ]
+
+    it.async "rejects a missing input file" [
+        archive: join.path @[dir "archive.zip"]
+        location: join.path @[dir "missing.txt"]
+        expects -> throws? [zip archive @[location]]
+    ]
+]

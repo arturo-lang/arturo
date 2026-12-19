@@ -1,0 +1,9 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2923
+; Reject NaN when converting to or combining with a rational.
+
+describe "PR-2923: rational NaN regression" [
+    it "rejects NaN in conversion and rational arithmetic" [
+        expects -> throws? [to :rational sqrt neg 1.0]
+        expects -> throws? [1:2 + sqrt neg 1.0]
+    ]
+]

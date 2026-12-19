@@ -1,0 +1,6 @@
+describe "call" [
+    it.async "rejects a value that is not a function" [
+        value: 5
+        expects -> throws? [call 'value @[3]]
+    ]
+]

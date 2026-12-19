@@ -1,0 +1,424 @@
+describe "custom object construction and fields" [
+    it.async "stores independent fields and formats them with the string method" [
+        define :person [
+            init: method [name surname][this\name: capitalize name this\surname: surname]
+            string: method [] -> ~"NAME: |this\name|, SURNAME: |this\surname|"
+        ]
+        firstPerson: to :person ["John" "Doe"]
+        secondPerson: to :person ["jane" "Doe"]
+        firstPerson\name: "Bob"
+        expects -> :person = type firstPerson
+        expects -> "NAME: Bob, SURNAME: Doe" = to :string firstPerson
+        expects -> "NAME: Jane, SURNAME: Doe" = to :string secondPerson
+    ]
+
+    it.async "coerces a non-string result of the string magic method" [
+        define :numberText [
+            init: constructor [value]
+            string: method [] -> this\value * 5
+        ]
+        expects -> "5" = to :string to :numberText [1]
+    ]
+
+    it.async "lets a set hook mutate fields without re-entering itself" [
+        define :tracked [
+            init: method [][this\changes: 0]
+            set: method [field value][
+                this\last: field
+                set.field this field value
+            ]
+        ]
+        tracked: to :tracked []
+        tracked\color: "red"
+        expects -> "red" = tracked\color
+        tracked\size: 5
+        expects -> 5 = tracked\size
+        expects -> "size" = to :string tracked\last
+    ]
+
+    it.async "lets a field shadow a method on one instance only" [
+        define :greeter [greet: method [] -> "hello"]
+        firstObject: to :greeter []!
+        secondObject: to :greeter []!
+        firstObject\greet: "changed"
+        expects -> "changed" = firstObject\greet
+        expects -> "hello" = secondObject\greet
+    ]
+
+    it.async "retains a function as a callable object field" [
+        define :button [label :string action :function]
+        twice: $[x][x * 2]
+        button: to :button @["double" var 'twice]
+        expects -> :function = type get button 'action
+        result: do [button\action 21]
+        expects -> 42 = result
+    ]
+
+    it.async "copies ordinary constructor values before storing them in fields" [
+        define :tag [name parts]
+        name: "john"
+        parts: @[name]
+        one: to :tag @[name parts]
+        'one\name ++ "!"
+        'one\parts ++ 2
+        other: to :tag @[name parts]
+        expects -> "john" = name
+        expects -> ["john"] = parts
+        expects -> "john" = other\name
+        expects -> ["john"] = other\parts
+    ]
+]
+
+describe "custom object references" [
+    lifetime.each [
+        define :node [
+            init: method [value next][\value: value \next: next]
+            bump: method [][aliasNode: this aliasNode\value: aliasNode\value + 1]
+            setNext: method [value][child: this\next child\value: value]
+        ]
+        resume []
+    ]
+
+    it "keeps an object field aliased to its original object" [
+        child: to :node [2 null]
+        parent: to :node @[1 child]
+        throughPath: parent\next
+        throughPath\value: 99
+        expects -> 99 = child\value
+        throughGet: get parent 'next
+        throughGet\value: 98
+        expects -> 98 = parent\next\value
+    ]
+
+    it "mutates linked objects as it walks the chain" [
+        tail: to :node [3 null]
+        middle: to :node @[2 tail]
+        head: to :node @[1 middle]
+        current: head
+        while [not? null? current][
+            current\value: current\value * 10
+            current: current\next
+        ]
+        actual: @[head\value head\next\value head\next\next\value]
+        expects -> [10 20 30] = actual
+    ]
+
+    it "keeps this and its child fields aliased inside methods" [
+        child: to :node [7 null]
+        parent: to :node @[5 child]
+        do [parent\bump]
+        expects -> 6 = parent\value
+        do [parent\bump]
+        expects -> 7 = parent\value
+        do [parent\setNext 77]
+        expects -> 77 = child\value
+    ]
+
+    it "keeps direct object assignments aliased" [
+        node: to :node [8 null]
+        aliasNode: node
+        aliasNode\value: 88
+        expects -> 88 = node\value
+    ]
+]
+
+describe "custom type inheritance" [
+    it.async "constructs inherited fields before the derived fields" [
+        define :animal [name age]
+        define :dog is :animal [breed]
+        define :puppy is :dog [toy]
+        puppy: to :puppy ["Rex" 1 "lab" "ball"]
+        actual: @[puppy\name puppy\age puppy\breed puppy\toy]
+        expects -> ["Rex" 1 "lab" "ball"] = actual
+    ]
+
+    it.async "preserves inherited field validation" [
+        define :typedAnimal [name :string age :integer]
+        define :typedDog is :typedAnimal [breed :string]
+        expects -> throws? [to :typedDog [1 3 "lab"]]
+        expects -> throws? [to :typedDog ["Rex" 3 4]]
+    ]
+
+    it.async "invokes the parent constructor for derived types" [
+        define :human [
+            init: method [name age][this\name: name this\born: 2000 - age]
+        ]
+        define :employee is :human [company]
+        define :worker :employee
+        employee: to :employee ["John" 20 "Acme"]
+        worker: to :worker ["Jane" 30 "Acme"]
+        expects -> 1980 = employee\born
+        expects -> 1970 = worker\born
+        expects -> "Acme" = employee\company
+        expects -> "Acme" = worker\company
+    ]
+
+    it.async "rejects built-in types as a base" [
+        expects -> throws? [define :derivedNumber :integer]
+        expects -> throws? [define :derivedNumber is :integer [x]]
+        expects -> throws? [to :derivedNumber [1]]
+    ]
+
+    it.async "recognizes every custom ancestor" [
+        define :shape [x]
+        define :polygon is :shape [y]
+        define :square is :polygon [z]
+        define :unrelated [x]
+        square: to :square [1 2 3]
+        expects -> is? :shape square
+        expects -> is? :polygon square
+        expects -> is? :square square
+        expects -> not? is? :unrelated square
+        expects -> not? is? :integer square
+        expects -> not? is? :square to :polygon [1 2]
+        area: function [value :shape] -> value\x * value\y
+        expects -> 2 = area square
+    ]
+
+    it.async "dispatches super to the matching method even with identical bodies" [
+        define :parent [
+            one: method [] -> "one"
+            two: method [] -> "two"
+            plus: method [number] -> number + 1
+            times: method [number] -> number * 10
+        ]
+        define :child is :parent [
+            one: method [][super]
+            two: method [][super]
+            plus: method [number][super number]
+            times: method [number][super number]
+        ]
+        child: to :child []!
+        actual: @[child\one child\two child\plus 3 child\times 3]
+        expects -> ["one" "two" 4 30] = actual
+    ]
+]
+
+describe "custom object collection methods" [
+    it.async "prefers the size method over the block method and fields" [
+        define :withSize [
+            init: constructor [items]
+            size: method [] -> 99
+            block: method [] -> this\items
+        ]
+        expects -> 99 = size to :withSize [[1 2 3]]
+    ]
+
+    it.async "counts block method results before falling back to fields" [
+        define :withBlock [
+            init: constructor [items]
+            block: method [] -> this\items
+        ]
+        define :withNeither [init: constructor [x y]]
+        expects -> 3 = size to :withBlock [[1 2 3]]
+        expects -> 2 = size to :withNeither [1 2]
+    ]
+
+    it.async "iterates over the values exposed by the block method" [
+        define :playlist [
+            init: constructor [songs]
+            block: method [] -> this\songs
+        ]
+        playlist: to :playlist [["Song A" "Song B" "Song C"]]!
+        seen: new []
+        loop.with:'index playlist 'song -> 'seen ++ @[@[index song]]
+        expects -> [[0 "Song A"] [1 "Song B"] [2 "Song C"]] = seen
+        expects -> ["SONG A" "SONG B" "SONG C"] = map playlist 'song -> upper song
+        expects -> ["Song B"] = select playlist 'song -> contains? song "B"
+        expects -> "Song ASong BSong C" = fold playlist [a b] -> a ++ b
+    ]
+
+    it.async "iterates over fields when no block method is defined" [
+        define :point [init: constructor [x y]]
+        fields: new []
+        loop to :point [1 2] [key value] -> 'fields ++ @[@[key value]]
+        expects -> [["x" 1] ["y" 2]] = fields
+    ]
+
+    it.async "uses comparison result signs for ordering and equality" [
+        define :entry [
+            init: constructor [text]
+            compare: method [other] -> (size this\text) - size other\text
+        ]
+        entries: map ["abcde" "a" "abc"] 'text -> to :entry @[text]
+        expects -> entries\0 > entries\1
+        expects -> entries\1 < entries\2
+        expects -> entries\1 = to :entry ["b"]
+        expects -> positive? compare entries\0 entries\1
+        expects -> negative? compare entries\1 entries\2
+        ascending: map sort entries 'entry -> entry\text
+        descending: map sort.descending entries 'entry -> entry\text
+        expects -> ["a" "abc" "abcde"] = ascending
+        expects -> ["abcde" "abc" "a"] = descending
+    ]
+]
+
+describe "custom method scopes and hooks" [
+    it.async.cases: #[
+        args: [invocation]
+        rows: [[[thing\direct]] [[thing\viaIf]] [[thing\viaUnless]] [[thing\viaWhile]]]
+    ] "resolves implicit method paths in different control contexts" [
+        seen: new []
+        define :thing [
+            init: constructor [value seen]
+            record: method [][owner: this 'owner\seen ++ \value]
+            direct: method [][\record]
+            viaIf: method [][if true [\record]]
+            viaUnless: method [][unless false [\record]]
+            viaWhile: method [][index: 0 while [index < 1][\record inc 'index]]
+        ]
+        thing: to :thing @[4 seen]!
+        do invocation
+        expects -> [4] = thing\seen
+    ]
+
+    it.async "constructs fields before installing change hooks" [
+        define :watched [
+            init: method [size][\size: size \log: new []]
+            changing: method [][owner: this 'owner\log ++ "changing"]
+            changed: method [][owner: this 'owner\log ++ "changed"]
+            set: method [key value][set.field this key value owner: this 'owner\log ++ "set"]
+        ]
+        one: to :watched [10]!
+        expects -> 10 = one\size
+        expects -> empty? one\log
+        one\size: 20
+        expects -> ["changing" "changed"] = one\log
+    ]
+
+    it.async "validates typed fields while accepting an allowed null in dictionary input" [
+        define :typed [number :integer name :string :null items [:integer]]
+        expects -> throws? [to :typed ["one" "two" [1 2]]]
+        expects -> throws? [to :typed [1 2 [1 2]]]
+        expects -> throws? [to :typed [1 "two" ["a"]]]
+        expects -> not? throws? [to :typed [1 null [1 2]]]
+        object: to :typed #[items: [1 2] name: null number: 1]
+        expects -> null? object\name
+        expects -> [1 2] = object\items
+    ]
+
+    it.async "closes over method locals and this in a nested function" [
+        define :counter [
+            init: method [step][this\step: step]
+            all: method [upTo offset][
+                next: function [x][value: offset + x * this\step value]
+                map 1..upTo 'x -> next x
+            ]
+            adder: method [n][
+                plus: function [x][value: x + n value]
+                twice: function [x][value: plus x plus value]
+                twice 1
+            ]
+        ]
+        counter: to :counter [10]!
+        expects -> [15 25 35] = counter\all 3 5
+        expects -> 201 = counter\adder 100
+    ]
+
+    it.async "calls inherited constructors through super at each level" [
+        define :levelA [init: method [x][this\x: x]]
+        define :levelB is :levelA [init: method [x y][super x this\y: y]]
+        define :levelC is :levelB [init: method [x y z][super x y this\z: z]]
+        result: to :levelC [1 2 3]
+        actual: @[result\x result\y result\z]
+        expects -> [1 2 3] = actual
+    ]
+
+    it.async "takes imported method bindings and favors the method's parameters" [
+        salute: "hello"
+        define :greeting [
+            say: method.import:[salute] [name][~"|salute|, |name|"]
+            shout: method.inline.import:[salute] [name][upper ~"|salute|, |name|"]
+            echo: method.import:[salute] [salute][salute]
+        ]
+        greeting: to :greeting []!
+        salute: "bye"
+        expects -> "hello, Ada" = greeting\say "Ada"
+        expects -> "HELLO, ADA" = greeting\shout "Ada"
+        expects -> "param" = greeting\echo "param"
+        expects -> "bye" = salute
+    ]
+
+    it.async "exports only named method bindings" [
+        define :tidier [
+            tidy: method.export:[tidied][][tidied: true dropped: true]
+        ]
+        tidier: to :tidier []!
+        tidier\tidy
+        expects -> tidied
+        expects -> not? set? 'dropped
+    ]
+]
+
+objectScopeSeparator: "-"
+
+describe "scope of custom type methods" [
+    it.async "keeps defining scope in interpolated strings, evaluated strings, and arrow blocks" [
+        define :tag [
+            init: method [name :string][\name: name]
+            templated: method [][~"<|\name|>|objectScopeSeparator|"]
+            evaluated: method [][do "objectScopeSeparator"]
+            arrowed: method [][join map [1 2] 'x -> objectScopeSeparator]
+            both: method [][~"|join map [1 2] 'x -> objectScopeSeparator|"]
+        ]
+        tagged: to :tag ["b"]!
+        tagging: function [objectScopeSeparator][
+            @[tagged\templated tagged\evaluated tagged\arrowed tagged\both ~"|objectScopeSeparator|"]
+        ]
+        expects -> ["<b>-" "-" "--" "--" "!"] = tagging "!"
+    ]
+
+    it.async "lets an inline method execute a passed block in its caller's scope" [
+        define :times [
+            init: constructor [n]
+            each: method.inline [passedBlock][loop 1..this\n 'index [do passedBlock]]
+        ]
+        total: 0
+        times: to :times [3]!
+        times\each [total: total + 1]
+        expects -> 3 = total
+        expects -> not? set? 'passedBlock
+    ]
+
+    it.async "shares captured mutable state across instances of dynamically declared methods" [
+        recordOf: function [kind fields][
+            tally: #[made: 0]
+            define kind #[
+                init: method.import:[fields tally] [values :block][
+                    loop.with:'index fields 'field -> this\[field]: get values index
+                    tally\made: tally\made + 1
+                ]
+                string: method.import:[fields] [][join.with:" " map fields 'field -> ~"|field|=|get this field|"]
+                made: method.import:[tally] [][tally\made]
+            ]
+        ]
+        recordOf :point2d [x y]
+        firstPoint: to :point2d [[1 2]]!
+        secondPoint: to :point2d [[3 4]]!
+        expects -> "x=1 y=2" = to :string firstPoint
+        expects -> "x=3 y=4" = to :string secondPoint
+        expects -> 2 = secondPoint\made
+    ]
+
+    it.async "retains methods declared after a constructor ending in a bang" [
+        define :trailing [
+            init: constructor [name]!
+            shout: method [][upper \name]
+        ]
+        speaker: to :trailing ["bob"]!
+        expects -> "BOB" = speaker\shout
+    ]
+]
+
+describe "numeric custom comparison results" [
+    it.async "sorts using fractional and large comparison magnitudes" [
+        define :weight [
+            init: constructor [weight]
+            compare: method [other] -> this\weight - other\weight
+        ]
+        values: map @[2.75 0.5 2.25 2^70] 'number -> to :weight @[number]
+        actual: map sort values 'weight -> weight\weight
+        expected: @[0.5 2.25 2.75 2^70]
+        expects -> expected = actual
+    ]
+]

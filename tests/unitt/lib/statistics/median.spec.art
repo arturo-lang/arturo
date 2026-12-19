@@ -1,0 +1,45 @@
+describe "median" [
+    it.async "returns null for an empty block" [
+        expects -> null? median []
+    ]
+
+    it.async.cases: #[
+        args: [values expected]
+        rows: [
+            [[42] 42]
+            [[9 1] 5]
+            [[4 1 3 2] 2.5]
+            [[7 7 7 7 7] 7]
+            [[6 5 4 3 2 1] 3.5]
+        ]
+    ] "handles boundaries, duplicates and negative values" [
+        expects -> (median values) = expected
+    ]
+
+    it.async "handles negative values" [
+        expects -> (median @[neg 9 neg 1 neg 5]) = neg 5
+        expects -> (median @[neg 4 neg 2 2 4]) = 0
+    ]
+
+    it.async.cases: #[
+        args: [values expected]
+        rows: [
+            [[5 7 4 9 5 4 4 3] 4.5]
+            [[25 20 30 30 20 24 24 30 31] 25]
+            [[1 6 12 19 5 0 6] 6]
+            [[9 6 12 5 17 3 9 5 10 2 8 7] 7.5]
+            [[6 8 10 12 14 16 18 20] 13.0]
+            [[7.5 8.0 8.5 9.0 9.5 10.0] 8.75]
+            [[7.5 8 8.5 9 9.5 10] 8.75]
+            [[25 20 30 30 20 24 24 30 31 54 14 26 28 45 1 0] 25.5]
+            [[25 20 30 30 20 24 24 30 31 54 14 26 28 45 1] 26]
+            [[25 20 30 30 20 24 24 30 31 54 14 26 28 45] 27.0]
+            [[25 20 30 30 20 24 24 30 31 54 14 26 28] 26]
+            [[25 20 30 30 20 24 24 30 31 54 14 26] 25.5]
+            [[25 20 30 30 20 24 24 30 31 54 14] 25]
+            [[25 20 30 30 20 24 24 30 31 54] 27.5]
+        ]
+    ] "finds the middle of unsorted values" [
+        expects -> (median values) = expected
+    ]
+]

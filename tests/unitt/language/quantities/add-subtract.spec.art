@@ -1,0 +1,13 @@
+describe "adding/subtracting 1 of a unit" [
+    it.async "adds and subtracts compatible measurements" [
+        a: 2`m
+        expects -> "2.01 m" = to :string a + 1`cm
+        expects -> "1.99 m" = to :string a - 1`cm
+
+        b: 2
+        expects -> 3.0 = b + 1.0
+        expects -> 1.0 = b - 1.0
+        expects -> :floating = type b + 1.0
+        expects -> :floating = type 1.0 + b
+    ]
+]

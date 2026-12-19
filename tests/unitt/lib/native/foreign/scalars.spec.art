@@ -1,0 +1,50 @@
+describe "foreign scalar calls" [
+    it.async.skip:(not? in? 'ffi sys\features) "calls a function with a floating-point argument" [
+        cosine: foreign 'cos [value :f64] :f64
+        expects -> 1.0 = cosine 0.0
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "converts integer arguments to native floating-point arguments" [
+        power: foreign 'pow [base :f64 exponent :f64] :f64
+        expects -> 1024.0 = power 2 10
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "returns the native square-root result as a float" [
+        root: foreign 'sqrt [value :f64] :f64
+        expects -> 4.0 = root 16
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "calls the same foreign function for each range element" [
+        power: foreign 'pow [base :f64 exponent :f64] :f64
+        actual: map 1..4 'item -> power item 2
+        expects -> [1.0 4.0 9.0 16.0] = actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "resolves a symbol from an explicit library" [
+        absolute: foreign.from:"m" 'fabs [value :f64] :f64
+        expects -> 2.5 = absolute neg 2.5
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: [["hello world" 11] ["" 0]]
+    ].skip:(not? in? 'ffi sys\features) "passes a string to a native function" [
+        length: foreign 'strlen [text :string] :csize
+        expects -> expected = length input
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "returns a signed native integer" [
+        absolute: foreign 'abs [value :cint] :cint
+        expects -> 42 = absolute neg 42
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "passes a numeric string to a native integer parser" [
+        integerFromText: foreign 'atoi [text :string] :cint
+        expects -> 1234 = integerFromText "1234"
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "converts a native character code back to an Arturo character" [
+        uppercase: foreign 'toupper [character :cint] :cint
+        expects -> 'A' = to :char uppercase 'a'
+    ]
+]

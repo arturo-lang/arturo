@@ -1,0 +1,19 @@
+describe "sample" [
+    it.async "returns an element present in the source block" [
+        input: ["apple" "apricot" "banana"]
+        expects -> in? (sample input) input
+    ]
+
+    it.async "preserves the type of a sampled block element" [
+        expects -> string? sample ["apple" "apricot" "banana"]
+    ]
+
+    it.async "returns an element within the source range" [
+        input: 'a'..'z'
+        expects -> in? (sample input) input
+    ]
+
+    it.async "preserves the type of a sampled range element" [
+        expects -> char? sample 'a'..'z'
+    ]
+]

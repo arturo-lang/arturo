@@ -1,0 +1,47 @@
+describe "add with :color :color" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(add #red #red)] [#red]]
+            [[(add #black #white)] [#white]]
+            [[(add #white #black)] [#white]]
+            [[(add #blue #red)] [#FF00FF]]
+            [[(add #gray #black)] [#808080]]
+        ]
+    ] "adds with add" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: #gray (add 'a #black) a] [#gray]]
+            [[a: #gray (add 'a #black) (add 'a #blue) a] [#8080FF]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "add with :color :quantity" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (add #red 30`N)
+            -> (add 30`N #red)
+        ] => throws?
+    ]
+
+    it.async "rejects (add 'a 30`N)" [
+        a: #red
+        expects -> throws? -> (add 'a 30`N)
+    ]
+
+    it.async "rejects (add 'a #red)" [
+        a: 30`N
+        expects -> throws? -> (add 'a #red)
+    ]
+]

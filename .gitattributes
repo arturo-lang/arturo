@@ -4,3 +4,4 @@ tests/benchmarks/* linguist-vendored
 tests/errors/* linguist-vendored
 tests/unittests/* linguist-vendored
 examples/rosetta/* linguist-vendored
+tests/unitt/**/snapshots/*.txt text eol=lf

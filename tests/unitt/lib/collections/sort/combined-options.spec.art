@@ -1,0 +1,10 @@
+describe "sorts with all options" [
+
+    it.async "sorts :blocks with all options combined" [
+        arr: ["ábaco" "barco" "Barco" "abaco"]
+        expected: ["barco" "ábaco" "abaco" "Barco"]
+
+        expects -> expected = sort.descending.sensitive.as: 'es arr
+    ]
+
+]

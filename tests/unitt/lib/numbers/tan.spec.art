@@ -1,0 +1,5 @@
+describe "tan with angle quantities" [
+    it.async "returns one at forty-five degrees" [
+        expects -> 0.00001 > abs 1.0 - tan 45`degrees
+    ]
+]

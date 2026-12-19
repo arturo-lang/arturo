@@ -1,0 +1,49 @@
+describe "in-place changes to stored values" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [mode]
+        rows: @[
+            -> ""
+            -> ".json"
+            -> ".deferred"
+        ]
+    ] "persists changes after the writing process exits" [
+        storePath: join.path @[dir "data"]
+        sourcePath: join.path @[dir "writer.art"]
+        readPath: join.path @[dir "reader.art"]
+        quotedPath: write.json.compact storePath null
+
+        write ~{
+            data: store|mode| |quotedPath|
+            data\list: [1]
+            'data\list ++ 2
+            print data\list
+            data\count: 0
+            inc 'data\count
+            print data\count
+            data\number: 10
+            'data\number + 5
+            print data\number
+            data\text: "ab"
+            upper 'data\text
+            print data\text
+            data\unsorted: [3 1 2]
+            sort 'data\unsorted
+            print data\unsorted
+            data\inner: #[k: 1]
+            inc 'data\inner\k
+            print data\inner\k
+        } sourcePath
+
+        write ~{
+            data: store|mode| |quotedPath|
+            print [data\list data\count data\number data\text data\unsorted data\inner\k]
+        } readPath
+
+        written: execute ~{"|sys\binary|" --colorless "|sourcePath|"}
+        restored: execute ~{"|sys\binary|" --colorless "|readPath|"}
+        expects -> (split.lines strip written) = ["1 2 " "1" "15" "AB" "1 2 3 " "2"]
+        expects -> (strip restored) = "[1 2] 1 15 AB [1 2 3] 2"
+    ]
+]

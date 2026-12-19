@@ -1,0 +1,73 @@
+runStoreScript: function [scriptPath code][
+    write code scriptPath
+    execute ~{"|sys\binary|" --colorless "|scriptPath|"}
+]
+
+describe "store persistence" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [mode]
+        rows: @[-> "" -> ".json" -> ".deferred"]
+    ] "saves nested changes in each store mode" [
+        storePath: write.json.compact (join.path @[dir "data"]) null
+        script: join.path @[dir "script.art"]
+        discard runStoreScript script ~{
+            data: store|mode| |storePath|
+            data\inner: #[k: 1]
+            data\inner\k: 2
+            data\items: [1 2]
+            data\items\0: 99
+            data\items\1: 98
+        }
+        result: runStoreScript script ~{
+            data: store|mode| |storePath|
+            print [data\inner\k data\items]
+        }
+        expects -> (strip result) = "2 [99 98]"
+    ]
+
+    it.async "saves nested changes made through a variable" [
+        storePath: write.json.compact (join.path @[dir "data"]) null
+        script: join.path @[dir "script.art"]
+        discard runStoreScript script ~{
+            data: store |storePath|
+            data\inner: #[list: []]
+            nested: data\inner
+            nested\list: [1 2 3]
+        }
+        result: runStoreScript script ~{
+            data: store |storePath|
+            print data\inner\list
+        }
+        expects -> (strip result) = "1 2 3"
+    ]
+
+    it.async "does not rewrite a store that is only read" [
+        location: join.path @[dir "data"]
+        storePath: write.json.compact location null
+        script: join.path @[dir "script.art"]
+        discard runStoreScript script ~{data: store |storePath| data\inner: #[k: 1]}
+        before: read.binary location
+        result: runStoreScript script ~{data: store |storePath| print data\inner\k}
+        expects -> (strip result) = "1"
+        expects -> (read.binary location) = before
+    ]
+
+    it.async "preserves strings through repeated process exits" [
+        storePath: write.json.compact (join.path @[dir "data"]) null
+        script: join.path @[dir "script.art"]
+        text: {C:\new|user\name|\docs}
+        quotedText: express.safe text
+        code: render.once {
+            data: store |storePath|
+            unless key? data 'path -> data\path: |quotedText|
+            data\times: (key? data 'times)? -> data\times + 1 -> 1
+            print [data\times data\path]
+        }
+        loop 1..3 'iteration [
+            result: runStoreScript script code
+            expects -> (strip result) = join.words @[iteration text]
+        ]
+    ]
+]

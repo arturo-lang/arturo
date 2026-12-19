@@ -1,0 +1,21 @@
+describe "write.directory" [
+    lifetime.each.scratch []
+
+    it.async "creates a directory" [
+        location: join.path @[dir "created"]
+        write.directory null location
+        expects -> directory? location
+    ]
+
+    it.async "creates a directory from inside a task" [
+        location: join.path @[dir "from-task"]
+        discard wait do.async [write.directory null location]
+        expects -> directory? location
+    ]
+
+    it.async "creates a directory with the async attribute" [
+        location: join.path @[dir "explicit-task"]
+        discard wait write.directory.async null location
+        expects -> directory? location
+    ]
+]

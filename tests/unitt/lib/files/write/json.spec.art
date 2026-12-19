@@ -1,0 +1,37 @@
+describe "write.json" [
+    lifetime.each.scratch []
+
+    it.async "writes pretty JSON with the same data as the source dictionary" [
+        location: join.path @[dir "data.json"]
+        input: #[name: "Arturo" version: "1.9.83" build: "b/12" platform: "amd/win10"]
+        write.json input location
+        expects -> input = read.json location
+    ]
+
+    it.async "writes compact JSON without inserted whitespace" [
+        location: join.path @[dir "data.json"]
+        write.json.compact #[name: "Arturo" version: "1.9.83" build: "b/12" platform: "amd/win10"] location
+        expects -> {{"name":"Arturo","version":"1.9.83","build":"b/12","platform":"amd/win10"}} = read.file location
+    ]
+
+    it.async "serializes Arturo values into representable JSON forms" [
+        input: @[1:2 to :complex [1 2] to :binary [1 2] function [x][x]]
+        expects -> {["1/2","1.0+2.0i","01 02",null]} = write.json.compact input null
+    ]
+
+    it.async "serializes big integers as JSON numbers without changing digit strings" [
+        input: #[big: 123456789012345678901234567890 negative: (neg 123456789012345678901234567890) digits: "123456789012345678901234567890"]
+        expects -> {{"big":123456789012345678901234567890,"negative":-123456789012345678901234567890,"digits":"123456789012345678901234567890"}} = write.json.compact input null
+    ]
+
+    it.async "round-trips exact big integers through JSON" [
+        input: #[big: 123456789012345678901234567890 negative: (neg 123456789012345678901234567890) digits: "123456789012345678901234567890"]
+        location: join.path @[dir "large.json"]
+        write.json input location
+        expects -> input = read.json location
+    ]
+
+    it.async "serializes quantities as strings and infinity as null" [
+        expects -> {{"a":"5 m","b":null}} = write.json.compact #[a: 5`m b: infinite] null
+    ]
+]

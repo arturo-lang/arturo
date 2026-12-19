@@ -1,0 +1,7 @@
+describe "release" [
+    it.async.skip:(not? in? 'ffi sys\features) "rejects a second release of the same pointer" [
+        memory: allocate 8
+        release memory
+        expects -> throws? [release memory]
+    ]
+]

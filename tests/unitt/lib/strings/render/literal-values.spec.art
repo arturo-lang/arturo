@@ -1,0 +1,29 @@
+describe "render with literal substituted values" [
+    it.async "keeps interpolation tags inside a substituted value" [
+        x: 2
+        value: "|x|"
+        expects -> "x: |x|" = ~"x: |value|"
+    ]
+
+    it.async "keeps template tags inside a substituted value" [
+        x: 2
+        value: "<| x |>"
+        expects -> "x: <| x |>" = render.template "x: <| value |>"
+    ]
+
+    it.async "preserves a self-referencing value" [
+        x: 2
+        value: "<| x |>"
+        value: "|value|"
+        expects -> "|value|" = ~"|value|"
+    ]
+
+    it.async "preserves a self-referencing value when rendering in place" [
+        x: 2
+        value: "<| x |>"
+        value: "|value|"
+        sample: "a |value| b"
+        render 'sample
+        expects -> "a |value| b" = sample
+    ]
+]

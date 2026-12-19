@@ -1,0 +1,33 @@
+describe "date arithmetic" [
+    lifetime.each [
+        earlier: to.format:"yyyy-MM-dd'T'HH:mm:sszzz" :date "1995-02-03T12:00:00+08:00"
+        later: to.format:"yyyy-MM-dd'T'HH:mm:sszzz" :date "2025-06-09T12:00:00+08:00"
+        resume
+        unset 'earlier
+        unset 'later
+    ]
+
+    it.async "calculates differences in both directions and fractional seconds" [
+        expects -> (later - earlier) = 957657600`s
+        expects -> (earlier - later) = neg 957657600`s
+        expects -> ((later - earlier) --> `days) = 11084`day
+        expects -> ((earlier + 1:2`s) - earlier) = 0.5`s
+    ]
+
+    it.async "adds and subtracts compatible time quantities" [
+        expects -> later = earlier + later - earlier
+        expects -> 90`min = (earlier + 90`min) - earlier
+        expects -> (earlier - 30`s) = earlier - 1:2`min
+        expects -> (earlier + 1`h) = earlier + 3600`s
+        changed: earlier
+        'changed + 1`day
+        'changed - 2`days
+        expects -> changed = before.days:1 earlier
+    ]
+
+    it.async "rejects incompatible arithmetic" [
+        expects -> throws? [earlier + 3`m]
+        expects -> throws? [earlier + 3]
+        expects -> throws? [3`days - earlier]
+    ]
+]

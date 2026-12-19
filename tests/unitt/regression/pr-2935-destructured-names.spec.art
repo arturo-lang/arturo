@@ -1,0 +1,25 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2935
+; Verify destructured names shadow existing functions immediately.
+
+describe "PR-2935: destructured names shadow existing functions immediately" [
+    it "treats destructured names as variables immediately" [
+        exercise: function [] [
+            [a size]: @[1 2]
+            firstResult: size
+            [a path]: @[1 2]
+            secondResult: path
+            [first [last] second]: [1 2 3 4]
+            thirdResult: last
+            [sum max]: 5
+            fourthResult: sum + max
+            let [min upper] [1 2]
+            fifthResult: min + upper
+            let 'lower 3
+            sixthResult: lower
+            let 'chop function [x][x + 1]!
+            @[firstResult secondResult thirdResult fourthResult fifthResult sixthResult (chop 5)]
+        ]
+        result: exercise
+        expects -> result = [2 2 [2 3] 10 3 3 6]
+    ]
+]

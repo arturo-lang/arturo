@@ -1,0 +1,83 @@
+describe "to :quantity with .unit" [
+    ; TODO: https://github.com/arturo-lang/arturo/issues/2912
+    ; Enable when .unit applies the requested unit to numeric values.
+    it.skip.async "applies the requested unit to numeric values" [
+        expects -> (to.unit:"m" :quantity 5) = 5`m
+        expects -> (to.unit:'m :quantity 2.5) = 2.5`m
+        expects -> (to.unit:"m" :quantity 1:2) = 1:2`m
+    ]
+]
+
+describe "to :quantity" [
+
+    it.async.cases: #[
+        args: [input]
+        rows: [
+            [[1 `m]] [[1 m]] [[1 'm]] [[1 "m"]]
+            [[1.0 `m]] [[1.0 m]] [[1.0 'm]] [[1.0 "m"]]
+            [[1:1 `m]] [[1:1 m]] [[1:1 'm]] [[1:1 "m"]]
+        ]
+    ] "converts a number and unit from a block" [
+        expects -> (to :quantity input) = 1`m
+    ]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["logical" true]
+            @["null" null]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :quantity input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0.0 (0`)]
+            @[1.0 (1`)]
+            @[(neg 1.0) (neg 1`)]
+            @[1.5 (1.5`)]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :quantity input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0 (0`)]
+            @[1 (1`)]
+            @[(neg 1) (neg 1`)]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :quantity input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:1 (1`)]
+            @[0:1 (0`)]
+            @[(neg 1:1) (neg 1`)]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :quantity input)
+    ]
+
+]
+
+describe "to :quantity identity" [
+    it.async "preserves a :quantity value" [
+        original: 1`m
+        converted: to :quantity original
+        expects -> (type converted) = :quantity
+        expects -> converted = original
+    ]
+]

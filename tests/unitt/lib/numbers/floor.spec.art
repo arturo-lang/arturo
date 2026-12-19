@@ -1,0 +1,43 @@
+describe "floor" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[2.1 2]
+            @[2.9 2]
+            @[(neg 3.5) (neg 4)]
+            @[4 4]
+            @[(neg 4) (neg 4)]
+            @[7:2 3]
+            @[(neg 7:2) (neg 4)]
+            @[1e20 100000000000000000000]
+            @[(neg 1e20) (neg 100000000000000000000)]
+            @[99999999999999999999 99999999999999999999]
+        ]
+    ] "rounds toward negative infinity" [
+        actual: floor input
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[2.1]
+            @[2.9]
+            @[(neg 3.5)]
+            @[4]
+            @[(neg 4)]
+            @[7:2]
+            @[(neg 7:2)]
+            @[1e20]
+            @[(neg 1e20)]
+            @[99999999999999999999]
+            @[3.5]
+        ]
+    ] "returns a integer value" [
+        expects -> integer? floor input
+    ]
+
+    it.async "rejects positive infinity" [
+        expects -> throws? [floor infinite]
+    ]
+]

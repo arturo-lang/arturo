@@ -1,0 +1,30 @@
+describe "method parameters with counted blocks" [
+    it.async "validates a constructor parameter" [
+        define :rectangle [
+            init: method [name :string sides [2 :integer]][
+                \name: name 
+                \sides: sides
+            ]
+
+            area: method [][
+                \sides\0 * \sides\1
+            ]
+        ]
+
+        rectangle: to :rectangle ["rect" [3 4]]!
+
+        expects -> rectangle\area = 12
+        expects -> error? try [to :rectangle ["rect" [3]]]
+    ]
+]
+
+describe "empty typed blocks in method parameters" [
+    it.async "accepts an empty block in a constructor" [
+        define :shelf [
+            init: method [books [:string]][\books: books]
+            count: method [][size \books]
+        ]
+        shelf: to :shelf [[]]!
+        expects -> 0 = shelf\count
+    ]
+]

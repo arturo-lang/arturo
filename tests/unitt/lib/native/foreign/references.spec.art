@@ -1,0 +1,32 @@
+describe "foreign reference parameters" [
+    it.async.skip:(not? in? 'ffi sys\features) "returns the mantissa of a decomposed floating-point value" [
+        decompose: foreign 'frexp [value :f64 'exponent :cint] :f64
+        exponent: 0
+        expects -> 0.5 = decompose 8.0 'exponent
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "updates a variable passed by reference" [
+        decompose: foreign 'frexp [value :f64 'exponent :cint] :f64
+        exponent: 0
+        discard decompose 8.0 'exponent
+        expects -> 4 = exponent
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "updates a field passed by path reference" [
+        decompose: foreign 'frexp [value :f64 'exponent :cint] :f64
+        output: #[exponent: 0]
+        discard decompose 32.0 'output\exponent
+        expects -> 6 = output\exponent
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "initializes an unset pointer passed by reference" [
+        parse: foreign 'strtol [text :string 'end :pointer base :cint] :clong
+        discard parse "ff" 'endPointer 16
+        expects -> pointer? endPointer
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "returns the parsed value with an unset pointer reference" [
+        parse: foreign 'strtol [text :string 'end :pointer base :cint] :clong
+        expects -> 255 = parse "ff" 'endPointer 16
+    ]
+]

@@ -1,0 +1,15 @@
+describe "decompress" [
+    it.async "decodes known zlib data" [
+        compressed: to :binary [120 156 243 72 205 201 201 87 240 64 39 1 97 3 8 49]
+        expects -> (to :string decompress compressed) = "Hello Hello Hello Hello"
+    ]
+
+    it.async "rejects invalid compressed data" [
+        expects -> error? try [decompress to :binary [1 2 3 4]]
+    ]
+
+    it.async "rejects truncated compressed data" [
+        compressed: to :binary [120 156 243 72 205]
+        expects -> error? try [decompress compressed]
+    ]
+]

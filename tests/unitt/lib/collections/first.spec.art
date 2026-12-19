@@ -1,0 +1,88 @@
+import relative {../../commons/functions}!
+
+
+describe "first" [
+
+    it.async "returns the head of strings, blocks, and ranges" [
+        expects -> 'A' = first "Arturo"
+        expects -> "A" <> first "Arturo"
+        expects -> "one" = first ["one" "two" "three"]
+        expects -> 5 = first 5..10
+    ]
+
+    it.async "first.n grabs prefixes" [
+        expects -> "Art" = first.n: 3 "Arturo"
+        expects -> "Artur" = first.n: 5 "Arturo"
+        expects -> ["one" "two"] = first.n: 2 ["one" "two" "three"]
+        expects -> (0..2) = first.n: 3 (range 0 5)
+    ]
+
+    it.async "first works with large and stepping ranges" [
+        a: range 0 499
+        b: range.step: 2 1 499
+        c: range.step: 3 2 499
+
+        expects -> 0 = first a
+        expects -> 1 = first b
+        expects -> 2 = first c
+        expects -> [0 1 2] = @first.n: 3 a
+        expects -> [1 3 5] = @first.n: 3 b
+        expects -> [2 5 8] = @first.n: 3 c
+        expects -> (0..2) = first.n: 3 a
+        expects -> (range.step: 2 1 5) = first.n: 3 b
+        expects -> (range.step: 3 2 8) = first.n: 3 c
+    ]
+
+    it.async "first handles char ranges" [
+        a: range 'a' 'l'
+        b: range.step: 2 'a' 'l'
+
+        expects -> 'a' = first a
+        expects -> 'a' = first b
+        expects -> ['a' 'b'] = @first.n: 2 a
+        expects -> ['a' 'c'] = @first.n: 2 b
+        expects -> ('a'..'b') = first.n: 2 a
+        expects -> (range.step: 2 'a' 'c') = first.n: 2 b
+    ]
+
+    it.async "first respects reverse ranges" [
+        expects -> 5 = first range.step: 2 5 0
+        expects -> [5 4 3] = @first.n: 3 (range 5 0)
+        expects -> [5 3] = @first.n: 2 (range.step: 2 5 0)
+        expects -> (5..3) = first.n: 3 (range 5 0)
+        expects -> (range.step: 2 5 3) = first.n: 2 (range.step: 2 5 0)
+        expects -> 0 = first.n: 1 range 0 5
+        expects -> 5 = first.n: 1 (range 5 0)
+        expects -> 0 = first.n: 0 range 0 5
+        expects -> 5 = first.n: 0 (range 5 0)
+    ]
+
+    it.async "first throws for negative n values" [
+        expects.to: 'throws? [[ first.n: (neg 2) range 0 5 ]]
+    ]
+
+    it.async "out-of-bounds n values clamps the head" [
+        expects.be: 'equal? [ "Arturo", first.n: 10 "Arturo" ]
+        expects.be: 'equal? [ ["one" "two" "three"], first.n: 10 ["one" "two" "three"] ]
+        expects.be: 'equal? [ (0..5), first.n: 10 (range 0 5) ]
+    ]
+
+    it.async "counts characters in a Unicode prefix" [
+        expects -> "hé" = first.n:2 "héllo"
+    ]
+
+    it.async "returns a finite prefix from an infinite range" [
+        expects -> (1..3) = first.n:3 1..∞
+    ]
+]
+
+describe "first at big-number boundaries" [
+    it.async "rejects a big integer as the requested count" [
+        large: 99999999999999999999
+        expects -> throws? [first.n:large [1 2 3]]
+    ]
+
+    it.async "accepts a normal integer as the requested count" [
+        expects -> [1 2] = first.n:2 [1 2 3]
+    ]
+]

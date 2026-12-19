@@ -1,0 +1,107 @@
+describe "equal? on objects" [
+    lifetime.each.scratch []
+
+    it "checks equality of :object" [
+        define :person [
+            init: method [name,age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["Joe" 32]
+        expects -> equal? a to :person ["Joe" 32]
+        expects -> not? equal? to :person ["Joe" 32] #[name: "Joe" age: 32]
+        expects -> not? equal? to :person ["Joe" 32] to :student ["Joe" 32 15]
+
+        a\name: "Jane"
+        expects -> equal? a to :person ["Jane" 32]
+
+        define :person [
+            init: method [name, age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+            compare: method [that][
+                if this\age > that\age -> return 1
+                if this\age = that\age -> return 0
+                if this\age < that\age -> return neg 1
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["John" 16]
+        b: to :student ["Jane" 16 100]
+        c: to :person ["John" 15]
+        d: to :student ["Jane" 16 100]
+        expects -> equal? a b
+        expects -> equal? b a
+        expects -> not? equal? c d
+        expects -> not? equal? d c
+    ]
+
+    it "checks equality of :store" [
+        sharedPath: join.path @[dir "shared.art"]
+        a: store.native sharedPath
+        a\name: "John" a\surname: "Doe"
+        b: store.native sharedPath
+        b\name: "John" b\surname: "Doe"
+        c: store.native join.path @[dir "second.art"]
+        c\name: "John" c\surname: "Doe"
+        d: store.native join.path @[dir "third.art"]
+        d\name: "Jane" d\surname: "Doe"
+
+        expects -> equal? a a
+        expects -> equal? a b
+        expects -> equal? b a
+
+        expects -> not? equal? a c
+        expects -> not? equal? c a
+        expects -> not? equal? a d
+        expects -> not? equal? d a
+        expects -> not? equal? c d
+        expects -> not? equal? d c
+    ]
+
+    it "checks equality of :function" [
+        expects -> equal? var 'print var 'print
+        expects -> not? equal? var 'inspect var 'print
+
+        a: $[name surname][]
+        A: $[name][]
+        b: $[name][]
+        c: $[name surname][]
+
+        expects -> equal? ~"|var 'a|" ~"|$[name surname][]|"
+        expects -> equal? ~"|var 'a|" ~"|var 'c|"
+        expects -> not? equal? ~"|var 'a|" ~"|var 'A|"
+        expects -> not? equal? ~"|var 'a|" ~"|var 'b|"
+    ]
+]

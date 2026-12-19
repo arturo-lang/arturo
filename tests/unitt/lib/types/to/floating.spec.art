@@ -1,0 +1,106 @@
+describe "to :floating" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["complex" (to :complex [1 2])]
+            @["null" null]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :floating input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async "from :char" [
+        expects -> (to :floating 'x') = 120.0
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1.0 1.0]
+            @[0.0 0.0]
+            @[(neg 1.0) (neg 1.0)]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :floating input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1 1.0]
+            @[0 0.0]
+            @[(neg 1) (neg 1.0)]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :floating input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true 1.0]
+            @[false 0.0]
+            @[maybe null]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :floating input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1`m 1.0]
+            @[0`m 0.0]
+            @[(neg 1`m) (neg 1.0)]
+        ]
+    ] "from :quantity" [
+        expects -> equal? expected (to :floating input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:1 1.0]
+            @[0:1 0.0]
+            @[(neg 1:1) (neg 1.0)]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :floating input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["1.0" 1.0]
+            @["0.0" 0.0]
+            @["-1.0" (neg 1.0)]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :floating input)
+    ]
+]
+
+describe "to :floating at big-number boundaries" [
+    it.async "converts a narrowed big-integer result to floating point" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 3.0 = to :floating normalized
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(pow 2 70) 1.1805916207174113e+21]
+            @[(pow 10 30) 1e+30]
+            @[(neg pow 2 70) (neg 1.1805916207174113e+21)]
+        ]
+    ] "converts positive and negative big integers" [
+        actual: to :floating input
+        expects -> expected = actual
+    ]
+
+]

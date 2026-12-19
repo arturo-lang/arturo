@@ -1,0 +1,166 @@
+describe "function scope and bindings" [
+    it.async "reads an outer binding without reassigning it" [
+        value: 1
+        increase: function [][value: value + 10 value]
+        expects -> 11 = increase
+        expects -> 1 = value
+    ]
+
+    it.async "reassigns an outer binding explicitly exported by the function" [
+        value: 1
+        increase: function [].export:[value][value: value + 10]
+        increase
+        expects -> 11 = value
+    ]
+
+    it.async "restores locals after a nested function call" [
+        inner: function [value][local: value local]
+        outer: function [value action][
+            local: value
+            nested: do action
+            @[value local nested]
+        ]
+        expects -> [10 10 20] = outer 10 [inner 20]
+        expects -> ["outer" "outer" "inner"] = outer "outer" [inner "inner"]
+    ]
+
+    it.async "restores recursive parameters and destructured locals" [
+        nested: function [value][
+            if zero? value -> return 0
+            [left right]: @[value value]
+            descendant: nested value-1
+            left + descendant
+        ]
+        expects -> 10 = nested 4
+        expects -> not? set? 'left
+    ]
+
+    it.async "restores the outer name after nested functions and iteration reuse it" [
+        value: "global"
+        outer: function [value][
+            inner: function [value][
+                loop 1..2 'value []
+                value
+            ]
+            nested: inner value ++ "+"
+            @[value nested]
+        ]
+        expects -> ["arg" "arg+"] = outer "arg"
+        expects -> "global" = value
+        expects -> not? set? 'nested
+    ]
+
+    it.async "restores an outer variable shadowed by an inline parameter" [
+        number: 5
+        double: function [number].inline -> number * 2
+        expects -> 20 = double 10
+        expects -> 5 = number
+    ]
+
+    it.async "lets parameters shadow builtins in ordinary and arrow functions" [
+        regular: function [size][size + 1]
+        arrow: function [first last] -> first + last
+        typed: function [size :integer].memoize -> size * 3
+        nested: function [size] -> map [1 2] 'number -> number + size
+        expects -> 4 = regular 3
+        expects -> 6 = arrow 1 5
+        expects -> 12 = typed 4
+        expects -> [5 6] = nested 4
+        expects -> 3 = size [1 2 3]
+    ]
+
+    it.async "uses imported closure values after the creating call returns" [
+        adder: function [amount][function.import:[amount] [x][x + amount]]
+        storer: function [amount][function.import:[amount] [x][sum: x + amount sum]]
+        addFive: adder 5!
+        addSeven: adder 7!
+        storeFive: storer 5!
+        expects -> 15 = addFive 10
+        expects -> 17 = addSeven 10
+        expects -> 15 = storeFive 10
+        expects -> not? set? 'amount
+        expects -> [6 7] = map [1 2] => addFive
+    ]
+
+    it.async "takes an import-time binding while favoring a same-named parameter" [
+        step: 5
+        next: function.import:[step] [x][x + step]!
+        step: 100
+        same: function.import:[step] [step][step * 2]!
+        inlined: function.import:[step] [x].inline [x + step]!
+        expects -> 6 = next 1
+        expects -> 6 = same 3
+        expects -> 101 = inlined 1
+        expects -> 100 = step
+    ]
+
+    it.async "captures imported functions as callable values" [
+        wrapped: function [fn][function.import:[fn] [x][1 + call 'fn @[x]]]
+        plusOne: wrapped $[x][x * 2]!
+        expects -> 11 = plusOne 5
+    ]
+
+    it.async "restores the caller's binding after loop parameters are rebound" [
+        value: "mine"
+        viaLabel: function [items][
+            loop items 'value [value: value + 1]
+            size items
+        ]
+        viaPair: function [items][
+            loop items [index value][discard index + value]
+            size items
+        ]
+        expects -> 2 = viaLabel [5 6]
+        expects -> 2 = viaPair [5 6]
+        expects -> "mine" = value
+    ]
+]
+
+describe "iterator bindings" [
+    it.async "retains assignments without leaking injected loop variables" [
+        total: 0
+        loop [1 2 3 4] 'item [
+            total: total + item
+            double: 2 * item
+        ]
+        expects -> 10 = total
+        expects -> 8 = double
+        expects -> not? set? 'item
+    ]
+
+    it.async "does not leak map variables" [
+        expects -> [2 4 6 8] = map [1 2 3 4] 'item -> 2 * item
+        expects -> not? set? 'item
+    ]
+
+    it.async "shadows builtin names only within iterator actions" [
+        expects -> [2 3] = map [1 2] 'size -> size + 1
+        expects -> [2 3] = select [1 2 3] 'first -> first > 1
+        expects -> [3 7] = map [1 2 3 4] [first last] -> first + last
+        expects -> 3 = size [1 2 3]
+        expects -> 7 = last [5 6 7]
+    ]
+
+    it.async "assigns to the binding named by a changing literal" [
+        foo: 1
+        bar: 10
+        loop ['foo 'bar 'foo] 'name -> inc name
+        expects -> 3 = foo
+        expects -> 11 = bar
+        target: 'foo
+        inc target
+        target: 'bar
+        inc target
+        expects -> 4 = foo
+        expects -> 12 = bar
+    ]
+
+    it.async "can set and unset dynamically named bindings" [
+        loop 1..3 'index [let ~"dyn|index|" index * index]
+        actual: @[dyn1 dyn2 dyn3]
+        expects -> [1 4 9] = actual
+        expects -> 4 = var "dyn2"
+        unset 'dyn2
+        expects -> not? set? 'dyn2
+    ]
+]

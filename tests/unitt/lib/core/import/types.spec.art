@@ -1,0 +1,110 @@
+; These scenarios resolve type bindings across files in a standalone script.
+runStandaloneTypeFixture: function [name][
+    script: relative ~"fixture/files/imports/types/|name|.art"
+    output: execute ~{"|sys\binary|" --colorless "|script|"}
+    read.json output
+]
+
+describe "imported types" [
+    it "rejects distinct types with the same name" [
+        import relative "fixture/files/imports/types/places.art"!
+        problem: try [import relative "fixture/files/imports/types/points.art"]
+        expects -> error? problem
+    ]
+
+    it "preserves each type's identity when one is renamed" [
+        result: do relative "fixture/files/imports/types/alias-identity.art"
+        expects -> result\placeMatchesOwnType
+        expects -> result\placeMatchesLocalPoint
+        expects -> not? result\placeMatchesAlias
+        expects -> result\pointMatchesOwnType
+        expects -> not? result\pointMatchesLocalPoint
+        expects -> result\pointMatchesAlias
+        expects -> not? result\pointMatchesPlaceType
+        expects -> not? result\placeMatchesPointType
+        expects -> result\aliasedConstructorMatchesPoint
+        expects -> result\typeMatchesAlias
+        expects -> not? result\typeMatchesLocalPoint
+    ]
+
+    it "preserves subtype relationships through a type alias" [
+        result: do relative "fixture/files/imports/types/alias-subtype.art"
+        expects -> result\matchesPoint
+        expects -> not? result\matchesPlace
+    ]
+
+    it "accepts a repeated import of the same type" [
+        source: relative "fixture/files/imports/types/places.art"
+        import source!
+        problem: try [import source]
+        expects -> not? error? problem
+    ]
+
+    it "shares native types across imported files and modules" [
+        import relative "fixture/files/imports/types/natives.art"!
+        expects -> :i32 = first widths
+        expects -> contains? widths :f64
+        expects -> 3 = size unique widths ++ [:i32 :f64 :u8]
+        expects -> wide? :i64
+        expects -> not? wide? :i32
+    ]
+
+    it "keeps a type defined inside a module distinct from an imported namesake" [
+        import relative "fixture/files/imports/types/places.art"!
+        import relative "fixture/files/imports/types/secrets.art"!
+        expects -> secret? newSecret
+        expects -> not? is? :point newSecret
+        expects -> not? secret? newPlace
+    ]
+
+    it "retains type identity when another module imports the type's source" [
+        import relative "fixture/files/imports/types/rooms.art"!
+        expects -> box? newBox
+        expects -> box? unitBox
+        expects -> not? defined? :box
+    ]
+
+    it "keeps types created by do distinct from types imported from the same file" [
+        result: do relative "fixture/files/imports/types/do-identity.art"
+        expects -> result\matchesLocalBox
+        expects -> not? result\matchesImportedBox
+    ]
+
+    it "preserves type references across multiple imported files" [
+        result: runStandaloneTypeFixture "multiple-files"
+        expects -> result\matchesTrip
+        expects -> result\matchesStop
+        expects -> result\matchesLocalTrip
+        expects -> result\matchesAliasedStop
+    ]
+
+    it "keeps existing imported values valid after defining a local namesake" [
+        result: runStandaloneTypeFixture "local-namesake"
+        expects -> result\localPointMatches
+        expects -> not? result\placeMatchesLocalPoint
+        expects -> result\placeStillMatches
+        expects -> result\tripStillMatches
+    ]
+
+    it "rejects a collision with a locally defined type" [
+        result: do relative "fixture/files/imports/types/local-collision.art"
+        expects -> error? result
+    ]
+
+    it "keeps the local type when importing with import.lean" [
+        result: do relative "fixture/files/imports/types/local-lean.art"
+        expects -> result
+    ]
+
+    it "overwrites a local type when importing with import.force" [
+        result: do relative "fixture/files/imports/types/local-force.art"
+        expects -> result
+    ]
+
+    it "keeps module-local type imports separate from the caller's type" [
+        result: runStandaloneTypeFixture "module-scope"
+        expected: @[true false]
+        expects -> expected = result\inside
+        expects -> result\outside
+    ]
+]

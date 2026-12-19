@@ -1,0 +1,49 @@
+describe "move" [
+    lifetime.each.scratch []
+
+    it.async "preserves file contents at the destination" [
+        source: join.path @[dir "input.txt"]
+        destination: join.path @[dir "output.txt"]
+        write "sample text" source
+        move source destination
+        expects -> "sample text" = read.file destination
+    ]
+
+    it.async "removes the original file" [
+        source: join.path @[dir "input.txt"]
+        destination: join.path @[dir "output.txt"]
+        write "sample text" source
+        move source destination
+        expects -> not? exists? source
+    ]
+
+    it.async.cases: #[
+        args: [withFile?]
+        rows: [[false] [true]]
+    ] "preserves nested paths in the destination" [
+        source: join.path @[dir "input"]
+        child: join.path @[source "nested"]
+        write.directory null child
+        if withFile? -> write "sample text" (join.path @[child "file.txt"])
+        destination: join.path @[dir "output"]
+        write.directory null destination
+        move.directory source destination
+        nested: join.path @[destination "nested"]
+        expectedPath: withFile? ? -> join.path @[nested "file.txt"] -> nested
+        expects -> exists? expectedPath
+    ]
+
+    it.async.cases: #[
+        args: [withFile?]
+        rows: [[false] [true]]
+    ] "removes the source directory" [
+        source: join.path @[dir "input"]
+        child: join.path @[source "nested"]
+        write.directory null child
+        if withFile? -> write "sample text" (join.path @[child "file.txt"])
+        destination: join.path @[dir "output"]
+        write.directory null destination
+        move.directory source destination
+        expects -> not? exists? source
+    ]
+]

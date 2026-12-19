@@ -1,0 +1,13 @@
+describe "define with native field types" [
+    it.async "preserves values within the field ranges" [
+        define :nativeTestPoint [x :i32 y :i32]
+        point: to :nativeTestPoint [1 2]
+        actual: @[point\x point\y]
+        expects -> [1 2] = actual
+    ]
+
+    it.async "rejects an out-of-range field value" [
+        define :nativeTestPoint [x :i32 y :i32]
+        expects -> throws? [to :nativeTestPoint @[1 (pow 2 40)]]
+    ]
+]

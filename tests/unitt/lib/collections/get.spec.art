@@ -1,0 +1,182 @@
+import relative {../../commons/functions}!
+
+
+describe "get" [
+
+    it.async "indexes strings" [
+        s: "Arturo"
+        i: 0
+        expects -> 'r' = get s 1
+        expects -> 'r' = s\1
+        expects -> 'r' = s\[i + 1]
+        expects -> "Art" = get s 0..2
+        expects -> "Artur" = get s 0..4
+        expects -> "Arturo" = get s 0..5
+        expects -> "orutrA" = get s 5..0
+        expects -> "rutrA" = get s 4..0
+        expects -> "trA" = get s 2..0
+        expects -> "r" = get s 1..1
+        expects -> "Art" = s\[0..2]
+        expects -> "Artur" = s\[0..4]
+        expects -> "Arturo" = s\[0..5]
+        expects -> "orutrA" = s\[5..0]
+        expects -> "rutrA" = s\[4..0]
+        expects -> "trA" = s\[2..0]
+        expects -> "r" = s\[1..1]
+    ]
+
+]
+
+describe "get - date" [
+
+    it.async "returns the correct month and day" [
+        d: to :date .format: "MMM dd" "Jan 15"
+        expects -> 1 = d\month
+        expects -> 15 = d\day
+    ]
+
+]
+
+describe "get - binary" [
+
+    it.async "reads numeric bytes" [
+        bi: to :binary 65000
+        expects -> 0xE8 = get bi 1
+    ]
+
+]
+
+describe "get - dictionary" [
+
+    it.async "retrieves values through symbols and strings" [
+        user: #[
+            name: "John"
+            surname: "Doe"
+        ]
+
+        expects -> "John" = user\name
+        expects -> "John" = user\["name"]
+        expects -> "John" = get user 'name
+        expects -> "Doe" = get user 'surname
+        expects -> "Doe" = user\["surname"]
+    ]
+
+]
+
+describe "get - object" [
+
+    it.async "matches property accessors" [
+        define :person [
+            init: method [name, surname][
+                this\name: capitalize name
+                this\surname: surname
+            ]
+        ]
+
+        p: to :person ["John" "Doe"]
+        expects -> "John" = get p 'name
+        expects -> "Doe" = get p 'surname
+        expects -> "John" = get p "name"
+        expects -> "Doe" = get p "surname"
+        expects -> "John" = p\name
+        expects -> "Doe" = p\surname
+        expects -> "John" = p\["name"]
+        expects -> "Doe" = p\["surname"]
+    ]
+
+]
+
+describe "get on a database-backed store" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [expression expected]
+        rows: [
+            ["get data 'name" "John"]
+            ["get data 'surname" "Doe"]
+            ["get data \"name\"" "John"]
+            ["get data \"surname\"" "Doe"]
+            ["data\\name" "John"]
+            ["data\\surname" "Doe"]
+            ["data\\[\"name\"]" "John"]
+            ["data\\[\"surname\"]" "Doe"]
+        ]
+    ] "reads a stored value" [
+        script: join.path @[dir "read.art"]
+        location: write.json.compact (join.path @[dir "data"]) null
+        write ~{
+            data: store.db |location|
+            data\name: "John"
+            data\surname: "Doe"
+            print |expression|
+        } script
+        actual: strip execute ~{"|sys\binary|" --colorless "|script|"}
+        expects -> expected = actual
+    ]
+]
+
+describe "get - block and ranges" [
+
+    it.async "reads block elements at zero-based indexes" [
+        block: ["zero" "one" "two"]
+        expects -> "zero" = get block 0
+        expects -> "zero" = block\0
+        expects -> "one" = get block 1
+        expects -> "one" = block\1
+        expects -> "two" = get block 2
+        expects -> "two" = block\2
+    ]
+
+    it.async "gets values from ranges" [
+        expects -> 1 = get range 0 10 1
+        expects -> 5 = get 5..10 0
+    ]
+
+]
+
+describe "get - bytecode" [
+
+    it.async "provides metadata members" [
+        bt: to.intrepid :bytecode [print "hello"]
+        expects -> ["hello"] = bt\data
+        expects -> [32 189 224] = bt\code
+        expects -> ["hello"] = get bt 'data
+        expects -> [32 189 224] = get bt 'code
+        expects -> ["hello"] = get bt "data"
+        expects -> [32 189 224] = get bt "code"
+        expects -> ["hello"] = bt\["data"]
+        expects -> [32 189 224] = bt\["code"]
+    ]
+
+]
+
+describe "get - complex" [
+
+    it.async "exposes real and imaginary parts" [
+        a: to :complex [1 2]
+        expects -> 1 = a\re
+        expects -> 2 = a\im
+        expects -> 1 = a\real
+        expects -> 2 = a\imaginary
+        expects -> 1 = a\["re"]
+        expects -> 1 = a\["real"]
+        expects -> 2 = a\["im"]
+        expects -> 2 = a\["imaginary"]
+        expects -> 1 = get a 're
+        expects -> 1 = get a 'real
+        expects -> 2 = get a 'im
+        expects -> 2 = get a 'imaginary
+        expects -> 1 = a\0
+        expects -> 2 = a\1
+        expects -> 1 = get a 0
+        expects -> 2 = get a 1
+    ]
+
+]
+
+describe "get at big-number boundaries" [
+    it.async "accepts a narrowed big-integer result as an index" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> 4 = get [1 2 3 4] normalized
+    ]
+]

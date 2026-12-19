@@ -1,0 +1,54 @@
+describe "less? on collections" [
+    it "checks strict ascending order of :binary" [
+        expects -> less?
+            to :binary "Arturo"
+            to :binary "Hello world"
+        expects -> not? less? to :binary 1 to :binary 0
+        expects -> not? less? to :binary 1 to :binary 1
+        expects -> less? to :binary 1 to :binary 10
+        expects -> less? to :binary 1 to :binary 5
+    ]
+
+    it "checks strict ascending order of :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> not? less? x to :bytecode [["print"][1 112 155]]
+        expects -> not? less? x to :bytecode [["print"][2 112 155]]
+        expects -> not? less? x [["print"][2 112 155]]
+    ]
+
+    it "checks strict ascending order of :inline" [
+        expects -> not? less? [(2 + 2)] [(2 + 2)]
+        expects -> not? less? [(2 3 4 5)] [(2 3 4 5)]
+
+        expects -> not? less? [(2 + 2)] [(2 + 1)]
+        expects -> not? less? [(2 3 4 5)] [(2 1 4 5)]
+    ]
+
+    it "checks strict ascending order of :block" [
+        a: [1 + 1]
+        expects -> not? less? a [1 + 1]
+        expects -> less? [1] [1 1]
+        expects -> not? less? a [2]
+        expects -> not? less? a 2
+        expects -> not? less? a [1 ++ 1]
+        expects -> not? less? [2] [1]
+        expects -> not? less? [1] [2]
+    ]
+
+    it "checks strict ascending order of :range" [
+        expects -> not? less? [0 1 2 3 4 5] @0..5
+        expects -> not? less? [0 2 4] @0.. .step: 2 5
+        expects -> not? less? @range.step: 2 0 5 @range.step: 2 0 4
+        expects -> not? less? range.step: 2 0 5 range.step: 2 0 4
+    ]
+
+    it "checks strict ascending order of :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> not? less? a #[name: "Walter" surname: "Pinkman"]
+        expects -> not? less? a #[name: "Jesse" surname: "Pinkman"]
+        expects -> not? less? a #[name "Jesse" surname "Pinkman"]
+        expects -> not? less? a [name "Jesse" surname "Pinkman"]
+    ]
+]

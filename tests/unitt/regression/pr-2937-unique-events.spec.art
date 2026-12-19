@@ -1,0 +1,14 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2937
+; Unique events with the same name do not share identity or handlers.
+
+describe "PR-2937: unique events" [
+    it "distinguishes unique events from one another and named events" [
+        plain: event 'regressionClick
+        firstEvent: event.unique 'regressionClick
+        secondEvent: event.unique 'regressionClick
+        expects -> plain = event 'regressionClick
+        expects -> firstEvent = firstEvent
+        expects -> firstEvent <> secondEvent
+        expects -> firstEvent <> plain
+    ]
+]

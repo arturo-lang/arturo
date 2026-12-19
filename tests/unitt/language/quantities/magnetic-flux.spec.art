@@ -1,0 +1,97 @@
+describe "magneticFlux" [
+    lifetime.each [
+        magneticFluxSet: [
+
+            1`Wb        1`Mx
+
+            ; Other custom magneticFlux units
+            ; potential * time
+
+            1`V.s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? magneticFluxSet => magneticFlux?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EWb 1`PWb (10 ^ 3)]
+            @[1`PWb 1`TWb (10 ^ 3)]
+            @[1`TWb 1`GWb (10 ^ 3)]
+            @[1`GWb 1`MWb (10 ^ 3)]
+            @[1`MWb 1`kWb (10 ^ 3)]
+            @[1`kWb 1`hWb 10]
+            @[1`hWb 1`daWb 10]
+            @[1`daWb 1`Wb 10]
+            @[1`EMx 1`PMx (10 ^ 3)]
+            @[1`PMx 1`TMx (10 ^ 3)]
+            @[1`TMx 1`GMx (10 ^ 3)]
+            @[1`GMx 1`MMx (10 ^ 3)]
+            @[1`MMx 1`kMx (10 ^ 3)]
+            @[1`kMx 1`hMx 10]
+            @[1`hMx 1`daMx 10]
+            @[1`daMx 1`Mx 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dWb 1`Wb 10]
+            @[1`cWb 1`dWb 10]
+            @[1`mWb 1`cWb 10]
+            @[1`uWb 1`mWb (10 ^ 3)]
+            @[1`nWb 1`uWb (10 ^ 3)]
+            @[1`pWb 1`nWb (10 ^ 3)]
+            @[1`fWb 1`pWb (10 ^ 3)]
+            @[1`aWb 1`fWb (10 ^ 3)]
+            @[1`dMx 1`Mx 10]
+            @[1`cMx 1`dMx 10]
+            @[1`mMx 1`cMx 10]
+            @[1`uMx 1`mMx (10 ^ 3)]
+            @[1`nMx 1`uMx (10 ^ 3)]
+            @[1`pMx 1`nMx (10 ^ 3)]
+            @[1`fMx 1`pMx (10 ^ 3)]
+            @[1`aMx 1`fMx (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`Wb   =   1`V.s
+
+        expects -> (~"|1`Mx   --> `Wb |") =   "1e-8 Wb"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? magneticFluxSet => conforms? `Wb
+
+        expects -> every? magneticFluxSet -> x -> not? conforms? x `h
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`Wb convert 1`V.s `Wb
+        expects -> same? 1`Wb 1`V.s --> `Wb
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`Wb in `Wb 1`V.s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? magneticFluxSet -> x -> "magnetic flux" = to :string property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `weber `webers ] => equal? & `Wb
+        expects -> every? [ `maxwell `maxwells ] => equal? & `Mx
+    ]
+]

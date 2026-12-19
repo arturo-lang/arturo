@@ -1,0 +1,48 @@
+describe "import.library" [
+    lifetime.each.scratch []
+
+    it.async.skip:(not? in? 'ffi sys\features) "tries the next library when a candidate is absent" [
+        import.library ["no_such_library_anywhere" "m"]
+        floorNative: foreign 'floor [value :f64] :f64
+        expects -> 2.0 = floorNative 2.7
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects an unknown library" [
+        expects -> throws? [import.library "no_such_library_anywhere"]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rebuilds a C library when an included header changes" [
+        source: join.path @[dir "answer.c"]
+        header: join.path @[dir "answer.h"]
+        write "#include \"answer.h\"\nint answer(void) { return ANSWER; }" source
+        write "#define ANSWER 41" header
+        import.library source
+        answer: foreign.from:source 'answer [] :cint
+        before: answer
+        write "#define ANSWER 42" header
+        import.library source
+        answer: foreign.from:source 'answer [] :cint
+        after: answer
+        actual: @[before after]
+        expects -> [41 42] = actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "reports a C compiler failure as a library error" [
+        source: join.path @[dir "broken.c"]
+        write "int answer(void) { return undeclared_name; }" source
+        problem: try [import.library source]
+        expects -> libraryError = problem\kind
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "includes the compiler diagnostic in the import error" [
+        source: join.path @[dir "broken.c"]
+        write "int answer(void) { return undeclared_name; }" source
+        problem: try [import.library source]
+        expects -> contains? problem\message "undeclared_name"
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects a missing C source file" [
+        source: join.path @[dir "missing.c"]
+        expects -> throws? [import.library source]
+    ]
+]

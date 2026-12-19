@@ -1,0 +1,9 @@
+describe "powerset" [
+    it.async "updates variables and path fields equivalently" [
+        direct: [1 2 3 4]
+        container: #[value: [1 2 3 4]]
+        powerset 'direct
+        powerset 'container\value
+        expects -> direct = container\value
+    ]
+]

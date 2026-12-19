@@ -1,0 +1,41 @@
+describe "to :type" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :type input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["integer" :integer]
+            @["floating" :floating]
+            @["logical" :logical]
+            @["string" :string]
+            @["complex" :complex]
+            @["rational" :rational]
+            @["version" :version]
+            @["type" :type]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :type input)
+    ]
+
+    it.async "from :type" [
+        expects -> (to :type :integer) = :integer
+    ]
+
+]

@@ -1,0 +1,72 @@
+describe "power" [
+    lifetime.each [
+        powerSet: [
+
+            1`hp         1`W
+
+            ; Other custom power units
+            ; energy / time
+
+            1`N.m/s      1`J/s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? powerSet => power?
+    ]
+
+    it.async "converts between metric scales during arithmetic" [
+        ; Note: DRYing. I'm not testing for every single unit's scale because
+        ; I already tested length's, area's, time's and mass' units
+
+        expects -> 1`EW  = 1`PW  * (10 ^ 3)
+        expects -> 1`PW  = 1`TW  * (10 ^ 3)
+        expects -> 1`TW  = 1`GW  * (10 ^ 3)
+        expects -> 1`GW  = 1`MW  * (10 ^ 3)
+        expects -> 1`MW  = 1`kW  * (10 ^ 3)
+        expects -> 1`kW  = 1`hW  *  10
+        expects -> 1`hW  = 1`daW *  10
+        expects -> 1`daW = 1`W   *  10
+        expects -> 1`dW  = 1`W   /  10
+        expects -> 1`cW  = 1`dW  /  10
+        expects -> 1`mW  = 1`cW  /  10
+        expects -> 1`uW  = 1`mW  / (10 ^ 3)
+        expects -> 1`nW  = 1`uW  / (10 ^ 3)
+        expects -> 1`pW  = 1`nW  / (10 ^ 3)
+        expects -> 1`fW  = 1`pW  / (10 ^ 3)
+        expects -> 1`aW  = 1`fW  / (10 ^ 3)
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`W   =   1`J/s
+
+        expects -> (~"|1`hp --> `W |") =   "1574415572556/2111326061 W"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? powerSet => conforms? `J/s
+
+        expects -> every? powerSet -> x -> not? conforms? x `J
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1000`W convert 1`kW `W
+        expects -> same? 1000`W 1`kW --> `W
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1000`W in `W 1`kW
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? powerSet -> x -> 'power = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `watt `watts ] => equal? & `W
+
+        expects -> equal? `horsepower  `hp
+    ]
+]

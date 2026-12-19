@@ -1,0 +1,64 @@
+describe "some?" [
+
+    it.async "some? on empty block is always false" [
+        expects -> not? some? [] => true
+    ]
+
+    it.async "some? finds at least one matching element" [
+        expects -> some? 1..5 'x -> even? x
+    ]
+
+    it.async "some? returns false when no element matches" [
+        expects -> not? some? 1..5 'x -> x > 10
+    ]
+
+    it.async "some? with strict-bound predicate is true at the boundary" [
+        expects -> some? 1..5 'x -> x < 6
+    ]
+
+    it.async "some? with always-true predicate over non-empty input" [
+        expects -> some? [1 2 3] 'x -> true
+    ]
+
+    it.async "some?.with using index" [
+        expects -> some?.with:'i 1..5 'x -> odd? i
+    ]
+
+    it.async "some? with multi-param block" [
+        expects -> some? 1..6 [x y] -> odd? x + y
+    ]
+
+    it.async "restores the iterator binding after the first match" [
+        item: 10
+        discard some? [1 2] 'item -> item = 1
+        expects -> 10 = item
+    ]
+
+    it.async "accepts null for a parameterless predicate" [
+        expects -> some? 1..5 ø -> true
+    ]
+
+    it.async "accepts an empty parameter block" [
+        expects -> some? 1..5 [] -> true
+    ]
+
+    it.async "accepts a parameterless thick arrow" [
+        expects -> some? 1..5 => true
+    ]
+
+    it.async "returns false when no index exceeds the bound" [
+        expects -> not? some?.with:'i 1..5 'x -> i > 5
+    ]
+
+    it.async "uses the index and both parameters to find a match" [
+        expects -> some?.with:'i 1..5 [x y] -> odd? i + x + y
+    ]
+
+    it.async "returns false when no grouped sum exceeds the bound" [
+        expects -> not? some?.with:'i 1..5 [x y] -> 9 < i + x + y
+    ]
+
+    it.async "finds a grouped sum below the bound" [
+        expects -> some?.with:'i 1..5 [x y] -> 9 > i + x + y
+    ]
+]

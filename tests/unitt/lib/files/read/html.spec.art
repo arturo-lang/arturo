@@ -1,0 +1,115 @@
+findHtmlChild: function [parent tag][
+    elements: select parent\children 'child -> child\kind = 'element
+    first select elements 'child -> child\tag = tag
+]
+
+firstHtmlText: function [node][
+    textNode: first node\children
+    textNode\value
+]
+
+describe "read.html document structure" [
+    lifetime.each.scratch [
+        location: join.path @[dir "sample.html"]
+        source: {
+                <!DOCTYPE html>
+                <html>
+                <body>
+                    <h2>Unordered List with Square Bullets</h2>
+                    <ul style="list-style-type:square;">
+                        <li>Arturo</li>
+                        <li>Python</li>
+                        <li>Ruby</li>
+                    </ul>
+                    <p>
+                        Hello
+                        <br>
+                        World
+                    </p>
+                </body>
+                </html>
+         }
+        write source location
+        document: read.html location
+        resume unset 'document
+    ]
+
+    it "parses a file and its inline source equivalently" [
+        expected: read.html source
+        expects -> expected = document
+    ]
+
+    it.async "returns a document node" [
+        expects -> document\kind = 'document
+    ]
+
+    it.async "preserves the document children as a block" [
+        expects -> block? document\children
+    ]
+
+    it.async "preserves the document type declaration" [
+        expects -> 1 = size select document\children 'child -> child\kind = 'doctype
+    ]
+
+    it.async "retains the html element" [
+        expects -> not? null? findHtmlChild document "html"
+    ]
+
+    it.async "retains the body element" [
+        expects -> not? null? findHtmlChild (findHtmlChild document "html") "body"
+    ]
+
+    it.async "preserves heading text" [
+        body: findHtmlChild (findHtmlChild document "html") "body"
+        heading: findHtmlChild body "h2"
+        expects -> "Unordered List with Square Bullets" = firstHtmlText heading
+    ]
+
+    it.async "preserves list style attributes" [
+        body: findHtmlChild (findHtmlChild document "html") "body"
+        listNode: findHtmlChild body "ul"
+        expects -> "list-style-type:square;" = listNode\attrs\style
+    ]
+
+    it.async "preserves list item text and order" [
+        body: findHtmlChild (findHtmlChild document "html") "body"
+        listNode: findHtmlChild body "ul"
+        items: select listNode\children 'child -> child\kind = 'element
+        labels: map items 'child -> firstHtmlText child
+        expects -> ["Arturo" "Python" "Ruby"] = labels
+    ]
+
+    it.async "preserves text nodes in mixed content" [
+        body: findHtmlChild (findHtmlChild document "html") "body"
+        paragraph: findHtmlChild body "p"
+        kinds: map paragraph\children 'child -> child\kind
+        expects -> in? 'text kinds
+    ]
+
+    it.async "preserves line break elements within mixed content" [
+        body: findHtmlChild (findHtmlChild document "html") "body"
+        paragraph: findHtmlChild body "p"
+        expects -> not? null? findHtmlChild paragraph "br"
+    ]
+]
+
+describe "read.html comments and entities" [
+    lifetime.each.scratch []
+
+    it.async "preserves HTML comments with their original text" [
+        location: join.path @[dir "comment.html"]
+        write {<html><body><!-- hello --><p>x</p></body></html>} location
+        document: read.html location
+        body: findHtmlChild (findHtmlChild document "html") "body"
+        comments: select body\children 'child -> child\kind = 'comment
+        actual: map comments 'comment -> comment\value
+        expects -> [" hello "] = actual
+    ]
+
+    it.async "decodes entities in a text node" [
+        location: join.path @[dir "entities.html"]
+        write {<p>1 &lt; 2 &amp; 3</p>} location
+        paragraph: findHtmlChild (read.html location) "p"
+        expects -> "1 < 2 & 3" = firstHtmlText paragraph
+    ]
+]

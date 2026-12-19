@@ -1,0 +1,9 @@
+describe "decode" [
+    it "decodes a base64 string" [
+        expects -> (decode "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=") = "Numquam fugiens respexeris"
+    ]
+
+    it "decodes a URL-encoded string" [
+        expects -> (decode.url "http%3A%2F%2Ffoo+bar%2F") = "http://foo bar/"
+    ]
+]

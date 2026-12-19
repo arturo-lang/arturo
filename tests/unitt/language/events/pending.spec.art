@@ -1,0 +1,7 @@
+describe "pending event handlers" [
+    it.async "runs handlers and passes payloads before the process exits" [
+        fixture: join.path @[path\current "tests/unitt/language/events/fixture/pending.art"]
+        output: execute ~{"|sys\binary|" --colorless "|fixture|"}
+        expects -> (replace output "\r\n" "\n") = "end\ngot\npayload: 42 \n"
+    ]
+]

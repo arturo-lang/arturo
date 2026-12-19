@@ -1,0 +1,79 @@
+describe "angularVelocity" [
+    lifetime.each [
+        angularVelocitySet: [
+
+            1`rpm
+
+            ; Other custom angularVelocity units
+            ; angle / time
+
+            1`rad/s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? angularVelocitySet => angularVelocity?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Erpm 1`Prpm (10 ^ 3)]
+            @[1`Prpm 1`Trpm (10 ^ 3)]
+            @[1`Trpm 1`Grpm (10 ^ 3)]
+            @[1`Grpm 1`Mrpm (10 ^ 3)]
+            @[1`Mrpm 1`krpm (10 ^ 3)]
+            @[1`krpm 1`hrpm 10]
+            @[1`hrpm 1`darpm 10]
+            @[1`darpm 1`rpm 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`drpm 1`rpm 10]
+            @[1`crpm 1`drpm 10]
+            @[1`mrpm 1`crpm 10]
+            @[1`urpm 1`mrpm (10 ^ 3)]
+            @[1`nrpm 1`urpm (10 ^ 3)]
+            @[1`prpm 1`nrpm (10 ^ 3)]
+            @[1`frpm 1`prpm (10 ^ 3)]
+            @[1`arpm 1`frpm (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 6.28318`rad/s < 60`rpm
+        expects -> 60`rpm < 6.28319`rad/s
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? angularVelocitySet => conforms? `rpm
+
+        expects -> every? angularVelocitySet -> x -> not? conforms? x `kph
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`rpm convert 10`drpm `rpm
+        expects -> same? 1`rpm 10`drpm --> `rpm
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`rpm in `rpm 10`drpm
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? angularVelocitySet -> x -> "angular velocity" = to :string property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `rpms ] => equal? & `rpm
+    ]
+]

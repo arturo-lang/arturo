@@ -1,0 +1,59 @@
+describe "greater? on collections" [
+    it "checks strict descending order of :binary" [
+        expects -> not? greater?
+            to :binary "Arturo"
+            to :binary "Hello world"
+        expects -> greater? to :binary 1 to :binary 0
+        expects -> not? greater? to :binary 1 to :binary 1
+        expects -> not? greater? to :binary 1 to :binary 10
+        expects -> not? greater? to :binary 1 to :binary 5
+    ]
+
+    it "checks strict descending order of :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> not? greater? x to :bytecode [["print"][1 112 155]]
+        expects -> not? greater? x to :bytecode [["print"][2 112 155]]
+        expects -> not? greater? x [["print"][2 112 155]]
+    ]
+
+    it "checks strict descending order of :inline" [
+        expects -> not? greater? [(2 + 2)] [(2 + 2)]
+        expects -> not? greater? [(2 3 4 5)] [(2 3 4 5)]
+
+        expects -> not? greater? [(2 + 2)] [(2 + 1)]
+        expects -> not? greater? [(2 3 4 5)] [(2 1 4 5)]
+
+        a: [(2 1 4 5)]
+        b: [(2 3 4)]
+        expects -> greater? a\0 b\0
+    ]
+
+    it "checks strict descending order of :block" [
+        a: [1 + 1]
+        expects -> not? greater? a [1 + 1]
+        expects -> greater? [1 1] [1]
+        expects -> greater? a [2]
+        expects -> not? greater? a 2
+        expects -> not? greater? a [1 ++ 1]
+        expects -> not? greater? [2] [1]
+        expects -> not? greater? [1] [2]
+    ]
+
+    it "checks strict descending order of :range" [
+        expects -> not? greater? 0..5 0..5
+        expects -> not? greater? [0 1 2 3 4 5] @0..5
+        expects -> not? greater? [0 2 4] @0.. .step: 2 5
+        expects -> not? greater? @range.step: 2 0 5 @range.step: 2 0 4
+        expects -> not? greater? range.step: 2 0 5 range.step: 2 0 4
+    ]
+
+    it "checks strict descending order of :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> not? greater? a #[name: "Walter" surname: "Pinkman"]
+        expects -> not? greater? a #[name: "Jesse" surname: "Pinkman"]
+        expects -> not? greater? a #[name "Jesse" surname "Pinkman"]
+        expects -> not? greater? a [name "Jesse" surname "Pinkman"]
+    ]
+]

@@ -1,0 +1,2 @@
+data: [before [false] [true] x after]
+code: [32 189 33 34 2 67 151 162 164 36 189 224]

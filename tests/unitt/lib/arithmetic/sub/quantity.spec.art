@@ -1,0 +1,27 @@
+describe "sub with :quantity :quantity" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[20`N 30`N (neg 10)]
+            @[30`N 20`N 10]
+            @[1`m 20`cm 0.8`m]
+            @[20`cm 1`m (neg 80`cm)]
+        ]
+    ] "subtracts with sub" [
+        actual: sub left right
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 20`N, (sub 'a neg 30`N) a] [50`N]]
+            [[a: 20`N, (sub 'a neg 30`N) a] [50]]
+            [[a: 20`N, (sub 'a neg 30`N) a: 1`m, (sub 'a neg 20`cm) a] [1.2`m]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

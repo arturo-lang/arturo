@@ -1,0 +1,226 @@
+import relative {../../commons/functions}!
+
+describe "set - string" [
+
+    it.async "updates characters by index" [
+        str: "Aaturo"
+        set str 1 'r'
+        expects -> "Arturo" = str
+    ]
+
+    it.async "supports multi-step assignment" [
+        str: "Aaturo"
+        str: "Arturo"
+        expects -> "Arturo" = str
+    ]
+
+    it.async "allows bracket indexing" [
+        str: "Aaturo"
+        str\1: 'r'
+        expects -> "Arturo" = str
+        str\[1]: 'r'
+        expects -> "Arturo" = str
+    ]
+
+    it.async "accepts a one-character string as a replacement" [
+        input: "Aaturo"
+        set input 1 "r"
+        expects -> "Arturo" = input
+    ]
+
+    it.async "replaces a multibyte character with a string" [
+        input: "Artüro"
+        set input 3 "ö"
+        expects -> "Artöro" = input
+    ]
+
+    it.async "replaces a multibyte character with a character" [
+        input: "Artüro"
+        set input 3 'o'
+        expects -> "Artoro" = input
+    ]
+
+    it.async "rejects an integer when updating a string" [
+        input: "Arturo"
+        rejected?: throws? [set input 1 5]
+        expects -> rejected?
+    ]
+
+    it.async "rejects an integer in an indexed assignment" [
+        input: "Arturo"
+        rejected?: throws? [input\1: 5]
+        expects -> rejected?
+    ]
+
+    it.async "preserves the string after rejecting an indexed assignment" [
+        input: "Arturo"
+        discard try [input\1: 5]
+        expects -> "Arturo" = input
+    ]
+]
+
+describe "set - binary" [
+
+    it.async "writes bytes via set" [
+        bi: to :binary 65000
+        set bi 0 1
+        expects -> "01 E8" = ~"|bi|"
+    ]
+
+    it.async "writes bytes via literal indexing" [
+        bi: to :binary 65000
+        bi\0: 1
+        expects -> "01 E8" = ~"|bi|"
+    ]
+
+]
+
+describe "set - dictionary" [
+
+    it.async "updates property keys" [
+        user: #[]
+        set user 'name "John"
+        expects -> "John" = user\name
+
+        set user 'surname "Doe"
+        expects -> "Doe" = user\surname
+
+        set user 'age 36
+        expects -> 36 = get user 'age
+    ]
+
+    it.async "supports string key updates and bracket syntax" [
+        user: #[]
+        set user "name" "Jane"
+        expects -> "Jane" = user\name
+
+        user\surname: "Dio"
+        expects -> "Dio" = user\surname
+
+        user\["age"]: 42
+        expects -> 42 = get user 'age
+    ]
+
+]
+
+describe "set - object" [
+
+    it.async "mutates object fields" [
+        define :person [name, surname]
+        user: to :person ["some" "name"]
+
+        set user 'name "John"
+        expects -> "John" = user\name
+
+        set user 'surname "Doe"
+        expects -> "Doe" = user\surname
+
+        set user 'age 36
+        expects -> 36 = get user 'age
+    ]
+
+    it.async "supports string keys and bracket access" [
+        define :person [name, surname]
+        user: to :person ["some" "name"]
+
+        set user "name" "Jane"
+        expects -> "Jane" = user\name
+
+        user\surname: "Dio"
+        expects -> "Dio" = user\surname
+
+        user\["age"]: 42
+        expects -> 42 = get user 'age
+    ]
+
+]
+
+describe "set - store" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [assignment access expected]
+        rows: [
+            [{set data "name" "Jane"} {data\name} "Jane"]
+            [{data\surname: "Dio"} {data\surname} "Dio"]
+            [{data\["age"]: 42} {get data 'age} 42]
+        ]
+    ] "updates an existing store entry through the selected key form" [
+        script: join.path @[dir "store.art"]
+        location: write.json.compact (join.path @[dir "store.json"]) null
+        write ~{
+            data: store.json |location|
+            data\name: "John"
+            data\surname: "Doe"
+            data\age: 36
+            |assignment|
+            print write.json.compact (|access|) null
+        } script
+        actual: parse execute ~{"|sys\binary|" --colorless "|script|"}
+        expects -> expected = actual
+    ]
+
+    it.async "mutates store entries" [
+        script: join.path @[dir "store.art"]
+        storePath: write.json.compact (join.path @[dir "test.json"]) null
+        write ~{
+            s: store.json |storePath|
+            set s 'name "John"
+            ensure -> "John" = s\name
+
+            set s 'surname "Doe"
+            ensure -> "Doe" = s\surname
+
+            set s 'age 36
+            ensure -> 36 = get s 'age
+        } script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> 0 = result\code
+    ]
+
+    it.async "supports numeric keys" [
+        script: join.path @[dir "store.art"]
+        storePath: write.json.compact (join.path @[dir "test.json"]) null
+        write ~{
+            s: store.json |storePath|
+            set s 0 "John"
+            ensure -> "John" = s\0
+
+            s\[1]: "Doe"
+            ensure -> "Doe" = s\1
+
+            s\[2]: 36
+            ensure -> 36 = get s '2
+        } script
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> 0 = result\code
+    ]
+
+]
+
+describe "set - block" [
+
+    it.async "updates block entries" [
+        a: ["zero" "one" "two"]
+        set a 0 "0"
+        expects -> "0" = a\0
+
+        a\[1]: "1"
+        expects -> "1" = a\1
+    ]
+
+]
+
+describe "set on bytecode" [
+    it.async "replaces the constant table" [
+        compiled: to.intrepid :bytecode [print "hello"]
+        set compiled 'data ["world!"]
+        expects -> ["world!"] = compiled\data
+    ]
+
+    it.async "replaces the instruction bytes" [
+        compiled: to.intrepid :bytecode [print "hello"]
+        set compiled 'code [42 189 218]
+        expects -> [42 189 218] = compiled\code
+    ]
+]

@@ -1,0 +1,68 @@
+describe "rotate" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 [e a b c d]] [2 [d e a b c]]]
+    ] "moves trailing block elements to the front" [
+        expects -> expected = rotate [a b c d e] count
+    ]
+
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 "oHell"] [2 "loHel"]]
+    ] "moves trailing characters to the front" [
+        expects -> expected = rotate "Hello" count
+    ]
+
+    it.async "rotates a block in place" [
+        input: [a b c d e]
+        rotate 'input 2
+        expects -> [d e a b c] = input
+    ]
+
+    it.async "rotates a string in place" [
+        input: "Hello"
+        rotate 'input 2
+        expects -> "loHel" = input
+    ]
+
+    it.async "rotates a nested block through a path" [
+        input: #[value: [a b c d e]]
+        rotate 'input\value 2
+        expects -> [d e a b c] = input\value
+    ]
+]
+
+describe "rotate.left" [
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 [b c d e a]] [2 [c d e a b]]]
+    ] "moves leading block elements to the end" [
+        expects -> expected = rotate.left [a b c d e] count
+    ]
+
+    it.async.cases: #[
+        args: [count expected]
+        rows: [[1 "elloH"] [2 "lloHe"]]
+    ] "moves leading characters to the end" [
+        expects -> expected = rotate.left "Hello" count
+    ]
+
+    it.async "rotates a block left in place" [
+        input: [a b c d e]
+        rotate.left 'input 2
+        expects -> [c d e a b] = input
+    ]
+
+    it.async "rotates a string left in place" [
+        input: "Hello"
+        rotate.left 'input 2
+        expects -> "lloHe" = input
+    ]
+]
+
+describe "rotate at big-number boundaries" [
+    it.async "rejects a big integer as a rotation count" [
+        large: 99999999999999999999
+        expects -> throws? [rotate [1 2 3] large]
+    ]
+]

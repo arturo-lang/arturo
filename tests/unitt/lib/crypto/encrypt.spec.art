@@ -1,0 +1,38 @@
+describe "encrypt" [
+    it "round trips a string with a binary key" [
+        key: to :binary @0..31
+        str: "attack at dawn"
+        expects -> str = to :string decrypt encrypt str key key
+    ]
+
+    it "round trips binary data with a binary key" [
+        key: to :binary @0..31
+        bin: to :binary [0 1 2 255]
+        expects -> bin = decrypt encrypt bin key key
+    ]
+
+    it "round trips a string with a password" [
+        str: "attack at dawn"
+        expects -> str = to :string decrypt encrypt str "my password" "my password"
+    ]
+
+    it "uses a fresh nonce for encryption" [
+        key: to :binary @0..31
+        str: "attack at dawn"
+        expects -> (encrypt str key) <> encrypt str key
+    ]
+
+    it "includes binary-key framing for empty plaintext" [
+        key: to :binary @0..31
+        expects -> 29 = size encrypt "" key
+    ]
+
+    it "includes password framing for empty plaintext" [
+        expects -> 45 = size encrypt "" "my password"
+    ]
+
+    it "rejects a short encryption key" [
+        str: "attack at dawn"
+        expects -> error? try [encrypt str to :binary [1 2 3]]
+    ]
+]

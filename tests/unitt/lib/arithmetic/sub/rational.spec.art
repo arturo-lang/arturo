@@ -1,0 +1,93 @@
+describe "sub with :rational :rational" [
+    it.async "evaluates sub a b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [1 10]) = (sub a b)
+    ]
+
+    it.async "evaluates sub b a" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational @[(neg 1) 10]) = (sub b a)
+    ]
+
+    it.async "updates the operand in place with (sub 'a b)" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        (sub 'a b)
+        expects -> (to :rational [1 10]) = a
+    ]
+
+    it.async "updates the operand in place with sub 'a b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        (sub 'a b)
+        sub 'a b
+        expects -> (to :rational @[(neg 2) 5]) = a
+    ]
+]
+
+describe "sub with :rational :quantity" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(sub 30`N to :rational [1 2])] [59:2`N]]
+            [[(sub 30`W to :rational [1 2])] [59:2`W]]
+            [[sub 30`N to :rational [1 2]] [59:2`N]]
+            [[sub 30`W to :rational [1 2]] [59:2`W]]
+        ]
+    ] "subtracts with sub" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (sub (to :rational [1 2]) 30`N)
+            -> (sub (to :rational [1 2]) 30`W)
+            -> sub (to :rational [1 2]) 30`N
+            -> sub (to :rational [1 2]) 30`W
+        ] => throws?
+    ]
+
+    it.async "updates the operand in place with a: 30`N, (sub 'a to :rational [1 2])" [
+        a: 30`N, (sub 'a to :rational [1 2])
+        expects -> 59:2`N = a
+    ]
+
+    it.async "rejects (sub 'a 30`N)" [
+        a: to :rational [1 2]
+        expects -> throws? -> (sub 'a 30`N)
+    ]
+]
+
+describe "sub with :rational :color" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :rational [3 5]
+        expects -> every? @[
+            -> (sub a #red)
+            -> (sub #red a)
+            -> sub a #red
+            -> sub #red a
+        ] => throws?
+    ]
+
+    it.async "rejects (sub 'a #red)" [
+        a: to :rational [3 5]
+        expects -> throws? -> (sub 'a #red)
+    ]
+
+    it.async "rejects (sub 'a to :rational [3 5])" [
+        a: #red
+        expects -> throws? -> (sub 'a to :rational [3 5])
+    ]
+]
+
+describe "sub at big-number boundaries" [
+    it.async "keeps the exact reduced difference when subtracting a negative rational" [
+        left: to :rational [350319504797410317 3008305720]
+        right: to :rational [248463324791491537 1822766520]
+        expects -> (to :rational [46763677011377125501 185010801780]) = sub left (neg right)
+    ]
+]

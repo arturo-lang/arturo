@@ -1,0 +1,81 @@
+describe "inductance" [
+    lifetime.each [
+        inductanceSet: [
+
+            1`H       1`abH
+
+            ; Other custom inductance units
+            ; potential * time / current
+
+            1`V.s/A
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? inductanceSet => inductance?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EH 1`PH (10 ^ 3)]
+            @[1`PH 1`TH (10 ^ 3)]
+            @[1`TH 1`GH (10 ^ 3)]
+            @[1`GH 1`MH (10 ^ 3)]
+            @[1`MH 1`kH (10 ^ 3)]
+            @[1`kH 1`hH 10]
+            @[1`hH 1`daH 10]
+            @[1`daH 1`H 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dH 1`H 10]
+            @[1`cH 1`dH 10]
+            @[1`mH 1`cH 10]
+            @[1`uH 1`mH (10 ^ 3)]
+            @[1`nH 1`uH (10 ^ 3)]
+            @[1`pH 1`nH (10 ^ 3)]
+            @[1`fH 1`pH (10 ^ 3)]
+            @[1`aH 1`fH (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`H   =   1`V.s/A
+
+        expects -> (~"|1`abH   --> `H |") =   "1e-9 H"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? inductanceSet => conforms? `H
+
+        expects -> every? inductanceSet -> x -> not? conforms? x `h
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`H convert 1`V.s/A `H
+        expects -> same? 1`H 1`V.s/A --> `H
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`H in `H 1`V.s/A
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? inductanceSet -> x -> 'inductance = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `henry `henrys ] => equal? & `H
+        expects -> every? [ `abhenry `abhenrys ] => equal? & `abH
+    ]
+]

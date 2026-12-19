@@ -1,0 +1,35 @@
+describe "to :regex" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :regex input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async "from :string" [
+        expects -> equal? ({/(.*)/}) (to :regex "(.*)")
+    ]
+
+]
+
+describe "to :regex identity" [
+    it.async "preserves a :regex value" [
+        original: to :regex "a+"
+        converted: to :regex original
+        expects -> (type converted) = :regex
+        expects -> converted = original
+    ]
+]

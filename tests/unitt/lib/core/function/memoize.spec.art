@@ -1,0 +1,35 @@
+describe "function.memoize" [
+    it "does not cache failed calls" [
+        f: function [x].memoize [
+            if x = 0 -> throw "boom"
+            x * 10
+        ]
+
+        firstResult: try [r: f 0]
+        secondResult: try [r: f 0]
+        expects -> every? @[firstResult secondResult] => error?
+    ]
+
+    it "does not cache failed calls with values already on the stack" [
+        f: function [x].memoize [throw "boom"]
+        firstResult: last @[1 2 3 try [r: f 0]]
+        secondResult: last @[1 2 3 try [r: f 0]]
+        expects -> every? @[firstResult secondResult] => error?
+    ]
+
+    it "returns the same value for repeated successful calls" [
+        f: function [x].memoize [x * 10]
+        results: @[f 1 f 1]
+        expects -> [10 10] = results
+    ]
+
+    it "does not leave values behind for calls that return nothing" [
+        g: function [x].memoize [ y: x + 1 ]
+
+        before: size stack
+        g 1
+        g 1
+        after: size stack
+        expects -> before = after
+    ]
+]

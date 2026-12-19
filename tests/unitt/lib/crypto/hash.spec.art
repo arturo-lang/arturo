@@ -1,0 +1,13 @@
+describe "hash" [
+    it "hashes a string" [
+        expects -> (hash "Hello world") = 3720865445006852334
+    ]
+
+    it "distinguishes string case in hashes" [
+        expects -> (hash "hello world") = neg 9069675719017896973
+    ]
+
+    it "hashes a block" [
+        expects -> (hash [1 2 3]) = neg 2167075274812200822
+    ]
+]

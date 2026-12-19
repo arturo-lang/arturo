@@ -1,0 +1,35 @@
+describe "to :inline" [
+
+    it.async ":block => :inline" [
+        expects -> equal? first [(1 2 3)] to :inline [1 2 3]
+    ]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :inline input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+]
+
+describe "to :inline identity" [
+    it.async "preserves a :inline value" [
+        original: first [(1 2 3)]
+        converted: to :inline original
+        expects -> (type converted) = :inline
+        expects -> converted = original
+    ]
+]

@@ -1,0 +1,45 @@
+describe "to :unit" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :unit input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1`m `m]
+            @[1`ohm `ohm]
+            @[1`cm2 `cm2]
+            @[1`kg.m `kg.m]
+            @[1`kg/l `kg/l]
+        ]
+    ] "from :quantity" [
+        expects -> equal? expected (to :unit input)
+    ]
+
+]
+
+describe "to :unit identity" [
+    it.async "preserves a :unit value" [
+        original: `m
+        converted: to :unit original
+        expects -> (type converted) = :unit
+        expects -> converted = original
+    ]
+]

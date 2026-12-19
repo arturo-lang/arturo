@@ -1,0 +1,2 @@
+data: [helloXworld X by [split by]]
+code: [32 33 114 185 30 3 224]

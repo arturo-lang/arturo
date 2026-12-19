@@ -1,0 +1,44 @@
+describe "compare on collections" [
+    it "orders :binary" [
+        expects -> 0 = compare to :binary 0 to :binary 0
+        expects -> (neg 1) = compare to :binary 0 to :binary 1
+        expects -> 1 = compare to :binary 1 to :binary 0
+    ]
+
+    it "orders :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> 0 = compare x to :bytecode [["print"][1 112 155]]
+    ]
+
+    it "orders :inline" [
+        a: [(1)] b: [(1 2)]
+
+        expects -> 0 = compare a\0 a\0
+        expects -> 0 = compare b\0 b\0
+        expects -> (neg 1) = compare a\0 b\0
+        expects -> 1 = compare b\0 a\0
+    ]
+
+    it "orders :block" [
+        a: [1] b: [1 2]
+
+        expects -> 0 = compare a a
+        expects -> 0 = compare b b
+        expects -> (neg 1) = compare a b
+        expects -> 1 = compare b a
+    ]
+
+    it "orders :range" [
+        a: 1..10 b: 10..30
+
+        expects -> 0 = compare a a
+        expects -> 0 = compare b b
+    ]
+
+    it "orders :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> 0 = compare a #[name: "Walter" surname: "Pinkman"]
+    ]
+]

@@ -1,0 +1,24 @@
+describe "after" [
+    it.async "updates a variable and a path field equivalently" [
+        date: now
+        direct: new date
+        container: #[value: new date]
+        after.weeks:2 'direct
+        after.weeks:2 'container\value
+        expects -> direct = container\value
+    ]
+
+    it.async "agrees with quantity addition" [
+        date: to.format:"yyyy-MM-dd'T'HH:mm:sszzz" :date "1995-02-03T12:00:00+08:00"
+        expects -> (after.days:1 date) = date + 1`day
+        expects -> (after.days:3 date) = 3`days + date
+        expects -> (after.months:1 date) = date + 1`mo
+    ]
+]
+
+describe "after at big-number boundaries" [
+    it.async "rejects a big integer as the number of days" [
+        large: 99999999999999999999
+        expects -> throws? [after.days:large now]
+    ]
+]

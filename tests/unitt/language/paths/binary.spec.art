@@ -1,0 +1,11 @@
+describe "assigning binary bytes through paths" [
+    it.async "updates a byte and rejects invalid values" [
+        bytes: to :binary [1 2 3]
+        bytes\1: 255
+        expects -> bytes = to :binary [1 255 3]
+        expects -> error? try [bytes\1: 256]
+        expects -> error? try [bytes\0: neg 1]
+        expects -> error? try [bytes\0: "a"]
+        expects -> bytes = to :binary [1 255 3]
+    ]
+]

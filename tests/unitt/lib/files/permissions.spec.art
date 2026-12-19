@@ -1,0 +1,59 @@
+describe "permissions.set" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [writable?]
+        rows: @[@[false] @[true]]
+    ] "applies the requested user write permission" [
+        location: join.path @[dir "file.txt"]
+        write "sample" location
+        permissions.set: #[user: #[write: not? writable?]] location
+        permissions.set: #[user: #[write: writable?]] location
+        actual: permissions location
+        permissions.set: #[user: #[write: true]] location
+        expects -> writable? = actual\user\write
+    ]
+
+    it.async "preserves the user's read permission when clearing write permission" [
+        location: join.path @[dir "file.txt"]
+        write "sample" location
+        before: permissions location
+        permissions.set: #[user: #[write: false]] location
+        after: permissions location
+        permissions.set: #[user: #[write: true]] location
+        expects -> before\user\read = after\user\read
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [['group] ['others]]
+    ].skip:(sys\os = 'windows) "preserves unrelated permissions when clearing user write permission" [
+        location: join.path @[dir "file.txt"]
+        write "sample" location
+        before: permissions location
+        permissions.set: #[user: #[write: false]] location
+        after: permissions location
+        permissions.set: #[user: #[write: true]] location
+        expects -> (get before field) = get after field
+    ]
+
+    it.async.skip:(sys\os = 'windows) "adds write permission for others" [
+        location: join.path @[dir "file.txt"]
+        write "sample" location
+        permissions.set: #[others: #[write: true]] location
+        actual: permissions location
+        expects -> actual\others\write
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [['user] ['group]]
+    ].skip:(sys\os = 'windows) "preserves unrelated permissions when setting write permission for others" [
+        location: join.path @[dir "file.txt"]
+        write "sample" location
+        before: permissions location
+        permissions.set: #[others: #[write: true]] location
+        after: permissions location
+        expects -> (get before field) = get after field
+    ]
+]

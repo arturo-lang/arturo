@@ -1,0 +1,764 @@
+drain: function [] -> wait do.async [pause 20]
+
+describe "task scheduling and waiting" [
+    lifetime.each.scratch [resume]
+
+    it ":task value" [
+        t: do.async [40 + 2]
+        expects -> :task = type t
+
+        expects -> 42 = wait t
+
+        expects -> finished? t
+        expects -> not? failed? t
+    ]
+
+    it "do.async — eager by default (.lazy opts out)" [
+        ; eager: prologue runs before do.async returns
+        log: new []
+        t: do.async [
+            'log ++ "fiber"
+            pause 100
+            1
+        ]
+        'log ++ "main"
+        wait t
+        expects -> ["fiber" "main"] = log
+
+        ; .lazy: prologue waits until scheduler tick
+        log2: new []
+        t2: do.async.lazy [
+            'log2 ++ "fiber"
+            1
+        ]
+        'log2 ++ "main"
+        wait t2
+        expects -> ["main" "fiber"] = log2
+    ]
+
+    it "do.async — in-process closure capture" [
+        x: 10
+        expects -> 42 = wait do.async [x + 32]
+
+        y: [1 2 3]
+        expects -> 6 = wait do.async [sum y]
+    ]
+
+    it "do.async — :error fidelity" [
+        e: wait do.async [1 / 0]
+        expects -> :error = type e
+
+        expects -> :errorKind = type e\kind
+        expects -> string? e\message
+    ]
+
+    it "wait.all — order preserved" [
+        ts: map 1..5 'i [do.async [i * 10]]
+        expects -> [10 20 30 40 50] = wait.all ts
+    ]
+
+    it "wait.all — failures slot in as :error" [
+        ts: @[do.async [10] do.async [1 / 0] do.async [30]]
+        rs: wait.all ts
+        expects -> 3 = size rs
+        expects -> 10 = rs\0
+        expects -> :error = type rs\1
+        expects -> 30 = rs\2
+    ]
+
+    it "wait.first[.cancel]" [
+        t1: do.async [pause 500 'late]
+        t2: do.async [pause 50 'early]
+        expects -> 'early = wait.first.cancel @[t1 t2]
+    ]
+
+    it "wait.timeout — bare wait with budget" [
+        t: do.async [pause 1000]
+        r: wait.timeout: 50 t
+        expects -> :error = type r
+        cancel t
+
+        fast: do.async [40 + 2]
+        expects -> 42 = wait.timeout: 5000 fast
+    ]
+
+    it "wait - :block without .all, .first or .any" [
+        expects -> throws? [wait [1 2]]
+    ]
+
+    it "wait - :task with .all, .first or .any" [
+        ; (as a block of one)
+        expects -> [2] = wait.all do.async [1 + 1]
+        expects -> 2 = wait.first do.async [1 + 1]
+        expects -> [2] = wait.any: 1 do.async [1 + 1]
+        expects -> error? first wait.all do.async [throw "x"]
+    ]
+
+    it "wait — for an event" [
+        E: event 'awaited
+
+        ; its payload - or null, if there's none
+        do.async [ pause 20 emit.with: 42 E ]
+        expects -> 42 = wait E
+        do.async [ pause 20 emit E ]
+        expects -> null? wait E
+
+        ; only the one we're waiting for
+        do.async [ pause 10 emit.with: 1 event 'another pause 10 emit.with: 2 E ]
+        expects -> 2 = wait E
+
+        ; its handlers go first - & `off` is just for them
+        trace: []
+        on.with:'p E [ 'trace ++ p ]
+        do.async [ pause 20 emit.with: 'first E ]
+        'trace ++ wait E
+        expects -> trace = ['first 'first]
+        do.async [ pause 10 off E emit.with: 'second E ]
+        'trace ++ wait E
+        expects -> trace = ['first 'first 'second]
+
+        ; .timeout
+        expects -> error? wait.timeout: 20 E
+        expects -> error? wait.timeout: 0.02`s E
+        do.async [ pause 20 emit.with: 43 E ]
+        expects -> 43 = wait.timeout: 5000 E
+        ; (nobody's waiting anymore)
+        emit E
+        drain
+
+        ; more than one, waiting for the same
+        waiting: map 1..3 'x -> do.async [ wait E ]
+        pause 20
+        emit.with: 'all E
+        expects -> ['all 'all 'all] = wait.all waiting
+
+        ; from another process
+        do.async.isolated [ emit.with: "hi" event 'awaited  pause 100 ]
+        expects -> "hi" = wait E
+        drain
+    ]
+
+    it "wait — for an event nobody will ever emit" [
+        ; (in a process of its own: here, there may well be something still running)
+        result: execute ~{"|sys\binary|" -e "print try [ wait event 'never ]"}
+        expects -> contains? result "can never happen"
+    ]
+
+    it "cancel" [
+        t: do.async [pause 5000]
+        cancel t
+        expects -> null = wait t
+        expects -> not? failed? t
+    ]
+
+    it "cancel — execute.async: the command itself, not just its shell" [
+        ; (on Windows, there is no shell in between)
+        marker: join.path @[dir "arturo-cancelled.txt"]
+        if exists? marker -> delete marker
+        if sys\os <> 'windows [
+            t: execute.async ~{(sleep 1; echo "still here" > "|marker|"); true}
+            pause 300
+            cancel t
+            pause 1200
+        ]
+        expects -> not? exists? marker
+    ]
+
+    it "pause from main pumps the fiber scheduler" [
+        t: do.async [pause 200 99]
+        pause 400
+        expects -> finished? t
+        expects -> 99 = wait t
+    ]
+
+    it "execute.async — drains large output before exit" [
+        child: execute.async.code.args: [
+            "-e"
+            {prints repeat "x" 1048576 prints "tail"}
+        ] ~{"|sys\binary|"}
+        captured: wait child
+        expects -> captured\code = 0
+        expects -> captured\output = (repeat "x" 1048576) ++ "tail"
+    ]
+
+    it "do.async.isolated — subprocess flavor" [
+        expects -> 7 = wait do.async.isolated [3 + 4]
+
+        expects -> 15 = wait do.async.isolated [sum 1..5]
+
+        expected: "first\nleft | right" ++ to :string to :char 34
+        actual: wait do.async.isolated [
+            "first\nleft | right" ++ to :string to :char 34
+        ]
+        expects -> actual = expected
+    ]
+
+    it "do.isolated — sync subprocess execution" [
+        expects -> 42 = do.isolated [40 + 2]
+
+        ; subprocess scope: closure-capture doesn't reach in
+        ; (same as `do.async.isolated`)
+        parent: 99
+        expects -> 7 = do.isolated [3 + 4]
+
+        ; a failure comes back as an :error (as with `wait`)
+        r: do.isolated [throw "boom"]
+        expects -> error? r
+        expects -> "boom" = r\message
+        expects -> error? wait do.async.isolated [1 / 0]
+    ]
+]
+
+describe "parallel iterators" [
+    it "map.parallel — order preserved" [
+        expects -> [1 4 9 16 25] = map.parallel 1..5 'x [x * x]
+        drain
+    ]
+
+    it ".parallel + .with: index injection" [
+        ; loop.parallel with index
+        seen: new []
+        loop.parallel.with:'i @["a" "b" "c"] 'x [
+            'seen ++ ~"|i|=|x|"
+        ]
+        drain
+        expects -> ["0=a" "1=b" "2=c"] = sort seen
+
+        ; map.parallel with index preserves order
+        expects -> ["0:x" "1:y" "2:z"] = map.parallel.with:'k @["x" "y" "z"] 'v -> ~"|k|:|v|"
+        drain
+    ]
+
+    it "loop.parallel — fan-out side-effect loop" [
+        acc: []
+        loop.parallel 1..4 'x [ 'acc ++ x * x ]
+        drain
+        expects -> [1 4 9 16] = sort acc
+    ]
+
+    it "select.parallel — order preserved" [
+        expects -> [2 4 6 8 10] = select.parallel 1..10 'n -> even? n
+        drain
+    ]
+
+    it "every?.parallel" [
+        expects -> every?.parallel [2 4 6 8] 'n -> even? n
+        expects -> not? every?.parallel [2 4 5 8] 'n -> even? n
+        drain
+    ]
+
+    it "some?.parallel" [
+        expects -> some?.parallel [1 3 6 7] 'n -> even? n
+        expects -> not? some?.parallel [1 3 5 7] 'n -> even? n
+        drain
+    ]
+]
+
+describe "events and task callbacks" [
+    it ":event value" [
+        E: event 'sample
+        expects -> :event = type E
+    ]
+
+    it ":event — .unique" [
+        expects -> (event 'click) = event 'click
+        A: event.unique 'click
+        B: event.unique 'click
+        expects -> A = A
+        expects -> A <> B
+        expects -> A <> event 'click
+
+        ; each with its own handlers
+        trace: []
+        on event 'click [ 'trace ++ 'plain ]
+        on A [ 'trace ++ 'a ]
+        on.with:'p B [ 'trace ++ p ]
+        emit A
+        emit.with: 'b B
+        drain
+        expects -> trace = ['a 'b]
+
+        off A
+        emit A
+        emit event 'click
+        drain
+        expects -> trace = ['a 'b 'plain]
+        off event 'click
+
+        ; (& another process has its own ones, too)
+        trace: []
+        loop @[A B] 'one -> on one [ 'trace ++ 'notOurs ]
+        on event 'ours [ 'trace ++ 'ours ]
+        wait do.async.isolated [
+            emit event.unique 'click
+            emit event.unique 'click
+            emit event 'ours
+            pause 100
+        ]
+        drain
+        expects -> trace = ['ours]
+    ]
+
+    it "on / emit — payload via .with:" [
+        E: event 'payload
+        got: []
+        on.with:'p E [ 'got ++ p ]
+        emit.with: "a" E
+        emit.with: "b" E
+        drain
+        expects -> ["a" "b"] = got
+    ]
+
+    it "off — bulk unsubscribe" [
+        E: event 'silenced
+        n: 0
+        on.with:'p E [ inc 'n ]
+        emit.with: 1 E
+        drain
+        off E
+        emit.with: 2 E
+        drain
+        expects -> 1 = n
+    ]
+
+    it "on.once — fires only once" [
+        E: event 'oneshot
+        n: 0
+        on.once.with:'p E [ inc 'n ]
+        emit.with: 1 E
+        emit.with: 2 E
+        emit.with: 3 E
+        drain
+        expects -> 1 = n
+    ]
+
+    it "on .id + off id — per-handler unsubscribe" [
+        E: event 'targeted
+        a: 0, b: 0
+        idA: on.id.with:'p E [ inc 'a ]
+        on.with:'p E [ inc 'b ]
+        emit.with: 1 E
+        drain
+        off idA
+        emit.with: 2 E
+        drain
+        expects -> 1 = a
+        expects -> 2 = b
+    ]
+
+    it "listening?" [
+        E: event 'heard
+        expects -> not? listening? E
+
+        ; handlers
+        on E []
+        id: on.id E []
+        expects -> listening? E
+        expects -> not? listening? event 'unheard
+        off id
+        expects -> listening? E
+        off E
+        expects -> not? listening? E
+        id: on.id E []
+        off id
+        expects -> not? listening? E
+
+        ; ...just once
+        on.once E []
+        expects -> listening? E
+        emit E
+        expects -> not? listening? E
+
+        ; somebody waiting
+        t: do.async [ wait E ]
+        pause 10
+        expects -> listening? E
+        emit E
+        wait t
+        expects -> not? listening? E
+        wait.timeout: 10 E
+        expects -> not? listening? E
+    ]
+
+    it "task callbacks — on.done" [
+        t: do.async [pause 50 99]
+        seen: []
+        on.done.with:'r t [ 'seen ++ r ]
+        wait t
+        drain
+        expects -> [99] = seen
+    ]
+
+    it "task callbacks — on.failed" [
+        t: do.async [1 / 0]
+        failures: []
+        on.failed.with:'e t [ 'failures ++ type e ]
+        wait t
+        drain
+        expects -> [:error] = failures
+    ]
+]
+
+describe "in-process channels" [
+    it ":channel value" [
+        Ch: channel 'sample
+        expects -> :channel = type Ch
+    ]
+
+    it "channel — buffered send / receive" [
+        Ch: channel.bounded: 5 'buf
+        send Ch 1
+        send Ch 2
+        send Ch 3
+        expects -> 1 = receive Ch
+        expects -> 2 = receive Ch
+        expects -> 3 = receive Ch
+    ]
+
+    it "channel — close drains buffer then yields :null" [
+        Ch: channel.bounded: 5 'closing
+        send Ch 'first
+        send Ch 'second
+        unplug Ch
+        expects -> 'first = receive Ch
+        expects -> 'second = receive Ch
+        expects -> null = receive Ch
+    ]
+
+    it "channel — unbuffered cross-fiber" [
+        Ch: channel 'sync
+        got: []
+        consumer: do.async [
+            keepGoing: true
+            while [keepGoing][
+                v: receive Ch
+                switch null? v [ keepGoing: false ][ 'got ++ v ]
+            ]
+        ]
+        producer: do.async [
+            loop 1..3 'i -> send Ch i * 10
+            unplug Ch
+        ]
+        wait.all @[producer consumer]
+        expects -> [10 20 30] = got
+    ]
+
+    it "channel — bounded fan-out workers" [
+        Jobs: channel.bounded: 20 'jobs
+        results: []
+        workers: map 1..3 'w [
+            do.async [
+                keepGoing: true
+                while [keepGoing][
+                    j: receive Jobs
+                    switch null? j [ keepGoing: false ][ 'results ++ j ]
+                ]
+            ]
+        ]
+        loop 1..6 'i -> send Jobs i * 100
+        unplug Jobs
+        wait.all workers
+        expects -> [100 200 300 400 500 600] = sort results
+    ]
+
+    it "channel — polymorphic send / receive carry any value type" [
+        Ch: channel.bounded: 5 'mixed
+        send Ch 42
+        send Ch "hello"
+        send Ch @[1 2 3]
+        send Ch #[k: "v"]
+        expects -> 42       = receive Ch
+        expects -> "hello"  = receive Ch
+        expects -> [1 2 3]  = receive Ch
+        d: receive Ch
+        expects -> "v"      = d\k
+    ]
+]
+
+describe "socket communication" [
+    it "socket — listen / accept / receive / send round-trip" [
+        srv: listen 19500
+        s: do.async [
+            client: accept srv
+            msg: receive client
+            send client (msg ++ "back")
+            unplug client
+        ]
+        pause 50
+        c: plug.to: "127.0.0.1" 19500
+        send c "hello "
+        expects -> "hello back" = receive c
+        unplug c
+        wait s
+        unplug srv
+    ]
+
+    it "socket — send any type of value" [
+        srv: listen 19507
+        values: @[
+            123  neg 1.5  'c'  null
+            [1 "a"]
+            #[name: "John" quote: {say "hi"} lines: "one\ntwo"]
+        ]
+        s: do.async [
+            client: accept srv
+            send client 123
+            loop values 'v -> send client v
+            send client to :binary [65 66]
+            send.chunk client to :binary [67 68]
+            send client ""
+            unplug client
+        ]
+        pause 50
+        c: plug.to: "127.0.0.1" 19507
+        expects -> "123" = receive c
+        loop values 'v ->
+            expects -> v = do receive c
+        expects -> "AB" = receive c
+        expects -> "CD" = receive c
+        unplug c
+        wait s
+        unplug srv
+    ]
+
+    it "socket — receive.async with .timeout" [
+        srv: listen 19501
+        pump: do.async [
+            client: accept srv
+            pause 2000
+            unplug client
+        ]
+        pause 50
+        c: plug.to: "127.0.0.1" 19501
+        t: receive.async c
+        r: wait.timeout: 100 t
+        expects -> :error = type r
+        cancel t
+        unplug c
+        cancel pump
+        unplug srv
+    ]
+]
+
+describe "cross-process channels" [
+    it "channel — cross-process fan-in (child → parent send)" [
+        Results: channel.bounded: 50 'results
+
+        workers: new []
+        loop 1..3 'k [
+            'workers ++ do.async.isolated [
+                send channel 'results 100
+                send channel 'results 200
+            ]
+        ]
+
+        wait.all workers
+
+        received: new []
+        loop 1..6 'k [
+            'received ++ receive Results
+        ]
+        unplug Results
+
+        expects -> 6 = size received
+        expects -> [100 100 100 200 200 200] = sort received
+    ]
+
+    it "channel — cross-process worker pool (parent → child dispatch)" [
+        Jobs:    channel.bounded: 20 'jobs
+        Results: channel.bounded: 20 'results
+
+        workers: new []
+        loop 1..3 'k [
+            'workers ++ do.async.isolated [
+                loop 1..2 'i [
+                    j: receive channel 'jobs
+                    send channel 'results j * 10
+                ]
+            ]
+        ]
+
+        loop 1..6 'i -> send Jobs i
+
+        received: new []
+        loop 1..6 'k -> 'received ++ receive Results
+
+        wait.all workers
+        unplug Jobs
+        unplug Results
+
+        expects -> 6 = size received
+        expects -> [10 20 30 40 50 60] = sort received
+    ]
+
+    it "channel — cross-process close propagation (parent unplug wakes child)" [
+        Jobs: channel.bounded: 10 'jobs
+
+        seen: new []
+        worker: do.async.isolated [
+            keepGoing: true
+            while [keepGoing][
+                j: receive channel 'jobs
+                switch null? j [
+                    keepGoing: false
+                ][
+                    send channel 'results j
+                ]
+            ]
+        ]
+
+        Results: channel.bounded: 10 'results
+        send Jobs 100
+        send Jobs 200
+        'seen ++ receive Results
+        'seen ++ receive Results
+        unplug Jobs                 ; should DELIVER null to child's pending recv
+        wait worker
+        unplug Results
+
+        expects -> [100 200] = sort seen
+    ]
+
+    it "channel — cross-process dict payload fidelity" [
+        Reports: channel.bounded: 20 'reports
+
+        w: do.async.isolated [
+            send channel 'reports #[id: 1 name: "alpha"]
+            send channel 'reports #[id: 2 name: "beta"]
+        ]
+        wait w
+
+        r1: receive Reports
+        r2: receive Reports
+        unplug Reports
+
+        expects -> "alpha" = r1\name
+        expects -> "beta"  = r2\name
+        expects -> 3       = r1\id + r2\id
+    ]
+]
+
+describe "parallel socket connections" [
+    it "socket — plug.async parallel fan-out" [
+        servers: map [19502 19503 19504] 'p [
+            do.async [
+                sr: listen p
+                cl: accept sr
+                send cl "ok"
+                unplug cl
+                unplug sr
+            ]
+        ]
+        pause 50
+        tasks: map [19502 19503 19504] 'p -> plug.async.to: "127.0.0.1" p
+        socks: wait.all tasks
+        expects -> 3 = size socks
+        loop socks 's [
+            expects -> "ok" = receive s
+            unplug s
+        ]
+        wait.all servers
+    ]
+]
+
+describe "fiber isolation and stress" [
+    it "fibers — interleaved writes to the same symbols" [
+        x: 1
+        y: 2
+        work: function [tag n][
+            x: tag
+            y: 0
+            loop 1..n 'i [
+                y: y + i
+                pause 5
+                inner: function [q][
+                    x: x ++ "!"
+                    pause 3
+                    y + q
+                ]
+                y: inner 0
+                pause 2
+                x: x ++ "."
+            ]
+            @[x y]
+        ]
+
+        ts: map ["a" "b" "c"] 't [do.async [work t 4]]
+        expects -> ["a...." 10] = wait ts\0
+        expects -> ["b...." 10] = wait ts\1
+        expects -> ["c...." 10] = wait ts\2
+
+        ; nothing leaked back, from any of them
+        expects -> [1 2] = @[x y]
+        expects -> not? set? 'inner
+        expects -> not? set? 'i
+
+        ; recursion, yielding at every level
+        down: function [n][
+            if n = 0 -> return 0
+            loc: n
+            pause 1
+            rest: down n - 1
+            loc + rest
+        ]
+        ts: map 1..4 'k [do.async [down k * 3]]
+        expects -> [6 21 45 78] = map ts 't -> wait t
+        expects -> not? set? 'loc
+    ]
+
+    it "fibers — lots of them, one after the other" [
+        ; whatever a fiber leaves behind doesn't reach the next ones
+        expects -> (@1..3000) = map.parallel 1..3000 'x [1 2 "junk" [a b] x]
+
+        ; values made in a fiber outlive it
+        r: map.parallel 1..500 'x [#[n: x, l: @[x x]]]
+        expects -> 500 = last map r 'd -> d\n
+        expects -> 250500 = sum map r 'd -> sum d\l
+
+        ; again & again
+        total: 0
+        loop 1..20 'k [
+            total: total + sum map.parallel 1..200 'x [x + k]
+        ]
+        expects -> 444000 = total
+
+        ; nested, with failures in-between
+        r: map.parallel 1..20 'x [sum map.parallel 1..50 'y [x * y]]
+        expects -> 267750 = sum r
+        r: map.parallel 1..300 'x [if 0 = x % 7 -> throw "boom" x]
+        expects -> 42 = size select r => error?
+        expects -> (@1..300) = map.parallel 1..300 'x -> x
+    ]
+
+    it "fibers — lots of them, all suspended at once" [
+        expects -> (@1..300) = map.parallel 1..300 'x [pause 1 x]
+        expects -> (@1..500) = map.parallel:7 1..500 'x [pause 1 x]
+
+        ; finished ones can still be cancelled
+        t: do.async [41 + 1]
+        expects -> 42 = wait t
+        cancel t
+        expects -> 42 = wait t
+        loop 1..3 'k -> expects -> some?.parallel 1..300 'x [pause 1 x = 10]
+    ]
+
+    it "fibers — recursion" [
+        depth: function [n][if n = 0 -> return 0  1 + depth n - 1]
+
+        ; deep enough
+        expects -> [500 500] = map.parallel 1..2 'x [depth 500]
+
+        ; a runaway one is an :error - for that task only
+        r: map.parallel [10 100000000 20] 'x [depth x]
+        expects -> 10 = r\0
+        expects -> error? r\1
+        expects -> 20 = r\2
+        expects -> error? wait do.async [depth 100000000]
+
+        ; that can be caught, in there
+        expects -> :error = wait do.async [
+            caught: try [depth 100000000]
+            type caught
+        ]
+    ]
+]

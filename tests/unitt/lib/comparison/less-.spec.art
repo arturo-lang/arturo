@@ -1,0 +1,36 @@
+describe "less? at big-number boundaries" [
+    it.async "orders a big integer below positive infinity" [
+        large: pow 10 100
+        expects -> less? large ∞
+    ]
+
+    it.async "orders negative infinity below a negative big integer" [
+        large: pow 10 100
+        expects -> less? (neg ∞) (neg large)
+    ]
+
+    it.async "orders a big integer below a larger finite float" [
+        large: pow 10 100
+        expects -> less? large 1.0e300
+    ]
+
+    it.async "orders a smaller finite float below a big integer" [
+        large: pow 10 100
+        expects -> less? 1.0e99 large
+    ]
+
+    it.async "orders a big integer below a larger float at the same scale" [
+        expects -> less? (pow 10 20) 1.5e20
+    ]
+
+    it.async "does not order a big integer below NaN" [
+        large: pow 10 100
+        expects -> not? less? large (sub ∞ ∞)
+    ]
+
+    it.async "orders a fractional rational below a larger whole rational" [
+        left: 9223372036854775807:2
+        right: 9223372036854775806:1
+        expects -> less? left right
+    ]
+]

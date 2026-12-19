@@ -1,0 +1,190 @@
+
+describe "contains? for :string types" [
+
+    it.async ":string may contain :string" [
+        expects -> contains? "Arturo" "Art"
+        expects -> not? contains? "Arturo" "Ops!"
+    ]
+
+    it.async ":string may contain :char" [
+        expects -> contains? "Arturo" 'A'
+        expects -> contains? "Arturo" 't'
+        expects -> not? contains? "Arturo" 'i'
+    ]
+
+    it.async ":string may contain :literal" [
+        expects -> contains? "Arturo" 'Art
+        expects -> contains? "Arturo" 't
+        expects -> not? contains? "Arturo" 'i
+    ]
+
+    it.async ":string may contain :regex" [
+        expects -> contains? "Arturo" {/[Art]/}
+        expects -> not? contains? "Arturo" {/[i]/}
+    ]
+
+    it.async "finds a character at the requested index" [
+        expects -> contains?.at: 1 "hello" 'e'
+    ]
+
+    it.async "rejects an integer when searching a string" [
+        expects -> throws? [contains? "hello" 5]
+    ]
+
+    it.async "rejects a block when searching a string" [
+        expects -> throws? [contains? "hello" [1]]
+    ]
+
+    it.async "rejects an integer when checking a string index" [
+        expects -> throws? [contains?.at: 1 "hello" 5]
+    ]
+
+    it.async "uses character offsets for a string match" [
+        expects -> contains?.at:2 "héllo" "l"
+    ]
+
+    it.async "uses character offsets for a regular expression match" [
+        expects -> contains?.at:2 "héllo" {/l/}
+    ]
+
+    it.async "matches a regex at the requested Unicode character offset" [
+        expects -> contains?.at:1 "é日x" {/日/}
+    ]
+
+    it.async "does not match a regex at a later Unicode character offset" [
+        expects -> not? contains?.at:2 "é日x" {/日/}
+    ]
+]
+
+describe "contains? for :range types" [
+
+    it.async ":range may contain :integer" [
+        expects -> contains? 1..10 1
+        expects -> contains? 1..10 5
+        expects -> contains? 1..10 7
+        expects -> contains? 1..10 10
+        expects -> not? contains? 1..10 0
+    ]
+
+    it.async ":range may contain :floating" [
+        expects -> contains? 1..10 1.0
+        expects -> contains? 1..10 5.0
+        expects -> contains? 1..10 7.0
+        expects -> contains? 1..10 10.0
+        expects -> not? contains? 1..10 0.0
+    ]
+
+    it.async ":range is a discrete interval" [
+        expects -> not? contains? 1..10 5.5
+        expects -> not? contains? (range.step: 2 1 10) 2
+    ]
+
+    it.async "rejects an integer outside a character range" [
+        expects -> not? contains? 'a'..'e' 99
+    ]
+]
+
+describe "contains? for :block types" [
+
+    it.async ":block may contain :any" [
+        sample: @[1 "Example" 'example [] #[]]
+
+        expects -> contains? sample 1
+        expects -> contains? sample "Example"
+        expects -> contains? sample 'example
+        expects -> contains? sample []
+        expects -> contains? sample #[]
+        expects -> not? contains? sample "Hmm"
+    ]
+
+    it.async "contains?.deep can find it into nested :blocks" [
+        expects -> contains?.deep [1 2 3 [4 5] 6 7] 3
+        expects -> contains?.deep [1 2 3 [4 5] 6 7] 4
+        expects -> contains?.deep [1 2 3 [4 5] 6 7] 5
+        expects -> contains?.deep [1 2 3 [4 5] 6 7] [4 5]
+
+        expects -> contains? [1 2 3 [4 5] 6 7] [4 5]
+        expects -> not? contains? [1 2 3 [4 5] 6 7] 4
+        expects -> not? contains? [1 2 3 [4 5] 6 7] 5
+    ]
+
+    it.async "contains?.deep can't find :dictionary's values into nested :blocks" [
+        expects -> not? contains?.deep @[#[name: "Joe"]] "Joe"
+    ]
+
+]
+
+describe "contains? for :dictionary types" [
+
+    sample: #[
+        name: "John"
+        surname: "Doe"
+        age: 22
+        role: 'programmer
+        favoriteLanguages: [
+            Arturo Python Ruby Ada Rust Zig Nim
+        ]
+        parents: #[
+            father: "Joe"
+            mother: "Jane"
+        ]
+    ]
+
+    it.async ":dictionary may contain :any" [
+
+        expects -> contains? sample "John"
+        expects -> contains? sample "Doe"
+        expects -> contains? sample 'programmer
+        expects -> contains? sample 22
+        expects -> contains? sample [Arturo Python Ruby Ada Rust Zig Nim]
+        expects -> not? contains? sample "Joe"
+        expects -> not? contains? sample "Jane"
+    ]
+
+    it.async "contains?.deep can find it into nested :dictionary" [
+        expects -> contains?.deep sample "Joe"
+        expects -> contains?.deep sample "Jane"
+    ]
+
+    it.async "contains?.deep can't find :block's values into nested :dictionary" [
+        expects -> not? contains?.deep sample (to :word "Arturo")
+    ]
+
+]
+
+describe "test .at attribute" [
+
+    str: "Arturo"
+    blk: [1 2 3 4 5 6]
+    dict: #[name: "Joe" surname: "Doe"]
+
+    it.async "element at 0 must be equal to first" [
+        expects -> contains?.at: 0 str first str
+        expects -> contains?.at: 0 blk first blk
+        expects -> contains?.at: 0 dict "Joe"
+    ]
+
+    it.async "element at high must be equal to last" [
+        expects -> contains?.at: (dec size str) str (last str)
+        expects -> contains?.at: (dec size blk) blk (last blk)
+        expects -> contains?.at: 1 dict "Doe"
+    ]
+
+    it.async "element at x must be equal to get x" [
+        do.times: 5 [
+            index: (random 0 100) % (dec size str)
+            expects -> contains?.at: index str (str\[index])
+
+            index: (random 0 100) % (dec size blk)
+            expects -> contains?.at: index blk (blk\[index])
+        ]
+    ]
+
+    it.async "index out of bounds: it's just not there" [
+        expects -> not? contains?.at: 2 [0 1] 0
+        expects -> not? contains?.at: neg 1 blk (last blk)
+        expects -> not? contains?.at: neg 1 str (last str)
+        expects -> not? contains?.at: neg 1 dict "Doe"
+    ]
+
+]

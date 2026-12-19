@@ -1,0 +1,31 @@
+describe "is? with native types" [
+    it.async.cases: #[
+        args: [nativeType value]
+        rows: @[@[:u8 255] @[:i8 (neg 128)] @[:i32 (sub (pow 2 31) 1)] @[:f32 3] @[:f64 1.5]]
+    ] "accepts a value that fits the native type" [
+        expects -> is? nativeType value
+    ]
+
+    it.async.cases: #[
+        args: [nativeType value]
+        rows: @[@[:u8 256] @[:u8 (neg 1)] @[:i8 (neg 129)] @[:i32 (pow 2 31)] @[:i64 "x"]]
+    ] "rejects an incompatible or out-of-range value" [
+        expects -> not? is? nativeType value
+    ]
+]
+
+describe "is? with fixed-size native arrays" [
+    it.async.cases: #[
+        args: [target input]
+        rows: [[[4 :f32] [1 2 3 4]] [[2 [2 :u8]] [[1 2] [3 255]]]]
+    ] "accepts arrays that match every declared extent and element type" [
+        expects -> is? target input
+    ]
+
+    it.async.cases: #[
+        args: [target input]
+        rows: [[[4 :f32] [1 2 3]] [[2 [2 :u8]] [[1 2] [3 256]]]]
+    ] "rejects a wrong extent or an out-of-range nested element" [
+        expects -> not? is? target input
+    ]
+]

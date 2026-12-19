@@ -1,0 +1,35 @@
+describe "to :errorKind" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :errorKind input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async ":string => :errorKind" [
+        expects -> equal? "example" get (to :errorKind "example") 'label
+    ]
+
+]
+
+describe "to :errorKind identity" [
+    it.async "preserves a :errorKind value" [
+        original: conversionError
+        converted: to :errorKind original
+        expects -> (type converted) = :errorKind
+        expects -> converted = original
+    ]
+]

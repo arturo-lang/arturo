@@ -1,0 +1,109 @@
+describe "map" [
+
+    it.async "map with empty block" [
+        expects -> equal? [] map [] 'x -> x*x
+    ]
+
+    it.async "map squares over a range" [
+        expects -> equal? [1 4 9 16 25] map 1..5 'x -> x*x
+    ]
+
+    it.async "map identity preserves elements" [
+        expects -> equal? [1 2 3 4 5] map 1..5 'x -> x
+    ]
+
+    it.async "map with always-true predicate body" [
+        expects -> equal? @[true true true] map 1..3 'x -> true
+    ]
+
+    it.async "map.with using index pairs each element with its position" [
+        expects -> equal? [[0 10] [1 20] [2 30]] map.with:'i [10 20 30] 'x -> @[i x]
+    ]
+
+    it.async "map over an integer iterable" [
+        expects -> equal? [1 2 3 4 5] map 5 'i -> i
+    ]
+
+    it.async "map over a string lifts each char into uppercase" [
+        expects -> equal? ["A" "B" "C"] map "abc" 'c [upper to :string c]
+    ]
+
+    it.async "map with multi-param block returns one element per pair" [
+        expects -> equal? [[1 2] [3 4] [5 6]] map 1..6 [x y] -> @[x y]
+    ]
+
+    it.async "indexes complete parameter groups rather than individual elements" [
+        actual: map.with:'index 1..5 [left right] -> @[index left right]
+        expects -> [[0 1 2] [1 3 4]] = actual
+    ]
+
+    it.async "omits the current range element after continue" [
+        actual: map 1..5 'item [if item = 3 -> continue item]
+        expects -> [1 2 4 5] = actual
+    ]
+
+    it.async "omits each block element skipped by continue" [
+        actual: map [1 2 3 4 5] 'item [if item > 3 -> continue item]
+        expects -> [1 2 3] = actual
+    ]
+
+    it.async "skips the current iteration with a block parameter" [
+        actual: map [1 2 3 4 5] [item] [if item = 3 -> continue item]
+        expects -> [1 2 4 5] = actual
+    ]
+
+    it.async "visits only the original elements when the source grows" [
+        input: [1 2 3]
+        actual: map input 'item ['input ++ item + 10, item]
+        expects -> [1 2 3] = actual
+    ]
+
+    it.async "keeps items appended to the source by the body" [
+        input: [1 2 3]
+        discard map input 'item ['input ++ item + 10, item]
+        expects -> [1 2 3 11 12 13] = input
+    ]
+
+    it.async "discards an incomplete final parameter group" [
+        actual: map 1..5 [left right] -> @[left right]
+        expects -> [[1 2] [3 4]] = actual
+    ]
+
+    it.async "increments the index once per complete group" [
+        actual: map.with:'i 1..5 [left right] -> @[i left right]
+        expects -> [[0 1 2] [1 3 4]] = actual
+    ]
+
+    it.async "binds each element to the parameter" [
+        expects -> [1 2 3] = map 1..3 [item] -> item
+    ]
+
+    it.async "provides the index alongside the bound element" [
+        actual: map.with:'i 1..5 [item] -> @[i item]
+        expects -> [[0 1] [1 2] [2 3] [3 4] [4 5]] = actual
+    ]
+]
+
+describe "map method calls" [
+    define :mapTestDog [
+        init: method [name][this\name: name]
+        hi: method [][~"|this\name| says hi"]
+        greet: method [who][~"|this\name| greets |who|"]
+    ]
+    dogs: @[to :mapTestDog ["Dex"]! to :mapTestDog ["Rex"]!]
+
+    it.async "calls a zero-argument method on each element" [
+        actual: map dogs 'dog [dog\hi]
+        expects -> ["Dex says hi" "Rex says hi"] = actual
+    ]
+
+    it.async "passes an argument to a method on each element" [
+        actual: map dogs 'dog [dog\greet "Bob"]
+        expects -> ["Dex greets Bob" "Rex greets Bob"] = actual
+    ]
+
+    it.async "makes the index and method result available in the same body" [
+        actual: map.with:'i dogs 'dog [~"|i|: |dog\hi|"]
+        expects -> ["0: Dex says hi" "1: Rex says hi"] = actual
+    ]
+]

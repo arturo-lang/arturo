@@ -1,0 +1,39 @@
+describe "read from the filesystem" [
+    lifetime.each.scratch []
+
+    it.async "reads the source file's text" [
+        location: join.path @[dir "notes.txt"]
+        write "Hello, world!" location
+        expects -> "Hello, world!" = read location
+    ]
+
+    it.async "splits a text file into lines" [
+        location: join.path @[dir "notes.txt"]
+        write "first\nsecond\nthird" location
+        expects -> ["first" "second" "third"] = read.lines location
+    ]
+
+    it.async "reads a file as binary data" [
+        location: join.path @[dir "bytes.bin"]
+        write "Hello, World!" location
+        expected: to :binary "Hello, World!"
+        expects -> expected = read.binary location
+    ]
+
+    it.async "rejects a missing file in binary mode" [
+        location: join.path @[dir "missing.bin"]
+        expects -> throws? [read.binary location]
+    ]
+
+    it.async "rejects a missing path in explicit file mode" [
+        location: join.path @[dir "missing.bin"]
+        expects -> throws? [read.file location]
+    ]
+
+    it.async "treats a missing path as input text in automatic mode" [
+        script: join.path @[dir "read.art"]
+        write {print read "missing-fixture/nonexistent.bin"} script
+        actual: strip execute ~{"|sys\binary|" --colorless "|script|"}
+        expects -> "missing-fixture/nonexistent.bin" = actual
+    ]
+]

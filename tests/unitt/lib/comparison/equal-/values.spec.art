@@ -1,0 +1,231 @@
+describe "equal? on values" [
+    it "checks equality of :null" [
+        expects -> equal? null null
+        expects -> equal? null ø
+        expects -> equal? ø ø
+        expects -> equal? ø null
+        expects -> null = null
+        expects -> null = ø
+        expects -> ø = ø
+        expects -> ø = null
+
+        expects -> not? equal? ø 1
+        expects -> not? equal? ø 1.0
+        expects -> not? equal? ø "ø"
+        expects -> not? equal? ø 'ø'
+        expects -> not? ø = 1
+        expects -> not? ø = 1.0
+        expects -> not? ø = "ø"
+        expects -> not? ø = 'ø'
+    ]
+
+    it "checks equality of :logical" [
+        expects -> equal? true true
+        expects -> equal? true (1 > 0)
+        expects -> true = true
+        expects -> true = (1 > 0)
+
+        expects -> not? equal? true maybe
+        expects -> not? equal? true false
+        expects -> not? true = maybe
+        expects -> not? true = false
+    ]
+
+    it "checks equality of :version" [
+        expects -> equal? 1.2.3 1.2.3
+        expects -> 1.2.3 = 1.2.3
+
+        expects -> not? equal? 1.2.3 1.2.3-pre
+        expects -> not? equal? 1.2.3 1.2.3-dev
+        expects -> not? 1.2.3 = 1.2.3-pre
+        expects -> not? 1.2.3 = 1.2.3-dev
+    ]
+
+    it "checks equality of :type" [
+        expects -> equal? :string type "a"
+        expects -> equal? :integer type 1
+        expects -> equal? :floating type 1.5
+
+        expects -> not? equal? :string :integer
+        expects -> not? equal? :string :char
+        expects -> not? equal? :integer :floating
+    ]
+
+    it "checks equality of :char" [
+        expects -> equal? 'a' 'a'
+        expects -> 'a' = 'a'
+
+        expects -> not? equal? 'a' "a"
+        expects -> not? equal? 'a' 'b'
+        expects -> not? equal? '1' 1
+        expects -> not? equal? "a" 'a'
+        expects -> not? equal? 'b' 'a'
+        expects -> not? equal? 1   '1'
+        expects -> not? 'a' = "a"
+        expects -> not? 'a' = 'b'
+        expects -> not? '1' =  1
+        expects -> not? "a" = 'a'
+        expects -> not? 'b' = 'a'
+        expects -> not?  1  = '1'
+    ]
+
+    it "checks equality of :string" [
+        expects -> equal? "Art" "Arturo" -- "uro"
+        expects -> "Art" = "Arturo" -- "uro"
+
+        expects -> not? equal? "A" "B"
+        expects -> not? equal? "Art" "Bob"
+
+        expects -> not? equal? "a"    'a'
+        expects -> not? equal? "10"   10
+        expects -> not? equal? "10"   10
+
+        expects -> not? equal? "a" 'a'
+        expects -> not? equal? "a" 'a
+        expects -> not? equal? "a" to :label "a"
+        expects -> not? equal? "a" to :attribute "a"
+        expects -> not? equal? "a" to :attributelabel "a"
+        expects -> not? equal? "string" to :type "string"
+    ]
+
+    it "checks equality of :word" [
+        expects -> equal? to :word "a" to :word "a"
+        expects -> not? equal? to :word "a" to :word "b"
+
+        expects -> not? equal? to :word "a" "a"
+        expects -> not? equal? to :word "a" 'a'
+        expects -> not? equal? to :word "a" 'a
+        expects -> not? equal? to :word "a" to :label "a"
+        expects -> not? equal? to :word "a" to :attribute "a"
+        expects -> not? equal? to :word "a" to :attributelabel "a"
+        expects -> not? equal? to :word "word" to :type "word"
+    ]
+
+    it "checks equality of :label" [
+        expects -> equal? to :label "a" to :label "a"
+        expects -> not? equal? to :label "a" to :label "b"
+
+        expects -> not? equal? to :label "a" "a"
+        expects -> not? equal? to :label "a" 'a'
+        expects -> not? equal? to :label "a" 'a
+        expects -> not? equal? to :label "a" to :word "a"
+        expects -> not? equal? to :label "a" to :attribute "a"
+        expects -> not? equal? to :label "a" to :attributelabel "a"
+        expects -> not? equal? to :label "label" to :type "label"
+    ]
+
+    it "checks equality of :literal" [
+        expects -> equal? 'a 'a
+        expects -> not? equal? 'a 'b
+
+        expects -> not? equal? 'a "a"
+        expects -> not? equal? 'a 'a'
+        expects -> not? equal? 'a to :label "a"
+        expects -> not? equal? 'a to :word "a"
+        expects -> not? equal? 'a to :attribute "a"
+        expects -> not? equal? 'a to :attributelabel "a"
+        expects -> not? equal? to :literal "literal" to :type "literal"
+    ]
+
+    it "checks equality of :attribute" [
+        expects -> equal? to :attribute "a" to :attribute "a"
+        expects -> not? equal? to :attribute "a" to :attribute "b"
+
+        expects -> not? equal? to :attribute "a" "a"
+        expects -> not? equal? to :attribute "a" 'a'
+        expects -> not? equal? to :attribute "a" 'a
+        expects -> not? equal? to :attribute "a" to :word "a"
+        expects -> not? equal? to :attribute "a" to :label "a"
+        expects -> not? equal? to :attribute "a" to :attributelabel "a"
+        expects -> not? equal? to :attribute "label" to :type "label"
+    ]
+
+    it "checks equality of :attributelabel" [
+        expects -> equal? to :attributelabel "a" to :attributelabel "a"
+        expects -> not? equal? to :attributelabel "a" to :attributelabel "b"
+
+        expects -> not? equal? to :attributelabel "a" "a"
+        expects -> not? equal? to :attributelabel "a" 'a'
+        expects -> not? equal? to :attributelabel "a" 'a
+        expects -> not? equal? to :attributelabel "a" to :word "a"
+        expects -> not? equal? to :attributelabel "a" to :label "a"
+        expects -> not? equal? to :attributelabel "a" to :attribute "a"
+        expects -> not? equal? to :attributelabel "label" to :type "label"
+    ]
+
+    it "checks equality of :path" [
+        a: #[name: "John", surname: "Doe"]
+        b: @["Joe" "Jane" "Jesse"]
+
+        expects -> equal? a\name "John"
+        expects -> equal? a\surname "Doe"
+        expects -> not? equal? a\name "Jane"
+        expects -> not? equal? a\name 1
+
+        expects -> equal? b\0 "Joe"
+        expects -> equal? b\1 "Jane"
+        expects -> equal? b\2 "Jesse"
+        expects -> not? equal? b\2 "Walter"
+
+        expects -> equal? [b\0] [b\0]
+        expects -> equal? [a\name] [a\name]
+        expects -> not? equal? [b\0] [b\1]
+        expects -> not? equal? [a\name] [a\surname]
+    ]
+
+    it "checks equality of :pathLabel" [
+        expects -> equal? [a\name: "John"] [a\name: "John"]
+        expects -> not? equal? [a\surname: "Doe"] [b\surname: "Doe" ]
+        expects -> not? equal? [a\name: "John"] [b\name: "Jane"]
+        expects -> not? equal? [a\name: "John"] [b\name: "John"]
+    ]
+
+    it "checks equality of :symbol" [
+        expects -> equal? to :symbol "+" to :symbol "+"
+        expects -> not? equal? to :symbol "+" to :symbol "-"
+        expects -> not? equal? to :symbol "+" "++"
+        expects -> not? equal? to :symbol "+" '+'
+        expects -> not? equal? to :symbol "+" {+}
+        expects -> not? equal? to :symbol "+" "+"
+        expects -> not? equal? to :symbol "+" to :word "plus"
+        expects -> not? equal? to :symbol "+" '+
+    ]
+
+    it "checks equality of :regex" [
+        expects -> regex? {/[A-Z]/}
+        expects -> equal? {/[A-Z]/} {/[A-Z]/}
+        expects -> not? equal? {/[A-Z]/} {/[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/}
+        expects -> not? equal? {/[A-Z]/} {[A-Z]}
+        expects -> not? equal? {/[A-Z]/} "/[A-Z]/"
+    ]
+
+    it "checks equality of :color" [
+        expects -> equal? #000 #black
+        expects -> equal? #fff #white
+        expects -> equal? #white #white
+        expects -> not? equal? #black #white
+        expects -> not? equal? #white #black
+    ]
+
+    it "checks equality of :date" [
+        a: to :date .format: "MMM dd" "Jan 15"
+        b: to :date .format: "MMM dd" "Jan 15"
+        c: to :date .format: "YYYY MMM dd" "2023 Jan 15"
+        d: now
+
+        expects -> equal? a b
+        expects -> not? equal? a c
+        expects -> not? equal? a d
+
+        expects -> equal? a\day c\day
+        expects -> equal? a\month c\month
+        expects -> not? equal? a\year c\year
+    ]
+
+    it.async.cases: #[
+        args: [left right]
+        rows: [[1 "1"] ["1" 1] [true 1] [1 [1]] [[1] "1"] [null 0]]
+    ] "checks equality of incompatible types" [
+        expects -> not? equal? left right
+    ]
+]

@@ -1,0 +1,37 @@
+describe "paths in imported code" [
+    it "resolves caller paths inside blocks executed by an imported function" [
+        import relative "fixture/files/imports/running.art"!
+        notes: relative "notes.txt"
+        expects -> notes = run [relative "notes.txt"]
+        expects -> notes = run [./"notes.txt"]
+    ]
+
+    it "resolves caller paths inside imported module methods" [
+        import relative "fixture/files/imports/running.art"!
+        notes: relative "notes.txt"
+        expects -> notes = runner\run [./"notes.txt"]
+        expects -> notes = runner\runInline [./"notes.txt"]
+    ]
+
+    it "resolves caller paths when imported functions run loops or call closures" [
+        import relative "fixture/files/imports/running.art"!
+        notes: relative "notes.txt"
+        resolved: runAll [[./"notes.txt"] [if true -> ./"notes.txt"]]
+        expects -> every? resolved 'one -> one = notes
+        expects -> notes = run [call $[][./"notes.txt"] []]
+    ]
+
+    it "preserves absolute path resolution through an imported function" [
+        import relative "fixture/files/imports/running.art"!
+        expects -> (absolute "notes.txt") = run [absolute "notes.txt"]
+    ]
+
+    it "resolves paths defined by the imported file relative to that file" [
+        import relative "fixture/files/imports/running.art"!
+        notes: relative "fixture/files/imports/notes.txt"
+        expects -> notes = itsOwn
+        expects -> notes = fromString
+        expects -> notes = run [itsOwn]
+        expects -> notes = run [fromString]
+    ]
+]

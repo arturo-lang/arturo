@@ -1,0 +1,53 @@
+describe "to :literal" [
+
+    it.async ":attribute(Label) => :literal" [
+        expects -> equal? 'example to :literal first [.example]
+        expects -> equal? 'example to :literal first [.example:]
+    ]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :literal input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(try [throw "example"]) (to :literal "Runtime Error")]
+            @[(get try [throw "example"] 'message) ('example)]
+        ]
+    ] "from :error" [
+        expects -> equal? expected (to :literal input)
+    ]
+    
+    it.async "from :errorKind" [
+        expects -> equal? ('OutOfBounds) (to :literal (to :errorKind "OutOfBounds"))
+    ]    
+
+    it.async "from :literal" [
+        expects -> equal? ('example) (to :literal 'example)
+    ]
+
+    it.async "from :string" [
+        expects -> equal? ('example) (to :literal "example")
+    ]
+
+    it.async ":word => :literal" [
+        expects -> equal? 'example to :literal first [example]
+    ]
+
+]

@@ -1,0 +1,5 @@
+describe "file?" [
+    it.async.skip:(sys\os = 'windows) "does not classify a Unix device as a regular file" [
+        expects -> not? file? "/dev/null"
+    ]
+]

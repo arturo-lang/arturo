@@ -1,0 +1,85 @@
+describe "charge" [
+    lifetime.each [
+        chargeSet: [
+
+            1`C         1`statC         1`abC
+
+            ; Other custom charge units
+            ; current * time
+
+            1`A.s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? chargeSet => charge?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EC 1`PC (10 ^ 3)]
+            @[1`PC 1`TC (10 ^ 3)]
+            @[1`TC 1`GC (10 ^ 3)]
+            @[1`GC 1`MC (10 ^ 3)]
+            @[1`MC 1`kC (10 ^ 3)]
+            @[1`kC 1`hC 10]
+            @[1`hC 1`daC 10]
+            @[1`daC 1`C 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dC 1`C 10]
+            @[1`cC 1`dC 10]
+            @[1`mC 1`cC 10]
+            @[1`uC 1`mC (10 ^ 3)]
+            @[1`nC 1`uC (10 ^ 3)]
+            @[1`pC 1`nC (10 ^ 3)]
+            @[1`fC 1`pC (10 ^ 3)]
+            @[1`aC 1`fC (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`C   =   1`A.s
+        expects -> 1`abC =   10`C
+        expects -> 1`Fr  =   1`statC
+
+        expects -> (~"|1`statC --> `C |") =   "3226034023892129/9671406556917033397649408 C"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? chargeSet => conforms? `C
+
+        expects -> every? chargeSet -> x -> not? conforms? x `A
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`C convert 1`A.s `C
+        expects -> same? 1`C 1`A.s --> `C
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`C in `C 1`A.s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? chargeSet -> x -> 'charge = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `coulomb `coulombs ] => equal? & `C
+        expects -> every? [ `statcoulomb `statcoulombs ] => equal? & `statC
+        expects -> every? [ `abcoulomb `abcoulombs ] => equal? & `abC
+        expects -> every? [ `franklin `franklins ] => equal? & `Fr
+    ]
+]

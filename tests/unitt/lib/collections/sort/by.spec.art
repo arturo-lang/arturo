@@ -1,0 +1,63 @@
+describe "sort.by" [
+    it.async "preserves input order across equal dictionary keys" [
+        tasks: @[#[name: "c" p: 2] #[name: "a" p: 1] #[name: "b" p: 2]]
+        sort.by:'p 'tasks
+        names: map tasks 'task -> task\name
+        expects -> ["a" "c" "b"] = names
+    ]
+
+    it.async "sorts dictionaries in descending order by a string key" [
+        tasks: @[#[name: "a"] #[name: "c"] #[name: "b"]]
+        sort.descending.by:"name" 'tasks
+        names: map tasks 'task -> task\name
+        expects -> ["c" "b" "a"] = names
+    ]
+
+    it.async "sorts objects by a field" [
+        define :sortPoint [x y][]
+        points: @[to :sortPoint [3 1] to :sortPoint [1 2] to :sortPoint [2 0]]
+        sorted: sort.by:'x points
+        coordinates: map sorted 'point -> point\y
+        expects -> [2 0 1] = coordinates
+    ]
+
+    it.async "sorts objects in place by a field" [
+        define :sortPoint [x y][]
+        points: @[to :sortPoint [3 1] to :sortPoint [1 2] to :sortPoint [2 0]]
+        sort.by:'y 'points
+        coordinates: map points 'point -> point\x
+        expects -> [2 3 1] = coordinates
+    ]
+]
+
+describe "sort.by on dictionary fields" [
+    it.async.cases: #[
+        args: [field]
+        rows: [["surname"] ['surname]]
+    ] "sorts ascending by a field and keeps equal values in input order" [
+        users: @[#[id: 1 surname: "Doe"] #[id: 2 surname: "Wick"] #[id: 3 surname: "Doe"] #[id: 4 surname: "Schwarzenegger"]]
+        sorted: sort.by:field users
+        ids: map sorted 'user -> user\id
+        expects -> [1 3 4 2] = ids
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [["surname"] ['surname]]
+    ] "sorts descending by a field and keeps equal values in input order" [
+        users: @[#[id: 1 surname: "Doe"] #[id: 2 surname: "Wick"] #[id: 3 surname: "Doe"] #[id: 4 surname: "Schwarzenegger"]]
+        sorted: sort.descending.by:field users
+        ids: map sorted 'user -> user\id
+        expects -> [2 4 1 3] = ids
+    ]
+
+    it.async.cases: #[
+        args: [field]
+        rows: [["surname"] ['surname]]
+    ] "sorts field values case-sensitively" [
+        users: @[#[surname: "poe"] #[surname: "Poe"] #[surname: "Paul"] #[surname: "paul"]]
+        sorted: sort.sensitive.by:field users
+        names: map sorted 'user -> user\surname
+        expects -> ["Paul" "Poe" "paul" "poe"] = names
+    ]
+]

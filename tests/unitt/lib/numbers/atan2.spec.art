@@ -1,0 +1,17 @@
+describe "atan2" [
+    it.async "takes the vertical coordinate first on the positive vertical axis" [
+        expects -> (pi / 2) = atan2 1 0
+    ]
+
+    it.async "returns zero on the positive horizontal axis" [
+        expects -> 0.0 = atan2 0 1
+    ]
+
+    it.async "returns the angle in the negative quadrant" [
+        expects -> 0.0000001 > abs (neg 3*pi/4) - atan2 neg 1 neg 1
+    ]
+
+    it.async "matches atan of the coordinate ratio in the first quadrant" [
+        expects -> 0.0000001 > abs (atan 1//1.5) - atan2 1 1.5
+    ]
+]

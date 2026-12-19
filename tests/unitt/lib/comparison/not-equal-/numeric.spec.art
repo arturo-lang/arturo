@@ -1,0 +1,151 @@
+describe "notEqual? on numeric" [
+    it "checks inequality of :integer :floating :rational" [
+        expects -> not? notEqual? 1 1
+        expects -> not? notEqual? 1 1.0
+        expects -> not? notEqual? 1 to :rational @[1 1]
+        expects -> not? notEqual? 1 to :rational @[5 5]
+        expects -> notEqual? 1 2
+        expects -> notEqual? 1 2.0
+        expects -> notEqual? 1 :rational @[1 2]
+        expects -> not? 1 <> 1
+        expects -> not? 1 <> 1.0
+        expects -> not? 1 <> to :rational @[1 1]
+        expects -> not? 1 <> to :rational @[5 5]
+        expects -> 1 <> 2
+        expects -> 1 <> 2.0
+        expects -> 1 <> :rational @[1 2]
+
+        expects -> not? notEqual? 1.0 1
+        expects -> not? notEqual? 1.0 1.0
+        expects -> not? notEqual? 1.0 to :rational @[1 1]
+        expects -> not? notEqual? 1.0 to :rational @[5 5]
+        expects -> notEqual? 1.0 2
+        expects -> notEqual? 1.0 2.0
+        expects -> notEqual? 1.0 to :rational @[1 2]
+        expects -> not? 1.0 <> 1
+        expects -> not? 1.0 <> 1.0
+        expects -> not? 1.0 <> to :rational @[1 1]
+        expects -> not? 1.0 <> to :rational @[5 5]
+        expects -> 1.0 <> 2
+        expects -> 1.0 <> 2.0
+        expects -> 1.0 <> to :rational @[1 2]
+
+        expects -> not? notEqual? to :rational @[5 5] 1
+        expects -> not? notEqual? to :rational @[5 5] 1.0
+        expects -> not? notEqual? to :rational @[5 5] to :rational @[1 1]
+        expects -> notEqual? to :rational @[5 5] 2
+        expects -> notEqual? to :rational @[5 5] 2.0
+        expects -> notEqual? to :rational @[5 5] to :rational @[1 2]
+        expects -> not? (to :rational @[5 5]) <> 1
+        expects -> not? (to :rational @[5 5]) <> 1.0
+        expects -> not? (to :rational @[5 5]) <> to :rational @[1 1]
+        expects -> (to :rational @[5 5]) <> 2
+        expects -> (to :rational @[5 5]) <> 2.0
+        expects -> (to :rational @[5 5]) <> to :rational @[1 2]
+    ]
+
+    it "checks inequality of :quantity" [
+        expects -> not? notEqual? 1`usd 1
+        expects -> not? notEqual? 1`m   1
+        expects -> not? notEqual? 1`m2  1
+        expects -> not? notEqual? 1`m3  1
+        expects -> not? notEqual? 1`c   1
+        expects -> not? notEqual? 1`f   1
+        expects -> not? 1`usd <> 1
+        expects -> not? 1`m   <> 1
+        expects -> not? 1`m2  <> 1
+        expects -> not? 1`m3  <> 1
+        expects -> not? 1`c   <> 1
+        expects -> not? 1`f   <> 1
+
+        expects -> not? notEqual? 1 1`usd
+        expects -> not? notEqual? 1 1`m
+        expects -> not? notEqual? 1 1`m2
+        expects -> not? notEqual? 1 1`m3
+        expects -> not? notEqual? 1 1`c
+        expects -> not? notEqual? 1 1`f
+        expects -> not? 1 <> 1`usd
+        expects -> not? 1 <> 1`m
+        expects -> not? 1 <> 1`m2
+        expects -> not? 1 <> 1`m3
+        expects -> not? 1 <> 1`c
+        expects -> not? 1 <> 1`f
+
+        expects -> not? notEqual? 1`usd 1.0
+        expects -> not? notEqual? 1`m   1.0
+        expects -> not? notEqual? 1`m2  1.0
+        expects -> not? notEqual? 1`m3  1.0
+        expects -> not? notEqual? 1`c   1.0
+        expects -> not? notEqual? 1`f   1.0
+        expects -> not? 1`usd <> 1.0
+        expects -> not? 1`m   <> 1.0
+        expects -> not? 1`m2  <> 1.0
+        expects -> not? 1`m3  <> 1.0
+        expects -> not? 1`c   <> 1.0
+        expects -> not? 1`f   <> 1.0
+
+        expects -> not? notEqual? 1.0 1`usd
+        expects -> not? notEqual? 1.0 1`m
+        expects -> not? notEqual? 1.0 1`m2
+        expects -> not? notEqual? 1.0 1`m3
+        expects -> not? notEqual? 1.0 1`c
+        expects -> not? notEqual? 1.0 1`f
+        expects -> not? 1.0 <> 1`usd
+        expects -> not? 1.0 <> 1`m
+        expects -> not? 1.0 <> 1`m2
+        expects -> not? 1.0 <> 1`m3
+        expects -> not? 1.0 <> 1`c
+        expects -> not? 1.0 <> 1`f
+
+        expects -> not? notEqual? 1`usd to :rational @[5 5]
+        expects -> not? notEqual? 1`m   to :rational @[5 5]
+        expects -> not? notEqual? 1`m2  to :rational @[5 5]
+        expects -> not? notEqual? 1`m3  to :rational @[5 5]
+        expects -> not? notEqual? 1`c   to :rational @[5 5]
+        expects -> not? notEqual? 1`f   to :rational @[5 5]
+        expects -> not? 1`usd <> to :rational @[5 5]
+        expects -> not? 1`m   <> to :rational @[5 5]
+        expects -> not? 1`m2  <> to :rational @[5 5]
+        expects -> not? 1`m3  <> to :rational @[5 5]
+        expects -> not? 1`c   <> to :rational @[5 5]
+        expects -> not? 1`f   <> to :rational @[5 5]
+
+        expects -> not? notEqual? to :rational @[5 5] 1`usd
+        expects -> not? notEqual? to :rational @[5 5] 1`m
+        expects -> not? notEqual? to :rational @[5 5] 1`m2
+        expects -> not? notEqual? to :rational @[5 5] 1`m3
+        expects -> not? notEqual? to :rational @[5 5] 1`c
+        expects -> not? notEqual? to :rational @[5 5] 1`f
+        expects -> not? (to :rational @[5 5]) <> 1`usd
+        expects -> not? (to :rational @[5 5]) <> 1`m
+        expects -> not? (to :rational @[5 5]) <> 1`m2
+        expects -> not? (to :rational @[5 5]) <> 1`m3
+        expects -> not? (to :rational @[5 5]) <> 1`c
+        expects -> not? (to :rational @[5 5]) <> 1`f
+
+        expects -> notEqual? 2`usd 1
+        expects -> notEqual? 2 1`usd
+        expects -> notEqual? 2`usd 1.0
+        expects -> notEqual? 2.0 1`usd
+        expects -> notEqual? 2`usd to :rational @[5 5]
+        expects -> notEqual? to :rational @[2 5] 1`usd
+
+        expects -> not? notEqual? 1.5`m 150`cm
+        expects -> notEqual? 2`m 2`cm
+    ]
+
+    it "checks inequality of :complex" [
+        expects -> not? notEqual? to :complex [0 2] to :complex [0 2]
+        expects -> not? (to :complex [0 2]) <> (to :complex [0 2])
+
+        expects -> notEqual? to :complex [2 2] to :complex [1 2]
+        expects -> notEqual? to :complex [2 3] to :complex [1 2]
+        expects -> (to :complex [2 2]) <> (to :complex [1 2])
+        expects -> (to :complex [2 3]) <> (to :complex [1 2])
+
+        expects -> notEqual? to :complex [0 2] to :complex [1 2]
+        expects -> notEqual? to :complex [0 1] to :complex [1 2]
+        expects -> (to :complex [0 2]) <> (to :complex [1 2])
+        expects -> (to :complex [0 1]) <> (to :complex [1 2])
+    ]
+]

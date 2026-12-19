@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 - Source: `src/` (VM in `src/vm/`, standard library in `src/library/`, helpers in `src/helpers/`).
 - Entry point: `src/arturo.nim`.
-- Tests: `tests/` (unit tests in `tests/unittests/`, error cases in `tests/errors/`).
+- Tests live in `tests/`. See Testing Guidelines for placement and runners.
 - Tools & scripts: `tools/` (test runner, docs, benchmarking).
 - Binaries: `bin/` (created on build). Docs and examples live in `docs/` and `examples/`.
 
@@ -12,7 +12,8 @@
 - `./build.nims --ui` — Build with UI (webview, dialogs, clipboard).
 - `./build.nims --web` — Build a JS/Web target.
 - `./build.nims --install` — Install to `~/.arturo/bin`.
-- `./build.nims test` — Run the test suite (uses `tools/tester.art`).
+- `./build.nims test` — Run the native Unitt suite with the local Arturo build when present.
+- `./build.nims test --web` — Run the Web output tests and Rosetta examples with the existing JS build.
 - `./build.nims docs` — Generate developer docs under `dev-docs/`.
 - Example: `./build.nims --who dev --log --ui` for a verbose dev build.
 
@@ -24,10 +25,21 @@
 - Prefer existing patterns in `src/vm/` and `src/library/`. No trailing whitespace; keep imports minimal.
 
 ## Testing Guidelines
-- Primary runner: `./build.nims test` (wraps `tools/tester.art`).
-- Test pattern: pair an `.art` script with a matching `.res` expected output in `tests/unittests/` (e.g., `strings.art` + `strings.res`).
-- Skips are handled by the runner based on build mode; aim for deterministic output.
-- Optional Unitt config exists (`unitt.toml`) for the external `unitt` tool.
+
+### Where tests go
+
+- Standard-library tests go in `tests/unitt/lib/<module>/<function-or-constant>.spec.art`. When that suite grows too large for one file, split it into `tests/unitt/lib/<module>/<function-or-constant>/<topic-or-type-or-attribute>.spec.art`. Extend the relevant file when one already exists.
+- Language behavior goes in `tests/unitt/language/<topic>/`. Use the existing `tests/unitt/regression/pr-<number>-<topic>.spec.art` convention for PR-specific reproductions.
+- Put new fixture scripts in a nearby `fixture/` directory and give them plain `.art` filenames so Unitt skips them during discovery. Shared Unitt helpers live in `tests/unitt/commons/functions.art`.
+- Web output tests pair an `.art` script with a same-name `.res` file in `tests/errors/` or `tests/web/`. Integration tests in `tests/databases/` require external services.
+
+### How to run tests
+
+- Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI sets up Unitt 4.0.1 with `RickBarretto/setup-unitt@v0.3`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.spec.art` suffix.
+- Set `UNITT_SNAPSHOT_DIR=tests/unitt` when invoking Unitt directly from the repository root. Run all suites with `unitt --output failures` or one file with `unitt --file <suite> --output failures`.
+- Diagnostic output and bytecode tests use the Snapshot package. Install it with `arturo -p install snapshot 1.0.0`. To refresh a suite's baselines, run `snapshot update --file <suite>` with the same `UNITT_SNAPSHOT_DIR` setting and review the changes in the `snapshots/` directory beside the suite.
+- Run `arturo tools/tester.art` for the native Rosetta examples with the Arturo examples repository at `../examples`. The Web test command also uses that checkout and defaults to `bin/arturo.js`. Set `ARTURO_JS` to use a different build.
+- Keep tests deterministic. Follow nearby suites for temporary files and feature checks. Tests that require network access use the `ARTURO_TEST_NETWORK=1` opt-in.
 
 ## Commit & Pull Request Guidelines
 - Commits: imperative mood, concise subject; reference issues (e.g., `Fixes #123`). Group related changes; include tests/docs when applicable.

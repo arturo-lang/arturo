@@ -1,0 +1,105 @@
+import relative {../../commons/functions}!
+
+describe "pop" [
+
+    it.async "removes final block element" [
+        blk: [0 1 2 3 4 5]
+        value: pop 'blk
+
+        expects -> [0 1 2 3 4] = blk
+        expects -> 5 = value
+    ]
+
+    it.async "removes multiple block elements" [
+        blk: [0 1 2 3 4]
+        value: pop.n: 2 'blk
+
+        expects -> [0 1 2] = blk
+        expects -> [3 4] = value
+    ]
+
+    it.async "removes final char from string" [
+        str: "Arturoo"
+        value: pop 'str
+
+        expects -> "Arturo" = str
+        expects -> 'o' = value
+    ]
+
+    it.async "removes multiple chars from string" [
+        str: "Arturo"
+        value: pop.n: 3 'str
+
+        expects -> "Art" = str
+        expects -> "uro" = value
+    ]
+
+    it.async "supports in-place" [
+        blk: [0 1 2 3 4]
+        a: new blk
+        b: #[b: new blk]
+
+        pop 'a
+        pop 'b\b
+
+        expects -> a = b\b
+    ]
+
+    it.async "returns the last Unicode character" [
+        input: "aé€😀"
+        value: pop 'input
+        expects -> '😀' = value
+    ]
+
+    it.async "removes exactly one Unicode character" [
+        input: "aé€😀"
+        discard pop 'input
+        expects -> "aé€" = input
+    ]
+
+    it.async "returns the requested suffix in characters" [
+        input: "aé€"
+        value: pop.n:2 'input
+        expects -> "é€" = value
+    ]
+
+    it.async "keeps the prefix after removing a Unicode suffix" [
+        input: "aé€"
+        discard pop.n:2 'input
+        expects -> "a" = input
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[[1 2 3]] @["hé"]]
+    ] "returns all elements when the count exceeds the size" [
+        remaining: new input
+        value: pop.n:5 'remaining
+        expects -> input = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[@[[1 2 3] []] @["hé" ""]]
+    ] "empties the collection when the count exceeds its size" [
+        remaining: new input
+        discard pop.n:5 'remaining
+        expects -> expected = remaining
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[[]] @[""]]
+    ] "returns null when popping one element from an empty collection" [
+        value: pop 'input
+        expects -> null = value
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[[]] @[""]]
+    ] "returns an empty value of the same type when popping multiple elements" [
+        value: pop.n:2 'input
+        expects -> input = value
+    ]
+]

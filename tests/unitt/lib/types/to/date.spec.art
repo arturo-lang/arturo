@@ -1,0 +1,60 @@
+describe "to :date with .format" [
+    it.async "parses a date using the supplied format" [
+        date: to.format:"dd/MM/yyyy" :date "22/03/2021"
+        expects -> (to.format:"dd/MM/yyyy" :string date) = "22/03/2021"
+    ]
+
+    it.async "rejects input that does not match the format" [
+        problem: try [to.format:"dd/MM/yyyy" :date "2021-03-22"]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+]
+
+describe "to :date and :logical boundaries" [
+    it.async "handles a large integer as a date and a logical" [
+        expects -> throws? [to :date 99999999999999999999]
+        expects -> to :logical 99999999999999999999
+    ]
+]
+
+describe "to :date" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :date input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async "from :integer" [
+        expects -> equal? (to :date "1969-12-31T21:00:00-03:00") (to :date 0)
+    ]
+
+    it.async "from :string" [
+        expects -> equal? (to :date "1969-12-31T21:00:00-03:00") (to :date "1969-12-31T21:00:00-03:00")
+    ]
+
+    ; TODO(Types\to): test .format
+
+]
+
+describe "to :date identity" [
+    it.async "preserves a :date value" [
+        original: to :date 0
+        converted: to :date original
+        expects -> (type converted) = :date
+        expects -> converted = original
+    ]
+]

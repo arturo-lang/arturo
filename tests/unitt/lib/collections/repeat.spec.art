@@ -1,0 +1,79 @@
+import relative {../../commons/functions}!
+
+describe "repeat" [
+
+    it.async "replaces a scalar in place with a block of repetitions" [
+        item: 5
+        repeat 'item 3
+        expects -> [5 5 5] = item
+    ]
+
+    it.async "repeats a string through a path" [
+        input: #[value: "hi"]
+        repeat 'input\value 3
+        expects -> "hihihi" = input\value
+    ]
+
+
+    it.async "repeats :string" [
+        expects -> "hellohellohello" = repeat "hello" 3
+    ]
+
+    it.async "repeats :block" [
+        expects -> [5 5 5] = repeat 5 3
+    ]
+
+    it.async "preserves the :block internal structure" [
+        expects -> [[1 2 3] [1 2 3] [1 2 3]] = repeat [[1 2 3]] 3
+    ]
+
+    it.async "is empty when repeating 0 times" [
+        expects -> "" = repeat "hello" 0
+        expects -> [] = repeat [] 0
+    ]
+
+    it.async "repeats :string in-place" [
+        str: "hi"
+        repeat 'str 4
+        expects -> "hihihihi" = str
+    ]
+
+    it.async "repeats :block in-place" [
+        blk: [A B]
+        repeat 'blk 3
+        expects -> [A B A B A B] = blk
+    ]
+
+    it.async "repeats nested :block in-place" [
+        example: #[value: [1 2]]
+        repeat 'example\value 2
+        expects.be: 'equal? [
+            #[value: [1 2 1 2]]
+            example
+        ]
+    ]
+
+    it.async "rejects a negative count for a block" [
+        expects -> throws? [repeat [1 2] neg 1]
+    ]
+
+    it.async "rejects a negative count for a string" [
+        expects -> throws? [repeat "ab" neg 1]
+    ]
+
+    it.async "returns an empty block for a zero count" [
+        expects -> [] = repeat [1 2] 0
+    ]
+]
+
+describe "repeat at big-number boundaries" [
+    it.async "accepts a narrowed big-integer result as a repetition count" [
+        normalized: sub (pow 2 70) (sub (pow 2 70) 3)
+        expects -> "aaa" = repeat "a" normalized
+    ]
+
+    it.async "rejects a big integer as a repetition count" [
+        large: 99999999999999999999
+        expects -> throws? [repeat "x" large]
+    ]
+]

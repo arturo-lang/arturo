@@ -1,0 +1,21 @@
+describe "pow at big-number boundaries" [
+    it.async "raises a big rational to exponent zero" [
+        expects -> 1 = pow (to :rational @[pow 10 23 3]) 0
+    ]
+
+    it.async "takes the exact reciprocal of a big rational for exponent negative one" [
+        expects -> 3:100000000000000000000000 = pow (to :rational @[pow 10 23 3]) (neg 1)
+    ]
+
+    it.async "inverts a negative rational for exponent negative one" [
+        expects -> (neg 4:3) = pow (neg 3:4) (neg 1)
+    ]
+
+    it.async "promotes the denominator of a negative integer power" [
+        expects -> (neg 1:9223372036854775808) = pow (neg 2:1) (neg 63)
+    ]
+
+    it.async "rejects a negative exponent for rational zero" [
+        expects -> throws? [pow 0:1 (neg 1)]
+    ]
+]

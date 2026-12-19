@@ -1,0 +1,49 @@
+describe "evaluated blocks" [
+    it.async "creates a separate dictionary for each evaluated block" [
+        define :graphNode [edges]
+
+        firstNode: to :graphNode @[#[]]
+        secondNode: to :graphNode @[#[]]
+        firstNode\edges\x: 1
+
+        expects -> firstNode\edges = #[x:1]
+        expects -> secondNode\edges = #[]
+    ]
+
+    it.async "creates a fresh dictionary after a function mutates one" [
+        addKey: function [dictionary][ dictionary\k: 1 ]
+        addKey do @[#[]]
+        fresh: do @[#[]]
+        expects -> fresh = #[]
+    ]
+
+    it.async "keeps distinct dictionaries when evaluating a block again" [
+        first: #[]
+        second: #[]
+        original: @[first second]
+        evaluated: @original
+        evaluated\0\z: 1
+
+        expects -> first = #[z:1]
+        expects -> second = #[]
+    ]
+
+    it.async "preserves links between nodes" [
+        define :node [value prev next]
+
+        n1: to :node @[1 null null]
+        n2: to :node @[2 n1 null]
+        n1\next: n2
+        n3: to :node @[3 n2 null]
+
+        expects -> n3\prev\prev\value = 1
+        expects -> n3\prev\prev\next\value = 2
+
+    ]
+
+    it.async "preserves a self-referencing dictionary" [
+        dictionary: #[]
+        dictionary\self: dictionary
+        expects -> (size do @[dictionary]) = 1
+    ]
+]

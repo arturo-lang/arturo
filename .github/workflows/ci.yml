@@ -179,7 +179,7 @@ jobs:
                     fi
                 fi
 
-            - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
+            - if: env.arturoCanRun == 'true' && matrix.os != 'freebsd' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Add Arturo package binaries to PATH
               run: |
                 if [ "${{ matrix.os }}" = "windows" ]; then
@@ -191,18 +191,26 @@ jobs:
                 fi
 
             - if: env.arturoCanRun == 'true' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
-              name: Install Unitt
-              run: |
-                if ! arturo -p install unitt 4.0.0; then
-                    exit 1
-                fi
+              name: Set up Unitt and Snapshot
+              id: unitt
+              uses: RickBarretto/setup-unitt@v0.3
+              with:
+                version: '4.0.1'
+                distribution: bundled
+                plugins: 'snapshot@1.0.0'
+                freebsd: ${{ matrix.os == 'freebsd' }}
 
             - if: env.arturoCanRun == 'true' && matrix.os != 'windows' && (!matrix.ui || github.event_name == 'pull_request') && steps.check_skip.outputs.skip != 'true'
               name: Run Unitt
               timeout-minutes: 15
               run: |
-                # (FreeBSD runs in a VM: $GITHUB_PATH doesn't reach it)
-                export PATH="$HOME/.arturo/packages/bin:$PATH"
+                set -e
+                if [ "${{ matrix.os }}" = "freebsd" ]; then
+                    # Resolve the action's shared staging directory inside the guest.
+                    stage="$(basename "$(dirname "${{ steps.unitt.outputs.bin-dir }}")")"
+                    export PATH="$GITHUB_WORKSPACE/$stage/bin:$PATH"
+                fi
+                export UNITT_SNAPSHOT_DIR=tests/unitt
                 cd $GITHUB_WORKSPACE/arturo
                 if ! unitt --output failures; then
                     exit 1
@@ -214,7 +222,7 @@ jobs:
               shell: pwsh
               working-directory: arturo
               run: |
-                $env:PATH = "$env:USERPROFILE\.arturo\packages\bin;$env:PATH"
+                $env:UNITT_SNAPSHOT_DIR = "tests/unitt"
                 unitt --output failures
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'

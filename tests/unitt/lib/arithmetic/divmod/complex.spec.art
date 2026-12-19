@@ -1,0 +1,72 @@
+describe "divmod with :complex :complex" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [3 2]
+        b: to :complex @[3 neg 2]
+        expects -> every? @[
+            -> (divmod a b)
+            -> (divmod b a)
+            -> divmod a b
+            -> divmod b a
+        ] => throws?
+    ]
+
+    it.async "rejects (divmod 'a b), (divmod 'b a), divmod 'a b, divmod 'b a" [
+        a: to :complex [3 2]
+        b: to :complex @[3 neg 2]
+        expects -> every? @[
+            -> (divmod 'a b)
+            -> (divmod 'b a)
+            -> divmod 'a b
+            -> divmod 'b a
+        ] => throws?
+    ]
+]
+
+describe "divmod with :complex :rational" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [3 2]
+        b: to :rational [3 2]
+        expects -> every? @[
+            -> (divmod a b)
+            -> (divmod b a)
+            -> divmod a b
+            -> divmod b a
+        ] => throws?
+    ]
+
+    it.async "rejects (divmod 'a b), (divmod 'b a), divmod 'a b, divmod 'b a" [
+        a: to :complex [3 2]
+        b: to :rational [3 2]
+        expects -> every? @[
+            -> (divmod 'a b)
+            -> (divmod 'b a)
+            -> divmod 'a b
+            -> divmod 'b a
+        ] => throws?
+    ]
+]
+
+describe "divmod with :complex :quantity" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (divmod 30`N to :complex [1 2])
+            -> (divmod 30`W to :complex [1 2])
+            -> divmod 30`N to :complex [1 2]
+            -> divmod 30`W to :complex [1 2]
+            -> (divmod (to :complex [1 2]) 30`N)
+            -> (divmod (to :complex [1 2]) 30`W)
+            -> divmod (to :complex [1 2]) 30`N
+            -> divmod (to :complex [1 2]) 30`W
+        ] => throws?
+    ]
+
+    it.async "rejects (divmod 'a to :complex [1 2])" [
+        a: 30`N
+        expects -> throws? -> (divmod 'a to :complex [1 2])
+    ]
+
+    it.async "rejects (divmod 'a 30`N)" [
+        a: to :complex [1 2]
+        expects -> throws? -> (divmod 'a 30`N)
+    ]
+]

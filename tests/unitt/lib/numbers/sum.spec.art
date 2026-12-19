@@ -1,0 +1,37 @@
+describe "sum" [
+    it.async "adds lengths expressed in different units" [
+        parts: @[1`m 50`cm 2`m]
+        expects -> 3.5`m = sum parts
+    ]
+
+    it.async "formats a sum using the first quantity unit" [
+        parts: @[1`m 50`cm 2`m]
+        expects -> "3.5 m" = to :string sum parts
+    ]
+
+    it.async "preserves the first input quantity" [
+        parts: @[1`m 50`cm 2`m]
+        discard sum parts
+        expects -> 1`m = parts\0
+    ]
+
+    it.async "preserves a singleton quantity" [
+        expects -> 5`kg = sum @[5`kg]
+    ]
+
+    it.async "adds currency quantities" [
+        expects -> 30.5`USD = sum @[10`USD 20.5`USD]
+    ]
+
+    it.async "rejects incompatible units" [
+        expects -> throws? [sum @[1`m 2`s]]
+    ]
+
+    it.async "returns zero for an empty block" [
+        expects -> 0 = sum []
+    ]
+
+    it.async "adds numeric elements" [
+        expects -> 6 = sum [1 2 3]
+    ]
+]

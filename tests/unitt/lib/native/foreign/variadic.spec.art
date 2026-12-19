@@ -1,0 +1,27 @@
+describe "foreign variadic calls" [
+    it.async.skip:(not? in? 'ffi sys\features) "returns the number of characters written for mixed variadic arguments" [
+        format: foreign 'sprintf [buf :pointer pattern :string ...] :cint
+        buffer: allocate 64
+        actual: format buffer "%d-%s-%.1f" [42 "abc" 2.5]
+        release buffer
+        expects -> 10 = actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "passes integer, string, and floating-point variadic arguments" [
+        format: foreign 'sprintf [buf :pointer pattern :string ...] :cint
+        buffer: allocate 64
+        discard format buffer "%d-%s-%.1f" [42 "abc" 2.5]
+        actual: to :string buffer
+        release buffer
+        expects -> "42-abc-2.5" = actual
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "honors an explicit native type for a variadic argument" [
+        format: foreign 'sprintf [buf :pointer pattern :string ... value :f64] :cint
+        buffer: allocate 64
+        count: format buffer "%.2f" 3
+        actual: to.size:count :string buffer
+        release buffer
+        expects -> "3.00" = actual
+    ]
+]

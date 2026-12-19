@@ -1,0 +1,70 @@
+describe "mul with :rational :rational" [
+    it.async "evaluates mul a b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [3 10]) = (mul a b)
+    ]
+
+    it.async "evaluates mul b a" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        expects -> (to :rational [3 10]) = (mul b a)
+    ]
+
+    it.async "updates the operand in place with (mul 'a b)" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        (mul 'a b)
+        expects -> (to :rational [3 10]) = a
+    ]
+
+    it.async "updates the operand in place with mul 'a b" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        (mul 'a b)
+        mul 'a b
+        expects -> (to :rational [3 20]) = a
+    ]
+
+    it.async "checks that (to :rational [6 40]) = a" [
+        a: to :rational [3 5]
+        b: to :rational [1 2]
+        (mul 'a b)
+        mul 'a b
+        expects -> (to :rational [6 40]) = a
+    ]
+]
+
+describe "mul with :rational :quantity" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(mul 30`N to :rational [1 2])] [15]]
+            [[(mul 30`W to :rational [1 2])] [15]]
+            [[(mul 30`N to :rational [1 2])] [15`N]]
+            [[(mul 30`W to :rational [1 2])] [15`W]]
+            [[(mul 1:2 30`N)] [15`N]]
+            [[(mul 1:2 30`W)] [15`W]]
+            [[mul 30`N to :rational [1 2]] [15]]
+            [[mul 30`W to :rational [1 2]] [15]]
+            [[mul 30`N to :rational [1 2]] [15`N]]
+            [[mul 30`W to :rational [1 2]] [15`W]]
+        ]
+    ] "multiplies with mul" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 30`N, (mul 'a to :rational [1 2]) a] [15]]
+            [[a: to :rational [1 2] (mul 'a 30`N) a] [15]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

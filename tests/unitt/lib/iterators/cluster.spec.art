@@ -1,0 +1,32 @@
+describe "cluster" [
+
+    it.async "cluster with empty block" [
+        expects -> equal? [] cluster [] => even?
+    ]
+
+    it.async "cluster splits range by parity" [
+        expects -> equal? [[1 3 5 7 9] [2 4 6 8 10]] cluster 1..10 => odd?
+    ]
+
+    it.async "cluster splits by primality" [
+        expects -> equal? [[1 4 6 8 9 10] [2 3 5 7]] cluster 1..10 'x -> prime? x
+    ]
+
+    it.async "cluster.value tags each cluster with its predicate value" [
+        expects -> equal? @[@[false @[1 4 6 8 9 10]] @[true @[2 3 5 7]]]
+                          cluster.value 1..10 'x -> prime? x
+    ]
+
+    it.async "cluster of single element" [
+        expects -> equal? [[7]] cluster [7] => odd?
+    ]
+
+    it.async "uses each string label as the key for its group" [
+        groups: cluster.value 1..10 'item [
+            (prime? item)? -> "prime" -> "composite"
+        ]
+        actual: #.raw flatten.once groups
+        expected: #[composite: [1 4 6 8 9 10] prime: [2 3 5 7]]
+        expects -> expected = actual
+    ]
+]

@@ -1,0 +1,49 @@
+describe "divmod with :floating :floating" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(divmod 1.0 1.0)] [[1, 0]]]
+            [[(divmod 1.5 3.0)] [[0.5, 1.5]]]
+            [[(divmod 3.0 1.5)] [[2.0, 0]]]
+        ]
+    ] "returns quotient and remainder with divmod" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 1.5 divmod 'a 3.0 a] [[0.5, 1.5]]]
+            [[a: 3.0 (divmod 'a 0.5) a] [[6.0, 0]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "divmod with :floating :complex" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [2 5]
+        expects -> every? @[
+            -> (divmod 2.5 a)
+            -> (divmod a 2)
+            -> divmod 2.5 a
+            -> divmod a 2.5
+        ] => throws?
+    ]
+
+    it.async "rejects (divmod 'a b), (divmod 'b a), divmod 'a b, divmod 'b a" [
+        a: to :complex [2 5]
+        b: 2.5
+        expects -> every? @[
+            -> (divmod 'a b)
+            -> (divmod 'b a)
+            -> divmod 'a b
+            -> divmod 'b a
+        ] => throws?
+    ]
+]

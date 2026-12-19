@@ -1,0 +1,58 @@
+describe "to :block" [
+    
+    it.async "from :block" [
+        expects -> (to :block [1 2]) = [1 2]
+    ]
+
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :block input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    
+    it.async "from :complex" [
+        expects -> equal? ([1.0 5.0]) (to :block (to :complex [1 5]))
+    ]
+
+    it.async ":inline => :block" [
+        expects -> equal? 
+            [hello, world] 
+            to :block first [(hello, world)]
+    ]
+    
+    it.async "from :range" [
+        ; TODO: should this be the same as @
+        ; or shoud it return [1 10] or [1 10 2]
+        expects -> equal? ([1 2 3 4 5 6 7 8 9 10]) (to :block (1..10))
+        expects -> equal? ([1 3 5 7 9]) (to :block (1.. .step: 2 10))
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:2 ([1 2])]
+            @[0:5 ([0 1])]
+            @[2:10 ([1 5])]
+            @[(neg 1:5) (@[neg 1 5])]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :block input)
+    ]
+
+    it.async "from :string" [
+        ; Parses it as an arturo code
+        expects -> equal? ([a 1 1.5]) (to :block "a 1 1.5")
+    ]
+
+]

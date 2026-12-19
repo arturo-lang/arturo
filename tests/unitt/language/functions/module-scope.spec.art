@@ -1,0 +1,220 @@
+scopeSeparator: "-"
+
+describe "module scope" [
+    it.async "uses defining bindings instead of shadowed caller parameters" [
+        text: module [
+            banner: method.public [title][
+                line: repeat scopeSeparator size title
+                ~"|line| |title| |line|"
+            ]
+        ]!
+        report: function [scopeSeparator][text\banner "Totals"]
+        shadowing: function [size repeat][text\banner "Builtins"]
+        expects -> "------ Totals ------" = report "="
+        expects -> "------ Totals ------" = report 42
+        expects -> "-------- Builtins --------" = shadowing 1 2
+    ]
+
+    it.async "lets a block passed to a module see its caller's locals" [
+        text: module [
+            each: method.public [items :block action :block][loop items 'item action]
+        ]!
+        passed: function [][
+            score: 10
+            seen: new []
+            text\each [1 2] ['seen ++ @[@[item score]]]
+            seen
+        ]
+        expects -> [[1 10] [2 10]] = passed
+    ]
+
+    it.async "does not overwrite caller locals with module loop variables" [
+        pairing: module [
+            pairs: method.public [dictionary][
+                seen: new []
+                loop dictionary [key value] ['seen ++ @[@[key value]]]
+                seen
+            ]
+            nested: method.public [dictionary][
+                value: "outer"
+                pairs: \pairs dictionary
+                @[pairs value]
+            ]
+        ]!
+        listing: function [value][
+            pairs: pairing\pairs #[a: 1]
+            @[pairs value]
+        ]
+        expects -> [[["a" 1]] 99] = listing 99
+        expects -> [[["b" 2]] "outer"] = pairing\nested #[b: 2]
+    ]
+
+    it.async "exports aliases while rejecting partial exports on collision" [
+        calc: module [
+            size: method.public [x] -> 42
+            double: method.public [x] -> 2 * x
+        ]!
+        problem: try [export calc]
+        expects -> error? problem
+        expects -> not? set? 'double
+        export.as: #[calcSize: 'size] calc!
+        expects -> 42 = calcSize 1
+        expects -> 6 = double 3
+        expects -> 3 = size [1 2 3]
+        problem: try [export.as: #[other: 'size] calc]
+        expects -> error? problem
+        expects -> not? set? 'other
+    ]
+
+    it.async "overwrites a populated dictionary export only when forced" [
+        export #[alpha: 1 beta: 2]
+        expects -> 1 = alpha
+        expects -> 2 = beta
+        problem: try [export #[gamma: 3 beta: 4]]
+        expects -> error? problem
+        expects -> 2 = beta
+        export.force #[gamma: 3 beta: 4]
+        expects -> 4 = beta
+        expects -> 3 = gamma
+    ]
+
+    it.async "keeps inline method scope separate from the scope of its block argument" [
+        runner: module [
+            own: "runner's own"
+            run: method.public [body][do body]
+            runInline: method.public.inline [body][do body]
+            peek: method.public.inline [][\own]
+            mineOf: method.public.inline [][onlyMine]
+        ]!
+        count: 0
+        runner\run [count: count + 1]
+        expects -> 0 = count
+        runner\runInline [count: count + 1]
+        expects -> 1 = count
+        expects -> "runner's own" = runner\peek
+
+        withLocal: function [][
+            onlyMine: 1
+            problem: try [runner\mineOf]
+            runner\runInline [onlyMine: onlyMine + 10]
+            @[error? problem onlyMine]
+        ]
+        expected: @[true 11]
+        expects -> expected = withLocal
+        expects -> not? set? 'onlyMine
+    ]
+
+    it.async "finds public methods during using.flat and restores the caller's bindings" [
+        html: module [
+            div: method.public [body][~"<div>|join do body|</div>"]
+            p: method.public [text][~"<p>|text|</p>"]
+            tag: method [text]["private"]
+            render: method.public [body][using.flat this body]
+        ]!
+        title: "Hello"
+        actual: using.flat html [div [@[p upper title p join ["a" "b"] \p "with a backslash"]]]
+        expects -> "<div><p>HELLO</p><p>ab</p><p>with a backslash</p></div>" = actual
+        expects -> "<div><p>Hello</p></div>" = html\render [div [@[p title]]]
+        expects -> throws? [using.flat html [tag "x"]]
+        expects -> 3 = div 7 2
+        p: "caller's p"
+        expects -> "<p>y</p>" = using.flat html [p "y"]
+        expects -> "caller's p" = p
+        expects -> ["<div><p>x</p></div>" 3] = using html [@[\div [@[\p "x"]] div 7 2]]
+        expects -> throws? [using.flat html [throw "oops"]]
+        expects -> not? throws? [do "div 7 2"]
+        hadThis?: set? 'this
+        expects -> throws? [using #[a: 1] [throw "oops"]]
+        expects -> hadThis? = set? 'this
+    ]
+
+    it.async "keeps members after trailing bangs in nested declarations" [
+        trailing: #[
+            one: 1
+            double: function [x][x * 2]!
+            two: 2
+            inner: #[three: function [][3]! four: 4]
+            five: 5
+        ]
+        expects -> ["one" "double" "two" "inner" "five"] = keys trailing
+        expects -> ["three" "four"] = keys trailing\inner
+        missing: map ["two" "four" "five"] 'name -> set? name
+        expected: @[false false false]
+        expects -> expected = missing
+        trailingModule: module [
+            first: method.public [x][x + 1]!
+            second: method.public [x][\first x * 2]
+        ]!
+        expects -> 11 = trailingModule\second 5
+    ]
+]
+
+describe "module-local types" [
+    it "preserves private types and their inheritance in a module" [
+        define :coin [value]
+        wallet: module [
+            define :coin [value :integer currency :string]
+            define :rareCoin is :coin [year :integer]
+            coin: method.public [][to :coin [1 "EUR"]]
+            rareCoin: method.public [][to :rareCoin [2 "GRD" 1912]]
+            coin?: method.public [value][is? :coin value]
+            worth: method.public [value :coin][value\value]
+        ]!
+        expects -> wallet\coin? wallet\coin
+        expects -> wallet\coin? wallet\rareCoin
+        expects -> 2 = wallet\worth wallet\rareCoin
+        expects -> not? is? :coin wallet\coin
+        expects -> not? wallet\coin? to :coin [1]
+        expects -> not? defined? :rareCoin
+        expects -> throws? [wallet\worth to :coin [1]]
+    ]
+
+    it "keeps identically named types distinct across declarations and shared across instances" [
+        one: module [
+            define :note [value]
+            note: method.public [][to :note [5]]
+            note?: method.public [value][is? :note value]
+        ]!
+        two: module [
+            define :note [value]
+            note: method.public [][to :note [5]]
+            note?: method.public [value][is? :note value]
+        ]!
+        makeWallet: function [][
+            module [
+                define :note [value]
+                note: method.public [][to :note [5]]
+                note?: method.public [value][is? :note value]
+            ]
+        ]
+        firstWallet: (makeWallet)!
+        secondWallet: (makeWallet)!
+        expects -> one\note? one\note
+        expects -> not? one\note? two\note
+        expects -> two\note? two\note
+        expects -> not? two\note? one\note
+        expects -> firstWallet\note? secondWallet\note
+        expects -> secondWallet\note? firstWallet\note
+    ]
+]
+
+describe "nested module bindings" [
+    it "sees the enclosing type and keeps a nested module's own type private" [
+        bank: module [
+            define :account [owner]
+            vault: module [
+                define :key [code]
+                open: method.public [][@[to :key [1]! to :account ["us"]]]
+                accepts: method.public [values][@[is? :key values\0 is? :account values\1]]
+            ]!
+            open: method.public [][\vault\open]
+            accepts: method.public [values][\vault\accepts values]
+            sees: method.public [values][@[is? :key values\0 is? :account values\1]]
+        ]!
+        inside: @[true true]
+        outside: @[false true]
+        values: bank\open
+        expects -> inside = bank\accepts values
+        expects -> outside = bank\sees values
+    ]
+]

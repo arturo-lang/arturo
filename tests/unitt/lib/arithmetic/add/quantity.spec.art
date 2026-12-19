@@ -1,0 +1,29 @@
+describe "add with :quantity :quantity" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[20`N 30`N 50`N]
+            @[30`N 20`N 50`N]
+            @[20`N 30`N 50]
+            @[30`N 20`N 50]
+            @[1`m 20`cm 1.2`m]
+            @[20`cm 1`m 1.2`m]
+        ]
+    ] "adds with add" [
+        actual: add left right
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 20`N, (add 'a 30`N) a] [50]]
+            [[a: 20`N, (add 'a 30`N) a: 20`N, (add 'a 30`N) a] [50`N]]
+            [[a: 20`N, (add 'a 30`N) a: 20`N, (add 'a 30`N) a: 1`m, (add 'a 20`cm) a] [1.2`m]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

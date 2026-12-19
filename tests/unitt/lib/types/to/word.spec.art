@@ -1,0 +1,44 @@
+describe "to :word" [
+
+    it.async "converts attributes and attribute labels" [
+        expects -> (to :word first [.example]) = first [example]
+        expects -> (to :word first [.example:]) = first [example]
+    ]
+
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :word input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async ":literal => :word" [
+        expects -> equal? 
+            first [example]
+            to :word 'example
+    ]
+    
+    it.async ":string => :word" [
+        expects -> equal? 
+            first [example] 
+            to :word "example"
+    ]
+
+    it.async ":word => :word" [
+        expects -> equal? first [example] to :word first [example]
+    ]
+
+]

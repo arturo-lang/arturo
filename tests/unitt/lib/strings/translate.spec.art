@@ -1,0 +1,12 @@
+describe "translate through paths" [
+    it.async "translates words through a path" [
+        table: #[brown: "green" fox: "wolf" jumped:"flew" dog:"cat"]
+
+        direct: "the brown fox jumped over the lazy dog"
+        nested: #[sample: new direct]
+
+        translate 'direct table
+        translate 'nested\sample table
+        expects -> direct = nested\sample
+    ]
+]

@@ -1,0 +1,17 @@
+describe "encode" [
+    it "encodes a base64 string" [
+        expects -> (encode "Numquam fugiens respexeris") = "TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM="
+    ]
+
+    it "encodes a URL" [
+        expects -> (encode.url "http://foo bar/") = "http%3A//foo+bar/"
+    ]
+
+    it "percent-encodes spaces in a URL" [
+        expects -> (encode.url.spaces "a b/c") = "a%20b/c"
+    ]
+
+    it "percent-encodes slashes in a URL" [
+        expects -> (encode.url.slashes "a b/c") = "a+b%2Fc"
+    ]
+]

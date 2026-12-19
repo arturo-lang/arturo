@@ -1,0 +1,21 @@
+describe "sin with angle quantities" [
+    it.async "returns zero for zero degrees" [
+        expects -> 0.0 = sin 0`degrees
+    ]
+
+    it.async "returns zero for zero radians" [
+        expects -> 0.0 = sin 0`radians
+    ]
+
+    it.async "returns one-half at thirty degrees" [
+        expects -> 0.1 > abs 0.5 - sin 30`degrees
+    ]
+
+    it.async "returns one at ninety degrees" [
+        expects -> 0.1 > abs 1.0 - sin 90`degrees
+    ]
+
+    it.async "matches the same angle in radians" [
+        expects -> 0.00001 > abs (sin pi/6) - sin 30`degrees
+    ]
+]

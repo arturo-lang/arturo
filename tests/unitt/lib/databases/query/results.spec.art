@@ -1,0 +1,90 @@
+describe "query results" [
+    lifetime.each [
+        db: connect ":memory:"
+        query.script db {
+            CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, data BLOB);
+            INSERT INTO users VALUES (1, 'John', 34, 1.5, NULL);
+            INSERT INTO users VALUES (2, 'Jane', 9, NULL, NULL);
+        }
+        resume disconnect db
+    ]
+
+    it.async "returns all rows as blocks" [
+        actual: query db "SELECT id, name, age, ifnull(score, 0.0) FROM users ORDER BY id"
+        expects -> [[1 "John" 34 1.5] [2 "Jane" 9 0.0]] = actual
+    ]
+
+    it.async "returns null for SQL NULL in each row" [
+        actual: flatten query db "SELECT data FROM users"
+        expects -> every? actual => null?
+    ]
+
+    it.async "returns null for SQL NULL in a scalar result" [
+        expects -> null? query.value db "SELECT score FROM users WHERE id = 2"
+    ]
+
+    it.async "returns the first row in query order" [
+        expects -> [1 "John"] = query.first db "SELECT id, name FROM users ORDER BY id"
+    ]
+
+    it.async "returns null when there is no first row" [
+        expects -> null? query.first db "SELECT * FROM users WHERE id = 100"
+    ]
+
+    it.async "returns the first column as a scalar" [
+        expects -> 2 = query.value db "SELECT count(*) FROM users"
+    ]
+
+    it.async "returns null when there is no scalar result" [
+        expects -> null? query.value db "SELECT * FROM users WHERE id = 100"
+    ]
+
+    it.async "returns the first row as a dictionary keyed by column name" [
+        actual: query.first.dict db "SELECT id, name FROM users WHERE id = 2"
+        expected: #[id: 2 name: "Jane"]
+        expects -> expected = actual
+    ]
+
+    it.async "returns all rows as dictionaries" [
+        actual: map (query.dict db "SELECT name FROM users ORDER BY id") 'row -> row\name
+        expects -> ["John" "Jane"] = actual
+    ]
+
+    it.async "returns the number of changed rows" [
+        expects -> 2 = query.changes db "UPDATE users SET age = age + 1"
+    ]
+
+    it.async "value mode still returns a scalar when dictionary mode is selected" [
+        expects -> 1 = query.value.dict db "SELECT 1 AS one"
+    ]
+]
+
+describe "query rows and statement results" [
+    lifetime.each [
+        db: connect ":memory:"
+        query db "CREATE TABLE entries(value)"
+        resume disconnect db
+    ]
+
+    it.async "returns an empty block for a query with no rows" [
+        expects -> [] = query db "SELECT * FROM entries"
+    ]
+
+    it.async.cases: #[
+        args: [statement]
+        rows: [["INSERT INTO entries VALUES (1)"] ["UPDATE entries SET value = value"]]
+    ] "does not produce a value for a statement without RETURNING" [
+        actual: @[query db statement]
+        expects -> [] = actual
+    ]
+
+    it.async "produces an empty result value for a SELECT without matching rows" [
+        actual: @[query db "SELECT value FROM entries WHERE value > 1"]
+        expects -> [[]] = actual
+    ]
+
+    it.async "returns rows from a statement with RETURNING" [
+        actual: @[query db "INSERT INTO entries VALUES (2) RETURNING value"]
+        expects -> [[[2]]] = actual
+    ]
+]

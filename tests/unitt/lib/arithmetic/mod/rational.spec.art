@@ -1,0 +1,25 @@
+describe "mod with :rational :rational" [
+    it.async "evaluates mod b a" [
+        a: to :rational [1 2]
+        b: to :rational [5 2]
+        expects -> 0 = (mod b a)
+    ]
+
+    it.async "evaluates mod a b" [
+        a: to :rational [1 2]
+        b: to :rational [5 2]
+        expects -> 0.5 = (mod a b)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [1 2] (mod 'a to :rational [5 2]) a] [0.5]]
+            [[b: to :rational [5 2] (mod 'b to :rational [1 2]) b] [0]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

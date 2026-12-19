@@ -1,0 +1,107 @@
+describe "connect" [
+    it.async "opens an in-memory SQLite database" [
+        db: connect ":memory:"
+        opened?: database? db
+        disconnect db
+        expects -> opened?
+    ]
+
+    it.async "allows a connection to be disconnected twice" [
+        db: connect ":memory:"
+        disconnect db
+        problem: try [disconnect db]
+        expects -> null? problem
+    ]
+
+    it.async "rejects a query on a disconnected database" [
+        db: connect ":memory:"
+        disconnect db
+        expects -> throws? [query db "SELECT 1"]
+    ]
+
+    it.async "enforces foreign keys in strict mode" [
+        db: connect.strict ":memory:"
+        query.script db {
+            CREATE TABLE parent(id INTEGER PRIMARY KEY);
+            CREATE TABLE child(parent_id INTEGER REFERENCES parent(id));
+        }
+        rejected?: throws? [query db "INSERT INTO child VALUES (1)"]
+        disconnect db
+        expects -> rejected?
+    ]
+
+    it.async "accepts a duration quantity as the timeout" [
+        db: connect.timeout:0.1`s ":memory:"
+        actual: query.value db "SELECT 1"
+        disconnect db
+        expects -> 1 = actual
+    ]
+]
+
+describe "connect to database files" [
+    lifetime.each.scratch []
+
+    it.async "rejects a missing file in existing mode" [
+        databasePath: join.path @[dir "missing.db"]
+        expects -> throws? [connect.existing databasePath]
+    ]
+
+    it.async "rejects a missing file in read-only mode" [
+        databasePath: join.path @[dir "missing.db"]
+        expects -> throws? [connect.readonly databasePath]
+    ]
+
+    it.async "leaves a missing database absent after either restricted open" [
+        databasePath: join.path @[dir "missing.db"]
+        discard try [connect.existing databasePath]
+        discard try [connect.readonly databasePath]
+        expects -> not? exists? databasePath
+    ]
+
+    it.async "writes to an existing database" [
+        databasePath: join.path @[dir "existing.db"]
+        db: connect databasePath
+        query db "CREATE TABLE entries(value)"
+        disconnect db
+        db: connect.existing databasePath
+        query db "INSERT INTO entries VALUES (1)"
+        actual: query.value db "SELECT value FROM entries"
+        disconnect db
+        expects -> 1 = actual
+    ]
+
+    it.async "reads rows from a read-only connection" [
+        databasePath: join.path @[dir "readonly.db"]
+        db: connect databasePath
+        query.script db "CREATE TABLE entries(value); INSERT INTO entries VALUES (1);"
+        disconnect db
+        db: connect.readonly databasePath
+        actual: query.value db "SELECT value FROM entries"
+        disconnect db
+        expects -> 1 = actual
+    ]
+
+    it.async "rejects writes on a read-only connection" [
+        databasePath: join.path @[dir "readonly.db"]
+        db: connect databasePath
+        query db "CREATE TABLE entries(value)"
+        disconnect db
+        db: connect.readonly databasePath
+        rejected?: throws? [query db "INSERT INTO entries VALUES (1)"]
+        disconnect db
+        expects -> rejected?
+    ]
+
+    it.async "fails to write when the database is still locked after the timeout" [
+        databasePath: join.path @[dir "locked.db"]
+        writer: connect databasePath
+        query writer "CREATE TABLE entries(value)"
+        query writer "BEGIN IMMEDIATE"
+        reader: connect.timeout:100 databasePath
+        rejected?: throws? [query reader "INSERT INTO entries VALUES (1)"]
+        query writer "COMMIT"
+        disconnect writer
+        disconnect reader
+        expects -> rejected?
+    ]
+]

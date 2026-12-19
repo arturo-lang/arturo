@@ -1,0 +1,17 @@
+describe "arithmetic operator precedence" [
+    it.async "multiplies before adding when addition comes first" [
+        expects -> 7 = 1+2*3
+    ]
+
+    it.async "multiplies before adding when multiplication comes first" [
+        expects -> 8 = 2*3+1
+    ]
+
+    it.async "evaluates parenthesized addition before multiplying on the right" [
+        expects -> 9 = (1+2)*3
+    ]
+
+    it.async "evaluates parenthesized addition before multiplying on the left" [
+        expects -> 8 = 2*(3+1)
+    ]
+]

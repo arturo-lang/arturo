@@ -1,0 +1,35 @@
+describe "to :dictionary" [
+
+    it.async "from :block" [
+        expects -> equal? (#[user: "John"]) (to :dictionary ["user" "John"])
+    ]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :dictionary input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+]
+
+describe "to :dictionary identity" [
+    it.async "preserves a :dictionary value" [
+        original: #[name: "Ada"]
+        converted: to :dictionary original
+        expects -> (type converted) = :dictionary
+        expects -> converted = original
+    ]
+]

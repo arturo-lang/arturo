@@ -1,0 +1,107 @@
+describe "notEqual? on objects" [
+    lifetime.each.scratch []
+
+    it "checks inequality of :object" [
+        define :person [
+            init: method [name, age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["Joe" 32]
+        expects -> not? notEqual? a to :person ["Joe" 32]
+        expects -> notEqual? to :person ["Joe" 32] #[name: "Joe" age: 32]
+        expects -> notEqual? to :person ["Joe" 32] to :student ["Joe" 32 15]
+
+        a\name: "Jane"
+        expects -> not? notEqual? a to :person ["Jane" 32]
+
+        define :person [
+            init: method [name, age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+            compare: method [that][
+                if this\age > that\age -> return 1
+                if this\age = that\age -> return 0
+                if this\age < that\age -> return neg 1
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["John" 16]
+        b: to :student ["Jane" 16 100]
+        c: to :person ["John" 15]
+        d: to :student ["Jane" 16 100]
+        expects -> not? notEqual? a b
+        expects -> not? notEqual? b a
+        expects -> notEqual? c d
+        expects -> notEqual? d c
+    ]
+
+    it "checks inequality of :store" [
+        sharedPath: join.path @[dir "shared.art"]
+        a: store.native sharedPath
+        a\name: "John" a\surname: "Doe"
+        b: store.native sharedPath
+        b\name: "John" b\surname: "Doe"
+        c: store.native join.path @[dir "second.art"]
+        c\name: "John" c\surname: "Doe"
+        d: store.native join.path @[dir "third.art"]
+        d\name: "Jane" d\surname: "Doe"
+
+        expects -> not? notEqual? a a
+        expects -> not? notEqual? a b
+        expects -> not? notEqual? b a
+
+        expects -> notEqual? a c
+        expects -> notEqual? c a
+        expects -> notEqual? a d
+        expects -> notEqual? d a
+        expects -> notEqual? c d
+        expects -> notEqual? d c
+    ]
+
+    it "checks inequality of :function" [
+        expects -> not? notEqual? var 'print var 'print
+        expects -> notEqual? var 'inspect var 'print
+
+        a: $[name surname][]
+        A: $[name][]
+        b: $[name][]
+        c: $[name surname][]
+
+        expects -> not? notEqual? ~"|var 'a|" ~"|$[name surname][]|"
+        expects -> not? notEqual? ~"|var 'a|" ~"|var 'c|"
+        expects -> notEqual? ~"|var 'a|" ~"|var 'A|"
+        expects -> notEqual? ~"|var 'a|" ~"|var 'b|"
+    ]
+]

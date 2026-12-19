@@ -1,0 +1,46 @@
+describe "self-referencing dictionaries" [
+    it.async "marks the cycle when converting to a string" [
+        value: #[x: 1]
+        value\me: value
+        expects -> "[x:1 me:[...]]" = to :string value
+    ]
+
+    it.async "rejects deep copies" [
+        value: #[x: 1]
+        value\me: value
+        expects -> throws? [new value]
+    ]
+
+    it.async "rejects recursive equality comparisons" [
+        value: #[x: 1]
+        value\me: value
+        other: #[x: 1 me: value]
+        expects -> throws? [value = other]
+    ]
+
+    it.async "rejects JSON serialization" [
+        value: #[x: 1]
+        value\me: value
+        expects -> throws? [write.json value null]
+    ]
+]
+
+describe "self-referencing blocks" [
+    it.async "marks the cycle when converting to a string" [
+        value: new [1 2]
+        insert 'value 2 value
+        expects -> "[1 2 [...]]" = to :string value
+    ]
+
+    it.async "rejects flattening" [
+        value: new [1 2]
+        insert 'value 2 value
+        expects -> throws? [flatten value]
+    ]
+
+    it.async "rejects a deep membership search through the cycle" [
+        value: new [1 2]
+        insert 'value 2 value
+        expects -> throws? [contains?.deep value 3]
+    ]
+]

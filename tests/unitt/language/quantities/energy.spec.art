@@ -1,0 +1,144 @@
+describe "energy" [
+    lifetime.each [
+        energySet: [
+
+            1`J         1`Wh        1`cal
+            1`BTU       1`eV        1`erg
+            1`th        1`thm
+
+            ; Other custom energy units
+            ; force * length
+
+            1`N.m      1`kg.m2/s2
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? energySet => energy?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EJ 1`PJ (10 ^ 3)]
+            @[1`PJ 1`TJ (10 ^ 3)]
+            @[1`TJ 1`GJ (10 ^ 3)]
+            @[1`GJ 1`MJ (10 ^ 3)]
+            @[1`MJ 1`kJ (10 ^ 3)]
+            @[1`kJ 1`hJ 10]
+            @[1`hJ 1`daJ 10]
+            @[1`daJ 1`J 10]
+            @[1`EWh 1`PWh (10 ^ 3)]
+            @[1`PWh 1`TWh (10 ^ 3)]
+            @[1`TWh 1`GWh (10 ^ 3)]
+            @[1`GWh 1`MWh (10 ^ 3)]
+            @[1`MWh 1`kWh (10 ^ 3)]
+            @[1`kWh 1`hWh 10]
+            @[1`hWh 1`daWh 10]
+            @[1`daWh 1`Wh 10]
+            @[1`Ecal 1`Pcal (10 ^ 3)]
+            @[1`Pcal 1`Tcal (10 ^ 3)]
+            @[1`Tcal 1`Gcal (10 ^ 3)]
+            @[1`Gcal 1`Mcal (10 ^ 3)]
+            @[1`Mcal 1`kcal (10 ^ 3)]
+            @[1`kcal 1`hcal 10]
+            @[1`hcal 1`dacal 10]
+            @[1`dacal 1`cal 10]
+            @[1`EeV 1`PeV (10 ^ 3)]
+            @[1`PeV 1`TeV (10 ^ 3)]
+            @[1`TeV 1`GeV (10 ^ 3)]
+            @[1`GeV 1`MeV (10 ^ 3)]
+            @[1`MeV 1`keV (10 ^ 3)]
+            @[1`keV 1`heV 10]
+            @[1`heV 1`daeV 10]
+            @[1`daeV 1`eV 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dJ 1`J 10]
+            @[1`cJ 1`dJ 10]
+            @[1`mJ 1`cJ 10]
+            @[1`uJ 1`mJ (10 ^ 3)]
+            @[1`nJ 1`uJ (10 ^ 3)]
+            @[1`pJ 1`nJ (10 ^ 3)]
+            @[1`fJ 1`pJ (10 ^ 3)]
+            @[1`aJ 1`fJ (10 ^ 3)]
+            @[1`dWh 1`Wh 10]
+            @[1`cWh 1`dWh 10]
+            @[1`mWh 1`cWh 10]
+            @[1`uWh 1`mWh (10 ^ 3)]
+            @[1`nWh 1`uWh (10 ^ 3)]
+            @[1`pWh 1`nWh (10 ^ 3)]
+            @[1`fWh 1`pWh (10 ^ 3)]
+            @[1`aWh 1`fWh (10 ^ 3)]
+            @[1`dcal 1`cal 10]
+            @[1`ccal 1`dcal 10]
+            @[1`mcal 1`ccal 10]
+            @[1`ucal 1`mcal (10 ^ 3)]
+            @[1`ncal 1`ucal (10 ^ 3)]
+            @[1`pcal 1`ncal (10 ^ 3)]
+            @[1`fcal 1`pcal (10 ^ 3)]
+            @[1`acal 1`fcal (10 ^ 3)]
+            @[1`deV 1`eV 10]
+            @[1`ceV 1`deV 10]
+            @[1`meV 1`ceV 10]
+            @[1`ueV 1`meV (10 ^ 3)]
+            @[1`neV 1`ueV (10 ^ 3)]
+            @[1`peV 1`neV (10 ^ 3)]
+            @[1`feV 1`peV (10 ^ 3)]
+            @[1`aeV 1`feV (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`J   =   1`N.m
+        expects -> 1`Wh  =   3600`J
+        expects -> 1`cal =   4.184`J
+        expects -> 1`erg =   1`J / (10 ^ 7)
+
+        expects -> (~"|1`BTU --> `J |") =   "1055.05585262 J"
+        expects -> (~"|1`eV  --> `J |") =   "6655181076214097/41538374868278621028243970633760768 J"
+        expects -> (~"|1`th  --> `MJ|") =   "4.1868 MJ"
+        expects -> (~"|1`thm --> `MJ|") =   "105.506 MJ"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? energySet => conforms? `J
+
+        expects -> every? energySet -> x -> not? conforms? x `Pa
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 3600`J convert 1`Wh `J
+        expects -> same? 3600`J 1`Wh --> `J
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 3600`J in `J 1`Wh
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? energySet -> x -> 'energy = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `britishThermalUnit `britishThermalUnits ]   => equal? & `BTU
+        expects -> every? [ `electronVolt `electronVolts ]               => equal? & `eV
+        expects -> every? [ `wattHour `wattHours ]   => equal? & `Wh
+        expects -> every? [ `calorie `calories ]     => equal? & `cal
+        expects -> every? [ `thermie `thermies ]     => equal? & `th
+        expects -> every? [ `joule `joules ]         => equal? & `J
+        expects -> every? [ `therm `therms ]         => equal? & `thm
+
+        expects -> equal? `ergs  `erg
+    ]
+]

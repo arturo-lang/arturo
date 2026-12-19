@@ -1,0 +1,16 @@
+describe "to :quantity - with a unit" [
+    it.async "converts values using an explicitly selected unit" [
+        expects -> 5`m = to.unit:"m" :quantity 5
+        expects -> `m = to :unit to.unit:"m" :quantity 5
+        expects -> 2.5`m = to.unit:'m :quantity 2.5
+        expects -> 1:2`m = to.unit:'m :quantity 1:2
+
+        expects -> `cm = to :unit to.unit:'cm :quantity 3`m
+        expects -> 300`cm = to.unit:'cm :quantity 3`m
+        expects -> `cm = to :unit to.unit:'cm :quantity [3 m]
+        expects -> [`m `m] = to [:unit] to.unit:'m [:quantity] [1 2]
+
+        expects -> throws? [ to.unit:'m :quantity 3`s ]
+        expects -> 5`m = to :quantity 5`m
+    ]
+]
