@@ -1,0 +1,170 @@
+describe "compare on numeric" [
+    it "orders :integer :floating :rational" [
+        expects -> 0 = compare 1 1
+        expects -> 0 = compare 1 1.0
+        expects -> 0 = compare 1 to :rational @[1 1]
+        expects -> 0 = compare 1 to :rational @[5 5]
+
+        expects -> (neg 1) = compare 1 2
+        expects -> (neg 1) = compare 1 2.0
+        expects -> (neg 1) = compare 1 to :rational @[2 1]
+
+        expects -> 1 = compare 2 1
+        expects -> 1 = compare 2 1.0
+        expects -> 1 = compare 2 to :rational @[1 1]
+
+        expects -> 0 = compare 1.0 1.0
+        expects -> 0 = compare 1.0 1
+        expects -> 0 = compare 1.0 to :rational @[1 1]
+        expects -> 0 = compare 1.0 to :rational @[5 5]
+
+        expects -> (neg 1) = compare 1.0 2.0
+        expects -> (neg 1) = compare 1.0 2
+        expects -> (neg 1) = compare 1.0 to :rational @[2 1]
+
+        expects -> 1 = compare 2.0 1.0
+        expects -> 1 = compare 2.0 1
+        expects -> 1 = compare 2.0 to :rational @[1 1]
+
+        expects -> 0 = compare to :rational @[1 1] to :rational @[5 5]
+        expects -> 0 = compare to :rational @[1 1] 1
+        expects -> 0 = compare to :rational @[1 1] 1.0
+
+        expects -> (neg 1) = compare to :rational @[1 1] to :rational @[2 1]
+        expects -> (neg 1) = compare to :rational @[1 1] 2
+        expects -> (neg 1) = compare to :rational @[1 1] 2.0
+
+        expects -> 1 = compare to :rational @[2 1] to :rational @[5 5]
+        expects -> 1 = compare to :rational @[2 1] 1
+        expects -> 1 = compare to :rational @[2 1] 1.0
+    ]
+
+    it "orders :quantity" [
+        expects -> 0 = compare 1`usd 1
+        expects -> 0 = compare 1`m   1
+        expects -> 0 = compare 1`m2  1
+        expects -> 0 = compare 1`m3  1
+        expects -> 0 = compare 1`c   1
+        expects -> 0 = compare 1`f   1
+        expects -> 0 = compare 1 1`usd
+        expects -> 0 = compare 1 1`m
+        expects -> 0 = compare 1 1`m2
+        expects -> 0 = compare 1 1`m3
+        expects -> 0 = compare 1 1`c
+        expects -> 0 = compare 1 1`f
+
+        expects -> 0 = compare 1`usd 1.0
+        expects -> 0 = compare 1`m   1.0
+        expects -> 0 = compare 1`m2  1.0
+        expects -> 0 = compare 1`m3  1.0
+        expects -> 0 = compare 1`c   1.0
+        expects -> 0 = compare 1`f   1.0
+        expects -> 0 = compare 1.0 1`usd
+        expects -> 0 = compare 1.0 1`m
+        expects -> 0 = compare 1.0 1`m2
+        expects -> 0 = compare 1.0 1`m3
+        expects -> 0 = compare 1.0 1`c
+        expects -> 0 = compare 1.0 1`f
+
+        expects -> 0 = compare 1`usd to :rational @[5 5]
+        expects -> 0 = compare 1`m   to :rational @[5 5]
+        expects -> 0 = compare 1`m2  to :rational @[5 5]
+        expects -> 0 = compare 1`m3  to :rational @[5 5]
+        expects -> 0 = compare 1`c   to :rational @[5 5]
+        expects -> 0 = compare 1`f   to :rational @[5 5]
+        expects -> 0 = compare to :rational @[5 5] 1`usd
+        expects -> 0 = compare to :rational @[5 5] 1`m
+        expects -> 0 = compare to :rational @[5 5] 1`m2
+        expects -> 0 = compare to :rational @[5 5] 1`m3
+        expects -> 0 = compare to :rational @[5 5] 1`c
+        expects -> 0 = compare to :rational @[5 5] 1`f
+
+        expects -> 1 = compare 2`usd 1
+        expects -> 1 = compare 2`m   1
+        expects -> 1 = compare 2`m2  1
+        expects -> 1 = compare 2`m3  1
+        expects -> 1 = compare 2`c   1
+        expects -> 1 = compare 2`f   1
+        expects -> 1 = compare 2 1`usd
+        expects -> 1 = compare 2 1`m
+        expects -> 1 = compare 2 1`m2
+        expects -> 1 = compare 2 1`m3
+        expects -> 1 = compare 2 1`c
+        expects -> 1 = compare 2 1`f
+
+        expects -> 1 = compare 2`usd 1.0
+        expects -> 1 = compare 2`m   1.0
+        expects -> 1 = compare 2`m2  1.0
+        expects -> 1 = compare 2`m3  1.0
+        expects -> 1 = compare 2`c   1.0
+        expects -> 1 = compare 2`f   1.0
+        expects -> 1 = compare 2.0 1`usd
+        expects -> 1 = compare 2.0 1`m
+        expects -> 1 = compare 2.0 1`m2
+        expects -> 1 = compare 2.0 1`m3
+        expects -> 1 = compare 2.0 1`c
+        expects -> 1 = compare 2.0 1`f
+
+        expects -> 1 = compare 2`usd to :rational @[5 5]
+        expects -> 1 = compare 2`m   to :rational @[5 5]
+        expects -> 1 = compare 2`m2  to :rational @[5 5]
+        expects -> 1 = compare 2`m3  to :rational @[5 5]
+        expects -> 1 = compare 2`c   to :rational @[5 5]
+        expects -> 1 = compare 2`f   to :rational @[5 5]
+        expects -> 1 = compare to :rational @[2 1] 1`usd
+        expects -> 1 = compare to :rational @[2 1] 1`m
+        expects -> 1 = compare to :rational @[2 1] 1`m2
+        expects -> 1 = compare to :rational @[2 1] 1`m3
+        expects -> 1 = compare to :rational @[2 1] 1`c
+        expects -> 1 = compare to :rational @[2 1] 1`f
+
+        expects -> (neg 1) = compare 1`usd 2
+        expects -> (neg 1) = compare 1`m   2
+        expects -> (neg 1) = compare 1`m2  2
+        expects -> (neg 1) = compare 1`m3  2
+        expects -> (neg 1) = compare 1`c   2
+        expects -> (neg 1) = compare 1`f   2
+        expects -> (neg 1) = compare 1 2`usd
+        expects -> (neg 1) = compare 1 2`m
+        expects -> (neg 1) = compare 1 2`m2
+        expects -> (neg 1) = compare 1 2`m3
+        expects -> (neg 1) = compare 1 2`c
+        expects -> (neg 1) = compare 1 2`f
+
+        expects -> (neg 1) = compare 1`usd 2.0
+        expects -> (neg 1) = compare 1`m   2.0
+        expects -> (neg 1) = compare 1`m2  2.0
+        expects -> (neg 1) = compare 1`m3  2.0
+        expects -> (neg 1) = compare 1`c   2.0
+        expects -> (neg 1) = compare 1`f   2.0
+        expects -> (neg 1) = compare 1.0 2`usd
+        expects -> (neg 1) = compare 1.0 2`m
+        expects -> (neg 1) = compare 1.0 2`m2
+        expects -> (neg 1) = compare 1.0 2`m3
+        expects -> (neg 1) = compare 1.0 2`c
+        expects -> (neg 1) = compare 1.0 2`f
+
+        expects -> (neg 1) = compare 1`usd to :rational @[2 1]
+        expects -> (neg 1) = compare 1`m   to :rational @[2 1]
+        expects -> (neg 1) = compare 1`m2  to :rational @[2 1]
+        expects -> (neg 1) = compare 1`m3  to :rational @[2 1]
+        expects -> (neg 1) = compare 1`c   to :rational @[2 1]
+        expects -> (neg 1) = compare 1`f   to :rational @[2 1]
+        expects -> (neg 1) = compare to :rational @[1 1] 2`usd
+        expects -> (neg 1) = compare to :rational @[1 1] 2`m
+        expects -> (neg 1) = compare to :rational @[1 1] 2`m2
+        expects -> (neg 1) = compare to :rational @[1 1] 2`m3
+        expects -> (neg 1) = compare to :rational @[1 1] 2`c
+        expects -> (neg 1) = compare to :rational @[1 1] 2`f
+    ]
+
+    it "orders :complex" [
+        expects -> 0 = compare to :complex [1 2] to :complex [1 2]
+        expects -> 1 = compare to :complex [2 2] to :complex [1 2]
+        expects -> (neg 1) = compare to :complex [1 2] to :complex [2 2]
+
+        expects -> 0 = compare to :complex [1 2] to :complex [1 2]
+        expects -> 1 = compare to :complex [1 2] to :complex [1 1]
+        expects -> (neg 1) = compare to :complex [1 1] to :complex [1 2]
+    ]
+]

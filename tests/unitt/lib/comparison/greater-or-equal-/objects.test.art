@@ -1,0 +1,105 @@
+describe "greaterOrEqual? on objects" [
+    lifetime.each.scratch []
+
+    it "checks inclusive descending order of :object" [
+        define :person [
+            init: method [name, age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["Joe" 32]
+        expects -> greaterOrEqual? a to :person ["Joe" 32]
+        expects -> not? greaterOrEqual? to :person ["Joe" 32] #[name: "Joe" age: 32]
+        expects -> not? greaterOrEqual? to :person ["Joe" 32] to :student ["Joe" 32 15]
+
+        a\name: "Jane"
+        expects -> greaterOrEqual? a to :person ["Jane" 32]
+
+        define :person [
+            init: method [name, age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+            compare: method [that][
+                if this\age > that\age -> return 1
+                if this\age = that\age -> return 0
+                if this\age < that\age -> return neg 1
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["John" 16]
+        b: to :student ["Jane" 16 100]
+        c: to :person ["John" 15]
+        d: to :student ["Jane" 16 100]
+        expects -> greaterOrEqual? a b
+        expects -> greaterOrEqual? b a
+        expects -> not? greaterOrEqual? c d
+        expects -> greaterOrEqual? d c
+    ]
+
+    it "checks inclusive descending order of :store" [
+        sharedPath: join.path @[dir "shared.art"]
+        a: store.native sharedPath
+        a\name: "John" a\surname: "Doe"
+        b: store.native sharedPath
+        b\name: "John" b\surname: "Doe"
+        c: store.native join.path @[dir "second.art"]
+        c\name: "John" c\surname: "Doe"
+        d: store.native join.path @[dir "third.art"]
+        d\name: "Jane" d\surname: "Doe"
+
+        expects -> greaterOrEqual? a a
+        expects -> greaterOrEqual? a b
+        expects -> greaterOrEqual? b a
+
+        expects -> not? greaterOrEqual? a c
+        expects -> not? greaterOrEqual? c a
+        expects -> not? greaterOrEqual? a d
+        expects -> not? greaterOrEqual? d a
+        expects -> not? greaterOrEqual? c d
+        expects -> not? greaterOrEqual? d c
+    ]
+
+    it "checks inclusive descending order of :function" [
+        expects -> greaterOrEqual? var 'print var 'print
+        expects -> not? greaterOrEqual? var 'inspect var 'print
+
+        a: $[name surname][]
+        A: $[name][]
+        b: $[name][]
+        c: $[name surname][]
+
+        expects -> not? greaterOrEqual? (var 'a) (var 'A)
+        expects -> not? greaterOrEqual? (var 'a) (var 'b)
+    ]
+]

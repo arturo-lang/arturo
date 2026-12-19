@@ -1,0 +1,260 @@
+describe "less? on values" [
+    it "checks strict ascending order of :null" [
+        expects -> not? less? null null
+        expects -> not? less? null ø
+        expects -> not? less? ø ø
+        expects -> not? less? ø null
+        expects -> not? null < null
+        expects -> not? null < ø
+        expects -> not? ø < ø
+        expects -> not? ø < null
+
+        expects -> not? less? ø 1
+        expects -> not? less? ø 1.0
+        expects -> not? less? ø "ø"
+        expects -> not? less? ø 'ø'
+        expects -> not? ø < 1
+        expects -> not? ø < 1.0
+        expects -> not? ø < "ø"
+        expects -> not? ø < 'ø'
+    ]
+
+    it "checks strict ascending order of :logical" [
+        expects -> not? less? true true
+        expects -> not? less? true (1 > 0)
+        expects -> not? true < true
+        expects -> not? true < (1 > 0)
+
+        expects -> not? less? true maybe
+        expects -> not? less? true false
+        expects -> not? true < maybe
+        expects -> not? true < false
+    ]
+
+    it "checks strict ascending order of :version" [
+        expects -> less? 1.2.2 1.2.3
+        expects -> 1.2.2 < 1.2.3
+
+        expects -> not? less? 1.2.3 1.2.3
+        expects -> not? 1.2.3 < 1.2.3
+
+        expects -> not? less? 1.2.3 1.2.3-pre
+        expects -> not? less? 1.2.3 1.2.3-dev
+        expects -> not? less? 1.2.3-release 1.2.3-dev
+        expects -> not? 1.2.3 < 1.2.3-pre
+        expects -> not? 1.2.3 < 1.2.3-dev
+        expects -> not? 1.2.3-release < 1.2.3-dev
+    ]
+
+    it "checks strict ascending order of :type" [
+        expects -> not? less? :char :char
+        expects -> not? less? :string type "a"
+        expects -> not? less? :integer type 1
+        expects -> not? less? :floating type 1.5
+
+        expects -> not? less? :char :string
+        expects -> not? less? :integer :string
+        expects -> not? less? :floating :integer
+        expects -> not? less? :string :integer
+        expects -> not? less? :string :char
+        expects -> not? less? :integer :floating
+    ]
+
+    it "checks strict ascending order of :char" [
+        expects -> not? less? 'a' 'a'
+        expects -> not? 'a' < 'a'
+
+        expects -> 'a' < 'b'
+        expects -> 'a' < 'z'
+
+        expects -> not? less? 'a' "a"
+        expects -> not? less? '1' 1
+        expects -> not? less? "a" 'a'
+        expects -> not? less? 'b' 'a'
+        expects -> not? less? 1   '1'
+        expects -> not? 'a' < "a"
+        expects -> not? '1' <  1
+        expects -> not? "a" < 'a'
+        expects -> not? 'b' < 'a'
+        expects -> not?  1  < '1'
+    ]
+
+    it "checks strict ascending order of :string" [
+        expects -> not? less? "Art" "Arturo" -- "uro"
+        expects -> not? "Art" < "Arturo" -- "uro"
+
+        expects -> less? "A" "B"
+        expects -> less? "Art" "Bob"
+        expects -> less? "Art" "Artu"
+
+        expects -> not? less? "a" 'b'
+        expects -> not? less? "a" 'b
+        expects -> not? less? "a" to :word "b"
+        expects -> not? less? "a" to :label "b"
+        expects -> not? less? "a" to :attribute "b"
+        expects -> not? less? "a" to :attributelabel "b"
+        expects -> not? less? "a" to :type "b"
+    ]
+
+    it "checks strict ascending order of :word" [
+        expects -> less? to :word "a" to :word "b"
+        expects -> not? less? to :word "a" to :word "a"
+        expects -> not? less? to :word "b" to :word "a"
+
+        expects -> not? less? to :word "a" "b"
+        expects -> not? less? to :word "a" 'b'
+        expects -> not? less? to :word "a" 'b
+        expects -> not? less? to :word "a" to :label "b"
+        expects -> not? less? to :word "a" to :attribute "b"
+        expects -> not? less? to :word "a" to :attributelabel "b"
+        expects -> not? less? to :word "word" to :type "z"
+    ]
+
+    it "checks strict ascending order of :label" [
+        expects -> less? to :label "a" to :label "b"
+        expects -> not? less? to :label "a" to :label "a"
+        expects -> not? less? to :label "b" to :label "b"
+        expects -> not? less? to :label "b" to :label "a"
+
+        expects -> not? less? to :label "a" "b"
+        expects -> not? less? to :label "a" 'b'
+        expects -> not? less? to :label "a" 'b
+        expects -> not? less? to :label "a" to :word "b"
+        expects -> not? less? to :label "a" to :attribute "b"
+        expects -> not? less? to :label "a" to :attributelabel "b"
+        expects -> not? less? to :label "a" to :type "b"
+    ]
+
+    it "checks strict ascending order of :literal" [
+        expects -> less? 'a 'b
+        expects -> not? less? 'b 'a
+        expects -> not? less? 'a 'a
+        expects -> not? less? 'b 'b
+
+        expects -> not? less? 'a "b"
+        expects -> not? less? 'a 'b'
+        expects -> not? less? 'a to :word "b"
+        expects -> not? less? 'a to :label "b"
+        expects -> not? less? 'a to :attribute "b"
+        expects -> not? less? 'a to :attributelabel "b"
+        expects -> not? less? 'a to :type "b"
+    ]
+
+    it "checks strict ascending order of :path" [
+        a: #[name: "John", surname: "Doe"]
+        b: @["Joe" "Jane" "Jesse"]
+
+        expects -> not? less? a\name "John"
+        expects -> not? less? a\surname "Doe"
+        expects -> not? less? a\name "Jane"
+        expects -> not? less? a\name 1
+
+        expects -> less? a\name "Kennedy"
+        expects -> less? a\surname "Moe"
+        expects -> less? a\name "Payne"
+        expects -> less? b\2 "Walter"
+
+        expects -> not? less? b\0 "Joe"
+        expects -> not? less? b\1 "Jane"
+        expects -> not? less? b\2 "Jesse"
+
+        expects -> not? less? [b\0] [b\1]
+        expects -> not? less? [a\name] [a\surname]
+    ]
+
+    it "checks strict ascending order of :pathLabel" [
+        expects -> not? less? [a\name: "John"]   [a\name: "John"]
+        expects -> not? less? [a\surname: "Doe"] [b\surname: "Doe" ]
+        expects -> not? less? [a\name: "John"]   [b\name: "Jane"]
+        expects -> not? less? [a\name: "John"]   [b\name: "John"]
+    ]
+
+    it "checks strict ascending order of :attribute" [
+        expects -> less? to :attribute "a" to :attribute "b"
+        expects -> not? less? to :attribute "a" to :attribute "a"
+        expects -> not? less? to :attribute "b" to :attribute "b"
+        expects -> not? less? to :attribute "b" to :attribute "a"
+
+        expects -> not? less? to :attribute "a" "b"
+        expects -> not? less? to :attribute "a" 'b'
+        expects -> not? less? to :attribute "a" 'b
+        expects -> not? less? to :attribute "a" to :word "b"
+        expects -> not? less? to :attribute "a" to :label "b"
+        expects -> not? less? to :attribute "a" to :attributelabel "b"
+        expects -> not? less? to :attribute "a" to :type "b"
+    ]
+
+    it "checks strict ascending order of :attributelabel" [
+        expects -> less? to :attributelabel "a" to :attributelabel "b"
+        expects -> not? less? to :attributelabel "a" to :attributelabel "a"
+        expects -> not? less? to :attributelabel "b" to :attributelabel "b"
+        expects -> not? less? to :attributelabel "b" to :attributelabel "a"
+
+        expects -> not? less? to :attributelabel "a" "b"
+        expects -> not? less? to :attributelabel "a" 'b'
+        expects -> not? less? to :attributelabel "a" 'b
+        expects -> not? less? to :attributelabel "a" to :word "b"
+        expects -> not? less? to :attributelabel "a" to :label "b"
+        expects -> not? less? to :attributelabel "a" to :attribute "b"
+        expects -> not? less? to :attributelabel "a" to :type "b"
+    ]
+
+    it "checks strict ascending order of :symbol" [
+        expects -> not? less? to :symbol "+" to :symbol "+"
+        expects -> not? less? to :symbol "+" to :symbol "-"
+        expects -> not? less? to :symbol "+" to :symbol "++"
+        expects -> not? less? to :symbol "+" '+'
+        expects -> not? less? to :symbol "+" {+}
+        expects -> not? less? to :symbol "+" "+"
+        expects -> not? less? to :symbol "+" to :word "plus"
+        expects -> not? less? to :symbol "+" '+
+    ]
+
+    it "checks strict ascending order of :regex" [
+        expects -> regex? {/[A-Z]/}
+        expects -> not? less? {/[A-Z]/} {/[A-Z]/}
+        expects -> not? less? {/[A-Z]/} {/[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/}
+        expects -> not? less? {/[A-Z]/} {[A-Z]}
+        expects -> not? less? {/[A-Z]/} "/[A-Z]/"
+    ]
+
+    it "checks strict ascending order of :color" [
+        expects -> not? less? #000 #black
+        expects -> not? less? #fff #white
+        expects -> not? less? #white #white
+        expects -> not? less? #black #white
+        expects -> not? less? #white #black
+    ]
+
+    it "checks strict ascending order of :date" [
+        a: to :date .format: "MMM dd" "Jan 15"
+        b: to :date .format: "MMM dd" "Jan 15"
+        c: to :date .format: "YYYY MMM dd" "2023 Jan 15"
+        d: to :date .format: "MMM dd" "Jan 14"
+        e: now
+
+        expects -> less? d a
+        expects -> less? a e
+        expects -> less? a c
+
+        expects -> not? less? a b
+        expects -> not? less? a d
+    ]
+
+    it "checks strict ascending order of :unit" [
+        expects -> not? less? `USD `USD
+        expects -> not? less? `EUR `EUR
+        expects -> not? less? `USD `EUR
+        expects -> not? less? `EUR `USD
+        expects -> not? `USD < `USD
+        expects -> not? `EUR < `EUR
+        expects -> not? `EUR < `USD
+    ]
+
+    it.async.cases: #[
+        args: [left right]
+        rows: [[1 "1"] ["1" 1] [true 1] [1 [1]] [[1] "1"] [null 0]]
+    ] "checks strict ascending order of incompatible types" [
+        expects -> not? less? left right
+    ]
+]

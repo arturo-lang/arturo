@@ -1,0 +1,151 @@
+describe "equal? on numeric" [
+    it "checks equality of :integer :floating :rational" [
+        expects -> equal? 1 1
+        expects -> equal? 1 1.0
+        expects -> equal? 1 to :rational @[1 1]
+        expects -> equal? 1 to :rational @[5 5]
+        expects -> not? equal? 1 2
+        expects -> not? equal? 1 2.0
+        expects -> not? equal? 1 :rational @[1 2]
+        expects -> 1 = 1
+        expects -> 1 = 1.0
+        expects -> 1 = to :rational @[1 1]
+        expects -> 1 = to :rational @[5 5]
+        expects -> not? 1 = 2
+        expects -> not? 1 = 2.0
+        expects -> not? 1 = :rational @[1 2]
+
+        expects -> equal? 1.0 1
+        expects -> equal? 1.0 1.0
+        expects -> equal? 1.0 to :rational @[1 1]
+        expects -> equal? 1.0 to :rational @[5 5]
+        expects -> not? equal? 1.0 2
+        expects -> not? equal? 1.0 2.0
+        expects -> not? equal? 1.0 to :rational @[1 2]
+        expects -> 1.0 = 1
+        expects -> 1.0 = 1.0
+        expects -> 1.0 = to :rational @[1 1]
+        expects -> 1.0 = to :rational @[5 5]
+        expects -> not? 1.0 = 2
+        expects -> not? 1.0 = 2.0
+        expects -> not? 1.0 = to :rational @[1 2]
+
+        expects -> equal? to :rational @[5 5] 1
+        expects -> equal? to :rational @[5 5] 1.0
+        expects -> equal? to :rational @[5 5] to :rational @[1 1]
+        expects -> not? equal? to :rational @[5 5] 2
+        expects -> not? equal? to :rational @[5 5] 2.0
+        expects -> not? equal? to :rational @[5 5] to :rational @[1 2]
+        expects -> (to :rational @[5 5]) = 1
+        expects -> (to :rational @[5 5]) = 1.0
+        expects -> (to :rational @[5 5]) = to :rational @[1 1]
+        expects -> not? (to :rational @[5 5]) = 2
+        expects -> not? (to :rational @[5 5]) = 2.0
+        expects -> not? (to :rational @[5 5]) = to :rational @[1 2]
+    ]
+
+    it "checks equality of :quantity" [
+        expects -> equal? 1`usd 1
+        expects -> equal? 1`m   1
+        expects -> equal? 1`m2  1
+        expects -> equal? 1`m3  1
+        expects -> equal? 1`c   1
+        expects -> equal? 1`f   1
+        expects -> 1`usd = 1
+        expects -> 1`m   = 1
+        expects -> 1`m2  = 1
+        expects -> 1`m3  = 1
+        expects -> 1`c   = 1
+        expects -> 1`f   = 1
+
+        expects -> equal? 1 1`usd
+        expects -> equal? 1 1`m
+        expects -> equal? 1 1`m2
+        expects -> equal? 1 1`m3
+        expects -> equal? 1 1`c
+        expects -> equal? 1 1`f
+        expects -> 1 = 1`usd
+        expects -> 1 = 1`m
+        expects -> 1 = 1`m2
+        expects -> 1 = 1`m3
+        expects -> 1 = 1`c
+        expects -> 1 = 1`f
+
+        expects -> equal? 1`usd 1.0
+        expects -> equal? 1`m   1.0
+        expects -> equal? 1`m2  1.0
+        expects -> equal? 1`m3  1.0
+        expects -> equal? 1`c   1.0
+        expects -> equal? 1`f   1.0
+        expects -> 1`usd = 1.0
+        expects -> 1`m   = 1.0
+        expects -> 1`m2  = 1.0
+        expects -> 1`m3  = 1.0
+        expects -> 1`c   = 1.0
+        expects -> 1`f   = 1.0
+
+        expects -> equal? 1.0 1`usd
+        expects -> equal? 1.0 1`m
+        expects -> equal? 1.0 1`m2
+        expects -> equal? 1.0 1`m3
+        expects -> equal? 1.0 1`c
+        expects -> equal? 1.0 1`f
+        expects -> 1.0 = 1`usd
+        expects -> 1.0 = 1`m
+        expects -> 1.0 = 1`m2
+        expects -> 1.0 = 1`m3
+        expects -> 1.0 = 1`c
+        expects -> 1.0 = 1`f
+
+        expects -> equal? 1`usd to :rational @[5 5]
+        expects -> equal? 1`m   to :rational @[5 5]
+        expects -> equal? 1`m2  to :rational @[5 5]
+        expects -> equal? 1`m3  to :rational @[5 5]
+        expects -> equal? 1`c   to :rational @[5 5]
+        expects -> equal? 1`f   to :rational @[5 5]
+        expects -> 1`usd = to :rational @[5 5]
+        expects -> 1`m   = to :rational @[5 5]
+        expects -> 1`m2  = to :rational @[5 5]
+        expects -> 1`m3  = to :rational @[5 5]
+        expects -> 1`c   = to :rational @[5 5]
+        expects -> 1`f   = to :rational @[5 5]
+
+        expects -> equal? to :rational @[5 5] 1`usd
+        expects -> equal? to :rational @[5 5] 1`m
+        expects -> equal? to :rational @[5 5] 1`m2
+        expects -> equal? to :rational @[5 5] 1`m3
+        expects -> equal? to :rational @[5 5] 1`c
+        expects -> equal? to :rational @[5 5] 1`f
+        expects -> (to :rational @[5 5]) = 1`usd
+        expects -> (to :rational @[5 5]) = 1`m
+        expects -> (to :rational @[5 5]) = 1`m2
+        expects -> (to :rational @[5 5]) = 1`m3
+        expects -> (to :rational @[5 5]) = 1`c
+        expects -> (to :rational @[5 5]) = 1`f
+
+        expects -> not? equal? 2`usd 1
+        expects -> not? equal? 2 1`usd
+        expects -> not? equal? 2`usd 1.0
+        expects -> not? equal? 2.0 1`usd
+        expects -> not? equal? 2`usd to :rational @[5 5]
+        expects -> not? equal? to :rational @[2 5] 1`usd
+
+        expects -> equal? 1.5`m 150`cm
+        expects -> not? equal? 2`m 2`cm
+    ]
+
+    it "checks equality of :complex" [
+        expects -> equal? to :complex [0 2] to :complex [0 2]
+        expects -> (to :complex [0 2]) = (to :complex [0 2])
+
+        expects -> not? equal? to :complex [2 2] to :complex [1 2]
+        expects -> not? equal? to :complex [2 3] to :complex [1 2]
+        expects -> not? (to :complex [2 2]) = (to :complex [1 2])
+        expects -> not? (to :complex [2 3]) = (to :complex [1 2])
+
+        expects -> not? equal? to :complex [0 2] to :complex [1 2]
+        expects -> not? equal? to :complex [0 1] to :complex [1 2]
+        expects -> not? (to :complex [0 2]) = (to :complex [1 2])
+        expects -> not? (to :complex [0 1]) = (to :complex [1 2])
+    ]
+]

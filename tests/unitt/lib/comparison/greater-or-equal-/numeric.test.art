@@ -1,0 +1,203 @@
+describe "greaterOrEqual? on numeric" [
+    it "checks inclusive descending order of :integer :floating :rational" [
+        expects -> greaterOrEqual? 2 1
+        expects -> greaterOrEqual? 2 1.0
+        expects -> greaterOrEqual? 2 to :rational @[1 1]
+        expects -> 2 >= 1
+        expects -> 2 >= 1.0
+        expects -> 2 >= to :rational @[1 1]
+
+        expects -> greaterOrEqual? 1 1
+        expects -> greaterOrEqual? 1 1.0
+        expects -> greaterOrEqual? 1 to :rational @[1 1]
+        expects -> 1 >= 1
+        expects -> 1 >= 1.0
+        expects -> 1 >= to :rational @[1 1]
+
+        expects -> not? greaterOrEqual? 1 2
+        expects -> not? greaterOrEqual? 1 2.0
+        expects -> not? greaterOrEqual? 1 to :rational @[2 1]
+        expects -> not? 1 >= 2
+        expects -> not? 1 >= 2.0
+        expects -> not? 1 >= :rational @[2 1]
+
+        expects -> greaterOrEqual? 2.0 1
+        expects -> greaterOrEqual? 2.0 1.0
+        expects -> greaterOrEqual? 2.0 to :rational @[1 1]
+        expects -> 2.0 >= 1
+        expects -> 2.0 >= 1.0
+        expects -> 2.0 >= to :rational @[1 1]
+
+        expects -> greaterOrEqual? 1.0 1
+        expects -> greaterOrEqual? 1.0 1.0
+        expects -> greaterOrEqual? 1.0 to :rational @[1 1]
+        expects -> 1.0 >= 1
+        expects -> 1.0 >= 1.0
+        expects -> 1.0 >= to :rational @[1 1]
+
+        expects -> not? greaterOrEqual? 1.0 2
+        expects -> not? greaterOrEqual? 1.0 2.0
+        expects -> not? greaterOrEqual? 1.0 to :rational @[2 1]
+        expects -> not? 1.0 >= 2
+        expects -> not? 1.0 >= 2.0
+        expects -> not? 1.0 >= :rational @[2 1]
+
+        expects -> greaterOrEqual? to :rational @[2 1] 1
+        expects -> greaterOrEqual? to :rational @[2 1] 1.0
+        expects -> greaterOrEqual? to :rational @[2 1] to :rational @[1 1]
+        expects -> (to :rational @[2 1]) >= 1
+        expects -> (to :rational @[2 1]) >= 1.0
+        expects -> (to :rational @[2 1]) >= to :rational @[1 1]
+
+        expects -> greaterOrEqual? to :rational @[1 1] 1
+        expects -> greaterOrEqual? to :rational @[1 1] 1.0
+        expects -> greaterOrEqual? to :rational @[1 1] to :rational @[1 1]
+        expects -> (to :rational @[1 1]) >= 1
+        expects -> (to :rational @[1 1]) >= 1.0
+        expects -> (to :rational @[1 1]) >= to :rational @[1 1]
+
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2.0
+        expects -> not? greaterOrEqual? to :rational @[1 1] to :rational @[2 1]
+        expects -> not? (to :rational @[1 1]) >= 2
+        expects -> not? (to :rational @[1 1]) >= 2.0
+        expects -> not? (to :rational @[1 1]) >= :rational @[2 1]
+    ]
+
+    it "checks inclusive descending order of :quantity" [
+        expects -> greaterOrEqual? 1`usd 1
+        expects -> greaterOrEqual? 1`m   1
+        expects -> greaterOrEqual? 1`m2  1
+        expects -> greaterOrEqual? 1`m3  1
+        expects -> greaterOrEqual? 1`c   1
+        expects -> greaterOrEqual? 1`f   1
+        expects -> greaterOrEqual? 1 1`usd
+        expects -> greaterOrEqual? 1 1`m
+        expects -> greaterOrEqual? 1 1`m2
+        expects -> greaterOrEqual? 1 1`m3
+        expects -> greaterOrEqual? 1 1`c
+        expects -> greaterOrEqual? 1 1`f
+
+        expects -> greaterOrEqual? 1`usd 1.0
+        expects -> greaterOrEqual? 1`m   1.0
+        expects -> greaterOrEqual? 1`m2  1.0
+        expects -> greaterOrEqual? 1`m3  1.0
+        expects -> greaterOrEqual? 1`c   1.0
+        expects -> greaterOrEqual? 1`f   1.0
+        expects -> greaterOrEqual? 1.0 1`usd
+        expects -> greaterOrEqual? 1.0 1`m
+        expects -> greaterOrEqual? 1.0 1`m2
+        expects -> greaterOrEqual? 1.0 1`m3
+        expects -> greaterOrEqual? 1.0 1`c
+        expects -> greaterOrEqual? 1.0 1`f
+
+        expects -> greaterOrEqual? 1`usd to :rational @[5 5]
+        expects -> greaterOrEqual? 1`m   to :rational @[5 5]
+        expects -> greaterOrEqual? 1`m2  to :rational @[5 5]
+        expects -> greaterOrEqual? 1`m3  to :rational @[5 5]
+        expects -> greaterOrEqual? 1`c   to :rational @[5 5]
+        expects -> greaterOrEqual? 1`f   to :rational @[5 5]
+        expects -> greaterOrEqual? to :rational @[5 5] 1`usd
+        expects -> greaterOrEqual? to :rational @[5 5] 1`m
+        expects -> greaterOrEqual? to :rational @[5 5] 1`m2
+        expects -> greaterOrEqual? to :rational @[5 5] 1`m3
+        expects -> greaterOrEqual? to :rational @[5 5] 1`c
+        expects -> greaterOrEqual? to :rational @[5 5] 1`f
+
+        expects -> not? greaterOrEqual? 1`usd 2
+        expects -> not? greaterOrEqual? 1`m   2
+        expects -> not? greaterOrEqual? 1`m2  2
+        expects -> not? greaterOrEqual? 1`m3  2
+        expects -> not? greaterOrEqual? 1`c   2
+        expects -> not? greaterOrEqual? 1`f   2
+        expects -> not? greaterOrEqual? 1 2`usd
+        expects -> not? greaterOrEqual? 1 2`m
+        expects -> not? greaterOrEqual? 1 2`m2
+        expects -> not? greaterOrEqual? 1 2`m3
+        expects -> not? greaterOrEqual? 1 2`c
+        expects -> not? greaterOrEqual? 1 2`f
+
+        expects -> not? greaterOrEqual? 1`usd 2.0
+        expects -> not? greaterOrEqual? 1`m   2.0
+        expects -> not? greaterOrEqual? 1`m2  2.0
+        expects -> not? greaterOrEqual? 1`m3  2.0
+        expects -> not? greaterOrEqual? 1`c   2.0
+        expects -> not? greaterOrEqual? 1`f   2.0
+        expects -> not? greaterOrEqual? 1.0 2`usd
+        expects -> not? greaterOrEqual? 1.0 2`m
+        expects -> not? greaterOrEqual? 1.0 2`m2
+        expects -> not? greaterOrEqual? 1.0 2`m3
+        expects -> not? greaterOrEqual? 1.0 2`c
+        expects -> not? greaterOrEqual? 1.0 2`f
+
+        expects -> not? greaterOrEqual? 1`usd to :rational @[2 1]
+        expects -> not? greaterOrEqual? 1`m   to :rational @[2 1]
+        expects -> not? greaterOrEqual? 1`m2  to :rational @[2 1]
+        expects -> not? greaterOrEqual? 1`m3  to :rational @[2 1]
+        expects -> not? greaterOrEqual? 1`c   to :rational @[2 1]
+        expects -> not? greaterOrEqual? 1`f   to :rational @[2 1]
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2`usd
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2`m
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2`m2
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2`m3
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2`c
+        expects -> not? greaterOrEqual? to :rational @[1 1] 2`f
+
+        expects -> greaterOrEqual? 2`usd 1
+        expects -> greaterOrEqual? 2`m   1
+        expects -> greaterOrEqual? 2`m2  1
+        expects -> greaterOrEqual? 2`m3  1
+        expects -> greaterOrEqual? 2`c   1
+        expects -> greaterOrEqual? 2`f   1
+        expects -> greaterOrEqual? 2 1`usd
+        expects -> greaterOrEqual? 2 1`m
+        expects -> greaterOrEqual? 2 1`m2
+        expects -> greaterOrEqual? 2 1`m3
+        expects -> greaterOrEqual? 2 1`c
+        expects -> greaterOrEqual? 2 1`f
+
+        expects -> greaterOrEqual? 2`usd 1.0
+        expects -> greaterOrEqual? 2`m   1.0
+        expects -> greaterOrEqual? 2`m2  1.0
+        expects -> greaterOrEqual? 2`m3  1.0
+        expects -> greaterOrEqual? 2`c   1.0
+        expects -> greaterOrEqual? 2`f   1.0
+        expects -> greaterOrEqual? 2.0 1`usd
+        expects -> greaterOrEqual? 2.0 1`m
+        expects -> greaterOrEqual? 2.0 1`m2
+        expects -> greaterOrEqual? 2.0 1`m3
+        expects -> greaterOrEqual? 2.0 1`c
+        expects -> greaterOrEqual? 2.0 1`f
+
+        expects -> greaterOrEqual? 2`usd to :rational @[5 5]
+        expects -> greaterOrEqual? 2`m   to :rational @[5 5]
+        expects -> greaterOrEqual? 2`m2  to :rational @[5 5]
+        expects -> greaterOrEqual? 2`m3  to :rational @[5 5]
+        expects -> greaterOrEqual? 2`c   to :rational @[5 5]
+        expects -> greaterOrEqual? 2`f   to :rational @[5 5]
+        expects -> greaterOrEqual? to :rational @[2 1] 1`usd
+        expects -> greaterOrEqual? to :rational @[2 1] 1`m
+        expects -> greaterOrEqual? to :rational @[2 1] 1`m2
+        expects -> greaterOrEqual? to :rational @[2 1] 1`m3
+        expects -> greaterOrEqual? to :rational @[2 1] 1`c
+        expects -> greaterOrEqual? to :rational @[2 1] 1`f
+
+        expects -> greaterOrEqual? 1.5`m 150`cm
+        expects -> greaterOrEqual? 2`m 2`cm
+    ]
+
+    it "checks inclusive descending order of :complex" [
+        expects -> greaterOrEqual? to :complex [2 2] to :complex [1 2]
+        expects -> greaterOrEqual? to :complex [1 3] to :complex [1 2]
+        expects -> (to :complex [2 2]) >= (to :complex [1 2])
+        expects -> (to :complex [1 3]) >= (to :complex [1 2])
+
+        expects -> greaterOrEqual? to :complex [1 2] to :complex [1 2]
+        expects -> (to :complex [1 2]) >= (to :complex [1 2])
+
+        expects -> not? greaterOrEqual? to :complex [0 2] to :complex [1 2]
+        expects -> not? greaterOrEqual? to :complex [1 1] to :complex [1 2]
+        expects -> not? (to :complex [0 2]) >= (to :complex [1 2])
+        expects -> not? (to :complex [1 1]) >= (to :complex [1 2])
+    ]
+]

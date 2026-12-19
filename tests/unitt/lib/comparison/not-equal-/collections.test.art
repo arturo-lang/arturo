@@ -1,0 +1,67 @@
+describe "notEqual? on collections" [
+    it "checks inequality of :binary" [
+        expects -> not? notEqual? "48 65 6C 6C 6F 20 77 6F 72 6C 64"
+            ~{|to :binary "Hello world"|}
+        expects -> not? notEqual? "00" ~{|to :binary 0|}
+        expects -> not? notEqual? "01" ~{|to :binary 1|}
+        expects -> not? notEqual? "0A" ~{|to :binary 10|}
+        expects -> not? notEqual? "05" ~{|to :binary 5|}
+
+        a: to :binary 0
+
+        expects -> notEqual? a 0
+        expects -> notEqual? "49 65 6C 6C 6F 20 77 6F 72 6C 64"
+            ~{|to :binary "Hello world"|}
+    ]
+
+    it "checks inequality of :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> not? notEqual? x to :bytecode [["print"][1 112 155]]
+        expects -> notEqual? x to :bytecode [["print"][2 112 155]]
+        expects -> notEqual? x [["print"][2 112 155]]
+    ]
+
+    it "checks inequality of :inline" [
+        a: [(1 + 1)], b: [(1 + 1)]
+        expects -> not? notEqual? a\0 b\0
+
+        c: [(2 + 1)]
+        expects -> notEqual? a\0 c\0
+
+        d: [(3 - 1)]
+        expects -> notEqual? a\0 d\0 ; even the calc (3-1) and (1+1) being 2,
+
+        e: [(1 + 2 - 1)]
+        expects -> notEqual? a\0 e\0
+        expects -> notEqual? a\0 2
+    ]
+
+    it "checks inequality of :block" [
+        a: [1 + 1]
+        expects -> not? notEqual? a [1 + 1]
+        expects -> notEqual? a [2]
+        expects -> notEqual? a 2
+        expects -> notEqual? a [1 ++ 1]
+    ]
+
+    it "checks inequality of :range" [
+        expects -> not? notEqual? [0 1 2 3 4 5] @0..5
+        expects -> not? notEqual? [0 2 4] @0.. .step: 2 5
+        expects -> not? notEqual? @range.step: 2 0 5 @range.step: 2 0 4
+        expects -> notEqual? range.step: 2 0 5 range.step: 2 0 4
+    ]
+
+    it "checks inequality of :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> not? notEqual? a #[name: "Walter" surname: "Pinkman"]
+        expects -> notEqual? a #[name: "Jesse" surname: "Pinkman"]
+        expects -> notEqual? a #[name "Jesse" surname "Pinkman"]
+        expects -> notEqual? a [name "Jesse" surname "Pinkman"]
+
+        expects -> not? notEqual? a\name "Walter"
+        expects -> not? notEqual? a\surname "Pinkman"
+        expects -> notEqual? a\surname "White"
+    ]
+]

@@ -1,0 +1,55 @@
+describe "lessOrEqual? on collections" [
+    it "checks inclusive ascending order of :binary" [
+        expects -> lessOrEqual?
+            to :binary "Arturo"
+            to :binary "Hello world"
+        expects -> not? lessOrEqual? to :binary 1 to :binary 0
+        expects -> lessOrEqual? to :binary 1 to :binary 1
+        expects -> lessOrEqual? to :binary 1 to :binary 10
+        expects -> lessOrEqual? to :binary 1 to :binary 5
+    ]
+
+    it "checks inclusive ascending order of :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> lessOrEqual? x to :bytecode [["print"][1 112 155]]
+        expects -> not? lessOrEqual? x to :bytecode [["print"][2 112 155]]
+        expects -> not? lessOrEqual? x [["print"][2 112 155]]
+    ]
+
+    it "checks inclusive ascending order of :inline" [
+        expects -> lessOrEqual? [(2 + 2)] [(2 + 2)]
+        expects -> lessOrEqual? [(2 3 4 5)] [(2 3 4 5)]
+
+        expects -> not? lessOrEqual? [(2 + 2)] [(2 + 1)]
+        expects -> not? lessOrEqual? [(2 3 4 5)] [(2 1 4 5)]
+    ]
+
+    it "checks inclusive ascending order of :block" [
+        a: [1 + 1]
+        expects -> lessOrEqual? a [1 + 1]
+        expects -> lessOrEqual? [1] [1 1]
+        expects -> not? lessOrEqual? a [2]
+        expects -> not? lessOrEqual? a 2
+        expects -> not? lessOrEqual? a [1 ++ 1]
+        expects -> not? lessOrEqual? [2] [1]
+        expects -> not? lessOrEqual? [1] [2]
+    ]
+
+    it "checks inclusive ascending order of :range" [
+        expects -> lessOrEqual? 0..5 0..5
+        expects -> lessOrEqual? [0 1 2 3 4 5] @0..5
+        expects -> lessOrEqual? [0 2 4] @0.. .step: 2 5
+        expects -> lessOrEqual? @range.step: 2 0 5 @range.step: 2 0 4
+        expects -> not? lessOrEqual? range.step: 2 0 5 range.step: 2 0 4
+    ]
+
+    it "checks inclusive ascending order of :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> lessOrEqual? a #[name: "Walter" surname: "Pinkman"]
+        expects -> not? lessOrEqual? a #[name: "Jesse" surname: "Pinkman"]
+        expects -> not? lessOrEqual? a #[name "Jesse" surname "Pinkman"]
+        expects -> not? lessOrEqual? a [name "Jesse" surname "Pinkman"]
+    ]
+]

@@ -1,0 +1,132 @@
+describe "compare on values" [
+    it "orders :null" [
+        expects -> 0 = compare null null
+        expects -> 0 = compare null ø
+        expects -> 0 = compare ø ø
+        expects -> 0 = compare ø null
+    ]
+
+    it "orders :logical" [
+        expects -> 0 = compare true true
+        expects -> 0 = compare true (1 > 0)
+        expects -> 0 = compare false false
+        expects -> 0 = compare false (1 < 0)
+        expects -> 0 = compare maybe maybe
+    ]
+
+    it "orders :version" [
+        expects -> 0 = compare 1.2.3 1.2.3
+        expects -> (neg 1) = compare 1.2.2 1.2.3
+        expects -> 1 = compare 1.2.3 1.2.2
+    ]
+
+    it "orders :type" [
+        expects -> 0 = compare :string type "a"
+        expects -> 0 = compare :integer type 1
+        expects -> 0 = compare :floating type 1.5
+    ]
+
+    it "orders :char" [
+        expects -> 0 = compare 'a' 'a'
+        expects -> (neg 1) = compare 'a' 'b'
+        expects -> 1 = compare 'b' 'a'
+    ]
+
+    it "orders :string" [
+        expects -> 0 = compare "Arturo" "Arturo"
+        expects -> (neg 1) = compare "Arturo" "Ruby"
+        expects -> 1 = compare "Python" "Arturo"
+    ]
+
+    it "orders :word" [
+        expects -> 1 = compare to :word "b" to :word "a"
+        expects -> 0 = compare to :word "a" to :word "a"
+        expects -> 0 = compare to :word "b" to :word "b"
+        expects -> (neg 1) = compare to :word "a" to :word "b"
+    ]
+
+    it "orders :label" [
+        expects -> 1 = compare to :label "b" to :label "a"
+        expects -> 0 = compare to :label "a" to :label "a"
+        expects -> 0 = compare to :label "b" to :label "b"
+        expects -> (neg 1) = compare to :label "a" to :label "b"
+    ]
+
+    it "orders :literal" [
+        expects -> 0 = compare 'arturo 'arturo
+        expects -> (neg 1) = compare 'arturo 'barry
+        expects -> 1 = compare 'barry 'arturo
+    ]
+
+    it "orders :attribute" [
+        expects -> 1 = compare to :attribute "b" to :attribute "a"
+        expects -> 0 = compare to :attribute "a" to :attribute "a"
+        expects -> 0 = compare to :attribute "b" to :attribute "b"
+        expects -> (neg 1) = compare to :attribute "a" to :attribute "b"
+    ]
+
+    it "orders :attributelabel" [
+        expects -> 1 = compare to :attributelabel "b" to :attributelabel "a"
+        expects -> 0 = compare to :attributelabel "a" to :attributelabel "a"
+        expects -> 0 = compare to :attributelabel "b" to :attributelabel "b"
+        expects -> (neg 1) = compare to :attributelabel "a" to :attributelabel "b"
+    ]
+
+    it "orders :path" [
+        a: [a\b], b: [b\a]
+
+        expects -> 0 = compare a\0 a\0
+        expects -> 0 = compare b\0 b\0
+    ]
+
+    it "orders :pathLabel" [
+        a: [a\b:], b: [b\a:]
+
+        expects -> 0 = compare a\0 a\0
+        expects -> 0 = compare b\0 b\0
+    ]
+
+    it "orders :symbol" [
+        expects -> 0 = compare [+] [+]
+    ]
+
+    it "orders :regex" [
+        expects -> 0 = compare {/[A-Z]/} {/[A-Z]/}
+        expects -> 1 = compare {/[Z]/} {/[A]/}
+    ]
+
+    it "orders :color" [
+        expects -> 0 = compare #000 #black
+        expects -> 0 = compare #fff #white
+        expects -> 0 = compare #white #white
+    ]
+
+    it "orders :date" [
+        a: to :date .format: "MMM dd" "Jan 15"
+        b: to :date .format: "MMM dd" "Jan 15"
+        c: to :date .format: "YYYY MMM dd" "2023 Jan 15"
+        d: to :date .format: "MMM dd" "Jan 14"
+        e: now
+
+        expects -> 0 = compare a a
+        expects -> 0 = compare b b
+        expects -> 0 = compare a b
+        expects -> 0 = compare b a
+
+        expects -> (neg 1) = compare a c
+        expects -> (neg 1) = compare a e
+        expects -> (neg 1) = compare d a
+        expects -> (neg 1) = compare d e
+
+        expects -> 1 = compare c a
+        expects -> 1 = compare e a
+        expects -> 1 = compare a d
+        expects -> 1 = compare e d
+    ]
+
+    it "orders :unit" [
+        expects -> 0 = compare `USD `USD
+        expects -> 1 = compare `USD `EUR
+        expects -> 1 = compare `EUR `USD
+    ]
+]
