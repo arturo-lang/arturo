@@ -1,0 +1,673 @@
+import.version:1.0.0 "snapshot"!
+
+describeBytecode: function [source][
+    compiled: to.intrepid :bytecode source
+    constants: join.words @[compiled\data]
+    instructions: join.words @[compiled\code]
+    ~"data: |constants|\ncode: |instructions|"
+]
+
+describe "compiling Boolean" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["boolean-1" [true]]
+            ["boolean-2" [false]]
+            ["boolean-3" [maybe]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Integer" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["integer-4" [1]]
+            ["integer-5" [10]]
+            ["integer-6" [123]]
+            ["integer-7" [1234567890123]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Floating" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["floating-8" [0.0]]
+            ["floating-9" [1.0]]
+            ["floating-10" [10.0]]
+            ["floating-11" [12345.1234567]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Char" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["char-12" ['a']]
+            ["char-13" ['😀']]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling String" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["string-14" [""]]
+            ["string-15" ["Hello World!"]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Regex" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["regex-16" [{/hello/}]]
+            ["regex-17" [{/[A-Z]+\d/}]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Type" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["type-18" [:integer]]
+            ["type-19" [:string]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Literal" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["literal-20" ['a]]
+            ["literal-21" ['a 'b 'c]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling SymbolLiteral" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["symbolliteral-22" ['+]]
+            ["symbolliteral-23" ['-->]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Color" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["color-24" [#red]]
+            ["color-25" [#00FF66]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Quantity" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["quantity-26" [1`s]]
+            ["quantity-27" [12`m]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Version" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["version-28" [0.9.82]]
+            ["version-29" [2.0.0-rc1]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Block" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["block-30" [[]]]
+            ["block-31" [[1 "hello" 3.14 true]]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Null" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["null-32" [ø]]
+            ["null-33" [null]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Setting and getting variables" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["setting-and-getting-variables-34" [
+            a: 1
+        ]]
+            ["setting-and-getting-variables-35" [
+            b: 2
+            c: b
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Built-in function calls" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["built-in-function-calls-36" [abs 10]]
+            ["built-in-function-calls-37" [empty? []]]
+            ["built-in-function-calls-38" [couple [1 2] ["one" "two"]]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Opcoded built-in function calls" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["opcoded-built-in-function-calls-39" [print 2]]
+            ["opcoded-built-in-function-calls-40" [size [1 2]]]
+            ["opcoded-built-in-function-calls-41" [and 1 123]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Composite opcoded built-in function calls" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["composite-opcoded-built-in-function-calls-42" [to :floating 1]]
+            ["composite-opcoded-built-in-function-calls-43" [to :integer "10"]]
+            ["composite-opcoded-built-in-function-calls-44" [to :string 5]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Function calls with attributes" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["function-calls-with-attributes-45" [split.words "hello world"]]
+            ["function-calls-with-attributes-46" [split.by:"X" "helloXworld"]]
+            ["function-calls-with-attributes-47" [join.with:"-" ["hello" "world"]]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Function calls via symbol aliases" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["function-calls-via-symbol-aliases-48" [@[1 2 3]]]
+            ["function-calls-via-symbol-aliases-49" ["hello " ++ x]]
+            ["function-calls-via-symbol-aliases-50" [1..25]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling User function definition & calling" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["user-function-definition-calling-51" [
+            h: function [][print "function called"]
+
+            print "before"
+            h
+            print "after"
+        ]]
+            ["user-function-definition-calling-52" [
+            f: function [x][x + 1]
+
+            print "before"
+            print f 10
+            print "after"
+        ]]
+            ["user-function-definition-calling-53" [
+            g: $[z w][2 * z * w]
+
+            print "before"
+            print g 10 20
+            print "after"
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Path values" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["path-values-54" [a\0]]
+            ["path-values-55" [user\name]]
+            ["path-values-56" [user\grades\0]]
+            ["path-values-57" [user\address\country]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling PathLabel values" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["pathlabel-values-58" [a\0: 10]]
+            ["pathlabel-values-59" [user\name: "John"]]
+            ["pathlabel-values-60" [user\grades\0: 6]]
+            ["pathlabel-values-61" [user\address\country: "USA"]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling Inline blocks" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["inline-blocks-62" [(print 2)]]
+            ["inline-blocks-63" [(print 2) (print 3)]]
+            ["inline-blocks-64" [(print 2 print 3)]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling doublecolon syntactic sugar (`::`)" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["doublecolon-syntactic-sugar-65" [
+            print 2
+            do ::
+                print 3
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling arrowright syntactic sugar (`->`)" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["arrowright-syntactic-sugar-66" [-> "hello"]]
+            ["arrowright-syntactic-sugar-67" [
+            do -> print "hello"
+            print "done"
+        ]]
+            ["arrowright-syntactic-sugar-68" [-> 1 -> 2]]
+            ["arrowright-syntactic-sugar-69" [
+            a: -> upper "hello"
+            b: -> "hello " ++ world
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling thickarrowright syntactic sugar (`=>`)" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["thickarrowright-syntactic-sugar-70" [=> "hello"]]
+            ["thickarrowright-syntactic-sugar-71" [
+            f: function => print
+        ]]
+            ["thickarrowright-syntactic-sugar-72" [
+            adder: $ => add
+        ]]
+            ["thickarrowright-syntactic-sugar-73" [
+            subOne: function => [& - 1]
+        ]]
+            ["thickarrowright-syntactic-sugar-74" [
+            mulAddOne: $ => [1 + & * &]
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling pipe operator (`|`)" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["pipe-operator-75" [2 | print]]
+            ["pipe-operator-76" ["hello" | upper | print]]
+            ["pipe-operator-77" [x: "hello" | upper]]
+            ["pipe-operator-78" [1..10 | map 'x -> 2 * x]]
+            ["pipe-operator-79" [1..10 | map 'x -> 2 * x | sum]]
+            ["pipe-operator-80" [1..10 | map 'x -> 2 * x | sum | print]]
+            ["pipe-operator-81" [
+            1..10 | map 'x -> 2 * x
+                  | sum
+                  | print
+        ]]
+            ["pipe-operator-82" [
+            filtered: 1..a | map 'x -> 3 * x
+                           | select 'x -> odd? x
+            print filtered
+        ]]
+            ["pipe-operator-83" [
+            filtered: 1..a | map 'x -> 3 * x
+                           | select => odd?
+            print filtered
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling add (`+`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["add-constant-folding-84" [add 2 3]]
+            ["add-constant-folding-85" [2 + 3]]
+            ["add-constant-folding-86" [2 + 3 + 4 + 5]]
+            ["add-constant-folding-87" [1 + 2 + 3 + 4 + 5 + 6]]
+            ["add-constant-folding-88" [x: 3 + 7]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling add (`+`) / -> inc" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["add-inc-89" [x + 1]]
+            ["add-inc-90" [1 + y]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling add (`+`) / distributive" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["add-distributive-91" [X + X * Y]]
+            ["add-distributive-92" [(X * Y) + X]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling sub (`-`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["sub-constant-folding-93" [sub 2 3]]
+            ["sub-constant-folding-94" [2 - 3]]
+            ["sub-constant-folding-95" [8 - 2 - 1]]
+            ["sub-constant-folding-96" [30 - 10 - 1]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling sub (`-`) / -> dec" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["sub-dec-97" [x - 1]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling mul (`*`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["mul-constant-folding-98" [mul 2 3]]
+            ["mul-constant-folding-99" [2 * 3]]
+            ["mul-constant-folding-100" [2 * 2 * 3]]
+            ["mul-constant-folding-101" [2 * 3 * 4 * 5]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling div (`/`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["div-constant-folding-102" [div 6 3]]
+            ["div-constant-folding-103" [6 / 3]]
+            ["div-constant-folding-104" [6 / 6 / 3]]
+            ["div-constant-folding-105" [50 / 4 / 4 / 2]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling fdiv (`//`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["fdiv-constant-folding-106" [fdiv 6 3]]
+            ["fdiv-constant-folding-107" [6 // 3]]
+            ["fdiv-constant-folding-108" [4 // 8 // 2]]
+            ["fdiv-constant-folding-109" [55 // 4 // 4 // 2]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling mod (`%`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["mod-constant-folding-110" [mod 6 3]]
+            ["mod-constant-folding-111" [6 % 3]]
+            ["mod-constant-folding-112" [20 % 15 % 6]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling pow (`^`) / constant folding" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["pow-constant-folding-113" [pow 3 2]]
+            ["pow-constant-folding-114" [3 ^ 2]]
+            ["pow-constant-folding-115" [2 ^ 2 ^ 2]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling if" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["if-116" [
+            print "before"
+            if x [print "here", return true]
+            print "after"
+        ]]
+            ["if-117" [
+            print "before"
+            if not? x [print "here", return false]
+            print "after"
+        ]]
+            ["if-118" [
+            print "before"
+            if x=2 [print "here", return true]
+            print "after"
+        ]]
+            ["if-119" [
+            print "before"
+            if x>2 [print "here", return true]
+            print "after"
+        ]]
+            ["if-120" [
+            print "before"
+            if x=<2 [print "here", return true]
+            print "after"
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling unless" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["unless-121" [
+            print "before"
+            unless x [print "here", return false]
+            print "after"
+        ]]
+            ["unless-122" [
+            print "before"
+            unless not? x [print "here", return true]
+            print "after"
+        ]]
+            ["unless-123" [
+            print "before"
+            unless x=2 [print "here", return false]
+            print "after"
+        ]]
+            ["unless-124" [
+            print "before"
+            unless x>2 [print "here", return false]
+            print "after"
+        ]]
+            ["unless-125" [
+            print "before"
+            unless x=<2 [print "here", return false]
+            print "after"
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling switch (`?`)" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["switch-126" [
+            print "before"
+            switch a [1][2]
+            print "after"
+        ]]
+            ["switch-127" [(x = 1)? -> 1 -> 2]]
+            ["switch-128" [
+            print "before"
+            return (x<1)? -> true -> false
+            print "after"
+        ]]
+            ["switch-129" [
+            print "before"
+            z: (x<1)? -> true -> false
+            print "after"
+        ]]
+            ["switch-130" [
+            print "before"
+            z: 3 + (x>=1)? -> 1 -> 2
+            print "after"
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
+
+describe "compiling while" [
+    it.async.cases: #[
+        args: [name source]
+        rows: [
+            ["while-131" [
+            while [x=1][print "hello"]
+        ]]
+            ["while-132" [
+            while ø [print "hello"]
+        ]]
+        ]
+    ] "emits the expected constants and instructions" [
+        snapshot ~"evaluator/|name|.txt" describeBytecode source
+    ]
+]
