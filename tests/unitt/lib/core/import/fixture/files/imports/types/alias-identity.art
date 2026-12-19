@@ -1,0 +1,17 @@
+import ./"places.art"!
+import.as: #[coords: :point] ./"points.art"!
+place: newPlace
+point: newPoint
+#[
+    placeMatchesOwnType: place? place
+    placeMatchesLocalPoint: is? :point place
+    placeMatchesAlias: is? :coords place
+    pointMatchesOwnType: point? point
+    pointMatchesLocalPoint: is? :point point
+    pointMatchesAlias: is? :coords point
+    pointMatchesPlaceType: place? point
+    placeMatchesPointType: point? place
+    aliasedConstructorMatchesPoint: point? to :coords [5 6]
+    typeMatchesAlias: :coords = type point
+    typeMatchesLocalPoint: :point = type point
+]

@@ -1,0 +1,3 @@
+define :point [ours]
+bindings: import.lean ./"points.art"!
+is? :point to :point [1]

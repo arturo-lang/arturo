@@ -1,0 +1,6 @@
+import ./"points.art"!
+places: module [
+    import ./"places.art"!
+    go: method.public [][ @[is? :point \newPlace is? :point newPoint] ]
+]!
+print write.json #[inside: places\go outside: is? :point newPoint] null

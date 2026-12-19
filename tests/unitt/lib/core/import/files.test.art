@@ -1,20 +1,221 @@
-import.version:1.0.0 "snapshot"!
-
-describe "importing files and packages" [
-    lifetime.each.scratch [
-        copy.directory (relative "fixture/files") dir
-        resume
+describe "import name collisions and aliases" [
+    it "rejects a builtin collision without importing other symbols" [
+        problem: try [import relative "fixture/files/imports/shapes.art"]
+        expects -> error? problem
+        expects -> not? set? 'area
     ]
 
-    it.async "preserves the behavior of file, module, type, and package imports" [
-        script: join.path @[dir "imports.art"]
-        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
-        snapshot "import/files.txt" (join.with:"\n" map (split.lines strip result\output) 'line -> strip.right line)
+    it "renames an imported builtin collision while retaining the builtin" [
+        import.as: #[shapeSize: 'size] relative "fixture/files/imports/shapes.art"!
+        expects -> "shape of size 7" = shapeSize 7
+        expects -> 2 = size [1 2]
+        expects -> 6 = area 2 3
+        expects -> 20 = shapes\area 4 5
     ]
 
-    it.async "completes the import scenarios successfully" [
-        script: join.path @[dir "imports.art"]
-        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
-        expects -> zero? result\code
+    it "rejects a user binding collision without changing local bindings" [
+        greeting: "mine"
+        problem: try [import relative "fixture/files/imports/greeting.art"]
+        expects -> error? problem
+        expects -> "mine" = greeting
+        expects -> not? set? 'twice
+    ]
+
+    it "can import the same alias twice without a clash" [
+        greeting: "mine"
+        source: relative "fixture/files/imports/greeting.art"
+        import.as: #[theirGreeting: 'greeting] source!
+        expects -> "mine" = greeting
+        expects -> "hello!" = theirGreeting
+        expects -> 10 = twice 5
+
+        import.as: #[theirGreeting: 'greeting] source!
+        expects -> "hello!" = theirGreeting
+        expects -> 12 = twice 6
+    ]
+
+    it "returns only the file's own bindings from import.lean" [
+        greeting: "mine"
+        bindings: import.lean relative "fixture/files/imports/greeting.art"
+        expects -> ["greeting" "twice"] = keys bindings
+        expects -> "mine" = greeting
+    ]
+
+    it "overwrites a local binding with import.force" [
+        greeting: "mine"
+        import.force relative "fixture/files/imports/greeting.art"!
+        expects -> "hello!" = greeting
+    ]
+
+    it "applies collisions and aliases to names explicitly exported by a file" [
+        hello: "ours"
+        source: relative "fixture/files/imports/exporting.art"
+        problem: try [import source]
+        expects -> error? problem
+        import.as: #[theirHello: 'hello] source!
+        expects -> "ours" = hello
+        expects -> "theirs" = theirHello
+    ]
+]
+
+describe "repeated imports" [
+    it "shares a common dependency across modules" [
+        import relative "fixture/files/imports/left.art"!
+        import relative "fixture/files/imports/right.art"!
+        expects -> 11 = left 1
+        expects -> 101 = right 1
+        expects -> 2 = base 1
+    ]
+
+    it "reuses a dependency imported directly and through another file" [
+        source: relative "fixture/files/imports/counted.art"
+        import source!
+        original: counted
+        import relative "fixture/files/imports/usesCounted.art"!
+        import source!
+        expects -> same? original counted
+        expects -> 10 = usesCounted\go 5
+    ]
+
+    lifetime.each.scratch [resume]
+
+    it "reloads a changed file while protecting a binding reassigned by the caller" [
+        source: join.path @[dir "changing.art"]
+        write "changing: 1" source
+        import source
+        expects -> 1 = changing
+
+        pause 10
+        write "changing: 2" source
+        import source
+        expects -> 2 = changing
+
+        changing: 3
+        problem: try [import source]
+        expects -> error? problem
+        expects -> 3 = changing
+    ]
+
+    it "keeps the full export set when equal values already exist" [
+        source: relative "fixture/files/imports/values.art"
+        limit: 5
+        before: import.lean source
+        import source
+        import source
+        after: import.lean source
+        expects -> ["limit" "tripled"] = keys before
+        expects -> ["limit" "tripled"] = keys after
+
+        limits: module [
+            import relative "fixture/files/imports/values.art"
+            go: method.public [][\limit + \tripled 4]
+        ]!
+        expects -> 17 = limits\go
+
+        limit: 6
+        problem: try [import source]
+        expects -> error? problem
+    ]
+]
+
+describe "imports inside modules" [
+    it "keeps imported names private while methods can call them" [
+        slug: "still mine"
+        links: module [
+            import relative "fixture/files/imports/text.art"
+            link: method.public [s :string][ "/" ++ \slug s ]
+            all: method.public [ss :block][ map ss 's -> \slug s ]
+        ]!
+        export links!
+        expects -> "/hello-world" = link "Hello World"
+        expects -> ["one-two" "three-four"] = all ["One Two" "Three Four"]
+        expects -> "still mine" = slug
+        expects -> not? set? 'title
+        expects -> throws? [links\slug "x"]
+    ]
+
+    it "resolves a selective import between method definitions" [
+        posts: module [
+            prefix: method [][ "/posts/" ]
+            import.only: [slug] relative "fixture/files/imports/text.art"!
+            post: method.public [s :string][ \prefix ++ \slug s ]
+        ]!
+        expects -> "/posts/hello-world" = posts\post "Hello World"
+    ]
+
+    it "resolves an alias imported in a conditional block" [
+        titles: module [
+            if true [import.as: #[toTitle: 'title] relative "fixture/files/imports/text.art"]
+            title: method.public [s :string][\toTitle s]
+        ]!
+        expects -> "Hello-world" = titles\title "Hello World"
+    ]
+
+    it "rejects a method definition that collides with an earlier import" [
+        problem: try [
+            module [
+                import relative "fixture/files/imports/text.art"
+                slug: method.public [s :string][ "ours" ]
+            ]!
+        ]
+        expects -> error? problem
+    ]
+
+    it "rejects an import that collides with an earlier method definition" [
+        problem: try [
+            module [
+                slug: method.public [s :string][ "ours" ]
+                import relative "fixture/files/imports/text.art"
+            ]!
+        ]
+        expects -> error? problem
+    ]
+
+    it "allows a local method after a forced import" [
+        forced: module [
+            import.force relative "fixture/files/imports/text.art"
+            slug: method.public [s :string]["ours"]
+        ]!
+        expects -> "ours" = forced\slug "Hello World"
+    ]
+
+    it "keeps normal function import scope when called by a module body" [
+        importing: function [][import.only: [title] relative "fixture/files/imports/text.art"]
+        calling: module [importing go: method.public [] -> 1]!
+        expects -> set? 'title
+    ]
+
+    it "keeps methods of an imported double-colon module in that module" [
+        salute: function [] -> "ours"
+        outerModule: module [
+            import relative "fixture/files/imports/colonModule.art"!
+            render: method.public [] -> "outer"
+            salute: method.public [] -> "outer"
+        ]!
+        expects -> "outer" = outerModule\render
+        expects -> "outer" = outerModule\salute
+        expects -> "ours" = salute
+    ]
+]
+
+describe "import arguments and metadata" [
+    it "rejects values that are neither import names nor paths" [
+        expects -> throws? [import [1 2]]
+    ]
+
+    it "rejects non-name entries in import.only" [
+        expects -> throws? [import.only: [1 2] relative "fixture/files/imports/values.art"]
+    ]
+
+    it "returns one import.lean result per path" [
+        modules: import.lean @[relative "fixture/files/imports/values.art" relative "fixture/files/imports/greeting.art"]
+        expects -> 2 = size modules
+    ]
+
+    it "preserves documentation when renaming a selected import" [
+        import.only: [slug] .as: #[urlFriendly: 'slug] relative "fixture/files/imports/text.art"!
+        slugInfo: info.get 'urlFriendly
+        expects -> "get URL-friendly version" = slugInfo\description
+        expects -> {slug "Hello World"      ; => hello-world} = strip first slugInfo\example
     ]
 ]
