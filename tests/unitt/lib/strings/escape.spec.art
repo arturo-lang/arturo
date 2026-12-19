@@ -1,0 +1,56 @@
+describe "escape through paths" [
+    it.async "escapes a string through a path" [
+        str: {a long "string" + with \diffe\rent symbols.}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        escape 'direct
+        escape 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "escapes JSON characters through a path" [
+        str: {a long "string" + with \diffe\rent symbols.}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        escape.json 'direct
+        escape.json 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "escapes regex metacharacters through a path" [
+        str: {a long "string" + with \diffe\rent symbols.}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        escape.regex 'direct
+        escape.regex 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "escapes shell characters through a path" [
+        str: {a long "string" + with \diffe\rent symbols.}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        escape.shell 'direct
+        escape.shell 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "escapes XML characters through a path" [
+        str: {a long "string" + with \diffe\rent symbols.}
+
+        direct: new str
+        nested: #[sample: new str]
+
+        escape.xml 'direct
+        escape.xml 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]

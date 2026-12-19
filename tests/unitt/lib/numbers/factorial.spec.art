@@ -1,0 +1,15 @@
+describe "factorial" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0 1]
+            @[5 120]
+        ]
+    ] "computes factorial for nonnegative integers" [
+        expects -> expected = factorial input
+    ]
+
+    it.async "rejects a negative operand" [
+        expects -> throws? [factorial neg 1]
+    ]
+]

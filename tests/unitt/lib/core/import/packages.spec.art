@@ -1,0 +1,50 @@
+describe "local package requirements" [
+    it.cases: #[
+        args: [package]
+        rows: [["met"] ["version"] ["malformed"] ["noFeatures"]]
+    ] "loads packages with satisfied or ignored requirements" [
+        source: relative ~"fixture/files/imports/packages/|package|"
+        problem: try [import source]
+        expects -> not? error? problem
+    ]
+
+    it.cases: #[
+        args: [package]
+        rows: [["newerVersion"] ["newer"] ["older"] ["unknownFeature"]]
+    ] "rejects packages whose requirements are unmet" [
+        source: relative ~"fixture/files/imports/packages/|package|"
+        problem: try [import source]
+        expects -> error? problem
+    ]
+]
+
+describe "package parts" [
+    it "loads the entry point and a declared part into their shared registry" [
+        import relative "fixture/files/imports/packages/provides"!
+        expects -> valid? 'email "a@b.c"
+        import relative "fixture/files/imports/packages/provides/cards"!
+        expects -> valid? 'visa "4111111111111111"
+        expects -> not? valid? 'visa "1234"
+    ]
+
+    it.cases: #[
+        args: [part]
+        rows: [["provides/extras"] ["provides/checks"] ["provides/missing"] ["met/extras"]]
+    ] "rejects undeclared or missing package parts" [
+        source: relative ~"fixture/files/imports/packages/|part|"
+        problem: try [import source]
+        expects -> error? problem
+    ]
+
+    it "accepts a package part as a path literal and in an import block" [
+        start: path\current
+        cd relative "fixture/files/imports/packages"
+        literalProblem: try [import 'provides\cards]
+        blockProblem: try [import [provides\cards]]
+        invalidProblem: try [import 'provides\extras]
+        cd start
+        expects -> not? error? literalProblem
+        expects -> not? error? blockProblem
+        expects -> error? invalidProblem
+    ]
+]

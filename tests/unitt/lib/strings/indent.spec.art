@@ -1,0 +1,45 @@
+describe "indent through paths" [
+    it.async "indents a string through a path" [
+        str: "one\ntwo\nthree"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        indent 'direct
+        indent 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "indents by the requested width through a path" [
+        str: "one\ntwo\nthree"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        indent.n: 10 'direct
+        indent.n: 10 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "indents with a custom prefix through a path" [
+        str: "one\ntwo\nthree"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        indent.with: "#" 'direct
+        indent.with: "#" 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "indents with a custom prefix and width through a path" [
+        str: "one\ntwo\nthree"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        indent.with: "#" .n: 10 'direct
+        indent.with: "#" .n: 10 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]

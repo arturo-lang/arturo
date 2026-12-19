@@ -1,0 +1,83 @@
+describe "render.template with custom delimiters" [
+    it.async "accepts hash-brace delimiters" [
+        name: "John"
+        expects -> "Hi John!" = render.template: ["#{" "}"] "Hi #{name}!"
+    ]
+
+    it.async "leaves default tags untouched when custom delimiters are active" [
+        name: "John"
+        expects -> "Hi John, <| name |>!" = render.template: ["<%" "%>"] "Hi <% name %>, <| name |>!"
+    ]
+
+    it.async "runs a loop with double-brace delimiters" [
+        items: ["a" "b"]
+        expects -> "<ul><li>a</li><li>b</li></ul>" = render.template: ["{{" "}}"] "<ul>{{ loop items 'i [ }}<li>{{ i }}</li>{{ ] }}</ul>"
+    ]
+
+    it.async "accepts the same opening and closing delimiter" [
+        name: "John"
+        expects -> "Hi John!" = render.template: ["$" "$"] "Hi $name$!"
+    ]
+
+    it.async "ignores a closing delimiter inside a quoted string" [
+        expects -> "<a}b>" = render.template: ["#{" "}"] "<#{\"a}b\"}>"
+    ]
+
+    it.async "ignores a closing delimiter inside a brace string" [
+        expects -> "<3>" = render.template: ["#{" "}"] "<#{size {a b}}>"
+    ]
+
+    it.async "uses custom delimiters for the same source" [
+        name: "John"
+        sample: "<| name |> #{name}"
+        expects -> "<| name |> John" = render.template: ["#{" "}"] sample
+    ]
+
+    it.async "uses default delimiters again after a custom render" [
+        name: "John"
+        sample: "<| name |> #{name}"
+        before: render.template sample
+        discard render.template: ["#{" "}"] sample
+        expects -> before = render.template sample
+    ]
+
+    it.async "returns parts with custom delimiters" [
+        name: "John"
+        expects -> ["Hi " "John" "!"] = render.template: ["#{" "}"].parts "Hi #{name}!"
+    ]
+
+    it.async "preserves substituted custom tags without recursive mode" [
+        name: "John"
+        inner: "#{name}"
+        expects -> "Hi #{name}!" = render.template: ["#{" "}"] "Hi #{inner}!"
+    ]
+
+    it.async "renders substituted custom tags recursively" [
+        name: "John"
+        inner: "#{name}"
+        expects -> "Hi John!" = render.template: ["#{" "}"].recursive "Hi #{inner}!"
+    ]
+
+    it.async "renders custom tags in place" [
+        name: "John"
+        inner: "#{name}"
+        render.template: ["#{" "}"] 'inner
+        expects -> "John" = inner
+    ]
+
+    it.async "rejects a single delimiter" [
+        expects -> throws? [render.template: ["#{"] "Hi #{name}!"]
+    ]
+
+    it.async "rejects an empty closing delimiter" [
+        expects -> throws? [render.template: ["#{" ""] "Hi #{name}!"]
+    ]
+
+    it.async "rejects an empty opening delimiter" [
+        expects -> throws? [render.template: ["" "}"] "Hi #{name}!"]
+    ]
+
+    it.async "rejects a non-string delimiter" [
+        expects -> throws? [render.template: ["#{" 1] "Hi #{name}!"]
+    ]
+]

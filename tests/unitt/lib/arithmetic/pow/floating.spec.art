@@ -1,0 +1,76 @@
+describe "pow with :floating :floating" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[pow 4.0 1.0] [4.0]]
+            [[pow 4.0 0.0] [1.0]]
+            [[pow 2.0 2.0] [4.0]]
+            [[pow neg 2.0 2.0] [4.0]]
+            [[pow neg 2.0 3.0] [(neg 8.0)]]
+            [[~"|pow 2.0 neg 2.0|"] ["0.25"]]
+            [[~"|pow 0.3 neg 3.0|"] ["37.03703703703704"]]
+            [[(pow 4.0 1.0)] [4]]
+            [[(pow 4.0 0.0)] [1]]
+            [[(pow 2.0 2.0)] [4]]
+            [[(pow (neg 2.0) 2.0)] [4]]
+            [[(pow (neg 2.0) 3.0)] [(neg 8)]]
+            [[~"|(pow 2.0 neg 2.0)|"] [ "0.25"]]
+            [[~"|(pow 0.3 neg 3.0)|"] ["37.03703703703704"]]
+        ]
+    ] "raises the base to the exponent with pow" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async "evaluates (pow 4.0 (1.5 + 0.5))" [
+        expects -> ((pow 4.0 1.5) * (pow 4.0 0.5)) = (pow 4.0 (1.5 + 0.5))
+    ]
+
+    it.async "evaluates (pow 5.0 (6 - 2))" [
+        expects -> ((pow 5.0 6.0) // (pow 5.0 2.0)) = (pow 5.0 (6 - 2))
+    ]
+
+    it.async "evaluates (pow 7.0 (4 * 2))" [
+        expects -> (pow (pow 7.0 4.0) 2.0) = (pow 7.0 (4 * 2))
+    ]
+
+    it.async "evaluates ((pow 2.0 3.0) * (pow 3.0 3.0))" [
+        expects -> (pow (2 * 3) 3.0) = ((pow 2.0 3.0) * (pow 3.0 3.0))
+    ]
+
+    it.async "evaluates (pow 4 (1.5 + 0.5))" [
+        expects -> (((pow 4 1.5)) * ((pow 4 0.5))) = ((pow 4 (1.5 + 0.5)))
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8.0 pow 'a 4.0 a] [4096]]
+            [[a: 8.0 pow 'a 4.0 (pow 'a 2.0) a] [16777216]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "pow with :floating :rational" [
+    it.async "evaluates pow a 3.0" [
+        a: to :rational [1 2]
+        expects -> (to :rational [1 8]) = (pow a 3.0)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [1 2] (pow 'a 2.0) a] [to :rational [1 4]]]
+            [[a: to :rational [1 2] pow 'a 2.0 a] [to :rational [1 4]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

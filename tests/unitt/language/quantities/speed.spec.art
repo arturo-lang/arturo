@@ -1,0 +1,142 @@
+describe "speed" [
+    lifetime.each [
+        speedSet: [
+
+            1`mps       1`kph       1`mph
+            1`kn        1`fps       1`mach
+
+            ; Other custom speed units
+            ; length/time
+
+            1`mm/h      1`mm/s      1`hm/mo
+            1`px/day    1`in/s      1`yd/s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? speedSet => speed?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 3`kph   = 2`kph + 1
+        expects -> 3.5`kph = 2`kph + 1.5
+        expects -> 7.5`kph = 5`kph + 5:2
+
+        expects -> 1`kph   = 2`kph - 1
+        expects -> 0.5`kph = 2`kph - 1.5
+        expects -> 4.5`kph = 5`kph - 1:2
+
+        expects -> 30`kph  = 15`kph * 2
+        expects -> 7.5`kph = 15`kph // 2
+
+        expects -> 2`kph   = 1`kph + 1`kph
+        expects -> 0`kph   = 1`kph - 1`kph
+
+        expects -> 181`kph       = 1`kph + 50`mps
+        expects -> (neg 179`kph) = 1`kph - 50`mps
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Em/s 1`Pm/s (10 ^ 3)]
+            @[1`Pm/s 1`Tm/s (10 ^ 3)]
+            @[1`Tm/s 1`Gm/s (10 ^ 3)]
+            @[1`Gm/s 1`Mm/s (10 ^ 3)]
+            @[1`Mm/s 1`km/s (10 ^ 3)]
+            @[1`km/s 1`hm/s 10]
+            @[1`hm/s 1`dam/s 10]
+            @[1`dam/s 1`m/s 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dm/s 1`m/s 10]
+            @[1`cm/s 1`dm/s 10]
+            @[1`mm/s 1`cm/s 10]
+            @[1`um/s 1`mm/s (10 ^ 3)]
+            @[1`nm/s 1`um/s (10 ^ 3)]
+            @[1`pm/s 1`nm/s (10 ^ 3)]
+            @[1`fm/s 1`pm/s (10 ^ 3)]
+            @[1`am/s 1`fm/s (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`fps     =   1`ft/s
+        expects -> 1`mps     =   1`m/s
+        expects -> 1`kph     =   1`km/h
+        expects -> 1`mph     =   1`mi/h
+
+        expects -> 1`mach    = 340.29`mps
+        expects -> 1`fps     = 0.3048`mps
+        expects -> 1`kn      = 1852:3600`mps
+        expects -> 1`mph     = 5280:3600`fps
+        expects -> 1`kph     = 1000:3600`m/s
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  6`mps.yd2  =  3`mps * 2`yd2
+        expects ->  8`mps    =  3`mps + 18`kph
+        expects -> 15`mps/m3 = 45`mps / 3`m3
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? speedSet => conforms? `kph
+
+        expects -> every? speedSet -> x -> not? conforms? x `m2
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 3.6`kph convert 1`mps `kph
+        expects -> same? 3.6`kph 1`mps --> `kph
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 3.6`kph in `kph 1`mps
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? speedSet -> x -> 'speed = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? speedSet -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        ; The F1 Speed Record: 372.5 Km/h by Valtteri Bottas
+        ; source: https://www.redbull.com/ca-en/f1-records
+        specify.symbol: "🏎️" .describes: "F1's highest speed" 'bottas 372.5`kph
+
+        expects -> "f1's highest speed" = to :string property 1`bottas
+        expects -> "1 🏎️" = ~"|1`bottas|"
+        expects -> "31:2`🏎️" = express 15.5`bottas
+        expects -> 372.5`kph = 1`bottas --> `kph
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `kph  = units 100`kph
+        expects -> `mph  = units 100`mph
+        expects -> `mps  = units 100`mps
+
+        expects -> `mps <> units 100`mph
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `meterPerSecond `metersPerSecond ] => equal? & `mps
+        expects -> every? [ `kilometerPerHour `kilometersPerHour ] => equal? & `kph
+        expects -> every? [ `milePerHour `milesPerHour ] => equal? & `mph
+        expects -> every? [ `knot `knots ] => equal? & `kn
+        expects -> every? [ `footPerSecond `feetPerSecond ] => equal? & `fps
+        expects -> equal? `machs `mach
+    ]
+]

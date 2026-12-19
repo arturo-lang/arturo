@@ -1,0 +1,77 @@
+describe "render quoted expressions" [
+    it.async "accepts escaped quotes inside a double-quoted template" [
+        x: ["a" "b"]
+        expects -> "items: a, b" = ~"items: |join.with:\", \" x|"
+    ]
+
+    it.async "accepts quotes inside a brace-delimited template" [
+        x: ["a" "b"]
+        expects -> "items: a, b" = ~{items: |join.with:", " x|}
+    ]
+
+    it.async "accepts a quoted pipe inside a brace-delimited template" [
+        x: ["a" "b"]
+        expects -> "items: a|b!" = ~{items: |join.with:"|" x|!}
+    ]
+
+    it.async "accepts a quoted pipe inside a double-quoted template" [
+        x: ["a" "b"]
+        expects -> "items: a|b!" = ~"items: |join.with:\"|\" x|!"
+    ]
+
+    it.async "evaluates nested interpolated strings" [
+        x: ["a" "b"]
+        expects -> "<ul><li>a</li><li>b</li></ul>" = ~{<ul>|join map x 'i -> ~"<li>|i|</li>"|</ul>}
+    ]
+
+    it.async "accepts a brace-delimited pipe inside a tag" [
+        x: ["a" "b"]
+        expects -> "a|b" = ~{|join.with: {|} x|}
+    ]
+
+    it.async "accepts a character literal pipe inside a tag" [
+        x: ["a" "b"]
+        expects -> "a|b" = ~{|join.with: '|' x|}
+    ]
+
+    it.async "accepts double-quote character literals in adjacent expressions" [
+        x: ["a" "b"]
+        expects -> {a"b, a"b} = ~{|join.with: '"' x|, |join.with: '"' x|}
+    ]
+
+    it.async "preserves a quoted pipe in rendered parts" [
+        x: ["a" "b"]
+        expects -> ["" "a|b" "!"] = render.parts {|join.with:"|" x|!}
+    ]
+
+    it.async "accepts a closing delimiter inside a template string" [
+        x: ["a" "b"]
+        expects -> "[|> a]" = render.template {[<| "|> " ++ first x |>]}
+    ]
+
+    it.async "does not treat an unmatched quote in text as a string delimiter" [
+        x: ["a" "b"]
+        expects -> {the 5" a pipe} = ~{the 5" |first x| pipe}
+    ]
+
+    it.async "ignores a quote inside an expression comment" [
+        x: ["a" "b"]
+        expects -> {a 5" b} = ~{|first x ; it's 5" wide| 5" |last x|}
+    ]
+
+    it.async "preserves an escaped quote before a literal pipe" [
+        expects -> {a"b|c} = "a\"b|c"
+    ]
+
+    it.async "preserves an escaped quote after an opening pipe" [
+        expects -> {|a"b} = "|a\"b"
+    ]
+
+    it.async "preserves escaped quotes after an unmatched pipe" [
+        expects -> {a |b "c" d} = "a |b \"c\" d"
+    ]
+
+    it.async "preserves an escaped trailing backslash" [
+        expects -> 4 = size "|a\\"
+    ]
+]

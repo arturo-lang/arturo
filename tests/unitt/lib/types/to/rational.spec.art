@@ -1,0 +1,118 @@
+describe "to :rational" [
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            -> [neg 1 2]
+            -> [1 neg 2]
+            -> []
+            -> [1 2 3]
+        ]
+    ] "rejects blocks with invalid elements or length" [
+        expects -> throws? [to :rational input]
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[([1 1]) 1:1]
+            @[([1 2]) 1:2]
+            @[([10 5]) 2:1]
+            @[(@[neg 1 1]) (neg 1:1)]
+        ]
+    ] "from :block" [
+        expects -> equal? expected (to :rational input)
+    ]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["logical" true]
+            @["null" null]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :rational input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1.0 1:1]
+            @[0.0 0:1]
+            @[(neg 1.0) (neg 1:1)]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :rational input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1 1:1]
+            @[0 0:1]
+            @[(neg 1) (neg 1:1)]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :rational input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1`m 1:1]
+            @[0`m 0:1]
+            @[(neg 1`m) (neg 1:1)]
+        ]
+    ] "from :quantity" [
+        expects -> equal? expected (to :rational input)
+    ]
+
+    it.async "from :rational" [
+        expects -> (to :rational 1:2) = 1:2
+    ]
+
+]
+
+describe "to :rational at big-number boundaries" [
+    it.async "accepts a negative numerator" [
+        expects -> (neg 5000000000:3) = to :rational @[neg 5000000000 3]
+    ]
+
+    it.async "normalizes a negative denominator" [
+        expects -> (neg 5000000000:3) = to :rational @[5000000000 neg 3]
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1e19 10000000000000000000:1]
+            @[(neg 1.5e19) (neg 15000000000000000000:1)]
+            @[9223372036854775808.0 9223372036854775808:1]
+            @[(neg 9223372036854775808.0) (neg 9223372036854775808:1)]
+        ]
+    ] "converts floats at or beyond the signed integer limits exactly" [
+        actual: to :rational input
+        expects -> expected = actual
+    ]
+
+]
+
+describe "to :rational with negative decimal values" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(neg 0.75) (neg 3:4)]
+            @[(neg 1.1) (neg 11:10)]
+            @[(neg 123.456) (neg 15432:125)]
+            @[(neg 0.00001) (neg 1:100000)]
+        ]
+    ] "converts a negative decimal to an exact fraction" [
+        expects -> expected = to :rational input
+    ]
+]

@@ -1,0 +1,14 @@
+describe "reciprocal at big-number boundaries" [
+    it.async "inverts a positive big rational" [
+        expects -> 3:100000000000000000000000000 = reciprocal to :rational @[pow 10 26 3]
+    ]
+
+    it.async "preserves the sign of a negative big rational" [
+        expects -> (neg 7:100000000000000000000000000) = reciprocal to :rational @[neg pow 10 26 7]
+    ]
+
+    it.async "multiplies back to one with the original big rational" [
+        value: to :rational @[pow 10 26 3]
+        expects -> 1 = mul value (reciprocal value)
+    ]
+]

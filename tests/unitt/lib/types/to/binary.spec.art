@@ -1,0 +1,104 @@
+describe "to :binary with native attributes" [
+    it.async "writes a native integer in either byte order" [
+        expects -> (to.big.as: :u32 :binary 1000) = to :binary [0 0 3 232]
+        expects -> (to.little.as: :u32 :binary 1000) = to :binary [232 3 0 0]
+    ]
+
+    it.async "rejects a value outside the native type's range" [
+        expects -> throws? [to.as: :u8 :binary 256]
+    ]
+]
+
+describe "to :binary" [
+
+    it.async "converts byte blocks and rejects out-of-range values" [
+        expects -> (to :binary [1 2 3]) = to :binary "\x01\x02\x03"
+        expects -> (to :binary [0 255]) = to :binary "\x00\xFF"
+        expects -> error? try [to :binary [255 256]]
+        expects -> error? try [to :binary @[neg 1]]
+    ]
+
+    it.async "converts zero and fractional floating values to bytes" [
+        expects -> (to :binary 0.0) = to :binary [0 0 0 0 0 0 0 0]
+        expects -> (to :binary 0.5) = to :binary [63 224 0 0 0 0 0 0]
+        expects -> (to :binary 0) = to :binary [0]
+    ]
+
+    it.async "from :block" [
+        expects -> (to :binary [0 127 255]) = to :binary "\x00\x7F\xFF"
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @['K' (to :binary 75)]
+            @['ø' (to :binary "ø")]
+            @['😄' (to :binary "😄")]
+        ]
+    ] "from :char" [
+        expects -> equal? expected (to :binary input)
+    ]
+
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["complex" (to :complex [1 2])]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :binary input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async "from :floating" [
+        expects -> (to :binary 1.5) = to :binary [63 248 0 0 0 0 0 0]
+    ]
+
+    it.async "from :integer" [
+        expects -> (to :binary 0) = to :binary [0]
+        expects -> (to :binary 1) = to :binary [1]
+        expects -> (to :binary neg 1) = to :binary [255 255 255 255 255 255 255 255]
+    ]
+
+    it.async "from :string" [
+        expects -> (to :binary "ABC") = to :binary [65 66 67]
+    ]
+
+]
+
+describe "to :binary identity" [
+    it.async "preserves a :binary value" [
+        original: to :binary [0 127 255]
+        converted: to :binary original
+        expects -> (type converted) = :binary
+        expects -> converted = original
+    ]
+]
+
+describe "to :binary with native element types" [
+    it.async "encodes signed sixteen-bit elements in big-endian order" [
+        actual: to.big.as:[:i16] :binary @[1 neg 2]
+        expects -> (to :binary [0 1 255 254]) = actual
+    ]
+
+    it.async "encodes negative one as an all-ones signed byte" [
+        actual: to.as: :i8 :binary (neg 1)
+        expects -> (to :binary [255]) = actual
+    ]
+
+    it.async.cases: #[
+        args: [action]
+        rows: [
+            [[to.as:[:u8] :binary [1 300]]]
+            [[to.as: :string :binary "x"]]
+            [[to.as: :u8 :string 1]]
+        ]
+    ] "rejects unsupported native binary conversions" [
+        expects -> throws? action
+    ]
+]

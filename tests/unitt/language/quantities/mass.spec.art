@@ -1,0 +1,151 @@
+describe "mass" [
+    lifetime.each [
+        massSet: [
+
+            1`g
+            1`ag    1`fg    1`pg    1`ng    1`ug    1`mg    1`cg    1`dg
+            1`dag   1`hg    1`kg    1`Mg    1`Gg    1`Tg    1`Pg    1`Eg
+
+            1`lb    1`slug  1`oz    1`ct    1`t
+            1`ton   1`lt    1`st    1`Da    1`gr
+            1`dwt   1`ozt   1`lbt
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? massSet => mass?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 3`g   = 2`g + 1
+        expects -> 3.5`g = 2`g + 1.5
+        expects -> 7.5`g = 5`g + 5:2
+
+        expects -> 1`g   = 2`g - 1
+        expects -> 0.5`g = 2`g - 1.5
+        expects -> 4.5`g = 5`g - 1:2
+
+        expects -> 30`g  = 15`g * 2
+        expects -> 7.5`g = 15`g // 2
+
+        expects -> 2`g   = 1`g + 1`g
+        expects -> 0`g   = 1`g - 1`g
+
+        expects -> 1.1`g = 1`g + 1`dg
+        expects -> 0.9`g = 1`g - 1`dg
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Eg 1`Pg (10 ^ 3)]
+            @[1`Pg 1`Tg (10 ^ 3)]
+            @[1`Tg 1`Gg (10 ^ 3)]
+            @[1`Gg 1`Mg (10 ^ 3)]
+            @[1`Mg 1`kg (10 ^ 3)]
+            @[1`kg 1`hg 10]
+            @[1`hg 1`dag 10]
+            @[1`dag 1`g 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dg 1`g 10]
+            @[1`cg 1`dg 10]
+            @[1`mg 1`cg 10]
+            @[1`ug 1`mg (10 ^ 3)]
+            @[1`ng 1`ug (10 ^ 3)]
+            @[1`pg 1`ng (10 ^ 3)]
+            @[1`fg 1`pg (10 ^ 3)]
+            @[1`ag 1`fg (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> equal? ~"|1`lb   --> `g |" ~"|45359237:100000`g|"
+        expects -> equal? ~"|1`slug --> `kg|" ~"|14.59390`kg|"
+        expects -> equal? ~"|1`Da   --> `kg|" "4628907327056559/2787593149816327892691964784081045188247552 kg"
+        expects -> equal? ~"|1`gr   --> `mg|" ~"|64.79891`mg|"
+
+        expects -> 1`oz  =   1:16`lb
+        expects -> 1`ct  =   1:5`g
+        expects -> 1`t   =   1000`kg
+        expects -> 1`ton =   2000`lb
+        expects -> 1`lt  =   2240`lb
+        expects -> 1`st  =   14`lb
+        expects -> 1`dwt =   24`gr
+        expects -> 1`ozt =   20`dwt
+        expects -> 1`lbt =   12`ozt
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  6`g.yd2 =   3`g * 2`yd2
+        expects ->  1003`g  =   3`g + 1`kg
+        expects -> 15`kg/m3 = 45`kg / 3`m3
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? massSet => conforms? `g
+
+        expects -> every? massSet -> x -> not? conforms? x `m2
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1000`g convert 1`kg `g
+        expects -> same? 1000`g 1`kg --> `g
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1000`g in `g 1`kg
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? massSet -> x -> 'mass = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? massSet -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        ; In 2021, Ronnie Coleman released a video of 2,300-pound leg press
+        specify.symbol: "🏋️" .describes: "average Coleman's leg press" 'ronnies 1043`kg
+
+        expects -> "average coleman's leg press" = to :string property 1`ronnies
+        expects -> "1 🏋️" = ~"|1`ronnies|"
+        expects -> "31:2`🏋️" = express 15.5`ronnies
+        expects -> 1043`kg   = 1`ronnies --> `kg
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `g    = units 100`g
+        expects -> `lb   = units 100`lb
+        expects -> `kg   = units 100`kg
+
+        expects -> `ton <> units 100`t
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `pound `pounds ] => equal? & `lb
+        expects -> equal? `slugs `slug
+        expects -> every? [ `ounce `ounces ] => equal? & `oz
+        expects -> every? [ `carat `carats ] => equal? & `ct
+        expects -> every? [ `tonne `tonnes `metricTon `metricTons ] => equal? & `t
+        expects -> every? [ `tons `shortTon `shortTons ] => equal? & `ton
+        expects -> every? [ `longTon `longTons ] => equal? & `lt
+        expects -> every? [ `stone `stones ] => equal? & `st
+        expects -> every? [ `dalton `daltons `AMU ] => equal? & `Da
+        expects -> every? [ `grain `grains ] => equal? & `gr
+        expects -> every? [ `pennyweight `pennyweights ] => equal? & `dwt
+        expects -> every? [ `troyOunce `troyOunces ] => equal? & `ozt
+        expects -> every? [ `troyPound `troyPounds ] => equal? & `lbt
+    ]
+]

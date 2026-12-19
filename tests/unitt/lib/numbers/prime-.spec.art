@@ -1,0 +1,6 @@
+describe "prime? at big-number boundaries" [
+    it.async "identifies a composite big integer" [
+        large: 99999999999999999999
+        expects -> not? prime? large
+    ]
+]

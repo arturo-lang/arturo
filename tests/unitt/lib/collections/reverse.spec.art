@@ -1,0 +1,76 @@
+import relative {../../commons/functions}!
+
+describe "reverse" [
+
+    it.async "reverses the outer order while preserving nested blocks" [
+        expects -> [[7 8 9] [4 5 6] [1 2 3]] = reverse [[1 2 3] [4 5 6] [7 8 9]]
+    ]
+
+
+    ; :block
+
+    it.async "reverses :block" [
+        expects -> [4 3 2 1] = reverse [1 2 3 4]
+    ]
+
+    it.async "reverses :block in-place" [
+        a: [1 2 3 4]
+        reverse 'a
+        expects -> [4 3 2 1] = a
+    ]
+
+    ; :string
+
+    it.async "reverses :string" [
+        expects -> "dlroW olleH" = reverse "Hello World"
+    ]
+
+    it.async "reverses :string in-place" [
+        str: "Hello World"
+        reverse 'str
+        expects -> "dlroW olleH" = str
+    ]
+
+    ; :range
+
+    it.async "reverses :range" [
+        expects -> (10..0) = reverse 0..10
+    ]
+
+    it.async "reverse :range with step" [
+        expects -> [10 8 6 4 2 0] = @reverse range.step:2 0 10
+    ]
+
+    it.async "reverses :range in-place" [
+        r: 0..10
+        reverse 'r
+        expects -> (10..0) = r
+    ]
+
+    it.async "reverses Unicode characters" [
+        expects -> "olléh" = reverse "héllo"
+    ]
+
+    it.async "reverses Unicode characters in place" [
+        input: "héllo"
+        reverse 'input
+        expects -> "olléh" = input
+    ]
+
+    it.async "rejects reversing an infinite range" [
+        expects -> throws? [reverse 1..∞]
+    ]
+]
+
+
+describe "reverse.exact" [
+
+    it.async "reverses complementary ranges" [
+        expects -> [9 7 5 3 1] = @reverse range.step:2 0 9
+    ]
+
+    it.async "reverses ordinary ranges with the exact same numbers" [
+        expects -> [8 6 4 2 0] = @reverse.exact range.step:2 0 9
+    ]
+
+]

@@ -1,0 +1,20 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2939
+; Listening reflects registered handlers, including one-shot handlers.
+
+describe "PR-2939: listening" [
+    it "tracks handlers and their removal" [
+        e: event.unique 'regressionListener
+        expects -> not? listening? e
+        on e []
+        id: on.id e []
+        expects -> listening? e
+        off id
+        expects -> listening? e
+        off e
+        expects -> not? listening? e
+        on.once e []
+        expects -> listening? e
+        emit e
+        expects -> not? listening? e
+    ]
+]

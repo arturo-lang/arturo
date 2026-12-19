@@ -1,0 +1,166 @@
+describe "between? bounds" [
+
+    it.async "supports the <=> alias" [
+        expects -> 1 <=> 0 2
+    ]
+
+    it.async "between recognizes numeric order" [
+        expects -> between? 1 0 2
+    ]
+
+    it.async "between recognizes alphabetic order" [
+        expects -> between? "c" "a" "d"
+    ]
+
+    it.async "value is between if it's equal to one of the bounds" [
+        expects -> between? 1 1 0
+        expects -> between? 1 0 1
+    ]
+
+    it.async "middle is not between start..end, if middle < start" [
+        expects -> not? between? 5 8 10
+    ]
+
+    it.async "middle is not between start..end, if middle > end" [
+        expects -> not? between? 6 1 5
+    ]
+
+    it.async "works on reverse order" [
+        expects -> between? 5 10 0
+        expects -> between? "g" "z" "a"
+    ]
+
+]
+
+
+describe "between? numeric values" [
+    it.async.cases: #[
+        args: [middle lower upper]
+        rows: [
+            [3 2 4] [3.0 2 4] [3:1 2 4]
+            [3 2.0 4] [3 2:1 4] [3 2 4.0] [3 2 4:1]
+            [3:2 1:1 2:1] [1.5 1:1 2:1] [3:2 1:1 2.0]
+            [3:2 1.0 2:1] [3:2 1.0 2.0] [1.5 1.0 2:1]
+        ]
+    ] "compares ordered bounds across numeric types" [
+        expects -> between? middle lower upper
+    ]
+
+    it.async "start < middle < end, for :currency" [
+        bounds: [[1 2] [1.0 2.0] [1:1 2:1] [1`usd 2`usd]]
+
+        loop bounds 'bound [
+            start: first bound
+            end: last bound
+            expects -> between? 1.5`usd start end
+        ]
+    ]
+
+    it.async "start < middle < end, for :complex's real" [
+        expects -> between? to :complex [1 2] to :complex [0 2] to :complex [2 2]
+        expects -> between? to :complex [1 2] to :complex [1 2] to :complex [2 2]
+
+        expects -> not? between? to :complex [0 2] to :complex [1 2] to :complex [2 2]
+        expects -> not? between? to :complex [3 2] to :complex [0 2] to :complex [1 2]
+    ]
+
+    it.async "start < middle < end, for :complex's imaginary" [
+        expects -> between? to :complex [1 1] to :complex [1 0] to :complex [1 2]
+        expects -> between? to :complex [1 1] to :complex [1 1] to :complex [1 2]
+
+        expects -> not? between? to :complex [1 0] to :complex [1 1] to :complex [1 2]
+        expects -> not? between? to :complex [1 3] to :complex [1 0] to :complex [1 2]
+    ]
+
+]
+
+
+describe "between? versions" [
+
+    it.async "first < current < final, for :version" [
+        expects -> between? 1.0.0 0.5.0 2.1.5
+        expects -> between? 1.1.0 1.0.0 1.2.0
+        expects -> between? 1.1.1 1.1.0 1.1.2
+    ]
+
+    it.async "prereleases always come before normal releases" [
+        expects -> between? 1.1.1-pre 1.1.0-pre 1.1.1-pre
+        expects -> between? 1.1.1-pre 1.1.0 1.1.1-pre
+        expects -> between? 1.1.1-pre 1.1.0 1.1.1
+        expects -> between? 1.1.1-pre 1.1.0-pre 1.1.1
+    ]
+
+]
+
+
+describe "between? string-like values" [
+
+    it.async "between works with alphabetic order" [
+        languages: ["arturo" "c" "ruby"]
+        stringLikeTypes: [:string :word :label :literal :attribute :attributeLabel]
+
+        loop stringLikeTypes 'kind [
+            lower:  to kind languages\0
+            middle: to kind languages\1
+            higher: to kind languages\2
+
+            expects -> between? middle lower higher
+        ]
+
+    ]
+
+    it.async "between works for :char" [
+        expects -> between? 'c' 'b' 'd'
+    ]
+
+]
+
+
+describe "between? dates" [
+
+    it.async "15th is between 1st .. 30th for the same month" [
+        date: $[day] -> to :date .format: "MMM dd" ~"Jan |day|"
+
+        firstDay:  date "01"
+        fifithDay: date "15"
+        thirdDay:  date "30"
+
+        expects -> between? fifithDay firstDay thirdDay
+    ]
+
+    it.async "June is between January and December" [
+        date: $[month] -> to :date .format: "MMM" month
+
+        january:  date "Jan"
+        june:     date "Jun"
+        december: date "Dec"
+
+        expects -> between? june january december
+    ]
+
+    it.async "XX century is between XIX and XXI" [
+        date: $[year] -> to :date .format: "YYYY" year
+
+        xixCentury: date "1801"
+        xxCentury:  date "1901"
+        xxiCentury: date "2001"
+
+        expects -> between? xxCentury xixCentury xxiCentury
+
+    ]
+
+    it.async "father is between grandmother and son" [
+        birth: $[date][
+            to :date .format: "YYYY/mm/dd" date
+        ]
+
+        grandmother: birth "1943/11/18"
+        father: birth "1980/05/17"
+        son: birth "2006/03/19"
+
+        expects -> between? father grandmother son
+
+    ]
+
+]
+

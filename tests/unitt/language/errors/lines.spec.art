@@ -1,0 +1,16 @@
+describe "error line numbers" [
+    it.async.cases: #[
+        args: [name line]
+        rows: [
+            ["first-line" 1] ["block-start" 3] ["if-body" 3]
+            ["function-body" 2] ["block-argument" 2] ["string-argument" 2]
+            ["multiline-call" 1] ["infix" 3] ["call-result" 5]
+            ["after-try" 5] ["identical-blocks" 9] ["code-string" 3]
+        ]
+    ] "reports the source line" [
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture" ~"lines-|name|.art"]
+        result: execute.code ~{"|sys\binary|" --colorless "|fixture|"}
+        expects -> result\code <> 0
+        expects -> contains? result\output ~"Line: |line|"
+    ]
+]

@@ -1,0 +1,48 @@
+do [
+    lettersOf: #[a: 1 b: 2]
+    words: function [x][ keys x ]
+    ensure -> ["a" "b"] = words lettersOf
+    loop 1..1 'm [ words: ["not" "a" "function"] ]
+    ensure -> 3 = size words lettersOf
+]
+
+wasOne: function [x][ x + 1 ]
+pairOf: function [x y][ @[x y] ]
+if true [ wasOne: "one" ]
+ensure -> ["one" "two"] = pairOf wasOne "two"
+
+again: function [n][ n * 10 ]
+loop 1..3 'i [
+    print again i
+    if i = 2 -> again: "no more"
+]
+
+replacedOne: function [][
+    one: function [n][ n + 1 ]
+    before: one 1
+    loop 1..1 'm [ one: "changed" ]
+    then_: one 1
+    @[before then_]
+]
+print replacedOne
+
+swapped: function [n][ n + 1 ]
+do [ swapped: function [n][ n - 1 ] ]
+print swapped 10
+
+define :adder [
+    init: method [by][ this\by: by ]
+    amount: method [][ this\by ]
+    add: method [x][ x + this\by ]
+]
+ten: to :adder [10]!
+viaMethod: function [x][ "function" ]
+loop 1..2 'i [
+    print viaMethod ten
+    viaMethod: var 'ten\amount
+]
+viaMethodToo: function [x y][ "function" ]
+loop 1..2 'i [
+    print viaMethodToo ten 5
+    viaMethodToo: var 'ten\add
+]

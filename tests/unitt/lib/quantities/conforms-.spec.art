@@ -1,0 +1,30 @@
+describe "conforms?" [
+
+    it.async "has := as its alias" [
+        expects -> 100`EUR := 200`USD
+    ]
+
+    it.async.cases: #[
+        args: [left right]
+        rows: [
+            [100`EUR 100`EUR]
+            [100`USD 100`USD]
+            [100`EUR 100`USD]
+            [100`EUR 200`EUR]
+            [100`EUR 200`USD]
+        ]
+    ] "compares currency dimensions independently of amount and unit" [
+        expects -> conforms? left right
+    ]
+
+    it.async.cases: #[
+        args: [a b]
+        rows: [
+            [100`EUR 100`m]
+            [100`EUR 100`m/s]
+        ]
+    ] "rejects quantities with different dimensions" [
+        expects -> not? conforms? a b
+    ]
+
+]

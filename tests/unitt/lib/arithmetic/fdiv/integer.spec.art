@@ -1,0 +1,223 @@
+describe "fdiv with :integer :integer" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(fdiv 1 1)] [1.0]]
+            [[(fdiv 0 1)] [0.0]]
+            [[(fdiv 1 2)] [0.5]]
+            [[(fdiv 2 1)] [2.0]]
+            [[(fdiv 8 neg 4)] [(neg 2.0)]]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1 1.0]
+            @[0 1 0.0]
+            @[1 2 0.5]
+            @[2 1 2.0]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        actual: fdiv left right
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression]
+        rows: [
+            [[(fdiv 1.0 0)]]
+            [[fdiv 1 0]]
+        ]
+    ] "rejects invalid operands for fdiv" [
+        expects -> throws? expression
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8 fdiv 'a 4 a] [2.0]]
+            [[a: 8 fdiv 'a 4 (fdiv 'a 2) a] [1.0]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "fdiv with :integer :floating" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(fdiv 1 1.0)] [1]]
+            [[(fdiv 0 1.0)] [0]]
+            [[(fdiv 1 0.5)] [2.0]]
+            [[(fdiv 1.0 2)] [0.5]]
+            [[(fdiv 8 4.0)] [2.0]]
+            [[(fdiv 8 neg 4.0)] [(neg 2)]]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1 1.0 1]
+            @[0 1.0 0]
+            @[1 0.5 2.0]
+            @[1.0 2 0.5]
+            @[8 4.0 2.0]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        actual: fdiv left right
+        expects -> expected = actual
+    ]
+
+    it.async "evaluates fdiv 1.0 1" [
+        expects -> ((fdiv 1 1.0)) = (fdiv 1.0 1)
+    ]
+
+    it.async "evaluates fdiv 0.0 1" [
+        expects -> ((fdiv 0 1.0)) = (fdiv 0.0 1)
+    ]
+
+    it.async "evaluates fdiv 1.0 1" [
+        expects -> (fdiv 1 1.0) = fdiv 1.0 1
+    ]
+
+    it.async "evaluates fdiv 0.0 1" [
+        expects -> (fdiv 0 1.0) = fdiv 0.0 1
+    ]
+
+    it.async.cases: #[
+        args: [expression]
+        rows: [
+            [[(fdiv 1 0.0)]]
+            [[(fdiv 1.0 0)]]
+        ]
+    ] "rejects invalid operands for fdiv" [
+        expects -> throws? expression
+    ]
+
+    it.async "evaluates fdiv 8.0 4" [
+        expects -> ((fdiv 8 4.0)) = (fdiv 8.0 4)
+    ]
+
+    it.async "evaluates fdiv 8.0 4" [
+        expects -> (fdiv 8 4.0) = fdiv 8.0 4
+    ]
+
+    it.async "evaluates fdiv 8.0 neg 4" [
+        expects -> ((fdiv 8 neg 4.0)) = (fdiv 8.0 neg 4)
+    ]
+
+    it.async "evaluates 1 * 0.5" [
+        expects -> ((fdiv 1 2.0)) = (1 * 0.5)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8 fdiv 'a 4.0 a] [2.0]]
+            [[a: 8 fdiv 'a 4.0 (fdiv 'a 2) a] [1.0]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "fdiv with :integer :rational" [
+    it.async "evaluates fdiv a 2" [
+        a: to :rational [1 2]
+        expected: to :rational [1 4]
+        expects -> expected = (fdiv a 2)
+    ]
+
+    it.async "evaluates fdiv 2 a" [
+        a: to :rational [1 2]
+        expects -> 4 = (fdiv 2 a)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [1 2] (fdiv 'a 2) a] [to :rational [1 4]]]
+            [[a: to :rational [1 2] (fdiv 'a 2) fdiv 'a 2 a] [to :rational [1 8]]]
+            [[a: 2 (fdiv 'a to :rational [1 2]) a] [4]]
+            [[a: 2 fdiv 'a to :rational [1 2] a] [4]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "fdiv with :integer :quantity" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[30`N 5 6]
+            @[30`W 5 6]
+            @[30`N 5 6`N]
+            @[30`W 5 6`W]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        actual: fdiv left right
+        expects -> expected = actual
+    ]
+
+    it.async "updates the operand in place with a: 30`N, (fdiv 'a 5)" [
+        a: 30`N, (fdiv 'a 5)
+        expects -> 6 = a
+    ]
+
+    it.async "rejects (fdiv 5 30`N)" [
+        expects -> throws? -> (fdiv 5 30`N)
+    ]
+
+    it.async "rejects (fdiv 'a 30`N)" [
+        a: 5
+        expects -> throws? -> (fdiv 'a 30`N)
+    ]
+]
+
+describe "fdiv operator alias" [
+    it.async "supports // as an alias for fdiv" [
+        expects -> 3.5 = 7 // 2
+    ]
+]
+
+describe "fdiv at big-number boundaries" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[(pow 2 70) (pow 2 69) 2.0]
+            @[(pow 2 70) 1024 1.152921504606847e+18]
+            @[1 (pow 2 70) 8.470329472543003e-22]
+        ]
+    ] "divides when either operand is a big integer" [
+        actual: fdiv left right
+        expects -> expected = actual
+    ]
+
+    it.async "divides a big integer in place as a float" [
+        value: pow 2 70
+        fdiv 'value (pow 2 68)
+        expects -> 4.0 = value
+    ]
+
+    it.async "rejects division of a big integer by zero" [
+        expects -> throws? [fdiv (pow 2 70) 0]
+    ]
+]

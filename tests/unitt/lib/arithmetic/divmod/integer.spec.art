@@ -1,0 +1,185 @@
+describe "divmod with :integer :integer" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(divmod 1 1)] [[1, 0]]]
+            [[(divmod 0 1)] [[0, 0]]]
+            [[(divmod 1 2)] [[0, 1]]]
+            [[(divmod 2 1)] [[2, 0]]]
+        ]
+    ] "returns quotient and remainder with divmod" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (divmod 1 0)
+            -> divmod 1 0
+        ] => throws?
+    ]
+
+    it.async "evaluates divmod 8 neg 4" [
+        actual: (divmod 8 neg 4)
+        expected: @[neg 2 0]
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8 divmod 'a 4 a] [[2, 0]]]
+            [[a: 8 (divmod 'a 3) a] [[2, 2]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "divmod with :integer :floating" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(divmod 1 1.0)] [[1, 0]]]
+            [[(divmod 0 1.0)] [[0, 0]]]
+            [[(divmod 1 0.5)] [[2.0, 0]]]
+            [[(divmod 1.0 2)] [[0.5, 1]]]
+            [[(divmod 8 4.0)] [[2.0, 0]]]
+        ]
+    ] "returns quotient and remainder with divmod" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async "evaluates divmod 1.0 1" [
+        expects -> ((divmod 1 1.0)) = (divmod 1.0 1)
+    ]
+
+    it.async "evaluates divmod 0.0 1" [
+        expects -> ((divmod 0 1.0)) = (divmod 0.0 1)
+    ]
+
+    it.async "evaluates divmod 1.0 1" [
+        expects -> (divmod 1 1.0) = divmod 1.0 1
+    ]
+
+    it.async "evaluates divmod 0.0 1" [
+        expects -> (divmod 0 1.0) = divmod 0.0 1
+    ]
+
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (divmod 1 0.0)
+            -> (divmod 1.0 0)
+            -> divmod 1 0.0
+            -> divmod 1.0 0
+        ] => throws?
+    ]
+
+    it.async "evaluates divmod 8.0 4" [
+        expects -> ((divmod 8 4.0)) = (divmod 8.0 4)
+    ]
+
+    it.async "evaluates divmod 8.0 4" [
+        expects -> (divmod 8 4.0) = divmod 8.0 4
+    ]
+
+    it.async "evaluates divmod 8 neg 4.0" [
+        actual: (divmod 8 neg 4.0)
+        expected: @[neg 2 0]
+        expects -> expected = actual
+    ]
+
+    it.async "evaluates divmod 8.0 neg 4" [
+        expects -> ((divmod 8 neg 4.0)) = (divmod 8.0 neg 4)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 8 divmod 'a 4.0 a] [[2.0, 0]]]
+            [[a: 8 (divmod 'a 3) a] [[2 2]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "divmod with :integer :complex" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [2 5]
+        expects -> every? @[
+            -> (divmod 2 a)
+            -> (divmod a 2)
+            -> divmod 2 a
+            -> divmod a 2
+        ] => throws?
+    ]
+
+    it.async "rejects (divmod 'a b), (divmod 'b a), divmod 'a b, divmod 'b a" [
+        a: to :complex [2 5]
+        b: 2
+        expects -> every? @[
+            -> (divmod 'a b)
+            -> (divmod 'b a)
+            -> divmod 'a b
+            -> divmod 'b a
+        ] => throws?
+    ]
+]
+
+describe "divmod with :integer :rational" [
+    it.async "evaluates divmod 2 a" [
+        a: to :rational [1 2]
+        expects -> [4 0] = (divmod 2 a)
+    ]
+
+    it.async "evaluates divmod a 2" [
+        a: to :rational [1 2]
+        expects -> [0.25 0.5] = (divmod a 2)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [1 2] (divmod 'a 2) a] [[0.25 0.5]]]
+            [[b: 2 (divmod 'b to :rational [1 2]) b] [[4 0]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "divmod operator alias" [
+    it.async "supports /% as an alias for divmod" [
+        expects -> [3 1] = 7 /% 2
+    ]
+]
+
+describe "divmod at big-number boundaries" [
+    it.async "returns a big quotient and zero remainder for the signed minimum" [
+        smallest: sub (neg 9223372036854775807) 1
+        actual: divmod smallest (neg 1)
+        expects -> [9223372036854775808 0] = actual
+    ]
+
+    it.async "returns a negative quotient and zero remainder for a normal integer" [
+        actual: divmod 7 (neg 1)
+        expected: @[(neg 7) 0]
+        expects -> expected = actual
+    ]
+
+    it.async "updates the signed minimum to the quotient and remainder in place" [
+        smallest: sub (neg 9223372036854775807) 1
+        divmod 'smallest (neg 1)
+        expects -> [9223372036854775808 0] = smallest
+    ]
+]

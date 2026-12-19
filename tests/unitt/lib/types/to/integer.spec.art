@@ -1,0 +1,102 @@
+describe "to :integer boundaries" [
+    it.async "converts floating values to integers" [
+        expects -> (to :integer 1e20) = 100000000000000000000
+        expects -> (to :integer neg 1e20) = neg 100000000000000000000
+        expects -> (to :integer 2.7) = 2
+        expects -> throws? [to :integer infinite]
+    ]
+]
+
+describe "to :integer" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["complex" (to :complex [1 2])]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :integer input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @['K' 75]
+            @['Ϩ' 1000]
+        ]
+    ] "from :char" [
+        expects -> equal? expected (to :integer input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1.0 1]
+            @[0.0 0]
+            @[(neg 1.0) (neg 1)]
+            @[1.1 1]
+            @[1.5 1]
+            @[1.9 1]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :integer input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1 1]
+            @[0 0]
+            @[(neg 1) (neg 1)]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :integer input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true 1]
+            @[false 0]
+            @[maybe null]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :integer input)
+    ]
+
+    it.async "from :null" [
+        expects -> equal? (0) (to :integer null)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[1:1 1]
+            @[0:1 0]
+            @[(neg 1:1) (neg 1)]
+        ]
+    ] "from :rational" [
+        expects -> equal? expected (to :integer input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["1" 1]
+            @["0" 0]
+            @["-1" (neg 1)]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :integer input)
+    ]
+
+]
+
+describe "to :integer at big-number boundaries" [
+    it.async "converts a divided big rational to an exact integer" [
+        expects -> 5000000000000000000 = to :integer div (to :rational 1e19) 2
+    ]
+]

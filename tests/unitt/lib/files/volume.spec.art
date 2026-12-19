@@ -1,0 +1,9 @@
+describe "volume" [
+    lifetime.each.scratch []
+
+    it.async "reports the file size in bytes" [
+        location: join.path @[dir "file.bin"]
+        write "Hello, World!" location
+        expects -> 13 = volume location
+    ]
+]

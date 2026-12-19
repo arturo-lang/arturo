@@ -1,0 +1,46 @@
+describe "sign" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[5 1]
+            @[0 0]
+            @[(neg 3) (neg 1)]
+            @[2.5 1]
+            @[0.0 0]
+            @[(neg 1.7) (neg 1)]
+            @[3:4 1]
+            @[0:4 0]
+            @[(neg 3:4) (neg 1)]
+            @[(to :complex [1.0 2.0]) 1]
+            @[(to :complex [0.0 0.0]) 0]
+            @[(to :complex @[neg 1.0 2.0]) (neg 1)]
+            @[(to :complex [0.0 2.0]) 1]
+            @[(to :complex @[0.0 neg 2.0]) (neg 1)]
+        ]
+    ] "returns the sign of each numeric value" [
+        actual: sign input
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[5]
+            @[0]
+            @[(neg 3)]
+            @[2.5]
+            @[0.0]
+            @[(neg 1.7)]
+            @[3:4]
+            @[0:4]
+            @[(neg 3:4)]
+            @[(to :complex [1.0 2.0])]
+            @[(to :complex [0.0 0.0])]
+            @[(to :complex @[neg 1.0 2.0])]
+            @[(to :complex [0.0 2.0])]
+            @[(to :complex @[0.0 neg 2.0])]
+        ]
+    ] "returns a integer value" [
+        expects -> integer? sign input
+    ]
+]

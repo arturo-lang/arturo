@@ -1,0 +1,156 @@
+describe "pressure" [
+    lifetime.each [
+        pressureSet: [
+            1`Pa        1`atm       1`bar
+            1`pz        1`Ba        1`mmHg
+            1`psi       1`Torr
+
+            ; Other custom force units
+            ; (mass * length)/(time ^ 2)
+
+            1`N/m2      1`kgf/cm2   1`kg.km/km2.h2
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? pressureSet => pressure?
+    ]
+
+    it.async "performs arithmetic with scalars and compatible quantities" [
+        expects -> 3`Pa   = 2`Pa + 1
+        expects -> 3.5`Pa = 2`Pa + 1.5
+        expects -> 7.5`Pa = 5`Pa + 5:2
+
+        expects -> 1`Pa   = 2`Pa - 1
+        expects -> 0.5`Pa = 2`Pa - 1.5
+        expects -> 4.5`Pa = 5`Pa - 1:2
+
+        expects -> 30`Pa  = 15`Pa * 2
+        expects -> 7.5`Pa = 15`Pa // 2
+
+        expects -> 2`Pa   = 1`Pa + 1`Pa
+        expects -> 0`Pa   = 1`Pa - 1`Pa
+
+        expects -> 100001`Pa         = 1`Pa + 1`bar
+        expects -> (neg 99999`Pa)    = 1`Pa - 1`bar
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EPa 1`PPa (10 ^ 3)]
+            @[1`PPa 1`TPa (10 ^ 3)]
+            @[1`TPa 1`GPa (10 ^ 3)]
+            @[1`GPa 1`MPa (10 ^ 3)]
+            @[1`MPa 1`kPa (10 ^ 3)]
+            @[1`kPa 1`hPa 10]
+            @[1`hPa 1`daPa 10]
+            @[1`daPa 1`Pa 10]
+            @[1`Ebar 1`Pbar (10 ^ 3)]
+            @[1`Pbar 1`Tbar (10 ^ 3)]
+            @[1`Tbar 1`Gbar (10 ^ 3)]
+            @[1`Gbar 1`Mbar (10 ^ 3)]
+            @[1`Mbar 1`kbar (10 ^ 3)]
+            @[1`kbar 1`hbar 10]
+            @[1`hbar 1`dabar 10]
+            @[1`dabar 1`bar 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dPa 1`Pa 10]
+            @[1`cPa 1`dPa 10]
+            @[1`mPa 1`cPa 10]
+            @[1`uPa 1`mPa (10 ^ 3)]
+            @[1`nPa 1`uPa (10 ^ 3)]
+            @[1`pPa 1`nPa (10 ^ 3)]
+            @[1`fPa 1`pPa (10 ^ 3)]
+            @[1`aPa 1`fPa (10 ^ 3)]
+            @[1`dbar 1`bar 10]
+            @[1`cbar 1`dbar 10]
+            @[1`mbar 1`cbar 10]
+            @[1`ubar 1`mbar (10 ^ 3)]
+            @[1`nbar 1`ubar (10 ^ 3)]
+            @[1`pbar 1`nbar (10 ^ 3)]
+            @[1`fbar 1`pbar (10 ^ 3)]
+            @[1`abar 1`fbar (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`Pa  =   1`N/m2
+        expects -> 1`atm =   101325`Pa
+        expects -> 1`bar =   100000`Pa
+        expects -> 1`pz  =   1`kPa
+        expects -> 1`Ba  =   1`dyn/cm2
+
+        expects -> (~"|1`mmHg --> `Pa|") =   "133.3223684 Pa"
+        expects -> (~"|1`psi  --> `Pa|") =   "6894.757293 Pa"
+        expects -> (~"|1`Torr --> `Pa|") =   "133.3223684 Pa"
+    ]
+
+    it.async "converts compatible units during arithmetic" [
+        expects ->  6`Pa     =   12`N    /   2`m2
+        expects ->  1.1`bar  =   1`bar   +   10000`Pa
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? pressureSet => conforms? `Pa
+
+        expects -> every? pressureSet -> x -> not? conforms? x `m2
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 100000`Pa convert 1`bar `Pa
+        expects -> same? 100000`Pa 1`bar --> `Pa
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 100000`Pa in `Pa 1`bar
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? pressureSet -> x -> 'pressure = property x
+    ]
+
+    it.async "extracts the original magnitude" [
+        expects -> every? pressureSet -> x -> one? scalar x
+    ]
+
+    it.async "honors a custom unit definition" [
+        specify.symbol: "🌊" .describes: "Sea level's pressure" 'seaLevel 1`atm
+
+        expects -> "sea level's pressure" = to :string property 1`seaLevel
+        expects -> "1 🌊" = ~"|1`seaLevel|"
+        expects -> "31:2`🌊" = express 15.5`seaLevel
+        expects -> 1`atm     = 1`seaLevel --> `atm
+    ]
+
+    it.async "returns the original unit" [
+        expects -> `Pa  = units 100`Pa
+        expects -> `Ba   = units 100`Ba
+        expects -> `mmHg  = units 100`mmHg
+
+        expects -> `Pa <> units 100`N/m2
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `millimeterOfMercury `millimetersOfMercury ] => equal? & `mmHg
+        expects -> every? [ `poundPerSquareInch `poundsPerSquareInch ]   => equal? & `psi
+        expects -> every? [ `atmosphere `atmospheres ]   => equal? & `atm
+        expects -> every? [ `pascal `pascals ]   => equal? & `Pa
+        expects -> every? [ `barye `baryes ]     => equal? & `Ba
+        expects -> every? [ `torr `torrs ]       => equal? & `Torr
+
+        expects -> equal? `bars  `bar
+        expects -> equal? `pieze `pz
+    ]
+]

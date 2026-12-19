@@ -1,0 +1,110 @@
+describe "sub with :complex :complex" [
+    it.async "evaluates sub a b" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        expects -> (to :complex @[(neg 1.0) 1.0]) = (sub a b)
+    ]
+
+    it.async "evaluates sub b a" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        expects -> (to :complex @[1.0 (neg 1.0)]) = (sub b a)
+    ]
+
+    it.async "updates the operand in place with (sub 'a b)" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        (sub 'a b)
+        expects -> (to :complex @[(neg 1.0) 1.0]) = a
+    ]
+
+    it.async "updates the operand in place with sub 'a b" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        (sub 'a b)
+        sub 'a b
+        expects -> (to :complex @[(neg 3.0) 0.0]) = a
+    ]
+]
+
+describe "sub with :complex :rational" [
+    it.async "evaluates sub a b" [
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        expected: to :complex [0.4 2.0]
+        expects -> expected = (sub a b)
+    ]
+
+    it.async "rejects (sub b a)" [
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        expects -> throws? -> (sub b a)
+    ]
+
+    it.async "updates the operand in place with (sub 'a b)" [
+        expected: to :complex [0.4 2.0]
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        (sub 'a b)
+        expects -> a = expected
+    ]
+
+    it.async "rejects sub 'b a" [
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        (sub 'a b)
+        expects -> throws? -> sub 'b a
+    ]
+]
+
+describe "sub with :complex :quantity" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (sub 30`N to :complex [1 2])
+            -> (sub 30`W to :complex [1 2])
+            -> sub 30`N to :complex [1 2]
+            -> sub 30`W to :complex [1 2]
+            -> (sub (to :complex [1 2]) 30`N)
+            -> (sub (to :complex [1 2]) 30`W)
+            -> sub (to :complex [1 2]) 30`N
+            -> sub (to :complex [1 2]) 30`W
+        ] => throws?
+    ]
+
+    it.async "rejects (sub 'a to :complex [1 2])" [
+        a: 30`N
+        expects -> throws? -> (sub 'a to :complex [1 2])
+    ]
+
+    it.async "rejects (sub 'a 30`N)" [
+        a: to :complex [1 2]
+        expects -> throws? -> (sub 'a 30`N)
+    ]
+]
+
+describe "sub with :complex :color" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [1 2]
+        expects -> every? @[
+            -> (sub a #red)
+            -> (sub #red a)
+            -> sub a #red
+            -> sub #red a
+        ] => throws?
+    ]
+
+    it.async "rejects (sub 'a #red)" [
+        a: to :complex [1 2]
+        expects -> throws? -> (sub 'a #red)
+    ]
+
+    it.async "rejects 'a + to :complex [1 2]" [
+        a: #red
+        expects -> throws? -> 'a + to :complex [1 2]
+    ]
+
+    it.async "rejects sub 'a to :complex [1 2]" [
+        a: #red
+        expects -> throws? -> sub 'a to :complex [1 2]
+    ]
+]

@@ -1,0 +1,12 @@
+describe "normalize in-place" [
+    it.async "normalizes variables and path fields equivalently" [
+        input: "one/../two/../../three"
+        direct: new input
+        container: #[value: new input]
+
+        normalize 'direct
+        normalize 'container\value
+
+        expects -> direct = container\value
+    ]
+]

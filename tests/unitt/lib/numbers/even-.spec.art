@@ -1,0 +1,25 @@
+describe "even?" [
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[4]
+            @[(neg 4)]
+            @[0]
+        ]
+    ] "recognizes matching parity" [
+        expects -> even? input
+    ]
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[3]
+            @[(neg 3)]
+            @[(neg 1)]
+            @[(add (pow 2 70) 1)]
+            @[(neg add (pow 2 70) 1)]
+        ]
+    ] "rejects the opposite parity" [
+        expects -> not? even? input
+    ]
+]

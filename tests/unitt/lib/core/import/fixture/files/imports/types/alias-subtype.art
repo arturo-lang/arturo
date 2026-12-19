@@ -1,0 +1,5 @@
+import ./"places.art"!
+import.as: #[coords: :point] ./"points.art"!
+define :spot is :coords [z :integer]
+spot: to :spot [1 2 3]
+#[matchesPoint: point? spot matchesPlace: place? spot]

@@ -1,0 +1,44 @@
+describe "angle" [
+    lifetime.each [
+        angleSet: [
+
+            1`rad       1`deg       1`grad
+            1`arcmin    1`arcsec
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? angleSet => angle?
+
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? angleSet => conforms? `deg
+
+        expects -> every? angleSet -> x -> not? conforms? x `degC
+
+
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? angleSet -> x -> 'angle = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `radian `radians ] => equal? & `rad
+        expects -> every? [ `degree `degrees ] => equal? & `deg
+        expects -> every? [ `gradian `gradians ] => equal? & `grad
+        expects -> every? [ `arcminute `arcminutes ] => equal? & `arcmin
+        expects -> every? [ `arcsecond `arcseconds ] => equal? & `arcsec
+    ]
+
+    it.async.cases: #[
+        args: [angle divisor]
+        rows: [[1`deg 180] [1`grad 200] [1`arcmin 10800] [1`arcsec 648000]]
+    ] "converts angular units to radians within rounding tolerance" [
+        radians: scalar convert angle `rad
+        expects -> 0.0000001 > abs radians - (pi / divisor)
+    ]
+]

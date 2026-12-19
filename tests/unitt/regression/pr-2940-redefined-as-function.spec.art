@@ -1,0 +1,19 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2940
+; Verify values can be redefined as functions.
+
+describe "PR-2940: values can be redefined as functions" [
+    it "calls functions redefined from values" [
+        a: "some text"
+        b: [1 2 3]
+        c: 1
+        d: 3.5
+        result: do [
+            a: function [x][x + 1]
+            b: function [x][x + 1]
+            c: function [x][x + 1]
+            d: function [x][x + 1]
+            @[(a 1) (b 2) (c 3) (d 4)]
+        ]
+        expects -> result = [2 3 4 5]
+    ]
+]

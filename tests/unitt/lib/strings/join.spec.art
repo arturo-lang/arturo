@@ -1,0 +1,57 @@
+describe "join.words" [
+
+    it.async "separates elements with spaces" [
+        expects -> equal? "a b c" join.words ["a", "b", "c"]
+    ]
+
+    it.async "matches join.with: ' ' separator" [
+        data: ["hello", "world"]
+        expects -> equal? (join.words data) (join.with: ' ' data)
+    ]
+
+    it.async "returns an empty string for an empty block" [
+        expects -> equal? "" join.words []
+    ]
+
+]
+
+describe "join.lines" [
+
+    it.async "join with lines separates words by \\n" [
+        expects -> equal? "a\nb\nc" join.lines ["a", "b", "c"]
+    ]
+
+    it.async "matches join.with: '\\n' separator" [
+        data: ["hello", "world"]
+        expects -> equal? (join.lines data) (join.with: '\n' data)
+    ]
+
+    it.async "returns an empty string for an empty block" [
+        expects -> equal? "" join.lines []
+    ]
+
+]
+
+describe "join in place" [
+    it.async "joins a block through a path" [
+        blk: ["one" "two" "three"]
+
+        direct: new blk
+        nested: #[sample: new blk]
+
+        join 'direct
+        join 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "joins path segments through a path" [
+        blk: ["one" "two" "three"]
+
+        direct: new blk
+        nested: #[sample: new blk]
+
+        join.path 'direct
+        join.path 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]

@@ -1,0 +1,138 @@
+describe "to :symbol" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :symbol input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [spelling]
+        rows: [
+            ["=>"] ["->"] ["!"] ["!!"] ["\\"] ["\\\\"]
+            ["|"] ["|-"] ["|="] [":"] ["::"] ["||"]
+            ["<|"] ["|>"] ["<|>"]
+        ]
+    ] "converts symbols whose literal syntax has a special meaning" [
+        result: to :symbol spelling
+        expects -> symbol? result
+        expects -> (to :string result) = spelling
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["<=" [<=]]
+            @["<=>" [<=>]]
+            @["<<=" [<<=]]
+            @["=>>" [=>>]]
+            @["<<=>>" [<<=>>]]
+            @["<-" [<-]]
+            @["<->" [<->]]
+            @["<<-" [<<-]]
+            @["->>" [->>]]
+            @["<<->>" [<<->>]]
+            @["-<" [-<]]
+            @[">-" [>-]]
+            @[">-<" [>-<]]
+            @["-<<" [-<<]]
+            @[">>-" [>>-]]
+            @[">>-<<" [>>-<<]]
+            @["<<" [<<]]
+            @[">>" [>>]]
+            @["<<<" [<<<]]
+            @[">>>" [>>>]]
+            @["<--" [<--]]
+            @["-->" [-->]]
+            @["<-->" [<-->]]
+            @["<==" [<==]]
+            @["==>" [==>]]
+            @["<==>" [<==>]]
+            @["<~" [<~]]
+            @["~>" [~>]]
+            @["<~>" [<~>]]
+            @["=<" [=<]]
+            @[">=" [>=]]
+            @["<>" [<>]]
+            @["<:" [<:]]
+            @["-:" [-:]]
+            @[">:" [>:]]
+            @["~" [~]]
+            @["?" [?]]
+            @["??" [??]]
+            @["@" [@]]
+            @["#" [#]]
+            @["##" [##]]
+            @["###" [###]]
+            @["####" [####]]
+            @["#####" [#####]]
+            @["######" [######]]
+            @["$" [$]]
+            @["%" [%]]
+            @["^" [^]]
+            @["&" [&]]
+            @["*" [*]]
+            @["**" [**]]
+            @["-" [-]]
+            @["--" [--]]
+            @["=" [=]]
+            @["==" [==]]
+            @["=~" [=~]]
+            @["+" [+]]
+            @["++" [++]]
+            @["<" [<]]
+            @[">" [>]]
+            @["/" [/]]
+            @["/%" [/%]]
+            @["//" [//]]
+            @[".." [..]]
+            @["..." [...]]
+            @["./" [./]]
+            @[":=" [:=]]
+            @["∅" [∅]]
+            @["∞" [∞]]
+            @["∑" [∑]]
+            @["∏" [∏]]
+            @["∩" [∩]]
+            @["∪" [∪]]
+            @["⊂" [⊂]]
+            @["⊃" [⊃]]
+            @["⊆" [⊆]]
+            @["⊇" [⊇]]
+            @["∈" [∈]]
+            @["∉" [∉]]
+            @["∧" [∧]]
+            @["∨" [∨]]
+            @["⊻" [⊻]]
+            @["⊼" [⊼]]
+            @["¬" [¬]]
+        ]
+    ] "converts a string to its symbol" [
+        expects -> symbol? first expected
+        expects -> equal? (to :symbol input)
+            first expected
+    ]
+
+]
+
+describe "to :symbol identity" [
+    it.async "preserves a :symbol value" [
+        original: first [+]
+        converted: to :symbol original
+        expects -> (type converted) = :symbol
+        expects -> converted = original
+    ]
+]

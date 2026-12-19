@@ -1,0 +1,2 @@
+data: [hello world words [split words]]
+code: [32 21 113 185 30 2 224]

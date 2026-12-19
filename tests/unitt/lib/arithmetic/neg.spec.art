@@ -1,0 +1,105 @@
+describe "neg" [
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[5 (0 - 5)]
+            @[1 (0 - 1)]
+            @[(0 - 1) 1]
+            @[0 0]
+        ]
+    ] "evaluates integer operands" [
+        value: neg input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[5.5 (0.0 - 5.5)]
+            @[1.0 (0.0 - 1.0)]
+            @[0.125 (0.0 - 0.125)]
+        ]
+    ] "evaluates floating-point operands" [
+        value: neg input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[(to :complex [5 2]) (to :complex @[(0 - 5) (0 - 2)])]
+            @[(to :complex [1.5 2]) (to :complex @[(0 - 1.5) (0 - 2)])]
+            @[(to :complex [0 2]) (to :complex @[0 (0 - 2)])]
+            @[(to :complex @[(0 - 1) 2]) (to :complex @[1 (0 - 2)])]
+        ]
+    ] "updates the real and imaginary components as expected" [
+        value: neg input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[3:5 (0 - 3:5)]
+            @[0:2 0:1]
+            @[(to :rational @[(0 - 1) 2]) 1:2]
+            @[(to :rational @[1 (0 - 2)]) 1:2]
+        ]
+    ] "evaluates rational operands" [
+        value: neg input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[20`N "-20 N"]
+            @[20`W "-20 W"]
+            @[20`m "-20 m"]
+            @[20`cm "-20 cm"]
+        ]
+    ] "preserves quantity units" [
+        value: to :string neg input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[20`N (0 - 20)]
+            @[20`W (0 - 20)]
+            @[20`m (0 - 20)]
+            @[20`cm (0 - 20)]
+        ]
+    ] "returns the expected quantity magnitude" [
+        value: neg input
+        expects -> expected = value
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[4 (0 - 4)]
+            @[(to :complex [1 2]) (to :complex @[(0 - 1) (0 - 2)])]
+            @[3:5 (0 - 3:5)]
+        ]
+    ] "updates a variable in place" [
+        value: input
+        neg 'value
+        expects -> expected = value
+    ]
+
+    it.async "updates a floating-point variable in place" [
+        value: 4.6
+        neg 'value
+        expects -> (abs value - (0 - 4.6)) < 0.000001
+    ]
+]
+
+describe "neg at big-number boundaries" [
+    it.async "promotes the negation of the signed minimum in place" [
+        smallest: sub (neg 9223372036854775807) 1
+        neg 'smallest
+        expects -> 9223372036854775808 = smallest
+    ]
+]

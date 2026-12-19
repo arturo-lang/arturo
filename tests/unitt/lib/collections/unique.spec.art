@@ -1,0 +1,53 @@
+describe "unique" [
+    it.async "keeps the first occurrence of each block element" [
+        expects -> [1 2 4 3] = unique [1 2 4 1 3 2]
+    ]
+
+    it.async "keeps the first occurrence of each character" [
+        expects -> "helo wrd" = unique "hellllo wooooorrrrld"
+    ]
+
+    it.async "removes duplicate block elements in place" [
+        input: [1 2 4 1 3 2]
+        unique 'input
+        expects -> [1 2 4 3] = input
+    ]
+
+    it.async "removes duplicate characters in place" [
+        input: "hellllo wooooorrrrld"
+        unique 'input
+        expects -> "helo wrd" = input
+    ]
+
+    it.async "removes duplicates from a nested block through a path" [
+        input: #[value: [1 2 2 [3 3 4 4] 1 2 [3 4]]]
+        unique 'input\value
+        expects -> [1 2 [3 3 4 4] [3 4]] = input\value
+    ]
+
+    it.async "removes duplicate characters through a path" [
+        input: #[value: "hellllo wooooorrrrld"]
+        unique 'input\value
+        expects -> "helo wrd" = input\value
+    ]
+]
+
+describe "unique.id" [
+    it.async "preserves the supplied prefix" [
+        expects -> prefix? (unique.id "art-") "art-"
+    ]
+
+    it.async "appends characters to the supplied prefix" [
+        expects -> 4 < size unique.id "art-"
+    ]
+
+    it.async "rejects a block as an identifier prefix" [
+        expects -> throws? [unique.id [1 2 1]]
+    ]
+
+    it.async "leaves the prefix unchanged when passed by reference" [
+        input: "art-"
+        discard unique.id 'input
+        expects -> "art-" = input
+    ]
+]

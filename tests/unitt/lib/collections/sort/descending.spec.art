@@ -1,0 +1,31 @@
+describe "sort.descending" [
+
+    it.async "sorts :block in descending order" [
+        expects -> [5 4 3 2 1] = sort.descending [5 2 3 1 4]
+    ]
+
+    it.async "sorts [:string] in descending order" [
+        expects -> ["nim" "c" "arturo"] = sort.descending ["c" "nim" "arturo"]
+    ]
+
+    it.async "also sorts :block in-place" [
+        arr: [5 2 3 1 4]
+        sort.descending 'arr
+        expects -> [5 4 3 2 1] = arr
+    ]
+
+    it.async "sorts :dictionary by values in descending order" [
+        example: #[ langc: "C" art: "Arturo" nim: "Nim" coffee: "CoffeeScript" ]
+        expected: (#[nim: "Nim" langc: "C" coffee: "CoffeeScript" art: "Arturo" ])
+
+        expects -> expected = sort.descending example
+    ]
+
+    it.async "sorts a dictionary in-place in descending order" [
+        example: #[ langc: "C" art: "Arturo" nim: "Nim" coffee: "CoffeeScript" ]
+        expected: (#[nim: "Nim" langc: "C" coffee: "CoffeeScript" art: "Arturo" ])
+
+        sort.descending 'example
+        expects -> expected = example 
+    ]
+]

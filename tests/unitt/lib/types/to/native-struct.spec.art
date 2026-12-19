@@ -1,0 +1,46 @@
+describe "to with native structs" [
+    define :nativeBytePair [a :u8 b :u8]
+    define :nativeBasePoint [x :i32 y :i32]
+    define :nativeDerivedPoint is :nativeBasePoint [z :i32]
+    define :nativePacketHeader [magic :u32 version :u16 sizes [2 :u16]]
+
+    it.async "reads a native struct from bytes" [
+        actual: to :nativeBytePair to :binary [1 0 0 0 2 0]
+        expected: to :nativeBytePair [1 0]
+        expects -> expected = actual
+    ]
+
+    it.async "reads multiple consecutive native structs" [
+        actual: to [:nativeBytePair] to :binary [1 0 0 0 2 0]
+        expected: map [[1 0] [0 0] [2 0]] 'fields -> to :nativeBytePair fields
+        expects -> expected = actual
+    ]
+
+    it.async "writes the declared fields of a native struct as bytes" [
+        value: to :nativeBytePair [7 8]
+        expects -> (to :binary [7 8]) = to.as: :nativeBytePair :binary value
+    ]
+
+    it.async "includes inherited fields in the encoded size" [
+        value: to :nativeDerivedPoint [1 2 3]
+        expects -> 12 = size to.as: :nativeDerivedPoint :binary value
+    ]
+
+    it.async "preserves inherited field values across a binary round trip" [
+        expected: to :nativeDerivedPoint [1 2 3]
+        bytes: to.as: :nativeDerivedPoint :binary expected
+        expects -> expected = to :nativeDerivedPoint bytes
+    ]
+
+    it.async "encodes each struct field using the selected byte order" [
+        header: to :nativePacketHeader [305419896 258 [1 2]]
+        actual: to.big.as: :nativePacketHeader :binary header
+        expects -> (to :binary [18 52 86 120 1 2 0 1 0 2 0 0]) = actual
+    ]
+
+    it.async "preserves native array fields across a big-endian round trip" [
+        expected: to :nativePacketHeader [305419896 258 [1 2]]
+        bytes: to.big.as: :nativePacketHeader :binary expected
+        expects -> expected = to.big :nativePacketHeader bytes
+    ]
+]

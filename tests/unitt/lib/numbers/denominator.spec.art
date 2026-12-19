@@ -1,0 +1,5 @@
+describe "denominator at big-number boundaries" [
+    it.async "keeps the denominator positive after a negative rational power" [
+        expects -> 3 = denominator pow (neg 3:4) (neg 1)
+    ]
+]

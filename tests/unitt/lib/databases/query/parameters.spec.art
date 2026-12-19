@@ -1,0 +1,71 @@
+describe "query parameter binding" [
+    lifetime.each [
+        db: connect ":memory:"
+        query db "CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, age INTEGER, score REAL, data BLOB)"
+        resume disconnect db
+    ]
+
+    it.async "returns the inserted row ID with positional bindings" [
+        actual: query.id db.with: @["John" 34 1.5 null] "INSERT INTO users(name, age, score, data) VALUES (?, ?, ?, ?)"
+        expects -> 1 = actual
+    ]
+
+    it.async "returns the inserted row ID with named bindings" [
+        query db "INSERT INTO users(name) VALUES ('John')"
+        actual: query.id db.with: #[name: "Jane" age: 9] "INSERT INTO users(name, age) VALUES (:name, :age)"
+        expects -> 2 = actual
+    ]
+
+    it.async "binds an integer in a comparison" [
+        query.script db "INSERT INTO users(name, age) VALUES ('John', 34); INSERT INTO users(name, age) VALUES ('Jane', 9);"
+        expects -> [[1]] = query db.with:[30] "SELECT id FROM users WHERE age > ?"
+    ]
+
+    it.async "binds a logical value in a comparison" [
+        query.script db "INSERT INTO users(name, age) VALUES ('John', 34); INSERT INTO users(name, age) VALUES ('Jane', 9);"
+        expects -> [[2]] = query db.with:@[true] "SELECT id FROM users WHERE age < 10 = ?"
+    ]
+
+    it.async "does not interpret a question mark inside a quoted string as a placeholder" [
+        expects -> "?" = query.value db "SELECT '?'"
+    ]
+
+    it.async "binds a real placeholder after a quoted question mark" [
+        expects -> ["?" "x"] = query.first db.with:["x"] "SELECT '?', ?"
+    ]
+
+    it.async "binds named parameters with at-sign and dollar prefixes" [
+        expects -> 3 = query.value db.with:#[a: 1 b: 2] "SELECT @a + $b"
+    ]
+
+    it.async "preserves a binary value across a bound insert and select" [
+        input: to :binary "hello"
+        query db.with:@[input] "INSERT INTO users(data) VALUES (?)"
+        expects -> input = query.value db "SELECT data FROM users"
+    ]
+
+    it.async "preserves floating-point and integer bound values" [
+        query db.with:[2.5 7] "INSERT INTO users(score, age) VALUES (?, ?)"
+        expects -> [2.5 7] = query.first db "SELECT score, age FROM users"
+    ]
+
+    it.async.cases: #[
+        args: [column expected]
+        rows: [["data" :binary] ["score" :floating] ["age" :integer]]
+    ] "preserves the type of a stored bound value" [
+        blob: to :binary "hello"
+        query db.with:@[blob 2.5 7] "INSERT INTO users(data, score, age) VALUES (?, ?, ?)"
+        actual: query.value db ~"SELECT |column| FROM users"
+        expects -> expected = type actual
+    ]
+
+    it.async "binds dates using an ISO timestamp" [
+        day: to :date .format:"yyyy-MM-dd" "2024-02-29"
+        expects -> "2024-02-29T00:00:00" = query.value db.with:@[day] "SELECT substr(?, 1, 19)"
+    ]
+
+    it.async "binds dates in a form SQLite can parse" [
+        day: to :date .format:"yyyy-MM-dd" "2024-02-29"
+        expects -> not? null? query.value db.with:@[day] "SELECT julianday(?)"
+    ]
+]

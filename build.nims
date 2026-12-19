@@ -386,12 +386,17 @@ proc buildDocs*() =
     genDocs.exec()
     genIndex.exec()
 
-proc performTests*(binary: string): bool =
+proc performTests*(binary: string, web = false): bool =
     result = true
 
     showHeader "test"
     try:
-        exec fmt"{binary} ./tools/tester.art"
+        let interpreter = quoteShell(absolutePath(binary))
+        if web:
+            exec fmt"{interpreter} ./tools/tester.art --web"
+        else:
+            putEnv("UNITT_SNAPSHOT_DIR", "tests/unitt")
+            exec fmt"unitt --binary={interpreter} --output failures"
     except:
         return false
 
@@ -606,6 +611,7 @@ cmd test, "Run test suite":
     ## test:
     ##     Runs test suite
     ##
+    ##     --web -w                     runs Web tests with the existing JS build
     ##     --using -u: arturo           runs with the given binary
     ##     --help
 
@@ -616,8 +622,8 @@ cmd test, "Run test suite":
             global: paths.targetBin/binary
         )
 
-    unless paths.global.performTests():
-        quit paths.local.performTests().toErrorCode
+    let interpreter = if fileExists(paths.local): paths.local else: paths.global
+    quit interpreter.performTests(web=args.hasFlag("web", "w")).toErrorCode
 
 cmd benchmark, "Run benchmark suite":
     ## benchmark:

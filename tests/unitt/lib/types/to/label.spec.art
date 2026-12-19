@@ -1,0 +1,37 @@
+describe "to :label" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :label input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async ":string => :label" [
+        expects -> equal? 
+            first [example:] 
+            to :label "example"
+    ]
+
+]
+
+describe "to :label identity" [
+    it.async "preserves a :label value" [
+        original: first [example:]
+        converted: to :label original
+        expects -> (type converted) = :label
+        expects -> converted = original
+    ]
+]

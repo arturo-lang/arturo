@@ -1,0 +1,67 @@
+describe "to :logical" [
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["block" [1 2]]
+            @["char" 'x']
+            @["complex" (to :complex [1 2])]
+            @["rational" 1:2]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :logical input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0.0 false]
+            @[1.0 true]
+            @[(neg 1.0) true]
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :logical input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[0 false]
+            @[1 true]
+            @[(neg 1) true]
+            @[(random 1 1000) true]
+            @[(random neg 1000 neg 1) true]
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :logical input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[true true]
+            @[false false]
+            @[maybe maybe]
+        ]
+    ] "from :logical" [
+        expects -> equal? expected (to :logical input)
+    ]
+
+    it.async "from :null" [
+        expects -> equal? (false) (to :logical null)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["true" true]
+            @["false" false]
+            @["maybe" maybe]
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :logical input)
+    ]
+]

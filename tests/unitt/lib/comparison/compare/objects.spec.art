@@ -1,0 +1,52 @@
+describe "compare on objects" [
+    lifetime.each.scratch []
+
+    it "orders :object" [
+        define :person [
+            init: method [name, age][
+                this\name: capitalize name
+                this\age: age
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|"
+            ]
+            compare: method [that][
+                if this\age > that\age -> return 1
+                if this\age = that\age -> return 0
+                if this\age < that\age -> return neg 1
+            ]
+        ]
+
+        define :student is :person [
+            init: method [name, age, id][
+                this\name: capitalize name
+                this\age: age
+                this\id: id
+            ]
+            string: method [][
+                render "NAME: |this\name|, AGE: |this\age|, ID: |this\id|"
+            ]
+        ]
+
+        a: to :person ["John" 16]
+        b: to :student ["Jane" 16 100]
+        c: to :person ["John" 15]
+        d: to :student ["Jane" 16 100]
+        expects -> 0 = compare a b
+        expects -> 0 = compare b a
+        expects -> (neg 1) = compare c d
+        expects -> 1 = compare d c
+    ]
+
+    it "orders :store" [
+        sharedPath: join.path @[dir "shared.art"]
+        a: store.native sharedPath
+        a\name: "John" a\surname: "Doe"
+        b: store.native sharedPath
+        b\name: "John" b\surname: "Doe"
+
+        expects -> 0 = compare a a
+        expects -> 0 = compare a b
+        expects -> 0 = compare b a
+    ]
+]

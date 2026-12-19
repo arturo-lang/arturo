@@ -1,0 +1,78 @@
+describe "capacitance" [
+    lifetime.each [
+        capacitanceSet: [
+
+            1`F
+
+            ; Other custom capacitance units
+            ; charge / potential
+
+            1`C/V
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? capacitanceSet => capacitance?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EF 1`PF (10 ^ 3)]
+            @[1`PF 1`TF (10 ^ 3)]
+            @[1`TF 1`GF (10 ^ 3)]
+            @[1`GF 1`MF (10 ^ 3)]
+            @[1`MF 1`kF (10 ^ 3)]
+            @[1`kF 1`hF 10]
+            @[1`hF 1`daF 10]
+            @[1`daF 1`F 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dF 1`F 10]
+            @[1`cF 1`dF 10]
+            @[1`mF 1`cF 10]
+            @[1`uF 1`mF (10 ^ 3)]
+            @[1`nF 1`uF (10 ^ 3)]
+            @[1`pF 1`nF (10 ^ 3)]
+            @[1`fF 1`pF (10 ^ 3)]
+            @[1`aF 1`fF (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`F   =   1`C/V
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? capacitanceSet => conforms? `F
+
+        expects -> every? capacitanceSet -> x -> not? conforms? x `A
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`F convert 1`C/V `F
+        expects -> same? 1`F 1`C/V --> `F
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`F in `F 1`C/V
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? capacitanceSet -> x -> 'capacitance = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `farad `farads ] => equal? & `F
+    ]
+]

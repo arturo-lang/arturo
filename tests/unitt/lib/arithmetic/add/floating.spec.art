@@ -1,0 +1,140 @@
+describe "add with :floating :floating" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1.0 1.0 2]
+            @[1.0 1.0 2.0]
+            @[1.5 2.5 4]
+            @[2.5 1.5 4]
+            @[1.5 2.5 4.0]
+            @[2.5 1.5 4.0]
+            @[1.5 (neg 1.5) 0]
+            @[(neg 1.5) 1.5 0]
+        ]
+    ] "adds with add" [
+        actual: add left right
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 2.5 add 'a 1.5 a] [4.0]]
+            [[a: 2.5 add 'a 1.5 (add 'a 1.5) a] [5.5]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "add with :floating :complex" [
+    it.async "evaluates add a 1.5" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = (add a 1.5)
+    ]
+
+    it.async "evaluates add 1.5 a" [
+        a: to :complex [1 2]
+        expects -> (to :complex [2.5 2.0]) = (add 1.5 a)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :complex [1 2] (add 'a 1.5) a] [(to :complex [2.5 2.0])]]
+            [[a: to :complex [1 2] (add 'a 1.5) add 'a 1.5 a] [(to :complex [4 2.0])]]
+            [[a: 1.5 (add 'a to :complex [1 2]) a] [(to :complex [2.5 2.0])]]
+            [[a: 1.5 add 'a to :complex [1 2] a] [(to :complex [2.5 2.0])]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "add with :floating :rational" [
+    it.async "evaluates add a 0.5" [
+        a: to :rational [3 5]
+        expected: to :rational [11 10]
+        expects -> expected = (add a 0.5)
+    ]
+
+    it.async "evaluates add 0.5 a" [
+        a: to :rational [3 5]
+        expected: to :rational [11 10]
+        expects -> expected = (add 0.5 a)
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: to :rational [3 5] (add 'a 0.5) a] [to :rational [11 10]]]
+            [[a: to :rational [3 5] (add 'a 0.5) add 'a 1.0 a] [to :rational [21 10]]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "add with :floating :quantity" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[30`N 5.5 35.5]
+            @[30`W 5.5 35.5]
+            @[30`N 5.5 35.5`N]
+            @[30`W 5.5 35.5`W]
+        ]
+    ] "adds with add" [
+        actual: add left right
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 30`N, (add 'a 5.5) a] [35.5`N]]
+            [[a: 30`N, (add 'a 5.5) a] [35.5]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async "rejects (add 5.5 30`N)" [
+        expects -> throws? -> (add 5.5 30`N)
+    ]
+
+    it.async "rejects (add 'a 30`N)" [
+        a: 5.5
+        expects -> throws? -> (add 'a 30`N)
+    ]
+]
+
+describe "add with :floating :color" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> (add 1.5 #red)
+            -> (add #red 1.5)
+            -> add 1.5 #red
+            -> add #red 1.5
+        ] => throws?
+    ]
+
+    it.async "rejects add 'a #red, (add 'a #red), add 'b 1.5, add (add 'b 1.5)" [
+        a: 1.5
+        b: #red
+        expects -> every? @[
+            -> add 'a #red
+            -> (add 'a #red)
+            -> add 'b 1.5
+            -> add (add 'b 1.5)
+        ] => throws?
+    ]
+]

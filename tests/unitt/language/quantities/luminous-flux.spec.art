@@ -1,0 +1,78 @@
+describe "luminousFlux" [
+    lifetime.each [
+        luminousFluxSet: [
+
+            1`lm
+
+            ; Other custom luminousFlux units
+            ; luminosity * solid angle
+
+            1`cd.sr
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? luminousFluxSet => luminousFlux?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Elm 1`Plm (10 ^ 3)]
+            @[1`Plm 1`Tlm (10 ^ 3)]
+            @[1`Tlm 1`Glm (10 ^ 3)]
+            @[1`Glm 1`Mlm (10 ^ 3)]
+            @[1`Mlm 1`klm (10 ^ 3)]
+            @[1`klm 1`hlm 10]
+            @[1`hlm 1`dalm 10]
+            @[1`dalm 1`lm 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dlm 1`lm 10]
+            @[1`clm 1`dlm 10]
+            @[1`mlm 1`clm 10]
+            @[1`ulm 1`mlm (10 ^ 3)]
+            @[1`nlm 1`ulm (10 ^ 3)]
+            @[1`plm 1`nlm (10 ^ 3)]
+            @[1`flm 1`plm (10 ^ 3)]
+            @[1`alm 1`flm (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`lm   =   1`cd.sr
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? luminousFluxSet => conforms? `lm
+
+        expects -> every? luminousFluxSet -> x -> not? conforms? x `kph
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`lm convert 1`cd.sr `lm
+        expects -> same? 1`lm 1`cd.sr --> `lm
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`lm in `lm 1`cd.sr
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? luminousFluxSet -> x -> "luminous flux" = to :string property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `lumen `lumens ] => equal? & `lm
+    ]
+]

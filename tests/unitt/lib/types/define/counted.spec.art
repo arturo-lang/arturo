@@ -1,0 +1,23 @@
+describe "define with counted block fields" [
+    it.async "validates a declared field" [
+        define :pair [label :string values [2 :integer]]
+        pair: to :pair ["ab" [1 2]]
+
+        expects -> pair\label = "ab"
+        expects -> pair\values = [1 2]
+        expects -> error? try [to :pair ["ab" [1 2 3]]]
+    ]
+]
+
+describe "empty typed blocks in fields" [
+    it.async "accepts an empty block in a variable-length field" [
+        define :basket [owner :string items [:string]]
+        basket: to :basket ["ann" []]
+        expects -> [] = basket\items
+    ]
+
+    it.async "rejects an invalid element in a variable-length field" [
+        define :basket [owner :string items [:string]]
+        expects -> error? try [to :basket ["ann" [1]]]
+    ]
+]

@@ -1,0 +1,9 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2931
+; Arrange handles items shorter than its parameter list.
+
+describe "PR-2931: arrange handles items shorter than its parameter list" [
+    it "arrange handles items shorter than its parameter list" [
+        expects -> equal? arrange [[1]] [a b] [a] []
+        expects -> equal? arrange [3 1 2 4] [a b] [b] [[3 1] [2 4]]
+    ]
+]

@@ -1,0 +1,43 @@
+runDatabaseStoreScript: function [script source][
+    write source script
+    strip execute ~{"|sys\binary|" --colorless "|script|"}
+]
+
+describe "store.db persistence" [
+    lifetime.each.scratch []
+
+    it.async "persists scalars and blocks across process exits" [
+        location: write.json.compact (join.path @[dir "store"]) null
+        script: join.path @[dir "store.art"]
+        discard runDatabaseStoreScript script ~{
+            data: store.db |location|
+            data\name: "John"
+            data\age: 34
+            data\tags: ["one" "two"]
+        }
+        actual: runDatabaseStoreScript script ~{
+            data: store.db |location|
+            print [data\name data\age data\tags]
+        }
+        expects -> "John 34 [one two]" = actual
+    ]
+
+    it.async "updates a stored key without changing an existing key" [
+        location: write.json.compact (join.path @[dir "store"]) null
+        script: join.path @[dir "store.art"]
+        discard runDatabaseStoreScript script ~{
+            data: store.db |location|
+            data\name: "John"
+            data\age: 34
+        }
+        discard runDatabaseStoreScript script ~{
+            data: store.db |location|
+            data\name: "Jane"
+        }
+        actual: runDatabaseStoreScript script ~{
+            data: store.db |location|
+            print [data\name data\age]
+        }
+        expects -> "Jane 34" = actual
+    ]
+]

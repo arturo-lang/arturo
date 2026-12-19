@@ -1,0 +1,11 @@
+describe "dictionary.raw" [
+    it.async "rejects an entry without a value" [
+        expects -> throws? [dictionary.raw [a 1 b]]
+    ]
+
+    it.async "reads alternating keys and values" [
+        actual: dictionary.raw [a 1 b 2]
+        expected: #[a: 1 b: 2]
+        expects -> expected = actual
+    ]
+]

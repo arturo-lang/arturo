@@ -1,2 +1,0 @@
-got: execute "arturo --colorless filenotthere.art"
-print got

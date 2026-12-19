@@ -1,0 +1,74 @@
+describe "to :char boundaries" [
+    it.async "checks numeric character bounds" [
+        expects -> (to :char 955) = 'λ'
+        expects -> (to :char 955.0) = 'λ'
+        expects -> (to :integer to :char 0) = 0
+        expects -> (to :integer to :char 1114111) = 1114111
+        expects -> throws? [to :char neg 1]
+        expects -> throws? [to :char 1114112]
+        expects -> throws? [to :char 99999999999999999999]
+    ]
+
+]
+
+describe "to :char" [
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            @[[1 2]] @[true] @[null] @[1:2] @[1.2.3] @[:integer]
+        ]
+    ] "rejects unsupported source types" [
+        error: try [to :char input]
+        expects -> error? error
+        expects -> error\kind = conversionError
+    ]
+
+    it.async "from :char" [
+        expects -> (to :char 'λ') = 'λ'
+    ]
+
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["complex" (to :complex [1 2])]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :char input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[75.0 'K']
+            @[50.0 '2']
+        ]
+    ] "from :floating" [
+        expects -> equal? expected (to :char input)
+    ]
+
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @[75 'K']
+            @[1000 'Ϩ']
+        ]
+    ] "from :integer" [
+        expects -> equal? expected (to :char input)
+    ]
+
+    
+    it.async.cases: #[
+        args: [input expected]
+        rows: @[
+            @["K" 'K']
+            @["Ϩ" 'Ϩ']
+        ]
+    ] "from :string" [
+        expects -> equal? expected (to :char input)
+    ]
+
+
+]

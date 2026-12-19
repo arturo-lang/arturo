@@ -1,0 +1,154 @@
+import relative {../../commons/functions}!
+
+; NOTE: Prepend is very similar to append, but notice we don't test magic-methods,
+; since prepend has no such feature.
+
+
+describe "Generic testing" [
+
+    it.async "keeps order when prepending" [
+        expects -> ["a" "b" "c" "d"] = prepend ["b" "c" "d"] ["a"]
+        expects -> ["b" "c" "d" "a"] = prepend ["c" "d" "a"] ["b"]
+        expects -> ["a" "b" "c" "d"] <> prepend ["a" "b" "c"] ["d"]
+    ]
+
+]
+
+describe "Test :binary operations" [
+
+    integers: [0 1]
+    binaries: map integers 'x -> to :binary x
+
+    it.async ":binary ++ :binary results in :binary" [
+        loop permutate.repeated new binaries 'entries [
+            a: first entries
+            b: last entries
+            expects -> binary? prepend b a
+        ]
+    ]
+
+    it.async ":binary ++ :binary | prepend 00 01 = 01 00" [
+        [a b]: new binaries
+        correct: to :binary [1 0]
+        expects -> correct = prepend a b
+    ]
+
+    it.async ":binary ++ :integer | prepend 00 01 = 01 00" [
+        a: first new binaries
+        b: 1
+        correct: to :binary [1 0]
+        expects -> correct = prepend a b
+    ]
+
+    it.async ":binary ++ :binary | in-place has the same behavior" [
+        [a b]: new binaries
+
+        [ref inp]: inplaceEquivalence (a) 'prepend @[b]
+        expects -> ref = inp
+    ]
+
+    it.async ":binary ++ :integer | in-place has the same behavior" [
+        [a]: first new binaries
+        b: 1
+
+        [reference inplaced pathInplaced]: fullInplaceEquivalence (a) 'prepend @[b]
+        expects -> reference = inplaced
+        expects -> inplaced  = pathInplaced
+    ]
+
+]
+
+describe "Test :string operations" [
+
+    it.async "prepending strings produces expected result" [
+        expects -> "Arturo" = prepend "uro" "Art"
+        expects -> "Arturo" = prepend 'o' "Artur"
+        expects -> "Arturo" = prepend "rturo" 'A'
+    ]
+
+    it.async "prepending characters yields strings" [
+        expects -> string? prepend 'H' 'i'
+        expects -> string? prepend 'H' "igh"
+        expects -> string? prepend "Ph" 'i'
+        expects -> equal? prepend "Artur" 'o' prepend "Artur" 'o'
+    ]
+
+    it.async "string in-place properties" [
+        [reference inplaced pathInplaced]: fullInplaceEquivalence "Art" 'prepend ["uro"]
+        expects -> reference = inplaced
+        expects -> inplaced = pathInplaced
+
+        [reference inplaced pathInplaced]: fullInplaceEquivalence "Artur" 'prepend ['o']
+        expects -> reference = inplaced
+        expects -> inplaced = pathInplaced
+
+        [reference inplaced pathInplaced]: fullInplaceEquivalence 'H' 'prepend ['i']
+        expects -> reference = inplaced
+        expects -> inplaced = pathInplaced
+    ]
+
+    it.async "joins two characters into a string" [
+        expects -> "ba" = prepend 'a' 'b'
+    ]
+
+    it.async "replaces an in-place character with the combined string" [
+        value: 'a'
+        prepend 'value 'b'
+        expects -> "ba" = value
+    ]
+]
+
+describe "Test :block operations" [
+
+    interpreted: ["Arturo" "Ruby" "Python" "Wren"]
+    compiled: ["C" "C++" "Nim" "Rust" "Smalltalk"]
+    languages: shuffle (prepend interpreted compiled)
+
+    it.async ":block prepend keeps structure" [
+        expects -> block? prepend [] []
+        expects -> block? prepend interpreted compiled
+        expects -> ["A" "r" "t"] = prepend ["r" "t"] ["A"]
+    ]
+
+    it.async "prepending blocks stays flat" [
+        a: @[sample languages]
+        b: @[sample languages]
+        expects -> all? map (prepend a b) 'x -> not? block? x
+        expects -> [] = prepend [] []
+    ]
+
+    it.async "empty block prepended by value" [
+        expects -> [1] = prepend [] 1
+    ]
+
+    it.async "block in-place matches reference" [
+        [reference inplaced pathInplaced]: fullInplaceEquivalence [1 2 3] 'prepend -> [4 5 6]
+        expects -> reference = inplaced
+        expects -> inplaced = pathInplaced
+
+        [reference inplaced pathInplaced]: fullInplaceEquivalence [1 2 3] 'prepend [5]
+        expects -> reference = inplaced
+        expects -> inplaced = pathInplaced
+    ]
+
+    it.async "adds a whole string as one block element" [
+        expects -> ["Art" "u" "r" "o"] = prepend ["u" "r" "o"] "Art"
+    ]
+
+    it.async "adds a whole string to a block in place" [
+        value: ["u" "r" "o"]
+        prepend 'value "Art"
+        expects -> ["Art" "u" "r" "o"] = value
+    ]
+
+    it.async "adds a whole string to a block through a path" [
+        value: #[letters: ["u" "r" "o"]]
+        prepend 'value\letters "Art"
+        expects -> ["Art" "u" "r" "o"] = value\letters
+    ]
+
+    it.async "evaluates nested prepend calls from the innermost call" [
+        actual: prepend ["u" "a" "g" "e"] prepend "u" prepend "a" prepend "g" "e"
+        expects -> ["egau" "u" "a" "g" "e"] = actual
+    ]
+]

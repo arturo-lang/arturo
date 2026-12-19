@@ -1,0 +1,47 @@
+tlsAccepted?: function [action :block][
+    result: null
+    problem: try [result: do action]
+    all? @[not? error? problem not? error? result not? null? result]
+]
+
+describe "TLS certificate verification" [
+    lifetime.each.scratch []
+
+    it.async.skip:(not? key? env "ARTURO_TEST_NETWORK") "accepts valid certificates and redirects" [
+        valid: "https://badssl.com/"
+        redirect: "https://github.com/arturo-lang/arturo/raw/master/version/version"
+        destination: join.path @[dir "download"]
+        expects -> tlsAccepted? [(request valid ø)\status]
+        expects -> tlsAccepted? [(wait request.async valid ø)\status]
+        expects -> tlsAccepted? [read valid]
+        expects -> tlsAccepted? [wait read.async valid]
+        expects -> tlsAccepted? [download.as:destination valid read destination]
+        delete destination
+        expects -> tlsAccepted? [result: wait download.async.as:destination valid (error? result)? -> result -> read destination]
+        expects -> tlsAccepted? [read redirect]
+        expects -> tlsAccepted? [wait read.async redirect]
+    ]
+
+    it.async.skip:(not? key? env "ARTURO_TEST_NETWORK") "rejects self-signed certificates" [
+        url: "https://self-signed.badssl.com/"
+        destination: join.path @[dir "download"]
+        expects -> not? tlsAccepted? [request url ø]
+        expects -> not? tlsAccepted? [wait request.async url ø]
+        expects -> not? tlsAccepted? [first map.parallel @[url] 'item -> request item ø]
+        expects -> not? tlsAccepted? [read url]
+        expects -> not? tlsAccepted? [wait read.async url]
+        expects -> not? tlsAccepted? [download.as:destination url read destination]
+        expects -> not? tlsAccepted? [result: wait download.async.as:destination url (error? result)? -> result -> read destination]
+    ]
+
+    it.async.cases: #[
+        args: [url]
+        rows: @[
+            -> "https://expired.badssl.com/"
+            -> "https://wrong.host.badssl.com/"
+        ]
+    ].skip:(not? key? env "ARTURO_TEST_NETWORK") "rejects expired and mismatched certificates" [
+        expects -> not? tlsAccepted? [read url]
+        expects -> not? tlsAccepted? [wait request.async url ø]
+    ]
+]

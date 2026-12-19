@@ -1,0 +1,22 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2934
+; Identical method bodies must call the corresponding parent method.
+
+describe "PR-2934: inherited methods" [
+    it "resolves super separately for identical method bodies" [
+        define :regressionParent [
+            one: method []["one"]
+            two: method []["two"]
+            plus: method [n][n + 1]
+            times: method [n][n * 10]
+        ]
+        define :regressionChild is :regressionParent [
+            one: method [][super]
+            two: method [][super]
+            plus: method [n][super n]
+            times: method [n][super n]
+        ]
+        kid: to :regressionChild []!
+        result: @[kid\one kid\two (kid\plus 3) (kid\times 3)]
+        expects -> result = ["one" "two" 4 30]
+    ]
+]

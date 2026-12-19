@@ -1,0 +1,29 @@
+networkError?: function [action :block][
+    result: null
+    problem: try [result: do action]
+    if error? problem -> return problem\kind = networkError
+    if error? result -> return result\kind = networkError
+    false
+]
+
+describe "network errors" [
+    lifetime.each.scratch []
+
+    it.async.skip:(not? key? env "ARTURO_TEST_NETWORK") "reports an unreachable host for read" [
+        expects -> networkError? [read "http://nonexistent.invalid/x"]
+    ]
+
+    it.async.skip:(not? key? env "ARTURO_TEST_NETWORK") "reports an unreachable host for async read" [
+        expects -> networkError? [wait read.async "http://nonexistent.invalid/x"]
+    ]
+
+    it.async.skip:(not? key? env "ARTURO_TEST_NETWORK") "reports an unreachable host for download" [
+        destination: join.path @[dir "download"]
+        expects -> networkError? [download.as:destination "http://nonexistent.invalid/x"]
+    ]
+
+    it.async.skip:(not? key? env "ARTURO_TEST_NETWORK") "reports an unreachable host for async download" [
+        destination: join.path @[dir "download"]
+        expects -> networkError? [wait download.async.as:destination "http://nonexistent.invalid/x"]
+    ]
+]

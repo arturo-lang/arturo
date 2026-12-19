@@ -1,0 +1,104 @@
+describe "add with :complex :complex" [
+    it.async "evaluates add a b" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        expects -> (to :complex [3.0 3.0]) = (add a b)
+    ]
+
+    it.async "evaluates add b a" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        expects -> (to :complex [3.0 3.0]) = (add b a)
+    ]
+
+    it.async "updates the operand in place with (add 'a b)" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        (add 'a b)
+        expects -> (to :complex [3.0 3.0]) = a
+    ]
+
+    it.async "updates the operand in place with add 'a b" [
+        a: to :complex [1 2]
+        b: to :complex [2 1]
+        (add 'a b)
+        add 'a b
+        expects -> (to :complex [5 4]) = a
+    ]
+]
+
+describe "add with :complex :rational" [
+    it.async "checks that all? @[" [
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        expected: to :complex [1.6 2.0]
+        expects -> all? @[
+            expected = (add a b)
+            throws? -> (add b a)
+            expected = add a b
+            throws? -> add b a
+        ]
+    ]
+
+    it.async "updates the operand in place with (add 'a b)" [
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        (add 'a b)
+        expects -> a = to :complex [1.6 2.0]
+    ]
+
+    it.async "rejects add 'b a" [
+        a: to :complex [1 2]
+        b: to :rational [3 5]
+        (add 'a b)
+        expects -> throws? -> add 'b a
+    ]
+]
+
+describe "add with :complex :quantity" [
+    it.async "rejects unsupported operand combinations" [
+        expects -> every? @[
+            -> "31.0+2.0i:usd" = ~"|express (add 30`N to :complex [1 2])|"
+            -> "31.0+2.0i:eur" = ~"|express (add 30`W to :complex [1 2])|"
+            -> "31.0+2.0i:usd" = ~"|express add 30`N to :complex [1 2]|"
+            -> "31.0+2.0i:eur" = ~"|express add 30`W to :complex [1 2]|"
+            -> (add (to :complex [1 2]) 30`N)
+            -> (add (to :complex [1 2]) 30`W)
+            -> add (to :complex [1 2]) 30`N
+            -> add (to :complex [1 2]) 30`W
+        ] => throws?
+    ]
+
+    it.async "rejects (add 'a to :complex [1 2])" [
+        a: 30`N
+        expects -> throws? -> (add 'a to :complex [1 2])
+    ]
+
+    it.async "rejects (add 'a 30`N)" [
+        a: to :complex [1 2]
+        expects -> throws? -> (add 'a 30`N)
+    ]
+]
+
+describe "add with :complex :color" [
+    it.async "rejects unsupported operand combinations" [
+        a: to :complex [1 2]
+        expects -> every? @[
+            -> (add a #red)
+            -> (add #red a)
+            -> add a #red
+            -> add #red a
+        ] => throws?
+    ]
+
+    it.async "rejects add 'a #red, (add 'a #red), add 'b a, (add 'b a)" [
+        a: to :complex [1 2]
+        b: #red
+        expects -> every? @[
+            -> add 'a #red
+            -> (add 'a #red)
+            -> add 'b a
+            -> (add 'b a)
+        ] => throws?
+    ]
+]

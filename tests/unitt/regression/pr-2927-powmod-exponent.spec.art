@@ -1,0 +1,13 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2927
+; Modular powers handle negative and large exponents.
+
+describe "PR-2927: modular powers handle negative and large exponents" [
+    it "modular powers handle negative and large exponents" [
+        expects -> 3 = powmod 2 3 5
+        expects -> 5 = powmod 3 neg 1 7
+        expects -> 4 = powmod 3 neg 2 7
+        expects -> throws? [powmod 2 neg 1 4]
+        expects -> 2008085 = powmod 1081335445154475 140737488355326 3672692
+        expects -> 83057850869439528961 = powmod 63 4611686018427387904 100000000000000000000
+    ]
+]

@@ -1,0 +1,13 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2924
+; Reciprocals retain large rational components.
+
+describe "PR-2924: reciprocals retain large rational components" [
+    it "reciprocals retain large rational components" [
+        value: to :rational @[10^26 3]
+        negative: to :rational @[neg 10^26 7]
+        expects -> 1:1 = value * reciprocal value
+        expects -> 1:1 = negative * reciprocal negative
+        expects -> 3 = numerator reciprocal value
+        expects -> (10^26) = denominator reciprocal value
+    ]
+]

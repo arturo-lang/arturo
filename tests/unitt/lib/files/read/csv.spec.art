@@ -1,0 +1,33 @@
+describe "read.csv" [
+    lifetime.each.scratch []
+
+    it.async.cases: #[
+        args: [delimiter]
+        rows: [[','] [';']]
+    ] "preserves field whitespace with the selected delimiter" [
+        location: join.path @[dir "table.csv"]
+        header: join.with:delimiter ["language" " version" " platform"]
+        rows: map [["Arturo" " 0.9.83" " win10"] ["Python" " 3.9" " gnu/linux"] ["Ruby" " 3.2.1" " macOS"]] 'row -> join.with:delimiter row
+        write (join.lines (prepend rows header)) location
+        actual: read.csv.delimiter:delimiter location
+        expected: [
+            ["language" " version" " platform"]
+            ["Arturo" " 0.9.83" " win10"]
+            ["Python" " 3.9" " gnu/linux"]
+            ["Ruby" " 3.2.1" " macOS"]
+        ]
+        expects -> expected = actual
+    ]
+
+    it.async "uses the header fields as dictionary keys" [
+        location: join.path @[dir "table.csv"]
+        write "language, version, platform\nArturo, 0.9.83, win10\nPython, 3.9, gnu/linux\nRuby, 3.2.1, macOS" location
+        actual: read.csv.withHeaders location
+        expected: @[
+            dictionary.raw ["language" "Arturo" " version" " 0.9.83" " platform" " win10"]
+            dictionary.raw ["language" "Python" " version" " 3.9" " platform" " gnu/linux"]
+            dictionary.raw ["language" "Ruby" " version" " 3.2.1" " platform" " macOS"]
+        ]
+        expects -> expected = actual
+    ]
+]

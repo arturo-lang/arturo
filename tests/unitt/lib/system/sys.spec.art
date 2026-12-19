@@ -1,0 +1,20 @@
+describe "sys" [
+    it.async "provides interpreter metadata" [
+        expects -> dictionary? sys
+        expects -> string? sys\author
+        expects -> string? sys\copyright
+        expects -> version? sys\version
+        expects -> date? sys\built
+        expects -> dictionary? sys\deps
+        expects -> string? sys\binary
+        expects -> block? sys\features
+    ]
+
+    it.async "provides CPU architecture, byte order and operating system" [
+        expects -> dictionary? sys\cpu
+        expects -> literal? sys\cpu\arch
+        expects -> literal? sys\cpu\endian
+        expects -> in? sys\cpu\endian ['little 'big]
+        expects -> literal? sys\os
+    ]
+]

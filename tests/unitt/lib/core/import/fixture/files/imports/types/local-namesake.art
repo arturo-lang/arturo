@@ -1,0 +1,10 @@
+import ./"places.art"!
+import.as: #[coords: :point] ./"points.art"!
+import.as: #[coords: :point] ./"trips.art"!
+define :point [ours]
+print write.json #[
+    localPointMatches: is? :point to :point [1]
+    placeMatchesLocalPoint: is? :point newPlace
+    placeStillMatches: place? newPlace
+    tripStillMatches: trip? newTrip
+] null

@@ -1,0 +1,113 @@
+import.version:1.0.0 "snapshot"!
+
+runDiagnostic: function [name][
+    script: switch name = "compiler.ScriptNotExists" -> "filenotthere.art" [
+        folder: (name = "program.panic.unstyled")? -> "tests/errors" -> "tests/unitt/language/errors/fixture/diagnostics"
+        join.path @[folder name ++ ".art"]
+    ]
+    execute.code ~{"|sys\binary|" --colorless "|script|"}
+]
+
+normalizeDiagnostic: function [output][
+    normalized: replace (replace output {═} "") "\\" "/"
+    join.with:" " split.words replace normalized "tests/errors/" "tests/unitt/language/errors/fixture/diagnostics/"
+]
+
+describe "assertion, panic, and command-line diagnostics" [
+    diagnosticCases: #[
+        args: [name exitCode]
+        rows: [
+            ["assertion.AssertionFailed.1" 1]
+            ["assertion.AssertionFailed.2" 1]
+            ["assertion.ensureWithCustomMessage" 1]
+            ["compiler.ScriptNotExists" 1]
+            ["lib.core.unstack.StackUnderflow" 1]
+            ["program.panic" 1]
+            ["program.panic.underscores" 1]
+            ["program.panic.unstyled" 1]
+        ]
+    ]
+
+    it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
+        result: runDiagnostic name
+        snapshot ~"language/errors/snapshots/|name|.txt" normalizeDiagnostic result\output
+    ]
+
+    it.async.cases:diagnosticCases "exits with the expected status" [
+        result: runDiagnostic name
+        expects -> exitCode = result\code
+    ]
+]
+
+describe "parser diagnostics" [
+    diagnosticCases: #[
+        args: [name exitCode]
+        rows: [
+            ["syntax.EmptyCharacter" 1]
+            ["syntax.InvalidNumberLiteral" 1]
+            ["syntax.MissingClosingBracket" 1]
+            ["syntax.NewlineInQuotedString" 1]
+            ["syntax.StrayClosingBracket" 1]
+            ["syntax.UnterminatedString.1" 1]
+            ["syntax.UnterminatedString.2" 1]
+        ]
+    ]
+
+    it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
+        result: runDiagnostic name
+        snapshot ~"language/errors/snapshots/|name|.txt" normalizeDiagnostic result\output
+    ]
+
+    it.async.cases:diagnosticCases "exits with the expected status" [
+        result: runDiagnostic name
+        expects -> exitCode = result\code
+    ]
+]
+
+describe "runtime diagnostics" [
+    diagnosticCases: #[
+        args: [name exitCode]
+        rows: [
+            ["runtime.CannotConvert" 1]
+            ["runtime.CannotConvertDifferentDimensions" 1]
+            ["runtime.ConversionFailed" 1]
+            ["runtime.DatabaseFailed" 1]
+            ["runtime.DirectoryNotFound" 2]
+            ["runtime.DivisionByZero" 1]
+            ["runtime.FileNotFound.1" 2]
+            ["runtime.FileNotFound.2" 2]
+            ["runtime.IncompatibleBlockValueAttribute" 1]
+            ["runtime.IncompatibleQuantityOperation" 1]
+            ["runtime.IntegerOperationOverflow" 1]
+            ["runtime.InvalidOperation" 1]
+            ["runtime.InvalidValue" 1]
+            ["runtime.KeyNotFound" 1]
+            ["runtime.KeyNotFound.underscores" 1]
+            ["runtime.NotEnoughArguments.1" 1]
+            ["runtime.NotEnoughArguments.2" 1]
+            ["runtime.OutOfBounds" 1]
+            ["runtime.ParsingFailed.csv" 1]
+            ["runtime.ParsingFailed.json" 1]
+            ["runtime.ParsingFailed.toml" 1]
+            ["runtime.ParsingFailed.xml" 1]
+            ["runtime.ParsingFailed.yaml" 1]
+            ["runtime.RangeWIthZeroStep" 1]
+            ["runtime.SymbolNotFound" 1]
+            ["runtime.UnitExponentOutOfRange.1" 1]
+            ["runtime.UnitExponentOutOfRange.2" 1]
+            ["runtime.WrongArgumentType.1" 1]
+            ["runtime.WrongArgumentType.2" 1]
+            ["runtime.WrongArgumentType.3" 1]
+        ]
+    ]
+
+    it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
+        result: runDiagnostic name
+        snapshot ~"language/errors/snapshots/|name|.txt" normalizeDiagnostic result\output
+    ]
+
+    it.async.cases:diagnosticCases "exits with the expected status" [
+        result: runDiagnostic name
+        expects -> exitCode = result\code
+    ]
+]

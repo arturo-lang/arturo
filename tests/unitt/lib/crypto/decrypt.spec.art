@@ -1,0 +1,45 @@
+describe "decrypt" [
+    it "decrypts externally generated binary-key ciphertext" [
+        key: to :binary @0..31
+        str: "attack at dawn"
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        expects -> str = to :string decrypt fromKey key
+    ]
+
+    it "decrypts externally generated password ciphertext" [
+        str: "attack at dawn"
+        fromPassword: to :binary [1 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 147 211 105 105 226 6 9 78 4 132 252 179 39 138 220 137]
+        expects -> str = to :string decrypt fromPassword "my password"
+    ]
+
+    it "rejects tampered ciphertext" [
+        key: to :binary @0..31
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        tampered: new fromKey
+        tampered\20: (tampered\20 + 1) % 256
+        expects -> error? try [decrypt tampered key]
+    ]
+
+    it "rejects an unknown ciphertext version" [
+        key: to :binary @0..31
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        unknown: new fromKey
+        unknown\0: 2
+        expects -> error? try [decrypt unknown key]
+    ]
+
+    it "rejects a wrong binary key" [
+        fromKey: to :binary [1 7 7 7 7 7 7 7 7 7 7 7 7 110 30 210 61 12 100 247 149 178 189 119 225 247 63 55 209 127 109 192 238 154 245 77 193 130 0 56 47 246 13]
+        expects -> error? try [decrypt fromKey repeat to :binary [0] 32]
+    ]
+
+    it "rejects a wrong password" [
+        fromPassword: to :binary [1 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 7 7 7 7 7 7 7 7 7 7 7 7 21 169 199 191 9 249 86 107 88 65 235 45 57 221 147 211 105 105 226 6 9 78 4 132 252 179 39 138 220 137]
+        expects -> error? try [decrypt fromPassword "wrong password"]
+    ]
+
+    it "rejects truncated ciphertext" [
+        key: to :binary @0..31
+        expects -> error? try [decrypt to :binary [1 2 3] key]
+    ]
+]

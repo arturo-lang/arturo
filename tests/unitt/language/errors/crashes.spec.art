@@ -1,0 +1,44 @@
+runCrashFixture: function [name :string][
+    fixture: relative ~"fixture/crashes/|name|.art"
+    limit: (sys\os = 'windows)? -> "" -> "ulimit -s 8192; "
+    execute.code ~{|limit|"|sys\binary|" --colorless "|fixture|"}
+]
+
+describe "runtime errors and crashes" [
+    it.async.cases: #[args: [name] rows: [["missing-add-args"] ["missing-store-value"]]] "reports missing arguments" [
+        result: runCrashFixture name
+        expects -> contains? result\output "Not enough arguments"
+    ]
+
+    it.async "allows deep recursion" [
+        result: runCrashFixture "deep-recursion"
+        expects -> (strip result\output) = "3000"
+    ]
+
+    it.async "reports runaway recursion as a VM error" [
+        result: runCrashFixture "stack-overflow"
+        expects -> contains? result\output "Stack overflow"
+        expects -> contains? result\output "VM Error"
+        expects -> not? contains? result\output "Internal Error"
+    ]
+
+    it.async "reports native crashes as internal errors" [
+        result: runCrashFixture "native-overflow"
+        expects -> contains? result\output "Internal Error"
+    ]
+]
+
+describe "rebound function names" [
+    it.async "evaluates the current binding at each call site" [
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture/crashes/rebound-functions.art"]
+        result: execute.code ~{"|sys\binary|" --colorless "|fixture|"}
+        expects -> 0 = result\code
+    ]
+
+    it.async "uses the current value, function, or method" [
+        fixture: join.path @[path\current "tests/unitt/language/errors/fixture/crashes/rebound-functions.art"]
+        output: execute ~{"|sys\binary|" --colorless "|fixture|"}
+        actual: map (split.lines strip output) 'line -> strip line
+        expects -> ["10" "20" "no more" "2 changed" "9" "function" "10" "function" "15"] = actual
+    ]
+]

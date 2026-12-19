@@ -1,0 +1,45 @@
+describe "throws?" [
+    it "detects an error raised by a function" [
+        defect: $ => throw "Some error"
+        raised?: throws? [defect]
+        expects -> raised?
+    ]
+
+    it "detects a custom error raised by a function" [
+        customError: to :errorKind "Custom"
+        defect: $ => throw.as: customError "Some error"
+        raised?: throws? [defect]
+        expects -> raised?
+    ]
+
+    it "lets a return escape the enclosing function" [
+        result: function [][not? throws? [return 42]]
+        expects -> 42 = result
+    ]
+
+    it "discards values left by interrupted evaluations" [
+        before: size stack
+        loop 1..1000 'i [raised?: throws? [i 1 2 3 i / 0]]
+        after: size stack
+        expects -> before = after
+    ]
+
+    it "produces only false when evaluation succeeds" [
+        actual: @["x" throws? [10 20 1 + 1] "y"]
+        expected: @["x" false "y"]
+        expects -> expected = actual
+    ]
+
+    it "discards extra values after repeated successful evaluations" [
+        before: size stack
+        loop 1..1000 'i [raised?: throws? [i i + 1]]
+        after: size stack
+        expects -> before = after
+    ]
+
+    it "detects failures repeatedly without exhausting the stack" [
+        caught: 0
+        loop 1..100000 'i [if throws? [i 1 2 3 i / 0] -> caught: caught + 1]
+        expects -> 100000 = caught
+    ]
+]

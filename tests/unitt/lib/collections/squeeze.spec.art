@@ -1,0 +1,54 @@
+import relative {../../commons/functions}!
+
+describe "squeeze" [
+
+    it.async "preserves nonadjacent runs of the same block element" [
+        expects -> [1 2 1 2] = squeeze [1 1 2 2 1 1 2 2]
+    ]
+
+
+    it.async "squeezes empty collections as empty" [
+        expects -> [] = squeeze []
+        expects -> "" = squeeze ""
+    ]
+
+    it.async "sqeezes :block" [
+        expects -> [1 2 3 4 2] = squeeze [1 1 2 3 4 2]
+        expects -> [1 [4 2 3] 4 5 [6 7]] = squeeze [1 [4 2 3] 4 4 5 5 [6 7] [6 7]]
+    ]
+
+    it.async "squeezes :block in-place" [
+        a: [1 1 2 3 4 2]
+        squeeze 'a
+        expects -> [1 2 3 4 2] = a
+    ]
+
+    it.async "squeezes :string" [
+        expects -> "helo world" = squeeze "hellllo wooooorrrrld"
+    ]
+
+    it.async "squeezes :string in-place" [
+        str: "hellllo wooooorrrrld"
+        squeeze 'str
+        expects -> "helo world" = str
+    ]
+
+    it.async "squeezes nested in-place" [
+        example: #[value: [1 1 2 2 3 3]]
+        squeeze 'example\value
+        expects.be: 'equal? [
+            #[value: [1 2 3]]
+            example
+        ]
+    ]
+
+    it.async "collapses repeated multibyte characters" [
+        expects -> "hélo" = squeeze "héééllo"
+    ]
+
+    it.async "collapses repeated multibyte characters in place" [
+        input: "hééllo"
+        squeeze 'input
+        expects -> "hélo" = input
+    ]
+]

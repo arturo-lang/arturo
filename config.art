@@ -1,4 +1,4 @@
 path: "tests/unitt"
-suffix: ".test.art"
+suffix: ".spec.art"
 binary: "arturo"
 clean: true

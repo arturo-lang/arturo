@@ -1,0 +1,19 @@
+describe "xor" [
+    it.async "keeps bits that differ between integers" [
+        expects -> (xor 2 3) = 1
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 2
+        xor 'value 3
+        expects -> value = 1
+    ]
+
+    it.async "applies the operation to each pair of bytes" [
+        left: to :binary [255 15]
+        right: to :binary [15 255]
+        actual: xor left right
+        expected: to :binary [240 240]
+        expects -> actual = expected
+    ]
+]

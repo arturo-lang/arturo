@@ -1,0 +1,78 @@
+describe "viscosity" [
+    lifetime.each [
+        viscositySet: [
+
+            1`P
+
+            ; Other custom viscosity units
+            ; pressure * time
+
+            1`Pa.s
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? viscositySet => viscosity?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EP 1`PP (10 ^ 3)]
+            @[1`PP 1`TP (10 ^ 3)]
+            @[1`TP 1`GP (10 ^ 3)]
+            @[1`GP 1`MP (10 ^ 3)]
+            @[1`MP 1`kP (10 ^ 3)]
+            @[1`kP 1`hP 10]
+            @[1`hP 1`daP 10]
+            @[1`daP 1`P 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dP 1`P 10]
+            @[1`cP 1`dP 10]
+            @[1`mP 1`cP 10]
+            @[1`uP 1`mP (10 ^ 3)]
+            @[1`nP 1`uP (10 ^ 3)]
+            @[1`pP 1`nP (10 ^ 3)]
+            @[1`fP 1`pP (10 ^ 3)]
+            @[1`aP 1`fP (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`P   =   1`dPa.s
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? viscositySet => conforms? `P
+
+        expects -> every? viscositySet -> x -> not? conforms? x `h
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`P convert 1`dPa.s `P
+        expects -> same? 1`P 1`dPa.s --> `P
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`P in `P 1`dPa.s
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? viscositySet -> x -> 'viscosity = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `poise `poises ] => equal? & `P
+    ]
+]

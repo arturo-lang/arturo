@@ -1,0 +1,85 @@
+describe "illuminance" [
+    lifetime.each [
+        illuminanceSet: [
+
+            1`lx        1`Lb
+
+            ; Other custom illuminance units
+            ; luminosity / area
+
+            1`cd/m2
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? illuminanceSet => illuminance?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`Elx 1`Plx (10 ^ 3)]
+            @[1`Plx 1`Tlx (10 ^ 3)]
+            @[1`Tlx 1`Glx (10 ^ 3)]
+            @[1`Glx 1`Mlx (10 ^ 3)]
+            @[1`Mlx 1`klx (10 ^ 3)]
+            @[1`klx 1`hlx 10]
+            @[1`hlx 1`dalx 10]
+            @[1`dalx 1`lx 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dlx 1`lx 10]
+            @[1`clx 1`dlx 10]
+            @[1`mlx 1`clx 10]
+            @[1`ulx 1`mlx (10 ^ 3)]
+            @[1`nlx 1`ulx (10 ^ 3)]
+            @[1`plx 1`nlx (10 ^ 3)]
+            @[1`flx 1`plx (10 ^ 3)]
+            @[1`alx 1`flx (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`lx   =   1`cd/m2
+
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? illuminanceSet => conforms? `lx
+
+        expects -> every? illuminanceSet -> x -> not? conforms? x `kph
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`lx convert 1`cd/m2 `lx
+        expects -> same? 1`lx 1`cd/m2 --> `lx
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`lx in `lx 1`cd/m2
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? illuminanceSet -> x -> 'illuminance = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `lux `luxes ] => equal? & `lx
+        expects -> every? [ `lambert `lamberts ] => equal? & `Lb
+    ]
+
+    it.async "converts a lambert to candelas per square centimeter" [
+        luminance: scalar convert 1`Lb `cd/cm2
+        expects -> 0.0000001 > abs luminance - (1 / pi)
+    ]
+]

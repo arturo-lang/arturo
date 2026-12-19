@@ -1,0 +1,7 @@
+describe "to :bytecode with .intrepid" [
+    it.async "produces executable bytecode" [
+        compiled: to.intrepid :bytecode [1 + 2]
+        expects -> bytecode? compiled
+        expects -> (do compiled) = 3
+    ]
+]

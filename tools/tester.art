@@ -40,24 +40,12 @@ supersuccess: 0
 superskipped: 0
 supertotal: 0
 
-; the tests to exclude (one per line, in tester.exclude.*.lst):
-; - native: whatever cannot work in native builds (e.g. errors
-;   that only happen without big numbers)
-; - web: whatever cannot work in Web builds at all (it needs
-;   the file system, other processes, concurrency, a script context,
-;   or features Web builds don't have, e.g. big rationals)
+; Skip examples and suites that require capabilities unavailable in Web builds.
 excluded: function [kind][
     select read.lines relative ~"tester.exclude.|kind|.lst" 'line -> not? empty? line
 ]
 
-exclusions: excluded switch web? -> "web" -> "native"
-
-; builds without FFI (e.g. the fully static, musl ones)
-; can't run the tests that load native libraries
-if and? not? web? key? sys "features" [
-    unless in? 'ffi sys\features ->
-        'exclusions ++ excluded "noffi"
-]
+exclusions: web? ? -> excluded "web" -> new []
 
 ; the tests that need network access (e.g. checking TLS certificates
 ; against real servers) only run when asked for, since they depend on
@@ -69,11 +57,6 @@ unless key? env "ARTURO_TEST_NETWORK" ->
 'exclusions ++ excluded "slow"
 
 canExecute?: function [scr][
-    ; TODO(unittests/lib.collections) Test failing for FreeBSD builds
-    ;  probable reason is `store` trying to save to a path that hasn't been 
-    ;  configured yet inside our VM
-    ;  labels: freebsd, unit-test
-
     not? in? scr exclusions
 ]
 
@@ -164,8 +147,10 @@ print color #white.bold ~"  |title|\n"
 print color #gray ~"  Build: |buildInfo|\n"
 
 supertime: in's benchmark.get [
-    runSet "Unit Tests" "../tests/unittests"
-    runSet "Errors" "../tests/errors"
+    if web? [
+        runSet "Web Unit Tests" "../tests/web/legacy"
+        runSet "Errors" "../tests/errors"
+    ]
     runSet "Examples" "../../examples/src/rosetta"
 ]
 

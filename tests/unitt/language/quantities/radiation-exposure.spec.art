@@ -1,0 +1,114 @@
+describe "radiationExposure" [
+    lifetime.each [
+        radiationExposureSet: [
+
+            1`Gy        1`Sv
+
+            ; Other custom radiationExposure units
+            ; magnetic energy / mass
+
+            1`J/kg
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? radiationExposureSet => radiation?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`EGy 1`PGy (10 ^ 3)]
+            @[1`PGy 1`TGy (10 ^ 3)]
+            @[1`TGy 1`GGy (10 ^ 3)]
+            @[1`GGy 1`MGy (10 ^ 3)]
+            @[1`MGy 1`kGy (10 ^ 3)]
+            @[1`kGy 1`hGy 10]
+            @[1`hGy 1`daGy 10]
+            @[1`daGy 1`Gy 10]
+            @[1`ESv 1`PSv (10 ^ 3)]
+            @[1`PSv 1`TSv (10 ^ 3)]
+            @[1`TSv 1`GSv (10 ^ 3)]
+            @[1`GSv 1`MSv (10 ^ 3)]
+            @[1`MSv 1`kSv (10 ^ 3)]
+            @[1`kSv 1`hSv 10]
+            @[1`hSv 1`daSv 10]
+            @[1`daSv 1`Sv 10]
+            @[1`ER 1`PR (10 ^ 3)]
+            @[1`PR 1`TR (10 ^ 3)]
+            @[1`TR 1`GR (10 ^ 3)]
+            @[1`GR 1`MR (10 ^ 3)]
+            @[1`MR 1`kR (10 ^ 3)]
+            @[1`kR 1`hR 10]
+            @[1`hR 1`daR 10]
+            @[1`daR 1`R 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dGy 1`Gy 10]
+            @[1`cGy 1`dGy 10]
+            @[1`mGy 1`cGy 10]
+            @[1`uGy 1`mGy (10 ^ 3)]
+            @[1`nGy 1`uGy (10 ^ 3)]
+            @[1`pGy 1`nGy (10 ^ 3)]
+            @[1`fGy 1`pGy (10 ^ 3)]
+            @[1`aGy 1`fGy (10 ^ 3)]
+            @[1`dSv 1`Sv 10]
+            @[1`cSv 1`dSv 10]
+            @[1`mSv 1`cSv 10]
+            @[1`uSv 1`mSv (10 ^ 3)]
+            @[1`nSv 1`uSv (10 ^ 3)]
+            @[1`pSv 1`nSv (10 ^ 3)]
+            @[1`fSv 1`pSv (10 ^ 3)]
+            @[1`aSv 1`fSv (10 ^ 3)]
+            @[1`dR 1`R 10]
+            @[1`cR 1`dR 10]
+            @[1`mR 1`cR 10]
+            @[1`uR 1`mR (10 ^ 3)]
+            @[1`nR 1`uR (10 ^ 3)]
+            @[1`pR 1`nR (10 ^ 3)]
+            @[1`fR 1`pR (10 ^ 3)]
+            @[1`aR 1`fR (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`Gy   =   1`J/kg
+        expects -> 1`Sv   =   1`J/kg
+        expects -> 1`R    =   0.000258`C/kg
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? radiationExposureSet => conforms? `Gy
+
+        expects -> every? radiationExposureSet -> x -> not? conforms? x `t
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`Gy convert 1`J/kg `Gy
+        expects -> same? 1`Gy 1`J/kg --> `Gy
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`Gy in `Gy 1`J/kg
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? radiationExposureSet -> x -> 'radiation = property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `gray `grays ] => equal? & `Gy
+        expects -> every? [ `sievert `sievert ] => equal? & `Sv
+        expects -> every? [ `roentgen `roentgen ] => equal? & `R
+    ]
+]

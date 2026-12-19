@@ -1,0 +1,60 @@
+describe "render.parts" [
+    it.async "alternates literal text and evaluated values" [
+        name: "John"
+        age: 42
+        expects -> ["Hi " "John" ", you are " 42 "!"] = render.parts "Hi |name|, you are |age|!"
+    ]
+
+    it.async "keeps empty text at both boundaries" [
+        age: 42
+        expects -> ["" 42 ""] = render.parts "|age|"
+    ]
+
+    it.async "keeps empty text between adjacent values" [
+        name: "John"
+        age: 42
+        expects -> ["" 42 "" "John" ""] = render.parts "|age||name|"
+    ]
+
+    it.async "returns a single part for plain text" [
+        expects -> ["no values"] = render.parts "no values"
+    ]
+
+    it.async "returns a single empty part for empty input" [
+        expects -> [""] = render.parts ""
+    ]
+
+    it.async "preserves consecutive literal pipes" [
+        expects -> ["a||b"] = render.parts "a||b"
+    ]
+
+    it.async "preserves a dictionary value" [
+        figure: #[file: "primes.png"]
+        expects -> figure = get render.parts "see |figure|" 1
+    ]
+
+    it.async "preserves a null value" [
+        expects -> null? get render.parts "|null|" 1
+    ]
+
+    it.async "uses null when a blank tag yields no value" [
+        expects -> null? get render.parts "| |" 1
+    ]
+
+    it.async "preserves a block value" [
+        expects -> [1 2 3] = get render.parts "|map 0..2 'x -> x+1|" 1
+    ]
+
+    it.async "keeps interpolation tags inside a value" [
+        age: 42
+        name: "|age|"
+        expects -> ["" "|age|" ""] = render.parts "|name|"
+    ]
+
+    it.async "replaces the source string with its parts in place" [
+        age: 42
+        sample: "|age|!"
+        render.parts 'sample
+        expects -> ["" 42 "!"] = sample
+    ]
+]

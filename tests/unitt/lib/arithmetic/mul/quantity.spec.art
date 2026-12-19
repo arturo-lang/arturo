@@ -1,0 +1,24 @@
+describe "mul with :quantity :quantity" [
+    it.async.cases: #[
+        args: [left right expected]
+        rows: @[
+            @[1`m 20`cm 0.2`m2]
+            @[20`cm 1`m 0.2`m2]
+        ]
+    ] "multiplies with mul" [
+        actual: mul left right
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 20`N, (mul 'a 3`N) a] [60`N2]]
+            [[a: 20`N, (mul 'a 3`N) a: 1`m, (mul 'a 20`cm) a] [0.2`m2]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

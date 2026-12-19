@@ -1,0 +1,11 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2929
+; Isolated failures return errors.
+
+describe "PR-2929: isolated failures return errors" [
+    it "isolated failures return errors" [
+        result: do.isolated [throw "boom"]
+        expects -> error? result
+        expects -> result\message = "boom"
+        expects -> error? wait do.async.isolated [1 / 0]
+    ]
+]

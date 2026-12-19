@@ -1,0 +1,67 @@
+describe "equal? on collections" [
+    it "checks equality of :binary" [
+        expects -> equal? "48 65 6C 6C 6F 20 77 6F 72 6C 64"
+            ~{|to :binary "Hello world"|}
+        expects -> equal? "00" ~{|to :binary 0|}
+        expects -> equal? "01" ~{|to :binary 1|}
+        expects -> equal? "0A" ~{|to :binary 10|}
+        expects -> equal? "05" ~{|to :binary 5|}
+
+        a: to :binary 0
+
+        expects -> not? equal? a 0
+        expects -> not? equal? "49 65 6C 6C 6F 20 77 6F 72 6C 64"
+            ~{|to :binary "Hello world"|}
+    ]
+
+    it "checks equality of :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> equal? x to :bytecode [["print"][1 112 155]]
+        expects -> not? equal? x to :bytecode [["print"][2 112 155]]
+        expects -> not? equal? x [["print"][2 112 155]]
+    ]
+
+    it "checks equality of :inline" [
+        a: [(1 + 1)], b: [(1 + 1)]
+        expects -> equal? a\0 b\0
+
+        c: [(2 + 1)]
+        expects -> not? equal? a\0 c\0
+
+        d: [(3 - 1)]
+        expects -> not? equal? a\0 d\0   ; even the calc (3-1) and (1+1) being 2,
+
+        e: [(1 + 2 - 1)]
+        expects -> not? equal? a\0 e\0
+        expects -> not? equal? a\0 2
+    ]
+
+    it "checks equality of :block" [
+        a: [1 + 1]
+        expects -> equal? a [1 + 1]
+        expects -> not? equal? a [2]
+        expects -> not? equal? a 2
+        expects -> not? equal? a [1 ++ 1]
+    ]
+
+    it "checks equality of :range" [
+        expects -> equal? [0 1 2 3 4 5] @0..5
+        expects -> equal? [0 2 4] @0.. .step: 2 5
+        expects -> equal? @range.step: 2 0 5 @range.step: 2 0 4
+        expects -> not? equal? range.step: 2 0 5 range.step: 2 0 4
+    ]
+
+    it "checks equality of :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> equal? a #[name: "Walter" surname: "Pinkman"]
+        expects -> not? equal? a #[name: "Jesse" surname: "Pinkman"]
+        expects -> not? equal? a #[name "Jesse" surname "Pinkman"]
+        expects -> not? equal? a [name "Jesse" surname "Pinkman"]
+
+        expects -> equal? a\name "Walter"
+        expects -> equal? a\surname "Pinkman"
+        expects -> not? equal? a\surname "White"
+    ]
+]

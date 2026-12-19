@@ -1,0 +1,16 @@
+; Regression: https://github.com/arturo-lang/arturo/pull/2835
+; An isolated task serializes its result before returning it to the caller.
+; In a multiline string, a literal pipe could activate interpolation while
+; parsing the serialized result. A following escaped quote then ended the
+; string early, truncating the returned value. Preserve the entire string,
+; including the newline, pipe and final quote.
+
+describe "PR-2835: isolated task serialization" [
+    it.async "preserves a multiline string containing a pipe and a quote" [
+        expected: "first\nleft | right" ++ to :string to :char 34
+        actual: wait do.async.isolated [
+            "first\nleft | right" ++ to :string to :char 34
+        ]
+        expects -> actual = expected
+    ]
+]

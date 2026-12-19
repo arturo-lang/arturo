@@ -1,0 +1,17 @@
+describe "wordwrap" [
+    it.async "wraps text through a path" [
+        direct: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In eget mauris non justo mattis dignissim."
+        nested: #[sample: new direct]
+        wordwrap 'direct
+        wordwrap 'nested\sample
+        expects -> direct = nested\sample
+    ]
+
+    it.async "wraps at the selected width through a path" [
+        direct: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In eget mauris non justo mattis dignissim."
+        nested: #[sample: new direct]
+        wordwrap.at:40 'direct
+        wordwrap.at:40 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]

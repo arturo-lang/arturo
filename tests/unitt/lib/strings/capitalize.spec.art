@@ -1,0 +1,12 @@
+describe "capitalize through paths" [
+    it.async "capitalizes a string through a path" [
+        str: "hello World"
+
+        direct: new str
+        nested: #[sample: new str]
+
+        capitalize 'direct
+        capitalize 'nested\sample
+        expects -> direct = nested\sample
+    ]
+]

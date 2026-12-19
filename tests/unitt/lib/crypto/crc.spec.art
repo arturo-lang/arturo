@@ -1,0 +1,9 @@
+describe "crc" [
+    it "computes a CRC for binary data" [
+        expects -> "55BC801D" = crc to :binary [1 2 3]
+    ]
+
+    it "computes a CRC for text" [
+        expects -> (crc "The quick brown fox jumps over the lazy dog") = "414FA339"
+    ]
+]

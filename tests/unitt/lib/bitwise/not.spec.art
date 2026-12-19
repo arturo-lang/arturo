@@ -1,0 +1,15 @@
+describe "not" [
+    it.async "negates an integer" [
+        expects -> (not 123) = neg 124
+    ]
+
+    it.async "updates an integer in-place" [
+        value: 123
+        not 'value
+        expects -> value = neg 124
+    ]
+
+    it.async "negates binary bytes" [
+        expects -> (not to :binary [255 15]) = to :binary [0 240]
+    ]
+]

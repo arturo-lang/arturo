@@ -1,0 +1,32 @@
+describe "functions passed as parameters" [
+    it.async "uses the function passed on each call" [
+        apply: function [op][ op 6 3 ]
+
+        expects -> (apply var 'add) = 9
+        expects -> (apply var 'sub) = 3
+        expects -> (apply var 'mul) = 18
+        expects -> (apply function [a b][ a * 10 + b ]) = 78
+        expects -> (apply var 'add) = 9
+    ]
+
+    it.async "uses the new function after calculating a local argument" [
+        applyToNext: function [op x][
+            y: x + 1
+            op y 3
+        ]
+
+        expects -> (applyToNext var 'mul 1) = 6
+        expects -> (applyToNext var 'sub 1) = (0 - 1)
+        expects -> (applyToNext var 'mul 1) = 6
+    ]
+
+    it.async "uses the function passed to each method call" [
+        define :calc [
+            apply: method [op][ op 6 3 ]
+        ]
+        calculator: to :calc []!
+
+        expects -> (calculator\apply var 'add) = 9
+        expects -> (calculator\apply var 'sub) = 3
+    ]
+]

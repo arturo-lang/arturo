@@ -1,0 +1,26 @@
+describe "fdiv with :quantity :quantity" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(fdiv (20`N) (5`N))] [4]]
+            [[(fdiv (20`W) (5`W))] [4]]
+            [[(fdiv 1`m 20`cm)] [5]]
+        ]
+    ] "divides with a floating-point result with fdiv" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: 20`N, (fdiv 'a 5`N) a] [4]]
+            [[a: 20`N, (fdiv 'a 5`N) a: 1`m, (fdiv 'a 20`cm) a] [5]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]

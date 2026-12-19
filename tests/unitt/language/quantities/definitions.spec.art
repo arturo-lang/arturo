@@ -1,0 +1,13 @@
+describe "definitions" [
+    it.async "matches the defined scales and dimensions of named units" [
+        expects -> 6`ft = 1`ftm --> `ft
+        expects -> 1`barn = 100`fm2
+        expects -> 1000`Pa = 1`pz --> `Pa
+        expects -> 1`cm2/s = 1`St --> `cm2/s
+        expects -> 0.000258`C/kg = 1`R --> `C/kg
+        expects -> radiationExposure? 1`R
+        expects -> not? radiation? 1`R
+        expects -> 6.28318`rad/s < 60`rpm
+        expects -> 60`rpm < 6.28319`rad/s
+    ]
+]

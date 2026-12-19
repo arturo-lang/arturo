@@ -1,0 +1,98 @@
+describe "paths rooted in expressions" [
+    it.async "indexes the block returned by concatenation" [
+        values: [10 20 30]
+        expects -> 40 = (values ++ [40])\3
+    ]
+
+    it.async "indexes the block returned by a call" [
+        values: [10 20 30]
+        expects -> 30 = (reverse values)\0
+    ]
+
+    it.async "accepts grouped and nested grouped roots" [
+        values: [10 20 30]
+        expects -> 20 = (values)\1
+        expects -> 30 = ((values))\2
+        expects -> 2 = (([1 [2 3]])\1)\0
+    ]
+
+    it.async "reads nested fields and indices through a grouped dictionary" [
+        values: #[a: #[b: 1] c: ["x" "y"]]
+        expects -> 1 = (values)\a\b
+        expects -> "y" = (values)\c\1
+    ]
+
+    it.async "reads a field after get returns a dictionary" [
+        values: #[a: #[b: 1]]
+        expects -> 1 = (get values 'a)\b
+    ]
+
+    it.async "reads a field after a user function returns a dictionary" [
+        person: function [] -> #[name: "John" tags: ["red" "green"]]
+        expects -> "John" = (person)\name
+        expects -> "green" = (person)\tags\1
+    ]
+
+    it.async "evaluates computed indices in an inline path" [
+        rows: [[1 2] [3 4]]
+        index: 1
+        expects -> 3 = (rows)\[index]\0
+        expects -> 2 = (rows)\[index - 1]\[index]
+    ]
+
+    it.async "indexes string expressions by character" [
+        expects -> 'e' = ("hello")\1
+        expects -> 'C' = (upper "abc")\2
+        expects -> 'é' = ("héllo")\1
+    ]
+
+    it.async "uses inline paths as operands on either side of an operator" [
+        values: #[a: #[b: 1]]
+        left: (values)\a\b + 10
+        right: 10 + (values)\a\b
+        product: ((values)\a\b) * 3
+        expects -> 11 = left
+        expects -> 11 = right
+        expects -> 3 = product
+    ]
+
+    it.async "interpolates an inline path" [
+        values: [10 20 30]
+        expects -> "interpolated: 30" = ~"interpolated: |(values)\2|"
+    ]
+
+    it.async "evaluates a computed path inside a function" [
+        reversedAt: function [values index] -> (reverse values)\[index]
+        expects -> 3 = reversedAt [1 2 3] 0
+        expects -> "a" = reversedAt ["a" "b" "c"] 2
+    ]
+
+    it.async "evaluates a computed path for each loop index" [
+        values: [10 20 30]
+        actual: new []
+        loop 0..2 'index -> append 'actual (values)\[index]
+        expects -> [10 20 30] = actual
+    ]
+
+    it.async "assigns a block element through a grouped root" [
+        values: [1 2 3]
+        (values)\0: 100
+        expects -> [100 2 3] = values
+    ]
+
+    it.async "assigns a nested field through a grouped root" [
+        values: #[inner: #[k: 1]]
+        (values)\inner\k: 2
+        expects -> 2 = values\inner\k
+    ]
+
+    it.async "assigns a field on the dictionary returned by get" [
+        values: #[inner: #[k: 1]]
+        (get values 'inner)\j: 3
+        expects -> 3 = values\inner\j
+    ]
+
+    it.async "expresses inline paths and inline path labels" [
+        expects -> "[(e)\0 (e ++ [1])\[i]:]" = express [(e)\0 (e ++ [1])\[i]:]
+    ]
+]

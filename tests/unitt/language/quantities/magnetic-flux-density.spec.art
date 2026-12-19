@@ -1,0 +1,97 @@
+describe "magneticFluxDensity" [
+    lifetime.each [
+        magneticFluxDensitySet: [
+
+            1`T        1`G
+
+            ; Other custom magneticFluxDensity units
+            ; magnetic flux / area
+
+            1`Wb/m2
+
+        ]
+        resume []
+    ]
+
+    it.async "recognizes units of this dimension" [
+        expects -> every? magneticFluxDensitySet => magneticFluxDensity?
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`ET 1`PT (10 ^ 3)]
+            @[1`PT 1`TT (10 ^ 3)]
+            @[1`TT 1`GT (10 ^ 3)]
+            @[1`GT 1`MT (10 ^ 3)]
+            @[1`MT 1`kT (10 ^ 3)]
+            @[1`kT 1`hT 10]
+            @[1`hT 1`daT 10]
+            @[1`daT 1`T 10]
+            @[1`EG 1`PG (10 ^ 3)]
+            @[1`PG 1`TG (10 ^ 3)]
+            @[1`TG 1`GG (10 ^ 3)]
+            @[1`GG 1`MG (10 ^ 3)]
+            @[1`MG 1`kG (10 ^ 3)]
+            @[1`kG 1`hG 10]
+            @[1`hG 1`daG 10]
+            @[1`daG 1`G 10]
+        ]
+    ] "matches metric scales by multiplication" [
+        expects -> expected = source * factor
+    ]
+
+    it.async.cases: #[
+        args: [expected source factor]
+        rows: @[
+            @[1`dT 1`T 10]
+            @[1`cT 1`dT 10]
+            @[1`mT 1`cT 10]
+            @[1`uT 1`mT (10 ^ 3)]
+            @[1`nT 1`uT (10 ^ 3)]
+            @[1`pT 1`nT (10 ^ 3)]
+            @[1`fT 1`pT (10 ^ 3)]
+            @[1`aT 1`fT (10 ^ 3)]
+            @[1`dG 1`G 10]
+            @[1`cG 1`dG 10]
+            @[1`mG 1`cG 10]
+            @[1`uG 1`mG (10 ^ 3)]
+            @[1`nG 1`uG (10 ^ 3)]
+            @[1`pG 1`nG (10 ^ 3)]
+            @[1`fG 1`pG (10 ^ 3)]
+            @[1`aG 1`fG (10 ^ 3)]
+        ]
+    ] "matches metric scales by division" [
+        expects -> expected = source / factor
+    ]
+
+    it.async "compares equivalent units" [
+        expects -> 1`T   =   1`Wb/m2
+
+        expects -> (~"|1`G   --> `T |") =   "0.0001 T"
+    ]
+
+    it.async "recognizes compatible dimensions" [
+        expects -> every? magneticFluxDensitySet => conforms? `T
+
+        expects -> every? magneticFluxDensitySet -> x -> not? conforms? x `t
+    ]
+
+    it.async "converts between compatible units" [
+        expects -> same? 1`T convert 1`Wb/m2 `T
+        expects -> same? 1`T 1`Wb/m2 --> `T
+    ]
+
+    it.async "returns a quantity in the requested unit" [
+        expects -> same? 1`T in `T 1`Wb/m2
+    ]
+
+    it.async "reports the physical property of each unit" [
+        expects -> every? magneticFluxDensitySet -> x -> "magnetic flux density" = to :string property x
+    ]
+
+    it.async "resolves alternative unit names" [
+        expects -> every? [ `tesla `teslas ] => equal? & `T
+        expects -> every? [ `gauss ] => equal? & `G
+    ]
+]

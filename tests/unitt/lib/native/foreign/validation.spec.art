@@ -1,0 +1,38 @@
+describe "foreign argument validation" [
+    it.async.cases: #[
+        args: [input]
+        rows: @[@[(pow 2 40)] @["x"] @[1.5]]
+    ].skip:(not? in? 'ffi sys\features) "rejects a value that cannot be passed as a native integer" [
+        absolute: foreign 'abs [value :cint] :cint
+        expects -> throws? [absolute input]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "rejects a non-string argument for a native string parameter" [
+        length: foreign 'strlen [text :string] :csize
+        expects -> throws? [length 42]
+    ]
+
+    it.async.skip:(not? in? 'ffi sys\features) "enforces argument counts for a foreign call from a module" [
+        lengths: module [
+            len: foreign 'strlen [text :string] :csize
+            broken: method.public [][\len]
+        ]
+        export lengths!
+        problem: try [broken]
+        expects -> error? problem
+    ]
+
+    it.async.cases: #[
+        args: [declaration]
+        rows: [
+            [[foreign 'nope_nope_nope [x :cint] :cint]]
+            [[foreign.from:"no_such_library_anywhere" 'abs [x :cint] :cint]]
+            [[foreign 'abs [x] :cint]]
+            [[foreign 'abs [x :nope] :cint]]
+            [[foreign 'cos [x [0 :f64]] :f64]]
+            [[foreign 'cos [x :f64] [4 :f64]]]
+        ]
+    ].skip:(not? in? 'ffi sys\features) "rejects an invalid foreign declaration" [
+        expects -> throws? declaration
+    ]
+]

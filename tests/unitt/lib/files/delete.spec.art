@@ -1,0 +1,22 @@
+describe "delete" [
+    lifetime.each.scratch []
+
+    it.async "removes a file" [
+        source: join.path @[dir "input.txt"]
+        write "sample text" source
+        delete source
+        expects -> not? exists? source
+    ]
+
+    it.async.cases: #[
+        args: [withFile?]
+        rows: [[false] [true]]
+    ] "removes a directory tree" [
+        source: join.path @[dir "input"]
+        child: join.path @[source "nested"]
+        write.directory null child
+        if withFile? -> write "sample text" (join.path @[child "file.txt"])
+        delete.directory source
+        expects -> not? exists? source
+    ]
+]

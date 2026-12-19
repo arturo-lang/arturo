@@ -1,0 +1,303 @@
+describe "greaterOrEqual? on values" [
+    it "checks inclusive descending order of :null" [
+        expects -> greaterOrEqual? null null
+        expects -> greaterOrEqual? null ø
+        expects -> greaterOrEqual? ø ø
+        expects -> greaterOrEqual? ø null
+        expects -> null >= null
+        expects -> null >= ø
+        expects -> ø >= ø
+        expects -> ø >= null
+
+        expects -> not? greaterOrEqual? ø 1
+        expects -> not? greaterOrEqual? ø 1.0
+        expects -> not? greaterOrEqual? ø "ø"
+        expects -> not? greaterOrEqual? ø 'ø'
+        expects -> not? ø >= 1
+        expects -> not? ø >= 1.0
+        expects -> not? ø >= "ø"
+        expects -> not? ø >= 'ø'
+    ]
+
+    it "checks inclusive descending order of :logical" [
+        expects -> greaterOrEqual? true true
+        expects -> greaterOrEqual? true (1 > 0)
+        expects -> true >= true
+        expects -> true >= (1 > 0)
+
+        expects -> not? greaterOrEqual? true maybe
+        expects -> not? greaterOrEqual? true false
+        expects -> not? true >= maybe
+        expects -> not? true >= false
+    ]
+
+    it "checks inclusive descending order of :version" [
+        expects -> greaterOrEqual? 1.2.3 1.2.2
+        expects -> 1.2.3 >= 1.2.2
+
+        expects -> greaterOrEqual? 1.2.3 1.2.3
+        expects -> 1.2.3 >= 1.2.3
+
+        expects -> greaterOrEqual? 1.2.3 1.2.3-pre
+        expects -> not? greaterOrEqual? 1.2.3-dev 1.2.3
+        expects -> 1.2.3 >= 1.2.3-pre
+        expects -> not? 1.2.3-dev >= 1.2.3
+    ]
+
+    it "checks inclusive descending order of :type" [
+        expects -> greaterOrEqual? :char :char
+        expects -> greaterOrEqual? :string type "a"
+        expects -> greaterOrEqual? :integer type 1
+        expects -> greaterOrEqual? :floating type 1.5
+
+        expects -> not? greaterOrEqual? :char :string
+        expects -> not? greaterOrEqual? :integer :string
+        expects -> not? greaterOrEqual? :floating :integer
+        expects -> not? greaterOrEqual? :string :integer
+        expects -> not? greaterOrEqual? :string :char
+        expects -> not? greaterOrEqual? :integer :floating
+    ]
+
+    it "checks inclusive descending order of :char" [
+        expects -> greaterOrEqual? 'a' 'a'
+        expects -> 'a' >= 'a'
+
+        expects -> 'b' >= 'a'
+        expects -> 'z' >= 'a'
+
+        expects -> not? greaterOrEqual? 'a' "a"
+        expects -> not? greaterOrEqual? '1'  1
+        expects -> not? greaterOrEqual? "a" 'a'
+        expects -> not? greaterOrEqual? 'a' 'b'
+        expects -> not? greaterOrEqual?  1  '1'
+        expects -> not? 'a' >= "a"
+        expects -> not? '1' >=  1
+        expects -> not? "a" >= 'a'
+        expects -> not? 'a' >= 'b'
+        expects -> not?  1  >= '1'
+    ]
+
+    it "checks inclusive descending order of :string" [
+        expects -> greaterOrEqual? "Art" "Arturo" -- "uro"
+        expects -> "Art" >= "Arturo" -- "uro"
+
+        expects -> greaterOrEqual? "B" "A"
+        expects -> greaterOrEqual? "Bob" "Art"
+        expects -> greaterOrEqual? "Artu" "Art"
+
+        expects -> not? greaterOrEqual? "b" 'a'
+        expects -> not? greaterOrEqual? "b" 'b'
+        expects -> not? greaterOrEqual? "b" 'a
+        expects -> not? greaterOrEqual? "b" 'b
+        expects -> not? greaterOrEqual? "b" to :word "a"
+        expects -> not? greaterOrEqual? "b" to :word "b"
+        expects -> not? greaterOrEqual? "b" to :label "a"
+        expects -> not? greaterOrEqual? "b" to :label "b"
+        expects -> not? greaterOrEqual? "b" to :attribute "a"
+        expects -> not? greaterOrEqual? "b" to :attribute "b"
+        expects -> not? greaterOrEqual? "b" to :attributelabel "a"
+        expects -> not? greaterOrEqual? "b" to :attributelabel "b"
+        expects -> not? greaterOrEqual? "b" to :type "a"
+        expects -> not? greaterOrEqual? "b" to :type "b"
+    ]
+
+    it "checks inclusive descending order of :word" [
+        expects -> greaterOrEqual? to :word "b" to :word "a"
+        expects -> greaterOrEqual? to :word "a" to :word "a"
+        expects -> greaterOrEqual? to :word "b" to :word "b"
+        expects -> not? greaterOrEqual? to :word "a" to :word "b"
+
+        expects -> not? greaterOrEqual? to :word "b" "a"
+        expects -> not? greaterOrEqual? to :word "b" "b"
+        expects -> not? greaterOrEqual? to :word "b" 'a'
+        expects -> not? greaterOrEqual? to :word "b" 'b'
+        expects -> not? greaterOrEqual? to :word "b" 'a
+        expects -> not? greaterOrEqual? to :word "b" 'b
+        expects -> not? greaterOrEqual? to :word "b" to :label "a"
+        expects -> not? greaterOrEqual? to :word "b" to :label "b"
+        expects -> not? greaterOrEqual? to :word "b" to :attribute "a"
+        expects -> not? greaterOrEqual? to :word "b" to :attribute "b"
+        expects -> not? greaterOrEqual? to :word "b" to :attributelabel "a"
+        expects -> not? greaterOrEqual? to :word "b" to :attributelabel "b"
+        expects -> not? greaterOrEqual? to :word "b" to :type "a"
+        expects -> not? greaterOrEqual? to :word "b" to :type "b"
+    ]
+
+    it "checks inclusive descending order of :label" [
+        expects -> greaterOrEqual? to :label "b" to :label "a"
+        expects -> greaterOrEqual? to :label "a" to :label "a"
+        expects -> greaterOrEqual? to :label "b" to :label "b"
+        expects -> not? greaterOrEqual? to :label "a" to :label "b"
+
+        expects -> not? greaterOrEqual? to :label "b" "a"
+        expects -> not? greaterOrEqual? to :label "b" "b"
+        expects -> not? greaterOrEqual? to :label "b" 'a'
+        expects -> not? greaterOrEqual? to :label "b" 'b'
+        expects -> not? greaterOrEqual? to :label "b" 'a
+        expects -> not? greaterOrEqual? to :label "b" 'b
+        expects -> not? greaterOrEqual? to :label "b" to :word "a"
+        expects -> not? greaterOrEqual? to :label "b" to :word "b"
+        expects -> not? greaterOrEqual? to :label "b" to :attribute "a"
+        expects -> not? greaterOrEqual? to :label "b" to :attribute "b"
+        expects -> not? greaterOrEqual? to :label "b" to :attributelabel "a"
+        expects -> not? greaterOrEqual? to :label "b" to :attributelabel "b"
+        expects -> not? greaterOrEqual? to :label "b" to :type "a"
+        expects -> not? greaterOrEqual? to :label "b" to :type "b"
+    ]
+
+    it "checks inclusive descending order of :literal" [
+        expects -> greaterOrEqual? 'b 'a
+        expects -> greaterOrEqual? 'a 'a
+        expects -> greaterOrEqual? 'b 'b
+        expects -> not? greaterOrEqual? 'a 'b
+
+        expects -> not? greaterOrEqual? 'b "a"
+        expects -> not? greaterOrEqual? 'b "b"
+        expects -> not? greaterOrEqual? 'b 'a'
+        expects -> not? greaterOrEqual? 'b 'b'
+        expects -> not? greaterOrEqual? 'b to :word "a"
+        expects -> not? greaterOrEqual? 'b to :word "b"
+        expects -> not? greaterOrEqual? 'b to :label "a"
+        expects -> not? greaterOrEqual? 'b to :label "b"
+        expects -> not? greaterOrEqual? 'b to :attribute "a"
+        expects -> not? greaterOrEqual? 'b to :attribute "b"
+        expects -> not? greaterOrEqual? 'b to :attributelabel "a"
+        expects -> not? greaterOrEqual? 'b to :attributelabel "b"
+        expects -> not? greaterOrEqual? 'b to :type "a"
+        expects -> not? greaterOrEqual? 'b to :type "b"
+    ]
+
+    it "checks inclusive descending order of :path" [
+        a: #[name: "John", surname: "Doe"]
+        b: @["Joe" "Jane" "Jesse"]
+
+        expects -> greaterOrEqual? a\name "John"
+        expects -> greaterOrEqual? a\surname "Doe"
+        expects -> greaterOrEqual? a\name "Jane"
+        expects -> not? greaterOrEqual? a\name 1
+
+        expects -> not? greaterOrEqual? a\name "Kennedy"
+        expects -> not? greaterOrEqual? a\surname "Moe"
+        expects -> not? greaterOrEqual? a\name "Payne"
+        expects -> not? greaterOrEqual? b\2 "Walter"
+
+        expects -> greaterOrEqual? b\0 "Joe"
+        expects -> greaterOrEqual? b\1 "Jane"
+        expects -> greaterOrEqual? b\2 "Jesse"
+
+        expects -> greaterOrEqual? [b\0] [b\0]
+        expects -> greaterOrEqual? [a\name] [a\name]
+        expects -> not? greaterOrEqual? [b\0] [b\1]
+    ]
+
+    it "checks inclusive descending order of :pathLabel" [
+        expects -> greaterOrEqual? [a\name: "John"]   [a\name: "John"]
+        expects -> not? greaterOrEqual? [a\surname: "Doe"] [b\surname: "Doe" ]
+        expects -> not? greaterOrEqual? [a\name: "John"]   [b\name: "Jane"]
+        expects -> not? greaterOrEqual? [a\name: "John"]   [b\name: "John"]
+    ]
+
+    it "checks inclusive descending order of :attribute" [
+        expects -> greaterOrEqual? to :attribute "b" to :attribute "a"
+        expects -> greaterOrEqual? to :attribute "a" to :attribute "a"
+        expects -> greaterOrEqual? to :attribute "b" to :attribute "b"
+        expects -> not? greaterOrEqual? to :attribute "a" to :attribute "b"
+
+        expects -> not? greaterOrEqual? to :attribute "b" "a"
+        expects -> not? greaterOrEqual? to :attribute "b" "b"
+        expects -> not? greaterOrEqual? to :attribute "b" 'a'
+        expects -> not? greaterOrEqual? to :attribute "b" 'b'
+        expects -> not? greaterOrEqual? to :attribute "b" 'a
+        expects -> not? greaterOrEqual? to :attribute "b" 'b
+        expects -> not? greaterOrEqual? to :attribute "b" to :word "a"
+        expects -> not? greaterOrEqual? to :attribute "b" to :word "b"
+        expects -> not? greaterOrEqual? to :attribute "b" to :label "a"
+        expects -> not? greaterOrEqual? to :attribute "b" to :label "b"
+        expects -> not? greaterOrEqual? to :attribute "b" to :attributelabel "a"
+        expects -> not? greaterOrEqual? to :attribute "b" to :attributelabel "b"
+        expects -> not? greaterOrEqual? to :attribute "b" to :type "a"
+        expects -> not? greaterOrEqual? to :attribute "b" to :type "b"
+    ]
+
+    it "checks inclusive descending order of :attributelabel" [
+        expects -> greaterOrEqual? to :attributelabel "b" to :attributelabel "a"
+        expects -> greaterOrEqual? to :attributelabel "a" to :attributelabel "a"
+        expects -> greaterOrEqual? to :attributelabel "b" to :attributelabel "b"
+        expects -> not? greaterOrEqual? to :attributelabel "a" to :attributelabel "b"
+
+        expects -> not? greaterOrEqual? to :attributelabel "b" "a"
+        expects -> not? greaterOrEqual? to :attributelabel "b" "b"
+        expects -> not? greaterOrEqual? to :attributelabel "b" 'a'
+        expects -> not? greaterOrEqual? to :attributelabel "b" 'b'
+        expects -> not? greaterOrEqual? to :attributelabel "b" 'a
+        expects -> not? greaterOrEqual? to :attributelabel "b" 'b
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :word "a"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :word "b"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :label "a"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :label "b"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :attribute "a"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :attribute "b"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :type "a"
+        expects -> not? greaterOrEqual? to :attributelabel "b" to :type "b"
+    ]
+
+    it "checks inclusive descending order of :symbol" [
+        expects -> greaterOrEqual? to :symbol "+" to :symbol "+"
+        expects -> not? greaterOrEqual? to :symbol "+" to :symbol "-"
+        expects -> not? greaterOrEqual? to :symbol "+" to :symbol "++"
+        expects -> not? greaterOrEqual? to :symbol "+" '+'
+        expects -> not? greaterOrEqual? to :symbol "+" {+}
+        expects -> not? greaterOrEqual? to :symbol "+" "+"
+        expects -> not? greaterOrEqual? to :symbol "+" to :word "plus"
+        expects -> not? greaterOrEqual? to :symbol "+" '+
+    ]
+
+    it "checks inclusive descending order of :regex" [
+        expects -> regex? {/[A-Z]/}
+        expects -> greaterOrEqual? {/[A-Z]/} {/[A-Z]/}
+        expects -> not? greaterOrEqual? {/[A-Z]/} {/[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/}
+        expects -> not? greaterOrEqual? {/[A-Z]/} {[A-Z]}
+        expects -> not? greaterOrEqual? {/[A-Z]/} "/[A-Z]/"
+    ]
+
+    it "checks inclusive descending order of :color" [
+        expects -> greaterOrEqual? #000   #black
+        expects -> greaterOrEqual? #fff   #white
+        expects -> greaterOrEqual? #white #white
+        expects -> not? greaterOrEqual? #black #white
+        expects -> not? greaterOrEqual? #white #black
+    ]
+
+    it "checks inclusive descending order of :date" [
+        a: to :date .format: "MMM dd" "Jan 15"
+        b: to :date .format: "MMM dd" "Jan 15"
+        c: to :date .format: "YYYY MMM dd" "2023 Jan 15"
+        d: to :date .format: "MMM dd" "Jan 16"
+        e: now
+
+        expects -> greaterOrEqual? d a
+        expects -> greaterOrEqual? e a
+        expects -> greaterOrEqual? c a
+
+        expects -> greaterOrEqual? a b
+        expects -> not? greaterOrEqual? a d
+    ]
+
+    it "checks inclusive descending order of :unit" [
+        expects -> greaterOrEqual? `USD `USD
+        expects -> greaterOrEqual? `EUR `EUR
+        expects -> `USD >= `USD
+        expects -> `EUR >= `EUR
+
+        expects -> not? greaterOrEqual? `USD `EUR
+        expects -> not? greaterOrEqual? `EUR `USD
+        expects -> not? `EUR >= `USD
+    ]
+
+    it.async.cases: #[
+        args: [left right]
+        rows: [[1 "1"] ["1" 1] [true 1] [1 [1]] [[1] "1"] [null 0]]
+    ] "checks inclusive descending order of incompatible types" [
+        expects -> not? greaterOrEqual? left right
+    ]
+]

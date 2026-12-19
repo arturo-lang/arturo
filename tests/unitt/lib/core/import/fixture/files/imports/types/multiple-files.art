@@ -1,0 +1,8 @@
+import.as: #[coords: :point] ./"points.art"!
+import.as: #[coords: :point] ./"trips.art"!
+print write.json #[
+    matchesTrip: trip? newTrip
+    matchesStop: stop? newStop
+    matchesLocalTrip: is? :trip newTrip
+    matchesAliasedStop: is? :coords newStop
+] null

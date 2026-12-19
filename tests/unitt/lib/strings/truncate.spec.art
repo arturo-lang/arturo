@@ -1,0 +1,41 @@
+describe "truncate" [
+    it.async "truncates through a path" [
+        direct: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In eget mauris non justo mattis dignissim."
+        nested: #[sample: new direct]
+        truncate 'direct 30
+        truncate 'nested\sample 30
+        expects -> direct = nested\sample
+    ]
+
+    it.async "preserves whole words when truncating through a path" [
+        direct: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In eget mauris non justo mattis dignissim."
+        nested: #[sample: new direct]
+        truncate.preserve 'direct 30
+        truncate.preserve 'nested\sample 30
+        expects -> direct = nested\sample
+    ]
+
+    it.async "truncates with a custom suffix through a path" [
+        direct: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In eget mauris non justo mattis dignissim."
+        nested: #[sample: new direct]
+        truncate.with:"---" 'direct 30
+        truncate.with:"---" 'nested\sample 30
+        expects -> direct = nested\sample
+    ]
+
+    it.async "preserves whole words with a custom suffix through a path" [
+        direct: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. In eget mauris non justo mattis dignissim."
+        nested: #[sample: new direct]
+        truncate.preserve.with:"---" 'direct 30
+        truncate.preserve.with:"---" 'nested\sample 30
+        expects -> direct = nested\sample
+    ]
+
+    it.async "truncates accented text without splitting a character" [
+        expects -> "éééé..." = truncate "ééééééé" 3
+    ]
+
+    it.async "truncates Japanese text without splitting a character" [
+        expects -> "日本語..." = truncate "日本語のテキスト" 2
+    ]
+]

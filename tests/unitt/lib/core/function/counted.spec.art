@@ -1,0 +1,73 @@
+describe "counted block function parameters" [
+    it.async "checks the length and element types" [
+        averageThree: $[xs [3 :integer]][
+            (sum xs) / 3
+        ]
+
+        expects -> (averageThree [3 6 9]) = 6
+        expects -> error? try [averageThree [1 2]]
+        expects -> error? try [averageThree [1 2 "x"]]
+    ]
+
+    it.async "accepts nested and variable-length specifications" [
+        corner: $[m [2 [2 :integer]] i :integer][
+            m\[i]\[i]
+        ]
+
+        firstOf: $[xs [:string]][
+            first xs
+        ]
+
+        expects -> (corner [[1 2] [3 4]] 1) = 4
+        expects -> (firstOf ["a" "b"]) = "a"
+        expects -> error? try [firstOf [1 2]]
+    ]
+
+    it.async "accepts a scalar type or a counted block" [
+        either: $[x :integer [2 :integer]][
+            x
+        ]
+
+        expects -> (either 5) = 5
+        expects -> (either [1 2]) = [1 2]
+        expects -> error? try [either [1 2 3]]
+        expects -> error? try [function [x [a b]][x]]
+    ]
+]
+
+describe "empty typed blocks in function parameters" [
+    it.async "accepts an empty variable-length block" [
+        count: function [xs [:integer]][size xs]
+        expects -> 0 = count []
+    ]
+
+    it.async "rejects a scalar for a block parameter" [
+        count: function [xs [:integer]][size xs]
+        expects -> error? try [count 1]
+    ]
+
+    it.async "accepts an empty nested block" [
+        widths: function [rows [[:integer]]][map rows 'row -> size row]
+        expects -> [2 0 1] = widths [[1 2] [] [3]]
+    ]
+
+    it.async "rejects an invalid value inside a nested block" [
+        widths: function [rows [[:integer]]][map rows 'row -> size row]
+        expects -> error? try [widths [[1] ["a"]]]
+    ]
+
+    it.async "accepts an empty block as a union member" [
+        accept: function [x :integer [:string]][x]
+        expects -> [] = accept []
+    ]
+
+    it.async "rejects a block with the wrong element type in a union" [
+        accept: function [x :integer [:string]][x]
+        expects -> error? try [accept [1]]
+    ]
+
+    it.async "rejects an empty block when a positive count is required" [
+        accept: function [xs [2 :integer]][xs]
+        expects -> error? try [accept []]
+    ]
+]

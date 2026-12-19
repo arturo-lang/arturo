@@ -1,0 +1,19 @@
+describe "sort case sensitive" [
+    example: ["apple" "Apple" "banana" "cherry" "Date"]
+
+    it.async "is case in-sensitive by default" [
+        expected: ["apple" "Apple" "banana" "cherry" "Date"]
+        expects -> expected = sort example
+    ]
+
+    it.async "Upcase takes precedence for case sensitive sorting" [
+        expected: ["Apple" "Date" "apple" "banana" "cherry"]
+        expects -> expected = sort.sensitive example
+    ]
+
+    it.async "also sorts in-place with case sensitivity" [
+        example: new example
+        sort.sensitive 'example
+        expects -> ["Apple" "Date" "apple" "banana" "cherry"] = example
+    ]
+]

@@ -1,0 +1,235 @@
+describe "notEqual? on values" [
+    it "checks inequality of :null" [
+        expects -> not? notEqual? null null
+        expects -> not? notEqual? null ø
+        expects -> not? notEqual? ø ø
+        expects -> not? notEqual? ø null
+        expects -> not? null <> null
+        expects -> not? null <> ø
+        expects -> not? ø <> ø
+        expects -> not? ø <> null
+
+        expects -> notEqual? ø 1
+        expects -> notEqual? ø 1.0
+        expects -> notEqual? ø "ø"
+        expects -> notEqual? ø 'ø'
+        expects -> ø <> 1
+        expects -> ø <> 1.0
+        expects -> ø <> "ø"
+        expects -> ø <> 'ø'
+    ]
+
+    it "checks inequality of :logical" [
+        expects -> not? notEqual? true true
+        expects -> not? notEqual? true (1 > 0)
+        expects -> not? true <> true
+        expects -> not? true <> (1 > 0)
+
+        expects -> notEqual? true maybe
+        expects -> notEqual? true false
+        expects -> true <> maybe
+        expects -> true <> false
+    ]
+
+    it "checks inequality of :version" [
+        expects -> not? notEqual? 1.2.3 1.2.3
+        expects -> not? 1.2.3 <> 1.2.3
+
+        expects -> notEqual? 1.2.3 1.2.3-pre
+        expects -> notEqual? 1.2.3 1.2.3-dev
+        expects -> 1.2.3 <> 1.2.3-pre
+        expects -> 1.2.3 <> 1.2.3-dev
+    ]
+
+    it "checks inequality of :type" [
+        expects -> not? notEqual? :string type "a"
+        expects -> not? notEqual? :integer type 1
+        expects -> not? notEqual? :floating type 1.5
+
+        expects -> notEqual? :string :integer
+        expects -> notEqual? :string :char
+        expects -> notEqual? :integer :floating
+    ]
+
+    it "checks inequality of :char" [
+        expects -> not? notEqual? 'a' 'a'
+        expects -> not? 'a' <> 'a'
+
+        expects -> notEqual? 'a' "a"
+        expects -> notEqual? 'a' 'b'
+        expects -> notEqual? '1' 1
+        expects -> notEqual? "a" 'a'
+        expects -> notEqual? 'b' 'a'
+        expects -> notEqual? 1   '1'
+        expects -> 'a' <> "a"
+        expects -> 'a' <> 'b'
+        expects -> '1' <>  1
+        expects -> "a" <> 'a'
+        expects -> 'b' <> 'a'
+        expects ->  1  <> '1'
+    ]
+
+    it "checks inequality of :string" [
+        expects -> not? notEqual? "Art" "Arturo" -- "uro"
+        expects -> not? "Art" <> "Arturo" -- "uro"
+
+        expects -> notEqual? "A" "B"
+        expects -> notEqual? "Art" "Bob"
+
+        expects -> notEqual? "b" 'a'
+        expects -> notEqual? "b" 'a
+        expects -> notEqual? "b" to :label "a"
+        expects -> notEqual? "b" to :attribute "a"
+        expects -> notEqual? "b" to :attributelabel "a"
+        expects -> notEqual? "text" to :type "string"
+    ]
+
+    it "checks inequality of :word" [
+        expects -> notEqual? to :word "a" to :word "b"
+        expects -> not? notEqual? to :word "a" to :word "a"
+
+        expects -> notEqual? to :word "b" "a"
+        expects -> notEqual? to :word "b" 'a'
+        expects -> notEqual? to :word "b" 'a
+        expects -> notEqual? to :word "b" to :label "a"
+        expects -> notEqual? to :word "b" to :attribute "a"
+        expects -> notEqual? to :word "b" to :attributelabel "a"
+        expects -> notEqual? to :word "text" to :type "word"
+    ]
+
+    it "checks inequality of :label" [
+        expects -> notEqual? to :label "a" to :label "b"
+        expects -> not? notEqual? to :label "a" to :label "a"
+
+        expects -> notEqual? to :label "b" "a"
+        expects -> notEqual? to :label "b" 'a'
+        expects -> notEqual? to :label "b" 'a
+        expects -> notEqual? to :label "b" to :word "a"
+        expects -> notEqual? to :label "b" to :attribute "a"
+        expects -> notEqual? to :label "b" to :attributelabel "a"
+        expects -> notEqual? to :label "text" to :type "label"
+    ]
+
+    it "checks inequality of :literal" [
+        expects -> notEqual? 'b "a"
+        expects -> notEqual? 'b 'a'
+        expects -> notEqual? 'b to :label "a"
+        expects -> notEqual? 'b to :word "a"
+        expects -> notEqual? 'b to :attribute "a"
+        expects -> notEqual? 'b to :attributelabel "a"
+        expects -> notEqual? to :literal "text" to :type "literal"
+    ]
+
+    it "checks inequality of :attribute" [
+        expects -> notEqual? to :attribute "a" to :attribute "b"
+        expects -> not? notEqual? to :attribute "a" to :attribute "a"
+
+        expects -> notEqual? to :attribute "b" "a"
+        expects -> notEqual? to :attribute "b" 'a'
+        expects -> notEqual? to :attribute "b" 'a
+        expects -> notEqual? to :attribute "b" to :word "a"
+        expects -> notEqual? to :attribute "b" to :label "a"
+        expects -> notEqual? to :attribute "b" to :attributelabel "a"
+        expects -> notEqual? to :attribute "text" to :type "label"
+    ]
+
+    it "checks inequality of :attributelabel" [
+        expects -> notEqual? to :attributelabel "a" to :attributelabel "b"
+        expects -> not? notEqual? to :attributelabel "a" to :attributelabel "a"
+
+        expects -> notEqual? to :attributelabel "b" "a"
+        expects -> notEqual? to :attributelabel "b" 'a'
+        expects -> notEqual? to :attributelabel "b" 'a
+        expects -> notEqual? to :attributelabel "b" to :word "a"
+        expects -> notEqual? to :attributelabel "b" to :label "a"
+        expects -> notEqual? to :attributelabel "b" to :attribute "a"
+        expects -> notEqual? to :attributelabel "text" to :type "label"
+    ]
+
+    it "checks inequality of :path" [
+        a: #[name: "John", surname: "Doe"]
+        b: @["Joe" "Jane" "Jesse"]
+
+        expects -> not? notEqual? a\name "John"
+        expects -> not? notEqual? a\surname "Doe"
+        expects -> notEqual? a\name "Jane"
+        expects -> notEqual? a\name 1
+
+        expects -> not? notEqual? b\0 "Joe"
+        expects -> not? notEqual? b\1 "Jane"
+        expects -> not? notEqual? b\2 "Jesse"
+        expects -> notEqual? b\2 "Walter"
+
+        expects -> not? notEqual? [b\0] [b\0]
+        expects -> not? notEqual? [a\name] [a\name]
+        expects -> notEqual? [b\0] [b\1]
+        expects -> notEqual? [a\name] [a\surname]
+    ]
+
+    it "checks inequality of :pathLabel" [
+        expects -> not? notEqual? [a\name: "John"] [a\name: "John"]
+        expects -> notEqual? [a\surname: "Doe"] [b\surname: "Doe" ]
+        expects -> notEqual? [a\name: "John"] [b\name: "Jane"]
+        expects -> notEqual? [a\name: "John"] [b\name: "John"]
+    ]
+
+    it "checks inequality of :symbol" [
+        expects -> not? notEqual? to :symbol "+" to :symbol "+"
+        expects -> notEqual? to :symbol "+" to :symbol "-"
+        expects -> notEqual? to :symbol "+" "++"
+        expects -> notEqual? to :symbol "+" '+'
+        expects -> notEqual? to :symbol "+" {+}
+        expects -> notEqual? to :symbol "+" "+"
+        expects -> notEqual? to :symbol "+" to :word "plus"
+        expects -> notEqual? to :symbol "+" '+
+    ]
+
+    it "checks inequality of :regex" [
+        expects -> regex? {/[A-Z]/}
+        expects -> not? notEqual? {/[A-Z]/} {/[A-Z]/}
+        expects -> notEqual? {/[A-Z]/} {/[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/}
+        expects -> notEqual? {/[A-Z]/} {[A-Z]}
+        expects -> notEqual? {/[A-Z]/} "/[A-Z]/"
+    ]
+
+    it "checks inequality of :color" [
+        expects -> not? notEqual? #000 #black
+        expects -> not? notEqual? #fff #white
+        expects -> not? notEqual? #white #white
+        expects -> notEqual? #black #white
+        expects -> notEqual? #white #black
+    ]
+
+    it "checks inequality of :date" [
+        a: to :date .format: "MMM dd" "Jan 15"
+        b: to :date .format: "MMM dd" "Jan 15"
+        c: to :date .format: "YYYY MMM dd" "2023 Jan 15"
+        d: now
+
+        expects -> not? notEqual? a b
+        expects -> notEqual? a c
+        expects -> notEqual? a d
+
+        expects -> not? notEqual? a\day c\day
+        expects -> not? notEqual? a\month c\month
+        expects -> notEqual? a\year c\year
+    ]
+
+    it "checks inequality of :unit" [
+        expects -> not? notEqual? `USD `USD
+        expects -> not? notEqual? `EUR `EUR
+        expects -> not? `USD <> `USD
+        expects -> not? `EUR <> `EUR
+
+        expects -> notEqual? `USD `EUR
+        expects -> notEqual? `EUR `USD
+        expects -> `EUR <> `USD
+    ]
+
+    it.async.cases: #[
+        args: [left right]
+        rows: [[1 "1"] ["1" 1] [true 1] [1 [1]] [[1] "1"] [null 0]]
+    ] "checks inequality of incompatible types" [
+        expects -> notEqual? left right
+    ]
+]

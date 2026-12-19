@@ -1,0 +1,50 @@
+describe "sub with :color :color" [
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[(sub #red #red)] [#00000000]]
+            [[(sub #black #white)] [#00000000]]
+            [[(sub #white #black)] [#FFFFFF00]]
+            [[(sub #blue #red)] [#0000FF00]]
+            [[(sub #gray #black)] [#80808000]]
+        ]
+    ] "subtracts with sub" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+
+    it.async.cases: #[
+        args: [expression expectedExpression]
+        rows: [
+            [[a: #gray (sub 'a #black) a] [#80808000]]
+            [[a: #gray (sub 'a #black) (sub 'a #blue) a] [#80800000]]
+        ]
+    ] "updates the target in place" [
+        expected: do expectedExpression
+        actual: do expression
+        expects -> expected = actual
+    ]
+]
+
+describe "sub with :color :quantity" [
+    it.async.cases: #[
+        args: [expression]
+        rows: [
+            [[#red + 30`N]]
+            [[30`N + #red]]
+        ]
+    ] "rejects invalid operands for sub" [
+        expects -> throws? expression
+    ]
+
+    it.async "rejects 'a + 30`N" [
+        a: #red
+        expects -> throws? -> 'a + 30`N
+    ]
+
+    it.async "rejects 'a + #red" [
+        a: 30`N
+        expects -> throws? -> 'a + #red
+    ]
+]

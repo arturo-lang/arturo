@@ -1,0 +1,39 @@
+describe "query validation" [
+    lifetime.each [
+        db: connect ":memory:"
+        resume disconnect db
+    ]
+
+    it.async.cases: #[
+        args: [statement]
+        rows: [
+            [[query db "SELECT ?"]]
+            [[query db.with:[1 2] "SELECT ?"]]
+            [[query db.with:#[a: 1] "SELECT :b"]]
+            [[query db.with:#[a: 1 b: 2] "SELECT :a"]]
+            [[query db.with:#[a: 1] "SELECT ?"]]
+            [[query db "SELECT 1; SELECT 2"]]
+            [[query db "SELECT * FROM missing_table"]]
+            [[query.id.changes db "SELECT 1"]]
+            [[query db ["SELECT 1" "SELECT 2"]]]
+        ]
+    ] "rejects an invalid statement or binding configuration" [
+        expects -> throws? statement
+    ]
+
+    it.async.cases: #[
+        args: [statement]
+        rows: [
+            [[query.script.with:[1] db "SELECT ?"]]
+            [[query.script.first db "SELECT 1"]]
+            [[query.script db "CREATE TABLE entries(value); NOT SQL;"]]
+        ]
+    ] "rejects malformed SQL scripts and unsupported script options" [
+        expects -> throws? statement
+    ]
+
+    it.async "runs multiple statements in script mode without producing a value" [
+        actual: @[query.script db "CREATE TABLE first_table(value); CREATE TABLE second_table(value);"]
+        expects -> [] = actual
+    ]
+]

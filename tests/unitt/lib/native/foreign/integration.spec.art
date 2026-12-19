@@ -1,0 +1,461 @@
+describe "native types and foreign interoperation" [
+    lifetime.each.scratch [resume]
+
+    it.skip:(not? in? 'ffi sys\features) "checks native scalar ranges and value types" [
+        expects -> is? :u8 255
+        expects -> not? is? :u8 256
+        expects -> not? is? :u8 neg 1
+        expects -> is? :i8 neg 128
+        expects -> not? is? :i8 neg 129
+        expects -> is? :i32 2^31 - 1
+        expects -> not? is? :i32 2^31
+        expects -> is? :f32 3
+        expects -> is? :f64 1.5
+        expects -> not? is? :i64 "x"
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "validates native function arguments" [
+        twice: function [x :u8][2 * x]
+        expects -> 200 = twice 100
+        expects -> throws? [twice 300]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "validates native struct fields" [
+        define :point [x :i32 y :i32]
+        p: to :point [1 2]
+        expects -> "[x:1 y:2]" = to :string p
+        expects -> throws? [to :point [1 2^40]]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "calls foreign math functions" [
+        cosine: foreign 'cos [x :f64] :f64
+        power:  foreign 'pow [x :f64 y :f64] :f64
+        root:   foreign 'sqrt [x :f64] :f64
+
+        expects -> 1.0 = cosine 0.0
+        expects -> 1024.0 = power 2 10
+        expects -> 4.0 = root 16
+        expects -> [1.0 4.0 9.0 16.0] = map 1..4 'x -> power x 2
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "resolves a symbol in a named library" [
+        absolute: foreign.from: "m" 'fabs [x :f64] :f64
+        expects -> 2.5 = absolute neg 2.5
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "loads a library from a list of candidates" [
+        import.library "m"
+        import.library ["no_such_library_anywhere" "m"]
+        floor: foreign 'floor [x :f64] :f64
+        expects -> 2.0 = floor 2.7
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "compiles C sources and reloads changed headers" [
+        import.library relative "fixture/shapes.c"
+        define :box [width :i32 height :i32]
+
+        area: foreign 'area [b :box] :i32
+        sides: foreign 'sides [] :i32
+        diagonal: foreign 'diagonal [width :f64 height :f64] :f64
+        expects -> 20 = area to :box [4 5]
+        expects -> 4 = sides
+        expects -> 5.0 = diagonal 3 4
+
+        ; (with alternatives: whatever is already compiled, or the source)
+        import.library @["no_such_library_anywhere" relative "fixture/shapes.c"]
+        sidesFrom: foreign.from: relative "fixture/shapes.c" 'sides [] :i32
+        expects -> 4 = sidesFrom
+
+        ; compiled again, when the file - or whatever it includes - changes
+        folder: join.path @[dir "arturo c files"]
+        write.directory null folder
+        source: folder ++ "/answer.c"
+        write "#include \"answer.h\"\nint answer(void) { return ANSWER; }" source
+
+        write "#define ANSWER 41" folder ++ "/answer.h"
+        import.library source
+        answer: foreign 'answer [] :cint
+        expects -> 41 = answer
+
+        write "#define ANSWER 42" folder ++ "/answer.h"
+        import.library source
+        answer: foreign 'answer [] :cint
+        expects -> 42 = answer
+
+        write "int answer(void) { return oops; }" source
+        err: try [import.library source]
+        expects -> libraryError = err\kind
+        expects -> contains? err\message "oops"
+        delete.directory folder
+        expects -> throws? [import.library source]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "converts integers, strings, and characters across the C boundary" [
+        strlen:  foreign 'strlen [s :string] :csize
+        abs:     foreign 'abs [x :cint] :cint
+        atoi:    foreign 'atoi [s :string] :cint
+        toupper: foreign 'toupper [c :cint] :cint
+
+        expects -> 11 = strlen "hello world"
+        expects -> 0 = strlen ""
+        expects -> 42 = abs neg 42
+        expects -> 1234 = atoi "1234"
+        expects -> 'A' = to :char toupper 'a'
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "rejects foreign calls with invalid arguments" [
+        abs: foreign 'abs [x :cint] :cint
+        strlen: foreign 'strlen [s :string] :csize
+
+        expects -> throws? [abs 2^40]
+        expects -> throws? [abs "x"]
+        expects -> throws? [abs 1.5]
+        expects -> throws? [strlen 42]
+
+        lengths: module [
+            len: foreign 'strlen [s :string] :csize
+            broken: method.public [][ \len ]
+        ]
+        problem: try [lengths\broken]
+        expects -> error? problem
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "rejects invalid foreign declarations" [
+        expects -> throws? [foreign 'nope_nope_nope [x :cint] :cint]
+        expects -> throws? [foreign.from: "no_such_library_anywhere" 'abs [x :cint] :cint]
+        expects -> throws? [import.library "no_such_library_anywhere"]
+        expects -> throws? [foreign 'abs [x] :cint]
+        expects -> throws? [foreign 'abs [x :nope] :cint]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "keeps private foreign functions within their module" [
+        maths: module [
+            sinus: foreign 'sin [x :f64] :f64
+            zero: method.public [][ \sinus 0.0 ]
+        ]
+        export maths!
+        expects -> 0.0 = zero
+        expects -> not? set? 'sinus
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "writes foreign reference arguments back to variables and fields" [
+        frexp: foreign 'frexp [x :f64 'exp :cint] :f64
+
+        e: 0
+        fraction: frexp 8.0 'e
+        expects -> 0.5 = fraction
+        expects -> 4 = e
+
+        d: #[e: 0]
+        fraction: frexp 32.0 'd\e
+        expects -> 0.5 = fraction
+        expects -> 6 = d\e
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "initializes a reference argument that has no prior binding" [
+        strtol: foreign 'strtol [s :string 'end :pointer base :cint] :clong
+
+        parsed: strtol "ff" 'endPtr 16
+        expects -> 255 = parsed
+        expects -> pointer? endPtr
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "decodes a struct returned by value" [
+        define :divResult [quot :cint rem :cint]
+
+        divide: foreign 'div [num :cint den :cint] :divResult
+
+        r: divide 17 5
+        expects -> "[quot:3 rem:2]" = to :string r
+        expects -> :divResult = type r
+        expects -> [3 2] = @[r\quot r\rem]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "marshals null pointers in structs" [
+        define :blob [name :string data :pointer size :i32]
+        emptyBlob: foreign.from: relative "fixture/shapes.c" 'emptyBlob [] :blob
+        namedBlob: foreign.from: relative "fixture/shapes.c" 'namedBlob [] :blob
+        blobSize: foreign.from: relative "fixture/shapes.c" 'blobSize [b :blob] :i32
+
+        b: emptyBlob
+        expects -> "[name:null data:null size:0]" = to :string b
+        expects -> null? b\name
+        expects -> null? b\data
+        expects -> zero? b\size
+        expects -> (neg 1) = blobSize b
+
+        n: namedBlob
+        expects -> "seven" = n\name
+        expects -> pointer? n\data
+        expects -> 4 = n\size
+        expects -> 4 = blobSize n
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "writes callback-sorted arrays back to the caller" [
+        qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+
+        nums: [42 7 19 3]
+        qsort 'nums 4 4 function [a b][a - b]
+        expects -> [3 7 19 42] = nums
+
+        qsort 'nums 4 4 function [a b][b - a]
+        expects -> [42 19 7 3] = nums
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "leaves value arguments unchanged after a foreign call" [
+        qsortCopy: foreign 'qsort [base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+
+        nums: [3 1 2]
+        qsortCopy nums 3 4 function [a b][a - b]
+        expects -> [3 1 2] = nums
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "preserves arrays when callbacks fail" [
+        qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+        nums: [3 1 2]
+
+        expects -> throws? [qsort 'nums 3 4 function [a][a]]
+        expects -> throws? [qsort 'nums 3 4 function [a b][throw "boom"]]
+        expects -> [3 1 2] = nums
+        qsort 'nums 3 4 function [a b][a - b]
+        expects -> [1 2 3] = nums
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "passes a reusable callback to a foreign function" [
+        qsort: foreign 'qsort ['base [:i32] n :csize width :csize cmp [['a :i32 'b :i32] :cint]] :nothing
+
+        cmp: callback [a :pointer b :pointer] :cint [
+            (to :i32 a) - (to :i32 b)
+        ]
+        expects -> pointer? cmp
+
+        nums: [9 8 7]
+        qsort 'nums 3 4 cmp
+        expects -> [7 8 9] = nums
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "marshals null and non-null callback arguments" [
+        received: new []
+        cb: callback [p :pointer s :string 'n :i32] :cint [
+            append 'received #["pointer": p "text": s "value": n]
+            1
+        ]
+        callIt: foreign cb [p :pointer s :string n :pointer] :cint
+
+        status: callIt null null null
+        expects -> 1 = status
+        args: received\0
+        expects -> null? args\pointer
+        expects -> null = args\text
+        expects -> null = args\value
+        status: callIt null "hello" null
+        expects -> 1 = status
+        args: received\1
+        expects -> null? args\pointer
+        expects -> "hello" = args\text
+        expects -> null = args\value
+
+        n: to.as: :i32 :binary 5
+        status: callIt null "hello" n
+        expects -> 1 = status
+        args: received\2
+        expects -> null? args\pointer
+        expects -> "hello" = args\text
+        expects -> 5 = args\value
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "calls a function pointer as a foreign function" [
+        cmp: callback [a :pointer b :pointer] :cint [
+            (to :i32 a) - (to :i32 b)
+        ]
+
+        compare: foreign cmp [a :pointer b :pointer] :cint
+        x: allocate 4
+        y: allocate 4
+        memset: foreign 'memset [p :pointer c :cint n :csize] :pointer
+        memset x 9 1
+        memset y 2 1
+        expects -> 7 = compare x y
+        expects -> throws? [foreign.from: "c" cmp [a :pointer b :pointer] :cint]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "marshals variadic arguments by type" [
+        sprintf: foreign 'sprintf [buf :pointer format :string ...] :cint
+        sprintfF: foreign 'sprintf [buf :pointer format :string ... f :f64] :cint
+
+        buf: allocate 64
+        n: sprintf buf "%d-%s-%.1f" [42 "abc" 2.5]
+        expects -> 10 = n
+        expects -> "42-abc-2.5" = to :string buf
+
+        n: sprintfF buf "%.2f" 3
+        expects -> "3.00" = to.size: n :string buf
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "reads and releases allocated memory" [
+        memset: foreign 'memset [p :pointer c :cint n :csize] :pointer
+
+        p: allocate 8
+        expects -> pointer? p
+        expects -> 8 = size to :binary p
+        memset p 65 4
+        expects -> "AAAA" = to.size: 4 :string p
+        expects -> 65 = to :u8 p
+        expects -> 0 = to :u8 p + 4
+        expects -> 4 = (p + 4) - p
+        expects -> [16705 16705] = to.size: 2 [:u16] p
+        release p
+        expects -> throws? [release p]
+        expects -> throws? [allocate 0]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "decodes native values from binary data" [
+        b: to :binary [1 0 0 0 2 0]
+        expects -> 1 = to :u32 b
+        expects -> 1 = to :u8 b
+        expects -> [1 0 2] = to [:u16] b
+        expects -> [1 0] = to.size: 2 [:u16] b
+        define :bytePair [a :u8 b :u8]
+        expects -> "[a:1 b:0]" = to :string to :bytePair b
+        expects -> "[[a:1 b:0] [a:0 b:0] [a:2 b:0]]" = to :string to [:bytePair] b
+        expects -> throws? [to [:u32] b]
+        expects -> throws? [to :u64 b]
+        expects -> not? throws? [to :string b]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "encodes native values as binary data" [
+        define :bytePair [a :u8 b :u8]
+
+        expects -> (to :binary [232 3 0 0]) = to.as: :u32 :binary 1000
+        expects -> (to :binary [1 0 2 0]) = to.as: [:i16] :binary [1 2]
+        expects -> (to :binary [255]) = to.as: :i8 :binary neg 1
+        expects -> (neg 1) = to :i8 to.as: :i8 :binary neg 1
+        expects -> 2.5 = to :f64 to.as: :f64 :binary 2.5
+        expects -> (to :binary [7 8]) = to.as: :bytePair :binary to :bytePair [7 8]
+        expects -> 9223372036854775807 = to :u64 to.as: :u64 :binary 9223372036854775807
+        expects -> throws? [to.as: :u8 :binary 256]
+        expects -> throws? [to.as: [:u8] :binary [1 300]]
+        expects -> throws? [to.as: :string :binary "x"]
+        expects -> throws? [to.as: :u8 :string 1]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "round-trips derived structs through binary data" [
+        define :point2 [x :i32 y :i32]
+        define :point3 is :point2 [z :i32]
+        p3: to :point3 [1 2 3]
+        expects -> "[x:1 y:2 z:3]" = to :string p3
+        expects -> 12 = size to.as: :point3 :binary p3
+        expects -> "[x:1 y:2 z:3]" = to :string to :point3 to.as: :point3 :binary p3
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "validates and marshals fixed-size arrays" [
+        expects -> is? [4 :f32] [1 2 3 4]
+        expects -> not? is? [4 :f32] [1 2 3]
+        expects -> is? [2 [2 :u8]] [[1 2] [3 255]]
+        expects -> not? is? [2 [2 :u8]] [[1 2] [3 256]]
+
+        define :material [shininess :f32 params [4 :f32]]
+        m: to :material [0.5 [1 2 3 4]]
+        expects -> "[shininess:0.5 params:[1 2 3 4]]" = to :string m
+        expects -> throws? [to :material [0.5 [1 2 3]]]
+        expects -> 20 = size to.as: :material :binary m
+        expects -> "[shininess:0.5 params:[1.0 2.0 3.0 4.0]]" = to :string to :material to.as: :material :binary m
+
+        copyFour: foreign 'memcpy ['dst [4 :i32] src [4 :i32] n :csize] :pointer
+        dst: [0 0 0 0]
+        copyFour 'dst [1 2 3 4] 16
+        expects -> [1 2 3 4] = dst
+        expects -> throws? [copyFour 'dst [1 2 3] 16]
+
+        copyMaterial: foreign 'memcpy ['dst :material 'src :material n :csize] :pointer
+        target: to :material [0 [0 0 0 0]]
+        copyMaterial 'target m 20
+        expects -> "[shininess:0.5 params:[1.0 2.0 3.0 4.0]]" = to :string target
+
+        sortFive: foreign 'qsort ['xs [5 :i32] n :csize size :csize cmp [[a [1 :i32] b [1 :i32]] :cint]] :nothing
+        xs: [5 3 1 4 2]
+        sortFive 'xs 5 4 function [a b][ a\0 - b\0 ]
+        expects -> [1 2 3 4 5] = xs
+
+        expects -> [1 2 3 4] = to [4 :i16] to :binary [1 0 2 0 3 0 4 0]
+        expects -> (to :binary [1 0 2 0]) = to.as: [2 :u16] :binary [1 2]
+        expects -> throws? [to.as: [2 :u16] :binary [1 2 3]]
+        expects -> throws? [foreign 'cos [x [0 :f64]] :f64]
+        expects -> throws? [foreign 'cos [x :f64] [4 :f64]]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "encodes and decodes native values with explicit byte order" [
+        define :bytePair [a :u8 b :u8]
+
+        b: to :binary [1 2]
+        expects -> 258 = to.big :u16 b
+        expects -> 513 = to.little :u16 b
+        expects -> [1 2] = to.big [:u8] b
+        expects -> "[a:1 b:2]" = to :string to.big :bytePair b
+        expects -> [9] = to.size: 1 .big [:u32] to :binary [0 0 0 9 0 0 0 1]
+        expects -> (to :binary [0 0 3 232]) = to.big.as: :u32 :binary 1000
+        expects -> (to :binary [232 3 0 0]) = to.little.as: :u32 :binary 1000
+        expects -> (to :binary [0 1 255 254]) = to.big.as: [:i16] :binary @[1 neg 2]
+        expected: @[1 neg 2 300]
+        expects -> expected = to.big [:i16] to.big.as: [:i16] :binary @[1 neg 2 300]
+        expects -> 2.5 = to.big :f64 to.big.as: :f64 :binary 2.5
+        define :header [magic :u32 version :u16 sizes [2 :u16]]
+        h: to.big.as: :header :binary to :header [305419896 258 [1 2]]
+        expects -> (to :binary [18 52 86 120 1 2 0 1 0 2 0 0]) = h
+        expects -> "[magic:305419896 version:258 sizes:[1 2]]" = to :string to.big :header h
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "marshals packed and padded structs" [
+        define.packed :bmpHeader [magic :u16 size :u32 reserved :u32 offset :u32]
+        bmp: to :binary [66 77 70 0 0 0 0 0 0 0 54 0 0 0]
+        h: to.little :bmpHeader bmp
+        expects -> "[magic:19778 size:70 reserved:0 offset:54]" = to :string h
+        expects -> (to.little.as: :bmpHeader :binary h) = bmp
+        expects -> 14 = size to.as: :bmpHeader :binary h
+        define :paddedHeader [magic :u16 size :u32 reserved :u32 offset :u32]
+        expects -> 16 = size to.as: :paddedHeader :binary [0 0 0 0]
+
+        define.packed :odd [a :u8 b :u32 c :f64 d :i16 e [2 :u16] f :logical]
+        o: to :odd @[7 4000000000 3.25 neg 5 [1 2] true]
+        expects -> 20 = size to.as: :odd :binary o
+        expects -> "[a:7 b:4000000000 c:3.25 d:-5 e:[1 2] f:true]" = to :string to :odd to.as: :odd :binary o
+        expects -> "[a:7 b:4000000000 c:3.25 d:-5 e:[1 2] f:true]" = to :string to.big :odd to.big.as: :odd :binary o
+
+        define :derived is :bmpHeader [x :u8 y :u32]
+        expects -> 19 = size to.as: :derived :binary [0 0 0 0 1 2]
+
+        copyHeader: foreign 'memcpy ['dst :bmpHeader 'src :bmpHeader n :csize] :pointer
+        dst: to :bmpHeader [0 0 0 0]
+        copyHeader 'dst h 14
+        expects -> "[magic:19778 size:70 reserved:0 offset:54]" = to :string dst
+        expects -> throws? [foreign 'memcpy ['dst :bmpHeader src :bmpHeader n :csize] :pointer]
+        expects -> throws? [foreign 'memcpy [n :csize] :bmpHeader]
+    ]
+
+    it.skip:(not? in? 'ffi sys\features) "releases managed handles explicitly and through reference counting" [
+        openFile: foreign.free: 'fclose 'fopen [path :string mode :string] :pointer
+        putText: foreign 'fputs [s :string f :pointer] :cint
+
+        ; what's written only gets there when the file is closed
+        file: join.path @[dir "native_handle.txt"]
+        f: openFile file "w"
+        discard putText "closed" f
+        expects -> 0`B = volume file
+        release f
+        expects -> "closed" = read.file file
+        expects -> throws? [release f]
+
+        f: openFile file "w"
+        discard putText "on its own" f
+        g: f
+        f: null
+        expects -> 0`B = volume file
+        g: null
+        expects -> "on its own" = read.file file
+        delete file
+
+        expects -> null? openFile "no/such/folder/file.txt" "r"
+        expects -> throws? [foreign.free: 'free 'abs [x :cint] :cint]
+        expects -> throws? [foreign.free: 'nope_nope_nope 'malloc [n :csize] :pointer]
+    ]
+]

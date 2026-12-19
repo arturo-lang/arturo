@@ -1,0 +1,3 @@
+define :point [ours]
+import.force ./"points.art"!
+is? :point newPoint

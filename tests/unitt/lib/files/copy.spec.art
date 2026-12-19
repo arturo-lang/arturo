@@ -1,0 +1,35 @@
+describe "copy" [
+    lifetime.each.scratch []
+
+    it.async "preserves file contents at the destination" [
+        source: join.path @[dir "input.txt"]
+        destination: join.path @[dir "output.txt"]
+        write "sample text" source
+        copy source destination
+        expects -> "sample text" = read.file destination
+    ]
+
+    it.async "keeps the original file" [
+        source: join.path @[dir "input.txt"]
+        destination: join.path @[dir "output.txt"]
+        write "sample text" source
+        copy source destination
+        expects -> exists? source
+    ]
+
+    it.async.cases: #[
+        args: [withFile?]
+        rows: [[false] [true]]
+    ] "preserves nested paths in the destination" [
+        source: join.path @[dir "input"]
+        child: join.path @[source "nested"]
+        write.directory null child
+        if withFile? -> write "sample text" (join.path @[child "file.txt"])
+        destination: join.path @[dir "output"]
+        write.directory null destination
+        copy.directory source destination
+        nested: join.path @[destination "nested"]
+        expectedPath: withFile? ? -> join.path @[nested "file.txt"] -> nested
+        expects -> exists? expectedPath
+    ]
+]

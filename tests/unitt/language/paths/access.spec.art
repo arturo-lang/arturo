@@ -1,0 +1,64 @@
+describe "paths through collections" [
+    it.async.cases: #[
+        args: [index expected]
+        rows: [[0 "one"] [1 2] [2 "three"]]
+    ] "reads the indexed value from a block" [
+        values: ["one" 2 "three"]
+        expects -> expected = values\[index]
+    ]
+
+    it.async "replaces just the selected block element" [
+        values: ["one" 2 "three"]
+        values\0: "uno"
+        expects -> ["uno" 2 "three"] = values
+    ]
+
+    it.async "reads a nested block through a single index" [
+        rows: [[1 2 3] [4 5 6]]
+        expects -> [1 2 3] = rows\0
+        expects -> [4 5 6] = rows\1
+    ]
+
+    it.async "reads nested block elements through consecutive indices" [
+        rows: [[1 2 3] [4 5 6]]
+        expects -> 1 = rows\0\0
+        expects -> 4 = rows\1\0
+    ]
+
+    it.async "updates a nested element without changing sibling elements" [
+        rows: [[1 2 3] [4 5 6]]
+        rows\1\0: "cuatro"
+        expects -> [[1 2 3] ["cuatro" 5 6]] = rows
+    ]
+
+    it.async "can replace a nested block with a scalar" [
+        rows: [[1 2 3] [4 5 6]]
+        rows\0: "first array"
+        expects -> ["first array" [4 5 6]] = rows
+    ]
+
+    it.async "evaluates arithmetic in a path assignment index" [
+        words: ["zero" "one" "two" "three"]
+        index: 2
+        words\[index-1]: "uno"
+        expects -> ["zero" "uno" "two" "three"] = words
+    ]
+
+    it.async "reads top-level and nested dictionary fields" [
+        person: #[name: "Joe" age: 999 details: #[city: "Someplace" country: "Somewhere"]]
+        expects -> "Joe" = person\name
+        expects -> 999 = person\age
+        details: #[city: "Someplace" country: "Somewhere"]
+        expects -> details = person\details
+        expects -> "Someplace" = person\details\city
+        expects -> "Somewhere" = person\details\country
+    ]
+
+    it.async "updates dictionary fields at each depth" [
+        person: #[name: "Joe" age: 999 details: #[city: "Someplace" country: "Somewhere"]]
+        person\name: "Jane"
+        person\details\city: "Anotherplace"
+        expected: #[name: "Jane" age: 999 details: #[city: "Anotherplace" country: "Somewhere"]]
+        expects -> expected = person
+    ]
+]

@@ -1,0 +1,27 @@
+describe "to :attributeLabel" [
+
+
+    it.async ":string => :attributeLabel" [
+        expects -> equal? 
+            first [.example:] 
+            to :attributeLabel "example"
+    ]
+    
+
+    it.async.cases: #[
+        args: [source]
+        rows: @[
+            @[[1 2]] @['x'] @[to :complex [1 2]] @[1.5] @[42]
+            @[true] @[null] @[1:2] @[:integer] @[1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        error: try [to :attributeLabel source]
+        expects -> error? error
+        expects -> error\kind = conversionError
+    ]
+
+    it.async "preserves an existing value" [
+        original: first [.example:]
+        expects -> (to :attributeLabel original) = original
+    ]
+]

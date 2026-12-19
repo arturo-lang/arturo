@@ -1,0 +1,212 @@
+describe "loop collection types" [
+
+    it.async "loop over a range visits every element" [
+        acc: []
+        loop 1..5 'x ['acc ++ x]
+        expects -> equal? [1 2 3 4 5] acc
+    ]
+
+    it.async "loop over an empty block does nothing" [
+        n: 0
+        loop [] 'x [inc 'n]
+        expects -> zero? n
+    ]
+
+    it.async "loop over a string visits every char" [
+        n: 0
+        loop "abc" 'c [inc 'n]
+        expects -> equal? 3 n
+    ]
+
+    it.async "loop over an integer iterates 1..n" [
+        acc: []
+        loop 4 'x ['acc ++ x]
+        expects -> equal? [1 2 3 4] acc
+    ]
+
+]
+
+describe "loop iterator bindings" [
+    it.async "loop with multi-param block consumes elements in pairs" [
+        acc: []
+        loop 1..6 [a b]['acc ++ @[@[a b]]]
+        expects -> equal? [[1 2] [3 4] [5 6]] acc
+    ]
+
+    it.async "loop.with provides an index" [
+        acc: []
+        loop.with:'i ["a" "b" "c"] 'x ['acc ++ @[@[i x]]]
+        expects -> equal? [[0 "a"] [1 "b"] [2 "c"]] acc
+    ]
+
+    it.async "visits block elements in order" [
+        acc: []
+        loop [1 2 3] 'x -> 'acc ++ x
+        expects -> acc = [1 2 3]
+    ]
+
+    it.async "allows iterator names that match functions" [
+        acc: []
+        loop [1 2] 'size -> 'acc ++ size
+        loop [3 4] 'chunk -> 'acc ++ chunk
+        loop [5 6] 'arg -> 'acc ++ arg
+        h: function [a b][a + b]
+        loop [7 8] 'h -> 'acc ++ h
+
+        expects -> acc = [1 2 3 4 5 6 7 8]
+        expects -> (h 1 2) = 3
+        expects -> (size [1 2 3]) = 3
+    ]
+
+    it.async "allows function names for index and destructured iterators" [
+        indices: []
+        loop.with:'size ["a" "b"] 'x -> 'indices ++ size
+        pairs: []
+        loop [[1 2] [3 4]] [first last] -> 'pairs ++ @[@[first last]]
+
+        expects -> indices = [0 1]
+        expects -> pairs = [[[1 2] [3 4]]]
+        expects -> (map [1 2] 'first [first + 1]) = [2 3]
+        expects -> (select [1 2 3 4] 'max [even? max]) = [2 4]
+    ]
+
+    it.async "restores an existing binding after break" [
+        item: 10
+        loop 1..3 'item [break]
+        expects -> 10 = item
+    ]
+
+    it.async "restores an existing block parameter after break" [
+        item: 10
+        loop [1 2 3] [item] [break]
+        expects -> 10 = item
+    ]
+
+    it.async "lets return exit the enclosing function" [
+        value: function [][loop 1..3 'item [if item = 2 -> return item]]
+        expects -> 2 = value
+    ]
+
+    it.async "restores an existing binding after an error" [
+        item: 10
+        discard try [loop 1..3 'item [throw "failed"]]
+        expects -> 10 = item
+    ]
+
+    it.async "removes a newly introduced binding after break" [
+        loop 1..3 'unboundIteratorValue [break]
+        expects -> not? set? "unboundIteratorValue"
+    ]
+
+    it.async "discards an incomplete final parameter group" [
+        actual: []
+        loop 1..5 [left right] -> 'actual ++ @[@[left right]]
+        expects -> [[1 2] [3 4]] = actual
+    ]
+
+    it.async "increments the index once per complete group" [
+        actual: []
+        loop.with:'i 1..5 [left right] -> 'actual ++ @[@[i left right]]
+        expects -> [[0 1 2] [1 3 4]] = actual
+    ]
+
+    it.async.cases: #[
+        args: [body]
+        rows: @[
+            @[[loop 1..3 [] [inc 'visits]]]
+            @[[loop 1..3 ø [inc 'visits]]]
+            @[[loop 1..3 ø -> inc 'visits]]
+            @[[loop 1..3 => [inc 'visits]]]
+        ]
+    ] "runs the body for each source element" [
+        visits: 0
+        do body
+        expects -> 3 = visits
+    ]
+]
+
+describe "loop collection edge cases" [
+    it.async "skips empty strings and dictionaries" [
+        visits: 0
+        loop "" 'char -> inc 'visits
+        loop #[] [key value] -> inc 'visits
+        expects -> zero? visits
+    ]
+
+    it.async "iterates dictionary keys and values" [
+        entries: []
+        loop #[name: "Ada" age: 42] [key value] ['entries ++ @[@[key value]]]
+        expects -> entries = [["name" "Ada"] ["age" 42]]
+    ]
+
+    it.async "iterates an inline collection" [
+        values: []
+        collection: first [(1 2 3)]
+        expects -> inline? collection
+        loop collection 'item -> 'values ++ item
+        expects -> values = [1 2 3]
+    ]
+
+    it.async "iterates binary bytes" [
+        values: []
+        loop (to :binary [0 127 255]) 'item -> 'values ++ item
+        expects -> values = [0 127 255]
+    ]
+
+    it.async "iterates object fields" [
+        define :loopTestPerson [name age]
+        person: to :loopTestPerson ["Ada" 42]
+        entries: []
+        loop person [key value] -> 'entries ++ @[@[key value]]
+        expects -> entries = [["name" "Ada"] ["age" 42]]
+    ]
+
+    it.async "iterates the block returned by an object's block method" [
+        define :loopTestBlockObject [
+            block: method [][[3 1 4]]
+        ]
+        object: to :loopTestBlockObject []!
+        values: []
+        loop object 'item -> 'values ++ item
+        expects -> values = [3 1 4]
+    ]
+
+    it.async "stops visiting elements once the source block is emptied" [
+        seen: []
+        input: [1 2 3 4]
+        loop input 'item ['seen ++ item, if item = 2 -> empty 'input]
+        expects -> [1 2] = seen
+    ]
+
+    it.async "calls a method on each element" [
+        define :loopTestDog [
+            init: method [name][this\name: name]
+            hi: method [][~"|this\name| says hi"]
+        ]
+        dogs: @[to :loopTestDog ["Dex"]! to :loopTestDog ["Rex"]!]
+        actual: []
+        loop dogs 'dog ['actual ++ dog\hi]
+        expects -> ["Dex says hi" "Rex says hi"] = actual
+    ]
+]
+
+describe "loop attributes" [
+    it.async "stops a forever loop when its body breaks" [
+        visits: []
+        loop.forever [1 2] 'item [
+            'visits ++ item
+            if (size visits) = 5 -> break
+        ]
+        expects -> visits = [1 2 1 2 1]
+    ]
+
+    it.async "keeps scoped assignments local to each iteration" [
+        total: 0
+        loop.scoped [1 2 3] 'item [
+            total: total + item
+            expects -> total = item
+        ]
+        expects -> zero? total
+    ]
+
+]

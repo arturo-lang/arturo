@@ -1,0 +1,18 @@
+describe "quantity dimension signatures" [
+    it.async "distinguishes different built-in dimensions" [
+        expects -> not? conforms? `m3 `s/m3
+        expects -> not? conforms? `m4 `s/m2
+        expects -> (property 1`s/m3) = 'unknown
+        expects -> (property 1`m3) = 'volume
+    ]
+
+    it.async "distinguishes user-defined units and matches reordered products" [
+        a: 1`apples
+        b: 1`pears
+        c: 1`plums
+
+        expects -> not? conforms? a * c b * b
+        expects -> conforms? a * b b * a
+        expects -> (to :string ((a * b) + 1`pears.apples)) = "2 apples·pears"
+    ]
+]

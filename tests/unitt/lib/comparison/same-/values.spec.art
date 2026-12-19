@@ -1,0 +1,219 @@
+describe "same? on values" [
+    it "checks strict identity of :null" [
+        expects -> same? null null
+        expects -> same? null ø
+        expects -> same? ø ø
+        expects -> same? ø null
+
+        expects -> not? same? ø 1
+        expects -> not? same? ø 1.0
+        expects -> not? same? ø "ø"
+        expects -> not? same? ø 'ø'
+    ]
+
+    it "checks strict identity of :logical" [
+        expects -> same? true true
+        expects -> same? true (1 > 0)
+        expects -> same? false false
+        expects -> same? false (1 < 0)
+        expects -> same? maybe maybe
+
+        expects -> not? same? true maybe
+        expects -> not? same? true false
+        expects -> not? same? false true
+        expects -> not? same? false maybe
+        expects -> not? same? maybe true
+        expects -> not? same? maybe false
+    ]
+
+    it "checks strict identity of :version" [
+        expects -> same? 1.2.3 1.2.3
+
+        expects -> not? same? 1.2.3 1.2.3-pre
+        expects -> not? same? 1.2.3 1.2.3-dev
+    ]
+
+    it "checks strict identity of :type" [
+        expects -> same? :string type "a"
+        expects -> same? :integer type 1
+        expects -> same? :floating type 1.5
+
+        expects -> not? same? :string :integer
+        expects -> not? same? :string :char
+        expects -> not? same? :integer :floating
+    ]
+
+    it "checks strict identity of :char" [
+        expects -> same? 'a' 'a'
+
+        expects -> not? same? 'a' "a"
+        expects -> not? same? 'a' 'b'
+        expects -> not? same? '1' 1
+        expects -> not? same? "a" 'a'
+        expects -> not? same? 'b' 'a'
+        expects -> not? same? 1   '1'
+    ]
+
+    it "checks strict identity of :string" [
+        expects -> same? "Art" "Arturo" -- "uro"
+
+        expects -> not? same? "A" "B"
+        expects -> not? same? "Art" "Bob"
+
+        expects -> not? same? "a" 'a'
+        expects -> not? same? "a" 'a
+        expects -> not? same? "a" to :label "a"
+        expects -> not? same? "a" to :attribute "a"
+        expects -> not? same? "a" to :attributelabel "a"
+        expects -> not? same? "string" to :type "string"
+    ]
+
+    it "checks strict identity of :word" [
+        expects -> same? to :word "a" to :word "a"
+        expects -> not? same? to :word "a" to :word "b"
+
+        expects -> not? same? to :word "a" "a"
+        expects -> not? same? to :word "a" 'a'
+        expects -> not? same? to :word "a" 'a
+        expects -> not? same? to :word "a" to :label "a"
+        expects -> not? same? to :word "a" to :attribute "a"
+        expects -> not? same? to :word "a" to :attributelabel "a"
+        expects -> not? same? to :word "word" to :type "word"
+    ]
+
+    it "checks strict identity of :label" [
+        expects -> same? to :label "a" to :label "a"
+        expects -> not? same? to :label "a" to :label "b"
+
+        expects -> not? same? to :label "a" "a"
+        expects -> not? same? to :label "a" 'a'
+        expects -> not? same? to :label "a" 'a
+        expects -> not? same? to :label "a" to :word "a"
+        expects -> not? same? to :label "a" to :attribute "a"
+        expects -> not? same? to :label "a" to :attributelabel "a"
+        expects -> not? same? to :label "label" to :type "label"
+    ]
+
+    it "checks strict identity of :literal" [
+        expects -> same? 'a 'a
+        expects -> not? same? 'a 'b
+
+        expects -> not? same? 'a "a"
+        expects -> not? same? 'a 'a'
+        expects -> not? same? 'a to :label "a"
+        expects -> not? same? 'a to :word "a"
+        expects -> not? same? 'a to :attribute "a"
+        expects -> not? same? 'a to :attributelabel "a"
+        expects -> not? same? to :literal "literal" to :type "literal"
+    ]
+
+    it "checks strict identity of :attribute" [
+        expects -> same? to :attribute "a" to :attribute "a"
+        expects -> not? same? to :attribute "a" to :attribute "b"
+
+        expects -> not? same? to :attribute "a" "a"
+        expects -> not? same? to :attribute "a" 'a'
+        expects -> not? same? to :attribute "a" 'a
+        expects -> not? same? to :attribute "a" to :word "a"
+        expects -> not? same? to :attribute "a" to :label "a"
+        expects -> not? same? to :attribute "a" to :attributelabel "a"
+        expects -> not? same? to :attribute "label" to :type "label"
+    ]
+
+    it "checks strict identity of :attributelabel" [
+        expects -> same? to :attributelabel "a" to :attributelabel "a"
+        expects -> not? same? to :attributelabel "a" to :attributelabel "b"
+
+        expects -> not? same? to :attributelabel "a" "a"
+        expects -> not? same? to :attributelabel "a" 'a'
+        expects -> not? same? to :attributelabel "a" 'a
+        expects -> not? same? to :attributelabel "a" to :word "a"
+        expects -> not? same? to :attributelabel "a" to :label "a"
+        expects -> not? same? to :attributelabel "a" to :attribute "a"
+        expects -> not? same? to :attributelabel "label" to :type "label"
+    ]
+
+    it "checks strict identity of :path" [
+        a: #[name: "John", surname: "Doe"]
+        b: @["Joe" "Jane" "Jesse"]
+
+        expects -> same? a\name "John"
+        expects -> same? a\surname "Doe"
+        expects -> not? same? a\name "Jane"
+        expects -> not? same? a\name 1
+
+        expects -> same? b\0 "Joe"
+        expects -> same? b\1 "Jane"
+        expects -> same? b\2 "Jesse"
+        expects -> not? same? b\2 "Walter"
+
+        expects -> same? [b\0] [b\0]
+        expects -> same? [a\name] [a\name]
+        expects -> not? same? [b\0] [b\1]
+        expects -> not? same? [a\name] [a\surname]
+    ]
+
+    it "checks strict identity of :pathLabel" [
+        expects -> same? [a\name: "John"] [a\name: "John"]
+        expects -> not? same? [a\surname: "Doe"] [b\surname: "Doe" ]
+        expects -> not? same? [a\name: "John"] [b\name: "Jane"]
+        expects -> not? same? [a\name: "John"] [b\name: "John"]
+    ]
+
+    it "checks strict identity of :symbol" [
+        expects -> same? to :symbol "+" to :symbol "+"
+        expects -> not? same? to :symbol "+" to :symbol "-"
+        expects -> not? same? to :symbol "+" "++"
+        expects -> not? same? to :symbol "+" '+'
+        expects -> not? same? to :symbol "+" {+}
+        expects -> not? same? to :symbol "+" "+"
+        expects -> not? same? to :symbol "+" to :word "plus"
+        expects -> not? same? to :symbol "+" '+
+    ]
+
+    it "checks strict identity of :regex" [
+        expects -> regex? {/[A-Z]/}
+        expects -> same? {/[A-Z]/} {/[A-Z]/}
+        expects -> not? same? {/[A-Z]/} {/[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/}
+        expects -> not? same? {/[A-Z]/} {[A-Z]}
+        expects -> not? same? {/[A-Z]/} "/[A-Z]/"
+    ]
+
+    it "checks strict identity of :color" [
+        expects -> same? #000 #black
+        expects -> same? #fff #white
+        expects -> same? #white #white
+        expects -> not? same? #black #white
+        expects -> not? same? #white #black
+    ]
+
+    it "checks strict identity of :date" [
+        a: to :date .format: "MMM dd" "Jan 15"
+        b: to :date .format: "MMM dd" "Jan 15"
+        c: to :date .format: "YYYY MMM dd" "2023 Jan 15"
+        d: now
+
+        expects -> same? a b
+        expects -> not? same? a c
+        expects -> not? same? a d
+
+        expects -> same? a\day c\day
+        expects -> same? a\month c\month
+        expects -> not? same? a\year c\year
+    ]
+
+    it "checks strict identity of :unit" [
+        expects -> same? `USD `USD
+        expects -> same? `EUR `EUR
+
+        expects -> not? same? `USD `EUR
+        expects -> not? same? `EUR `USD
+    ]
+
+    it.async.cases: #[
+        args: [left right]
+        rows: [[1 "1"] ["1" 1] [true 1] [1 [1]] [[1] "1"] [null 0]]
+    ] "checks strict identity of incompatible types" [
+        expects -> not? same? left right
+    ]
+]

@@ -1,0 +1,59 @@
+describe "greaterOrEqual? on collections" [
+    it "checks inclusive descending order of :binary" [
+        expects -> not? greaterOrEqual?
+            to :binary "Arturo"
+            to :binary "Hello world"
+        expects -> greaterOrEqual? to :binary 1 to :binary 0
+        expects -> greaterOrEqual? to :binary 1 to :binary 1
+        expects -> not? greaterOrEqual? to :binary 1 to :binary 10
+        expects -> not? greaterOrEqual? to :binary 1 to :binary 5
+    ]
+
+    it "checks inclusive descending order of :bytecode" [
+        x: to :bytecode [["print"][1 112 155]]
+
+        expects -> greaterOrEqual? x to :bytecode [["print"][1 112 155]]
+        expects -> not? greaterOrEqual? x to :bytecode [["print"][2 112 155]]
+        expects -> not? greaterOrEqual? x [["print"][2 112 155]]
+    ]
+
+    it "checks inclusive descending order of :inline" [
+        expects -> greaterOrEqual? [(2 + 2)] [(2 + 2)]
+        expects -> greaterOrEqual? [(2 3 4 5)] [(2 3 4 5)]
+
+        expects -> not? greaterOrEqual? [(2 + 2)] [(2 + 1)]
+        expects -> not? greaterOrEqual? [(2 3 4 5)] [(2 1 4 5)]
+
+        a: [(2 1 4 5)]
+        b: [(2 3 4)]
+        expects -> greaterOrEqual? a\0 b\0
+    ]
+
+    it "checks inclusive descending order of :block" [
+        a: [1 + 1]
+        expects -> greaterOrEqual? a [1 + 1]
+        expects -> greaterOrEqual? [1 1] [1]
+        expects -> greaterOrEqual? a [2]
+        expects -> not? greaterOrEqual? a 2
+        expects -> not? greaterOrEqual? a [1 ++ 1]
+        expects -> not? greaterOrEqual? [2] [1]
+        expects -> not? greaterOrEqual? [1] [2]
+    ]
+
+    it "checks inclusive descending order of :range" [
+        expects -> greaterOrEqual? 0..5 0..5
+        expects -> greaterOrEqual? [0 1 2 3 4 5] @0..5
+        expects -> greaterOrEqual? [0 2 4] @0.. .step: 2 5
+        expects -> greaterOrEqual? @range.step: 2 0 5 @range.step: 2 0 4
+        expects -> not? greaterOrEqual? range.step: 2 0 5 range.step: 2 0 4
+    ]
+
+    it "checks inclusive descending order of :dictionary" [
+        a: #[name: "Walter" surname: "Pinkman"]
+
+        expects -> greaterOrEqual? a #[name: "Walter" surname: "Pinkman"]
+        expects -> not? greaterOrEqual? a #[name: "Jesse" surname: "Pinkman"]
+        expects -> not? greaterOrEqual? a #[name "Jesse" surname "Pinkman"]
+        expects -> not? greaterOrEqual? a [name "Jesse" surname "Pinkman"]
+    ]
+]

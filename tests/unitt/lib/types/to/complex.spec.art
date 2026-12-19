@@ -1,0 +1,42 @@
+describe "to :complex" [
+
+    it.async.cases: #[
+        args: [input]
+        rows: @[
+            -> [neg 1 2]
+            -> [1 neg 2]
+            -> []
+            -> [1 2 3]
+        ]
+    ] "rejects blocks with invalid elements or length" [
+        expects -> throws? [to :complex input]
+    ]
+
+    it.async "from :block" [
+        expects -> equal? ((to :complex [1.0 5.0])) (to :complex [1 5])
+    ]
+    it.async.cases: #[
+        args: [sourceType input]
+        rows: @[
+            @["char" 'x']
+            @["floating" 1.5]
+            @["integer" 42]
+            @["logical" true]
+            @["null" null]
+            @["rational" 1:2]
+            @["string" "example"]
+            @["type" :integer]
+            @["version" 1.2.3]
+        ]
+    ] "rejects unsupported source types" [
+        problem: try [to :complex input]
+        expects -> error? problem
+        expects -> problem\kind = conversionError
+    ]
+
+    it.async "from :complex" [
+        original: to :complex [1 2]
+        expects -> (to :complex original) = original
+    ]
+
+]

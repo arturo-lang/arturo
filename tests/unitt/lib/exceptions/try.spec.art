@@ -1,0 +1,95 @@
+describe "try" [
+    it "returns an error value when evaluation throws" [
+        err: try [throw "Some error"]
+        expects -> :error = type err
+    ]
+
+    it "returns the default runtime error kind" [
+        err: try [throw "Some error"]
+        expects -> runtimeError = err\kind
+    ]
+
+    it "returns the selected custom error kind" [
+        kind: to :errorKind "Custom"
+        err: try [throw.as:kind "Some error"]
+        expects -> kind = err\kind
+    ]
+
+    it "preserves the message of a thrown error" [
+        err: try [throw "Some error"]
+        expects -> "Some error" = err\message
+    ]
+
+    it "returns a successful function result" [
+        result: $[] -> return "Success"
+        expects -> "Success" = try [result]
+    ]
+
+    it "returns null when the block produces no value" [
+        expects -> null = try [x: 1]
+    ]
+
+    it "returns the last value from a block" [
+        expects -> 3 = try [1 2 3]
+    ]
+
+    it "lets return exit the enclosing function" [
+        f: function [][try [return 1] 2]
+        expects -> 1 = f
+    ]
+
+    it "lets break exit the enclosing loop" [
+        collected: []
+        loop 1..5 'i [try [if i = 3 -> break] 'collected ++ i]
+        expects -> [1 2] = collected
+    ]
+
+    it "lets continue skip the rest of the iteration" [
+        collected: []
+        loop 1..4 'i [try [if i = 2 -> continue] 'collected ++ i]
+        expects -> [1 3 4] = collected
+    ]
+
+    it "discards values left by interrupted evaluations" [
+        before: size stack
+        loop 1..1000 'i [err: try [i 1 2 3 i / 0]]
+        after: size stack
+        expects -> before = after
+    ]
+
+    it "produces exactly one value in an enclosing block" [
+        actual: @["x" try [1 2 3] "y"]
+        expected: @["x" 3 "y"]
+        expects -> expected = actual
+    ]
+
+    it "preserves surrounding values when a successful action returns nothing" [
+        actual: @["x" try [value: 1] "y"]
+        expected: @["x" null "y"]
+        expects -> expected = actual
+    ]
+
+    it "preserves surrounding values when evaluating an arrow expression" [
+        actual: @["x" try -> 1 + 1 "y"]
+        expects -> ["x" 2 "y"] = actual
+    ]
+
+    it "discards extra values after repeated successful evaluations" [
+        before: size stack
+        loop 1..300000 'i [err: try [i i + 1]]
+        after: size stack
+        expects -> before = after
+    ]
+
+    it "returns a VM error when evaluation overflows the stack" [
+        err: try [loop 1..300000 'i -> 1]
+        expects -> vmError = err\kind
+    ]
+
+    it "restores the stack after an overflow" [
+        before: size stack
+        err: try [loop 1..300000 'i -> 1]
+        after: size stack
+        expects -> before = after
+    ]
+]
