@@ -78,6 +78,11 @@ describe "remove" [
 
 describe "remove.once" [
 
+    it.async "removes one occurrence of every candidate in a string" [
+        expects -> "hel" = remove.once "hello" ["l" 'o']
+    ]
+
+
     ; :string
 
     it.async "removes substring once" [
@@ -123,6 +128,14 @@ describe "remove.once" [
 
 describe "remove.prefix" [
 
+    it.async.cases: #[
+        args: [input candidates expected]
+        rows: @[@["hello" 'h' "ello"] @["--flag" ["--" "-"] "flag"]]
+    ] "accepts character and block prefix selectors" [
+        expects -> expected = remove.prefix input candidates
+    ]
+
+
     it.async "removes prefixes from :string" [
         expects -> "empty --flag" = remove.prefix "--empty --flag" "--"
         expects -> "empty --flag" = "--empty --flag" --.prefix "--"
@@ -136,6 +149,14 @@ describe "remove.prefix" [
 ]
 
 describe "remove.suffix" [
+
+    it.async.cases: #[
+        args: [input candidates expected]
+        rows: @[@["hello" 'o' "hell"] @["file.tar.gz" [".zip" ".gz"] "file.tar"]]
+    ] "accepts character and block suffix selectors" [
+        expects -> expected = remove.suffix input candidates
+    ]
+
 
     it.async "removes suffixes from :string" [
         expects -> "test.txt file" = remove.suffix "test.txt file.txt" ".txt"

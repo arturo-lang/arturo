@@ -2,6 +2,19 @@ import relative {../../commons/functions}!
 
 describe "repeat" [
 
+    it.async "replaces a scalar in place with a block of repetitions" [
+        item: 5
+        repeat 'item 3
+        expects -> [5 5 5] = item
+    ]
+
+    it.async "repeats a string through a path" [
+        input: #[value: "hi"]
+        repeat 'input\value 3
+        expects -> "hihihi" = input\value
+    ]
+
+
     it.async "repeats :string" [
         expects -> "hellohellohello" = repeat "hello" 3
     ]

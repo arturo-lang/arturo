@@ -138,6 +138,28 @@ describe "set - object" [
 describe "set - store" [
     lifetime.each.scratch []
 
+    it.async.cases: #[
+        args: [assignment access expected]
+        rows: [
+            [{set data "name" "Jane"} {data\name} "Jane"]
+            [{data\surname: "Dio"} {data\surname} "Dio"]
+            [{data\["age"]: 42} {get data 'age} 42]
+        ]
+    ] "updates an existing store entry through the selected key form" [
+        script: join.path @[dir "store.art"]
+        location: write.json.compact (join.path @[dir "store.json"]) null
+        write ~{
+            data: store.json |location|
+            data\name: "John"
+            data\surname: "Doe"
+            data\age: 36
+            |assignment|
+            print write.json.compact (|access|) null
+        } script
+        actual: parse execute ~{"|sys\binary|" --colorless "|script|"}
+        expects -> expected = actual
+    ]
+
     it.async "mutates store entries" [
         script: join.path @[dir "store.art"]
         storePath: write.json.compact (join.path @[dir "test.json"]) null

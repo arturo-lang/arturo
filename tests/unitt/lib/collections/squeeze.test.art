@@ -2,6 +2,11 @@ import relative {../../commons/functions}!
 
 describe "squeeze" [
 
+    it.async "preserves nonadjacent runs of the same block element" [
+        expects -> [1 2 1 2] = squeeze [1 1 2 2 1 1 2 2]
+    ]
+
+
     it.async "squeezes empty collections as empty" [
         expects -> [] = squeeze []
         expects -> "" = squeeze ""

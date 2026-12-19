@@ -2,6 +2,11 @@ import relative {../../commons/functions}!
 
 describe "reverse" [
 
+    it.async "reverses the outer order while preserving nested blocks" [
+        expects -> [[7 8 9] [4 5 6] [1 2 3]] = reverse [[1 2 3] [4 5 6] [7 8 9]]
+    ]
+
+
     ; :block
 
     it.async "reverses :block" [
