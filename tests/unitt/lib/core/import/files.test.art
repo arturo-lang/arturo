@@ -1,0 +1,20 @@
+import.version:1.0.0 "snapshot"!
+
+describe "importing files and packages" [
+    lifetime.each.scratch [
+        copy.directory (relative "fixture/files") dir
+        resume
+    ]
+
+    it.async "preserves the behavior of file, module, type, and package imports" [
+        script: join.path @[dir "imports.art"]
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        snapshot "import/files.txt" (join.with:"\n" map (split.lines strip result\output) 'line -> strip.right line)
+    ]
+
+    it.async "completes the import scenarios successfully" [
+        script: join.path @[dir "imports.art"]
+        result: execute.code ~{"|sys\binary|" --colorless "|script|"}
+        expects -> zero? result\code
+    ]
+]
