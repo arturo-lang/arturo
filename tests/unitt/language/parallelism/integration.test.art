@@ -1,0 +1,14 @@
+import.version:1.0.0 "snapshot"!
+
+describe "parallelism integration" [
+    lifetime.each.scratch [
+        copy (relative "fixture/integration/parallelism.art") join.path @[dir "parallelism.art"]
+        resume
+    ]
+
+    it.async "matches the baseline for task, event, and fiber interactions" [
+        script: join.path @[dir "parallelism.art"]
+        output: execute ~{"|sys\binary|" --colorless "|script|"}
+        snapshot "parallelism/integration.txt" (join.with:"\n" map (split.lines strip output) 'line -> strip.right line)
+    ]
+]

@@ -240,7 +240,7 @@ topic "cancel — execute.async: the command itself, not just its shell"
 do [
 
     ; (on Windows, there is no shell in between)
-    marker: path\temp ++ "arturo-cancelled.txt"
+    marker: relative "arturo-cancelled.txt"
     if exists? marker -> delete marker
     if sys\os <> 'windows [
         t: execute.async ~{(sleep 1; echo "still here" > "|marker|"); true}
