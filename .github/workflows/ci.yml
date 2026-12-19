@@ -218,6 +218,7 @@ jobs:
               run: |
                 # (FreeBSD runs in a VM: $GITHUB_PATH doesn't reach it)
                 export PATH="$HOME/.arturo/packages/bin:$PATH"
+                export UNITT_SNAPSHOT_DIR=tests/unitt
                 cd $GITHUB_WORKSPACE/arturo
                 if ! unitt --output failures; then
                     exit 1
@@ -230,6 +231,7 @@ jobs:
               working-directory: arturo
               run: |
                 $env:PATH = "$env:USERPROFILE\.arturo\packages\bin;$env:PATH"
+                $env:UNITT_SNAPSHOT_DIR = "tests/unitt"
                 unitt --output failures
 
             - if: matrix.os == 'web' && steps.check_skip.outputs.skip != 'true'

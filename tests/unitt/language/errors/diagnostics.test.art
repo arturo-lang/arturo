@@ -30,7 +30,7 @@ describe "assertion, panic, and command-line diagnostics" [
 
     it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
         result: runDiagnostic name
-        snapshot ~"diagnostics/|name|.txt" normalizeDiagnostic result\output
+        snapshot ~"language/errors/snapshots/|name|.txt" normalizeDiagnostic result\output
     ]
 
     it.async.cases:diagnosticCases "exits with the expected status" [
@@ -55,7 +55,7 @@ describe "parser diagnostics" [
 
     it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
         result: runDiagnostic name
-        snapshot ~"diagnostics/|name|.txt" normalizeDiagnostic result\output
+        snapshot ~"language/errors/snapshots/|name|.txt" normalizeDiagnostic result\output
     ]
 
     it.async.cases:diagnosticCases "exits with the expected status" [
@@ -103,7 +103,7 @@ describe "runtime diagnostics" [
 
     it.async.cases:diagnosticCases "reports the expected diagnostic and source context" [
         result: runDiagnostic name
-        snapshot ~"diagnostics/|name|.txt" normalizeDiagnostic result\output
+        snapshot ~"language/errors/snapshots/|name|.txt" normalizeDiagnostic result\output
     ]
 
     it.async.cases:diagnosticCases "exits with the expected status" [

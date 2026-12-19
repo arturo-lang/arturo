@@ -230,7 +230,6 @@ unit-test:
       - tests/errors/**
       - tests/unitt/**
       - tests/web/**
-      - specs/snapshots/**
 
 values:
   - changed-files:

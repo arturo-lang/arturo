@@ -16,7 +16,7 @@ describe "compiling Boolean" [
             ["boolean-3" [maybe]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -30,7 +30,7 @@ describe "compiling Integer" [
             ["integer-7" [1234567890123]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -44,7 +44,7 @@ describe "compiling Floating" [
             ["floating-11" [12345.1234567]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -56,7 +56,7 @@ describe "compiling Char" [
             ["char-13" ['😀']]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -68,7 +68,7 @@ describe "compiling String" [
             ["string-15" ["Hello World!"]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -80,7 +80,7 @@ describe "compiling Regex" [
             ["regex-17" [{/[A-Z]+\d/}]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -92,7 +92,7 @@ describe "compiling Type" [
             ["type-19" [:string]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -104,7 +104,7 @@ describe "compiling Literal" [
             ["literal-21" ['a 'b 'c]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -116,7 +116,7 @@ describe "compiling SymbolLiteral" [
             ["symbolliteral-23" ['-->]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -128,7 +128,7 @@ describe "compiling Color" [
             ["color-25" [#00FF66]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -140,7 +140,7 @@ describe "compiling Quantity" [
             ["quantity-27" [12`m]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -152,7 +152,7 @@ describe "compiling Version" [
             ["version-29" [2.0.0-rc1]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -164,7 +164,7 @@ describe "compiling Block" [
             ["block-31" [[1 "hello" 3.14 true]]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -176,7 +176,7 @@ describe "compiling Null" [
             ["null-33" [null]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -193,7 +193,7 @@ describe "compiling Setting and getting variables" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -206,7 +206,7 @@ describe "compiling Built-in function calls" [
             ["built-in-function-calls-38" [couple [1 2] ["one" "two"]]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -219,7 +219,7 @@ describe "compiling Opcoded built-in function calls" [
             ["opcoded-built-in-function-calls-41" [and 1 123]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -232,7 +232,7 @@ describe "compiling Composite opcoded built-in function calls" [
             ["composite-opcoded-built-in-function-calls-44" [to :string 5]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -245,7 +245,7 @@ describe "compiling Function calls with attributes" [
             ["function-calls-with-attributes-47" [join.with:"-" ["hello" "world"]]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -258,7 +258,7 @@ describe "compiling Function calls via symbol aliases" [
             ["function-calls-via-symbol-aliases-50" [1..25]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -289,7 +289,7 @@ describe "compiling User function definition & calling" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -303,7 +303,7 @@ describe "compiling Path values" [
             ["path-values-57" [user\address\country]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -317,7 +317,7 @@ describe "compiling PathLabel values" [
             ["pathlabel-values-61" [user\address\country: "USA"]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -330,7 +330,7 @@ describe "compiling Inline blocks" [
             ["inline-blocks-64" [(print 2 print 3)]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -345,7 +345,7 @@ describe "compiling doublecolon syntactic sugar (`::`)" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -365,7 +365,7 @@ describe "compiling arrowright syntactic sugar (`->`)" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -388,7 +388,7 @@ describe "compiling thickarrowright syntactic sugar (`=>`)" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -419,7 +419,7 @@ describe "compiling pipe operator (`|`)" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -434,7 +434,7 @@ describe "compiling add (`+`) / constant folding" [
             ["add-constant-folding-88" [x: 3 + 7]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -446,7 +446,7 @@ describe "compiling add (`+`) / -> inc" [
             ["add-inc-90" [1 + y]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -458,7 +458,7 @@ describe "compiling add (`+`) / distributive" [
             ["add-distributive-92" [(X * Y) + X]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -472,7 +472,7 @@ describe "compiling sub (`-`) / constant folding" [
             ["sub-constant-folding-96" [30 - 10 - 1]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -483,7 +483,7 @@ describe "compiling sub (`-`) / -> dec" [
             ["sub-dec-97" [x - 1]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -497,7 +497,7 @@ describe "compiling mul (`*`) / constant folding" [
             ["mul-constant-folding-101" [2 * 3 * 4 * 5]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -511,7 +511,7 @@ describe "compiling div (`/`) / constant folding" [
             ["div-constant-folding-105" [50 / 4 / 4 / 2]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -525,7 +525,7 @@ describe "compiling fdiv (`//`) / constant folding" [
             ["fdiv-constant-folding-109" [55 // 4 // 4 // 2]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -538,7 +538,7 @@ describe "compiling mod (`%`) / constant folding" [
             ["mod-constant-folding-112" [20 % 15 % 6]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -551,7 +551,7 @@ describe "compiling pow (`^`) / constant folding" [
             ["pow-constant-folding-115" [2 ^ 2 ^ 2]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -586,7 +586,7 @@ describe "compiling if" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -621,7 +621,7 @@ describe "compiling unless" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -652,7 +652,7 @@ describe "compiling switch (`?`)" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
 
@@ -668,6 +668,6 @@ describe "compiling while" [
         ]]
         ]
     ] "emits the expected constants and instructions" [
-        snapshot ~"evaluator/|name|.txt" describeBytecode source
+        snapshot ~"language/bytecode/snapshots/|name|.txt" describeBytecode source
     ]
 ]
