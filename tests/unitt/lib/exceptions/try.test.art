@@ -63,6 +63,17 @@ describe "try" [
         expects -> expected = actual
     ]
 
+    it "preserves surrounding values when a successful action returns nothing" [
+        actual: @["x" try [value: 1] "y"]
+        expected: @["x" null "y"]
+        expects -> expected = actual
+    ]
+
+    it "preserves surrounding values when evaluating an arrow expression" [
+        actual: @["x" try -> 1 + 1 "y"]
+        expects -> ["x" 2 "y"] = actual
+    ]
+
     it "discards extra values after repeated successful evaluations" [
         before: size stack
         loop 1..300000 'i [err: try [i i + 1]]
