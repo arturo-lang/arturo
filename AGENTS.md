@@ -28,14 +28,14 @@
 
 ### Where tests go
 
-- Standard-library tests go in `tests/unitt/lib/<module>/<function-or-constant>.test.art`. When that suite grows too large for one file, split it into `tests/unitt/lib/<module>/<function-or-constant>/<topic-or-type-or-attribute>.test.art`. Extend the relevant file when one already exists.
-- Language behavior goes in `tests/unitt/language/<topic>/`. Use the existing `tests/unitt/regression/pr-<number>-<topic>.test.art` convention for PR-specific reproductions.
+- Standard-library tests go in `tests/unitt/lib/<module>/<function-or-constant>.spec.art`. When that suite grows too large for one file, split it into `tests/unitt/lib/<module>/<function-or-constant>/<topic-or-type-or-attribute>.spec.art`. Extend the relevant file when one already exists.
+- Language behavior goes in `tests/unitt/language/<topic>/`. Use the existing `tests/unitt/regression/pr-<number>-<topic>.spec.art` convention for PR-specific reproductions.
 - Put new fixture scripts in a nearby `fixture/` directory and give them plain `.art` filenames so Unitt skips them during discovery. Shared Unitt helpers live in `tests/unitt/commons/functions.art`.
 - Web output tests pair an `.art` script with a same-name `.res` file in `tests/errors/` or `tests/web/`. Integration tests in `tests/databases/` require external services.
 
 ### How to run tests
 
-- Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI installs Unitt 4.0.0 with `arturo -p install unitt 4.0.0`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.test.art` suffix.
+- Run Unitt from the repository root with the Arturo build under test first on `PATH`. CI installs Unitt 4.0.0 with `arturo -p install unitt 4.0.0`. The repository's `config.art` configures discovery under `tests/unitt/` with the `.spec.art` suffix.
 - Set `UNITT_SNAPSHOT_DIR=tests/unitt` when invoking Unitt directly from the repository root. Run all suites with `unitt --output failures` or one file with `unitt --file <suite> --output failures`.
 - Diagnostic output and bytecode tests use the Snapshot package. Install it with `arturo -p install snapshot 1.0.0`. To refresh a suite's baselines, run `snapshot update --file <suite>` with the same `UNITT_SNAPSHOT_DIR` setting and review the changes in the `snapshots/` directory beside the suite.
 - Run `arturo tools/tester.art` for the native Rosetta examples with the Arturo examples repository at `../examples`. The Web test command also uses that checkout and defaults to `bin/arturo.js`. Set `ARTURO_JS` to use a different build.
