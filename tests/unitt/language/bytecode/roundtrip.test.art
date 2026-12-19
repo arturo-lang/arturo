@@ -2,11 +2,11 @@ fixture: $[name] -> join.path @[dir ~"|name|.art"]
 runSource: $[path, args] -> execute ~{"|sys\binary|" --colorless "|path|" |args|}
 compile: $[path] -> execute ~{"|sys\binary|" --colorless -c "|path|"}
 runBytecode: $[path, args] -> execute ~{"|sys\binary|" --colorless -x "|path|" |args|}
-fixtureRows: map sort list join.path @[path\current "tests/unittests/bytecode"] 'file -> @[extract.filename file]
+sourceDir: relative "fixture/bytecode"
+fixtureRows: map sort list sourceDir 'file -> @[extract.filename file]
 
 describe "bytecode scripts" [
     lifetime.each.scratch [
-        sourceDir: join.path @[path\current "tests/unittests/bytecode"]
         loop list sourceDir 'file [
             write read file join.path @[dir ((extract.filename file) ++ ".art")]
         ]
