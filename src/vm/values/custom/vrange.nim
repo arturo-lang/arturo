@@ -12,6 +12,8 @@
 # Libraries
 #=======================================
 
+import std/unicode
+
 #=======================================
 # Types
 #=======================================
@@ -81,12 +83,12 @@ func codify*(v: VRange): string {.inline.} =
     var stop: string
 
     if v.numeric: start = $(v.start)
-    else: start = "'" & $(chr(v.start)) & "'"
+    else: start = "'" & $(Rune(v.start)) & "'"
 
     if v.infinite: stop = "∞"
     else: 
         if v.numeric: stop = $(v.stop)
-        else: stop = "'" & $(chr(v.stop)) & "'"
+        else: stop = "'" & $(Rune(v.stop)) & "'"
 
     result = start & " .. "
 
@@ -107,12 +109,12 @@ func `$`*(v: VRange): string {.inline.} =
     var stop: string
 
     if v.numeric: start = $(v.start)
-    else: start = "'" & $(chr(v.start)) & "'"
+    else: start = "'" & $(Rune(v.start)) & "'"
 
     if v.infinite: stop = "∞"
     else: 
         if v.numeric: stop = $(v.stop)
-        else: stop = "'" & $(chr(v.stop)) & "'"
+        else: stop = "'" & $(Rune(v.stop)) & "'"
 
     result = start & ".." & stop
 
