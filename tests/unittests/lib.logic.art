@@ -1,0 +1,76 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+; whatever the arguments are - logical values, blocks, or one of each -
+; the result should be the same
+
+topic "and?"
+do [
+    ensure -> maybe = and? maybe true
+    ensure -> maybe = and? maybe [true]
+    ensure -> maybe = and? [maybe] true
+    ensure -> maybe = and? [maybe] [true]
+
+    ensure -> true = and? true [true]
+    ensure -> true = and? [true] [true]
+    ensure -> false = and? maybe [false]
+    ensure -> false = and? [maybe] [false]
+    passed
+]
+
+topic "or?"
+do [
+    ensure -> maybe = or? maybe false
+    ensure -> maybe = or? maybe [false]
+    ensure -> maybe = or? [maybe] false
+    ensure -> maybe = or? [maybe] [false]
+
+    ensure -> false = or? false [false]
+    ensure -> false = or? [false] [false]
+    ensure -> true = or? maybe [true]
+    ensure -> true = or? [maybe] [true]
+    passed
+]
+
+topic "nand?"
+do [
+    ensure -> maybe = nand? maybe true
+    ensure -> maybe = nand? maybe [true]
+    ensure -> maybe = nand? [maybe] true
+    ensure -> maybe = nand? [maybe] [true]
+
+    ensure -> false = nand? true [true]
+    ensure -> false = nand? [true] [true]
+    ensure -> true = nand? maybe [false]
+    ensure -> true = nand? [maybe] [false]
+    passed
+]
+
+topic "nor?"
+do [
+    ensure -> maybe = nor? maybe false
+    ensure -> maybe = nor? maybe [false]
+    ensure -> maybe = nor? [maybe] false
+    ensure -> maybe = nor? [maybe] [false]
+
+    ensure -> true = nor? false [false]
+    ensure -> true = nor? [false] [false]
+    ensure -> false = nor? maybe [true]
+    ensure -> false = nor? [maybe] [true]
+    passed
+]
+
+topic "the second block should run only if it has to"
+do [
+    never: $[] -> panic "it shouldn't be here!"
+
+    ensure -> false = and? false [never]
+    ensure -> false = and? [false] [never]
+    ensure -> true = or? true [never]
+    ensure -> true = or? [true] [never]
+    ensure -> true = nand? false [never]
+    ensure -> true = nand? [false] [never]
+    ensure -> false = nor? true [never]
+    ensure -> false = nor? [true] [never]
+    passed
+]
