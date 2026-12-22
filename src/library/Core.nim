@@ -1669,6 +1669,7 @@ proc defineModule*(moduleName: string) =
             "code"   : {String, Block}
         },
         attrs       = {
+            "all"       : ({Logical},"get all values - in a block - and not just the first one"),
             "data"      : ({Logical},"parse input as Arturo data block (unstable!)")
         },
         returns     = {Any},
@@ -1677,6 +1678,9 @@ proc defineModule*(moduleName: string) =
             parse "3.14"        ; 3.14 (:floating)
             parse "true"        ; true (:logical)
             parse "[1 2 3]"     ; [1 2 3] (:block)
+            ..........
+            parse "1 2 3"       ; 1
+            parse.all "1 2 3"   ; [1 2 3]
         """:
             #=======================================================
             if xKind == String:
@@ -1688,6 +1692,8 @@ proc defineModule*(moduleName: string) =
                 let ret = doParse(src, isFile=false)
                 if unlikely(hadAttr("data")):
                     push(parseDataBlock(ret))
+                elif hadAttr("all"):
+                    push(ret)
                 elif ret.a.len == 0:
                     push(VNULL)
                 else:
