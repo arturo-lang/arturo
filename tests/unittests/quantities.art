@@ -5406,3 +5406,17 @@ do [
 
     passed
 ]
+
+; dividing big quantities by zero
+big: (10^30) * 1`m
+print throws? [big / 0]
+print throws? [big // 0]
+print throws? [big / 0.0]
+print throws? [big / 0:1]
+print throws? [big / 0`s]
+print throws? [big / 0`m]
+print throws? [(to :rational @[1 10^30]) * 1`m / 0]
+print throws? [(big - big) ^ neg 1]
+a: big
+print throws? ['a / 0]
+print a / 10^29
