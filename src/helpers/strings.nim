@@ -72,11 +72,12 @@ func unescaped*(s: string): string =
 func truncatePreserving*(s: string, at: int, with: string = "..."): string =
     result = s
     if runeLen(s) > at:
+        let chars = s.toRunes()
         var i = at
-        while i > 0 and ($(result.runeAt(i)))[0] notin Whitespace: dec i
+        while i > 0 and ($(chars[i]))[0] notin Whitespace: dec i
         dec i
-        while i > 0 and ($(result.runeAt(i)))[0] in Whitespace: dec i
-        setLen result, i+1
+        while i > 0 and ($(chars[i]))[0] in Whitespace: dec i
+        result = $(chars[0..max(i, -1)])
         result.add with
 
 func truncate*(s: string, at: int, with: string = "..."): string =
