@@ -55,7 +55,9 @@ type
 #=======================================
 
 func toRational*(num, den: int): VRational {.inline.}
+func toRational*(num: Int, den: Int): VRational
 func toBigRational*(x: int | Int | float): VRational
+func simplifyRational(x: var VRational)
 
 func `/`*(x, y: VRational): VRational
 func `$`*(x: VRational): string
@@ -80,6 +82,13 @@ template bigString(x: Int): string =
     else: $x
 
 func reduce(x: var VRational) =
+    when not defined(WEB):
+        # (low(int) can't be negated: it has to be a big one)
+        if unlikely(x.num == low(int) or x.den == low(int)) and x.den != 0:
+            x = toRational(newInt(x.num), newInt(x.den))
+            simplifyRational(x)
+            return
+
     let common = safeGcd(x.num, x.den)
     if x.den > 0:
         x.num = x.num div common
@@ -1040,6 +1049,8 @@ func hash*(x: VRational): Hash =
     if x.rKind == NormalRational:
         var copy = x
         reduce(copy)
+        if unlikely(copy.rKind == BigRational):
+            return hash(copy)
 
         var h: Hash = 0
         h = h !& hash(copy.num)
