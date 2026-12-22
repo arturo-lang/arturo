@@ -248,12 +248,12 @@ proc defineModule*(moduleName: string) =
                         let stop = SP
 
                         when defined(BUNDLE):
-                            let (_{.inject.}, tp) = getBundledOrSource(x.s)
+                            let (src, tp) = getBundledOrSource(x.s)
                         else:
-                            let (_{.inject.}, tp) = getSource(x.s)
+                            let (src, tp) = getSource(x.s)
 
                         if tp!=TextData:
-                            execUnscoped(doParse(x.s, isFile=false))
+                            execUnscoped(doParse(src, isFile=false))
                         else:
                             Error_FileNotFound(x.s)
                         let arr: ValueArray = sTopsFrom(stop)
