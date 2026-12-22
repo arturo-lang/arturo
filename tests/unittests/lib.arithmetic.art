@@ -177,6 +177,22 @@ do [
     
     ; ------ floating
     
+    topic "add - combined with multiplication"
+
+    x: 0.1
+    y: 0.2
+    product: x * y
+    ensure -> (x + product) = x + x * y
+    ensure -> (x + product) = x + y * x
+    ensure -> (product + x) = (x * y) + x
+    ensure -> (product + x) = (y * x) + x
+    passed
+
+    x: 3
+    ensure -> 9 = x + x * 2
+    ensure -> 9 = (2 * x) + x
+    passed
+
     topic "add - :floating :floating"
     
     ensure -> 2 = 1.0 + 1.0
