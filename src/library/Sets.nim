@@ -21,9 +21,54 @@
 
 import sequtils, sugar
 
+when not defined(WEB):
+    from vm/faults import checkNesting
+
 import helpers/sets
 
 import vm/lib
+
+#=======================================
+# Helpers
+#=======================================
+
+proc sameHashIfEqual(items: ValueArray, numbers: var set[ValueKind]): bool =
+    ## Check if equal values, among given ones, always have the same hash
+    ## (e.g. `1` & `1.0` don't: `numbers` is the kinds of numbers we have seen)
+    const plainKinds = {Null, Logical, Char, String, Word, Literal,
+                        Label, Attribute, AttributeLabel, Symbol}
+    for item in items:
+        if item.kind == Block:
+            when not defined(WEB): checkNesting()
+            if not sameHashIfEqual(item.a, numbers): return false
+        elif item.kind == Floating or (item.kind == Integer and item.iKind == NormalInteger):
+            numbers.incl(item.kind)
+        elif item.kind notin plainKinds:
+            return false
+    return card(numbers) <= 1
+
+proc asSets(a, b: ValueArray): (OrderedSet[Value], OrderedSet[Value]) =
+    ## Get given blocks as sets, that can be used together
+    var numbers: set[ValueKind]
+    if sameHashIfEqual(a, numbers) and sameHashIfEqual(b, numbers):
+        return (toOrderedSet(a), toOrderedSet(b))
+
+    # sets go by hash: so, for all equal values, 
+    # use the very same one - the first of them
+    var seen: ValueArray
+    proc firstEqual(item: Value): Value =
+        for value in seen:
+            if value == item: return value
+        seen.add(item)
+        return item
+
+    result[0] = toOrderedSet(a.map(firstEqual))
+    result[1] = toOrderedSet(b.map(firstEqual))
+
+template onSets(operation: untyped, a, b: ValueArray): untyped =
+    block:
+        let (setA, setB) = asSets(a, b)
+        operation(setA, setB)
 
 #=======================================
 # Definitions
@@ -64,15 +109,15 @@ proc defineModule*(moduleName: string) =
             if (hadAttr("symmetric")):
                 if xKind in {Literal,PathLiteral}:
                     ensureInPlaceAny()
-                    SetInPlaceAny(newBlock(toSeq(symmetricDifference(toOrderedSet(InPlaced.a), toOrderedSet(y.a)))))
+                    SetInPlaceAny(newBlock(toSeq(onSets(symmetricDifference, InPlaced.a, y.a))))
                 else:
-                    push(newBlock(toSeq(symmetricDifference(toOrderedSet(x.a), toOrderedSet(y.a)))))
+                    push(newBlock(toSeq(onSets(symmetricDifference, x.a, y.a))))
             else:
                 if xKind in {Literal,PathLiteral}:
                     ensureInPlaceAny()
-                    SetInPlaceAny(newBlock(toSeq(difference(toOrderedSet(InPlaced.a), toOrderedSet(y.a)))))
+                    SetInPlaceAny(newBlock(toSeq(onSets(difference, InPlaced.a, y.a))))
                 else:
-                    push(newBlock(toSeq(difference(toOrderedSet(x.a), toOrderedSet(y.a)))))
+                    push(newBlock(toSeq(onSets(difference, x.a, y.a))))
 
     builtin "intersection",
         alias       = VSymbol.intersection, 
@@ -97,9 +142,9 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if xKind in {Literal,PathLiteral}:
                 ensureInPlaceAny()
-                SetInPlaceAny(newBlock(toSeq(intersection(toOrderedSet(InPlaced.a), toOrderedSet(y.a)))))
+                SetInPlaceAny(newBlock(toSeq(onSets(intersection, InPlaced.a, y.a))))
             else:
-                push(newBlock(toSeq(intersection(toOrderedSet(x.a), toOrderedSet(y.a)))))
+                push(newBlock(toSeq(onSets(intersection, x.a, y.a))))
 
     builtin "powerset",
         alias       = unaliased, 
@@ -118,9 +163,9 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if xKind in {Literal,PathLiteral}:
                 ensureInPlaceAny()
-                SetInPlaceAny(newBlock(toSeq(powerset(toOrderedSet(InPlaced.a))).map((hs) => newBlock(toSeq(hs)))))
+                SetInPlaceAny(newBlock(toSeq(powerset(asSets(InPlaced.a, @[])[0])).map((hs) => newBlock(toSeq(hs)))))
             else:
-                push(newBlock(toSeq(powerset(toOrderedSet(x.a)).map((hs) => newBlock(toSeq(hs))))))
+                push(newBlock(toSeq(powerset(asSets(x.a, @[])[0]).map((hs) => newBlock(toSeq(hs))))))
 
     builtin "union",
         alias       = VSymbol.union, 
@@ -145,9 +190,9 @@ proc defineModule*(moduleName: string) =
             #=======================================================
             if xKind in {Literal,PathLiteral}:
                 ensureInPlaceAny()
-                SetInPlaceAny(newBlock(toSeq(union(toOrderedSet(InPlaced.a), toOrderedSet(y.a)))))
+                SetInPlaceAny(newBlock(toSeq(onSets(union, InPlaced.a, y.a))))
             else:
-                push(newBlock(toSeq(union(toOrderedSet(x.a), toOrderedSet(y.a)))))
+                push(newBlock(toSeq(onSets(union, x.a, y.a))))
 
     #----------------------------
     # Predicates
@@ -172,7 +217,7 @@ proc defineModule*(moduleName: string) =
             ; => true
         """:
             #=======================================================
-            push(newLogical(disjoint(toOrderedSet(x.a), toOrderedSet(y.a))))
+            push(newLogical(onSets(disjoint, x.a, y.a)))
 
     builtin "intersect?",
         alias       = unaliased, 
@@ -196,7 +241,7 @@ proc defineModule*(moduleName: string) =
             ; => false
         """:
             #=======================================================
-            let res = intersection(toOrderedSet(x.a), toOrderedSet(y.a))
+            let res = onSets(intersection, x.a, y.a)
             if len(res) > 0:
                 push(VTRUE)
             else:
