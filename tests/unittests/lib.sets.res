@@ -13,3 +13,9 @@
 
 >> union
 [+] passed!
+
+>> equal values of different types
+[+] passed!
+[+] passed!
+[+] passed!
+[+] passed!
