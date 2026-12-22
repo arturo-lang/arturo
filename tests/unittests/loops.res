@@ -23,3 +23,9 @@ after empty loop
 2 3 
 2 4 
 3
+0
+1
+6
+keep false false 
+false
+true

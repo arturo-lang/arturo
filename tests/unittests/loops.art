@@ -27,3 +27,20 @@ print map [1 2] 'first [first + 1]
 print select [1 2 3 4] 'max [even? max]
 
 print size [1 2 3]
+
+
+; conditions that give nothing
+i: 0
+while [] [ i: i + 1 ]
+print i
+while [i: i + 1] [ print "never" ]
+print i
+nothing: $[][]
+while [nothing] [ print "never" ]
+until [ i: i + 1 if i > 5 -> break ] []
+print i
+block: []
+while block [ print "never" ]
+print ["keep" all? [[]] any? [[]]]
+print all? @[[] true]
+print any? @[[] true]
