@@ -1399,7 +1399,7 @@ func `-`*(a, b: VColor): VColor =
         satMinus(A.r, B.r),
         satMinus(A.g, B.g),
         satMinus(A.b, B.b),
-        satMinus(A.a, B.a)
+        A.a     # subtracting opaque colors should give an opaque one
     )
 
 func `-=`*(a: var VColor, b: VColor) =
