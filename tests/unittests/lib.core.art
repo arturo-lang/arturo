@@ -64,6 +64,18 @@ do [
 ]
 
 
+topic "parse"
+do [
+    ensure -> 1 = parse "1 2 3"
+    ensure -> [1 2 3] = parse.all "1 2 3"
+    ensure -> [1 "two" [3]] = parse.all {1 "two" [3]}
+    ensure -> [1] = parse.all "1"
+    ensure -> [] = parse.all ""
+    ensure -> 3 = size parse.all "1 + 2"
+    passed
+]
+
+
 topic "let / destructuring - named after existing functions"
 ; (used right there: in a block of its own, e.g. `ensure -> ...`,
 ; they'd already be variables by the time it's read)
