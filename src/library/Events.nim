@@ -408,9 +408,9 @@ proc defineModule*(moduleName: string) =
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "remove registered handler(s), either every handler for given event, or the one with given id",
+            description = "remove registered handler(s), either every handler for given event (or given object's one), or the one with given id",
             args        = {
-                "target" : {Event,Integer}
+                "target" : {Event,Integer,Object}
             },
             attrs       = NoAttrs,
             returns     = {Nothing},
@@ -426,10 +426,18 @@ proc defineModule*(moduleName: string) =
             on E [ print "second" ]
             off id          ; drops only the "first" handler
             emit E          ; → second
+            ..........
+            ; for an object with events
+            off.pressed knob
             """:
                 #=======================================================
                 if xKind == Event:
                     subscribers.del(x.evt.name)
+                elif xKind == Object:
+                    if not x.magic.hasKey(EventM):
+                        showWrongArgumentTypeError(currentBuiltinName, 0, [x], {"target": {Event,Integer}})
+                    for evt in eventsFrom(x):
+                        subscribers.del(evt.evt.name)
                 else:
                     # per-handler removal by id (linear scan)
                     requireNormalInteger(x)
