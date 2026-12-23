@@ -10,6 +10,7 @@ lib.collections.compress
 lib.native
 lib.stores
 lib.stores.inplace
+lib.strings.unescape
 parallelism
 compiler.ScriptNotExists
 runtime.FileNotFound.1
