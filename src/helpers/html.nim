@@ -37,7 +37,7 @@ proc unescapeHtmlEntities*(s: string): string =
     while i < s.len:
         if s[i] == '&':
             var j = i + 1
-            while j < s.len and j - i < 12 and s[j] != ';':
+            while j < s.len and s[j] in EntityChars:
                 inc j
             if j < s.len and s[j] == ';' and j > i + 1:
                 let decoded = entityToUtf8(s[i+1 ..< j])
