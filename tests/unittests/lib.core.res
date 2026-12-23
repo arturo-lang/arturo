@@ -5,6 +5,9 @@
 >> express - strings can be read back
 [+] passed!
 
+>> express - ranges can be read back
+[+] passed!
+
 >> do - more different blocks than we can keep
 [+] passed!
 

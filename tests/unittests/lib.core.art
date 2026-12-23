@@ -48,6 +48,30 @@ do [
 
 ]
 
+topic "express - ranges can be read back"
+do [
+    ensure -> "1 .. 10" = express 1..10
+    ensure -> "range.step: 3 1 10" = express range.step:3 1 10
+
+    ranges: @[
+        1..10
+        10..1
+        range.step:3 1 10
+        range.step:3 10 1
+        range.step:2 'a' 'k'
+        range 1 neg 5
+        range neg 5 neg 1
+        range.step:2 neg 5 5
+        range.step:3 1 ∞
+    ]
+    loop ranges 'r [
+        ensure -> r = do express r
+        ensure -> r = get do express #[r: r x: 1] "r"
+    ]
+    ensure -> ranges = @do express ranges
+    passed
+]
+
 topic "do - more different blocks than we can keep"
 do [
     ; (so many of them, that what we had kept is thrown away -
