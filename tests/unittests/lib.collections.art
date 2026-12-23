@@ -769,6 +769,33 @@ do [
     passed
 ]
 
+topic "ranges of non-ASCII characters"
+do [
+    greek: 'α'..'γ'
+
+    ensure -> ['α' 'β' 'γ'] = to :block greek
+    ensure -> ['γ' 'β' 'α'] = to :block reverse greek
+    ensure -> ['α' 'γ'] = to :block range.step:2 'α' 'δ'
+    ensure -> "'α'..'γ'" = ~"|greek|"
+    ensure -> greek = do express greek
+    passed
+
+    ensure -> 'β' = get greek 1
+    ensure -> 'β' = greek\1
+    ensure -> 1 = index greek 'β'
+    ensure -> 'α' = min greek
+    ensure -> 'γ' = max greek
+    ensure -> contains? greek 'β'
+    passed
+
+    found: []
+    loop greek 'c -> 'found ++ c
+    ensure -> ['α' 'β' 'γ'] = found
+    ensure -> [['α' 'β'] ['γ' 'δ']] = map 'α'..'δ' [x y] -> @[x y]
+    ensure -> ['É' 'Ê' 'Ë'] = map 'é'..'ë' => upper
+    passed
+]
+
 topic "index - :string with non-:string values"
 do [
 

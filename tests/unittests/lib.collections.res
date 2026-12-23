@@ -214,6 +214,11 @@
 [+] passed!
 [+] passed!
 
+>> ranges of non-ASCII characters
+[+] passed!
+[+] passed!
+[+] passed!
+
 >> index - :string with non-:string values
 [+] passed!
 [+] passed!

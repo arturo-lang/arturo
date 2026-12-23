@@ -156,13 +156,13 @@ template iterateRangeWithLiteral(
             when cap:
                 captured =
                     if likely(numeric): newInteger(jr)
-                    else: newChar(char(jr))
+                    else: newChar(Rune(jr))
 
                 jr += step
             
                 setIterSym(iterLitId, captured)
             else:
-                setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
+                setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(Rune(jr))))
                 jr += step
 
             if unlikely(preevaled.isNil or not preevaledReusable):
@@ -251,7 +251,7 @@ template iterateRangeWithParams(
                 while k < indx+loopStep:
                     captured[cnt] = 
                         if likely(numeric): newInteger(jr)
-                        else: newChar(char(jr))
+                        else: newChar(Rune(jr))
                     jr += step
                     k += 1
                     cnt += 1
@@ -273,7 +273,7 @@ template iterateRangeWithParams(
                         inc ip
                 else:
                     for i in indx..indx+loopStep-1:     
-                        setIterSym(iterPrmIds[ip], (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
+                        setIterSym(iterPrmIds[ip], (if likely(numeric): newInteger(jr) else: newChar(Rune(jr))))
                         jr += step
                         inc ip
 
