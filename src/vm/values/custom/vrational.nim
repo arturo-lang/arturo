@@ -702,6 +702,7 @@ func `/`*(x, y: VRational): VRational =
         if y.rKind == NormalRational:
             result = x / toBigRational(y)
         else:
+            if unlikely(isZero(y)): Error_ZeroDenominator()
             result = VRational(
                 rKind: BigRational,
                 br: x.br / y.br
@@ -769,6 +770,7 @@ func `/=`*(x: var VRational, y: VRational) =
         if y.rKind == NormalRational:
             x /= toBigRational(y)
         else:
+            if unlikely(isZero(y)): Error_ZeroDenominator()
             x.br = x.br / y.br
 
 func `/=`*(x: var VRational, y: int) =
@@ -973,6 +975,7 @@ func reciprocal*(x: VRational): VRational =
         else:
             raise newException(DivByZeroDefect, "division by zero")
     else:
+        if unlikely(isZero(x)): Error_ZeroDenominator()
         result = VRational(
             rKind: BigRational,
             br: inv(x.br)
