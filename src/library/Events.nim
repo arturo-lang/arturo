@@ -21,8 +21,10 @@
 
 # Dispatcher + signal hooks unusable on JS; gate the machinery.
 when not defined(WEB):
+    import algorithm
     import asyncdispatch
     import os
+    import sequtils
     import std/exitprocs
     import tables
 
@@ -33,6 +35,7 @@ when not defined(WEB):
 
 when not defined(WEB):
     import helpers/parallelism
+    import vm/checks
     import vm/errors
     import vm/lib
     import vm/exec
@@ -132,6 +135,51 @@ when not defined(WEB):
                     subscribers[name] = keep
             wakeEventWaiters(name, payload)
 
+    proc eventFrom(obj: Value, what: Value): Value =
+        ## The event the object has for given name (or `null`: for no name
+        ## at all) - or `nil`, if there's none: whatever its `event` magic
+        ## method gives back
+        let stop = SP
+        if obj.magic.fetch(EventM):
+            mgk(@[obj, what])
+        result = if SP > stop: stack.pop() else: VNULL
+        dropUntil(stop)
+
+        if result.kind == Null: return nil
+        if result.kind != Event:
+            Error_CannotConvert(dumped(obj), "event", "The object's `event` magic method has to return an :event - or null, if there's no such event")
+
+    proc eventsFrom(obj: Value): ValueArray =
+        ## The events of an object that `on` or `off` are about:
+        ## that's what the attributes are for, e.g. `on.pressed button [...]`
+        ##
+        ## **Hint:** The names it doesn't know are left where they are. They
+        ## may not even be ours, but some function's that hasn't read them
+        ## yet. If they are, there will be a warning - as for any other call
+        var names: seq[string]
+        for name, given in Attrs:
+            if given.kind == Logical and given.b == True: names.add(name)
+        names.sort()
+
+        # (they're not for whatever the method calls)
+        let pending = Attrs
+        emptyAttrs()
+        var known: seq[string]
+        try:
+            for name in names:
+                let found = eventFrom(obj, newLiteral(name))
+                if not found.isNil:
+                    known.add(name)
+                    result.add(found)
+            if known.len == 0:
+                let found = eventFrom(obj, VNULL)
+                if found.isNil:
+                    Error_CannotConvert(dumped(obj), "event", "Which one of its events? (e.g. `on.changed ...`)")
+                result.add(found)
+        finally:
+            Attrs = pending
+            for name in known: Attrs.del(name)
+
     proc drainDispatcher() {.gcsafe.} =
         ## Run pending handlers for a bounded number of ticks. Bounded,
         ## since long-lived registrations (e.g. a `serve` listener and
@@ -198,9 +246,9 @@ proc defineModule*(moduleName: string) =
             alias       = unaliased,
             op          = opNop,
             rule        = PrefixPrecedence,
-            description = "register a handler block to fire whenever given event or task settles",
+            description = "register a handler block to fire whenever given event or task settles - or whenever something happens to given object",
             args        = {
-                "target" : {Event,Task},
+                "target" : {Event,Task,Object},
                 "action" : {Block,Bytecode}
             },
             attrs       = {
@@ -210,7 +258,7 @@ proc defineModule*(moduleName: string) =
                 "cancelled" : ({Logical},"with `:task`: fire only when the task ends by cancellation"),
                 "finished"  : ({Logical},"with `:task`: fire on any termination (default)"),
                 "id"        : ({Logical},"return an :integer id identifying this registration (for use with `off`)"),
-                "once"      : ({Logical},"with `:event`: auto-remove the handler after its first fire")
+                "once"      : ({Logical},"with `:event` or `:object`: auto-remove the handler after its first fire")
             },
             returns     = {Nothing,Integer},
             example     = """
@@ -225,6 +273,28 @@ proc defineModule*(moduleName: string) =
             on.failed.with:'e t [ print ["fail:" e] ]
             ..........
             on.once DataReady [ print "fires once" ]
+            ..........
+            ; objects may have events, too: it's their `event` magic
+            ; method that says which one is meant (or null: none)
+            define :button [
+                init: method [][
+                    this\pressed: event.unique 'pressed
+                    this\released: event.unique 'released
+                ]
+                event: method [what][
+                    case what [
+                        'pressed  -> this\pressed
+                        'released -> this\released
+                        any       -> null
+                    ]
+                ]
+                press: method [][ emit this\pressed ]
+            ]
+
+            knob: to :button []!
+            on.pressed knob [ print "hello!" ]
+            on.pressed.released knob [ print "one or the other" ]
+            knob\press
             """:
                 #=======================================================
                 var handler = EventHandler(body: y)
@@ -237,6 +307,12 @@ proc defineModule*(moduleName: string) =
 
                 if xKind == Event:
                     subscribers.mgetOrPut(x.evt.name, @[]).add(sub)
+                elif xKind == Object:
+                    if not x.magic.hasKey(EventM):
+                        showWrongArgumentTypeError(currentBuiltinName, 0, [x], {"target": {Event,Task}, "action": {Block,Bytecode}})
+                    # (the same id for all of them: it's a single registration)
+                    for evt in eventsFrom(x):
+                        subscribers.mgetOrPut(evt.evt.name, @[]).add(sub)
                 else:
                     # `:task` callbacks. Modes filter which terminations
                     # the handler fires on; `.finished` (the default)
