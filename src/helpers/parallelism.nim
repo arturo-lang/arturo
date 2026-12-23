@@ -20,7 +20,7 @@ when defined(posix):
     import posix
 elif defined(windows):
     import winlean as win
-import asyncnet, deques
+import asyncnet, deques, heapqueue
 # std/net has to be qualified, there's a sibling `helpers/net.nim`
 # and Nim resolves bare `net` to it first.
 import std/net as netmod
@@ -263,6 +263,34 @@ proc runUntilFutureDone*[T](fut: Future[T]): T =
     else:
         return fut.read()
 
+proc dropTimer(timer: Future[void]) =
+    ## Nobody's waiting for given `sleepAsync` anymore: without this,
+    ## there would still be something pending, until its time comes
+    let p = getGlobalDispatcher()
+    for i in 0..<p.timers.len:
+        if p.timers[i].fut == timer:
+            p.timers.del(i)
+            break
+
+proc settledWithin*[T](fut: Future[T], ms: int): Future[bool] =
+    ## Has `fut` settled before the given time is up?
+    ##
+    ## **Hint:** Same as `withTimeout` - which, however, replaces all other
+    ## callbacks: so, the handlers of a task (`on.done task [...]`) would be lost
+    let inTime = newFuture[bool]("parallelism.settledWithin")
+    let timer = sleepAsync(ms)
+    fut.addCallback(proc() {.gcsafe.} =
+        {.cast(gcsafe).}:
+            if not inTime.finished:
+                dropTimer(timer)
+                if fut.failed: inTime.fail(fut.error)
+                else: inTime.complete(true)
+    )
+    timer.addCallback(proc() {.gcsafe.} =
+        if not inTime.finished: inTime.complete(false)
+    )
+    return inTime
+
 proc cooperativeAwait*[T](fut: Future[T]): T =
     ## Suspend current fiber until `fut` completes. Fiber-only;
     ## main thread should use `waitFor`.
@@ -277,6 +305,8 @@ proc cooperativeAwait*[T](fut: Future[T]): T =
                 scheduler.ready.addLast(me))
         suspend()
         if me.ctx.cancelRequested:
+            when T is void:
+                if not fut.finished: dropTimer(fut)
             raise newException(FiberCancelledError, "task cancelled")
     when T is void:
         fut.read()
@@ -1246,7 +1276,7 @@ proc drainTask*(tsk: VTask, timeoutMs: int = -1): Value =
         return VNULL
     try:
         if timeoutMs >= 0:
-            if not coopWait withTimeout(tsk.future, timeoutMs):
+            if not coopWait settledWithin(tsk.future, timeoutMs):
                 return newError(RuntimeErr, "do timed out")
         result = coopWait tsk.future
         if tsk.state == taskPending:
