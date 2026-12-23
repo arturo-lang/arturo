@@ -135,13 +135,20 @@ when not defined(WEB):
                     subscribers[name] = keep
             wakeEventWaiters(name, payload)
 
-    proc eventFrom(obj: Value, what: Value): Value =
+    proc takesValue(obj: Value): bool =
+        ## Does its `event` magic method want to know about values,
+        ## too - as in `on.held: 2 button [...]`?
+        let meth = obj.proto.content.getOrDefault($EventM, nil)
+        # (the first one is always `this`)
+        (not meth.isNil) and meth.kind == Method and meth.marity > 2
+
+    proc eventFrom(obj: Value, what: Value, given: Value): Value =
         ## The event the object has for given name (or `null`: for no name
-        ## at all) - or `nil`, if there's none: whatever its `event` magic
-        ## method gives back
+        ## at all) & value - or `nil`, if there's none: whatever its `event`
+        ## magic method gives back
         let stop = SP
         if obj.magic.fetch(EventM):
-            mgk(@[obj, what])
+            mgk(if obj.takesValue(): @[obj, what, given] else: @[obj, what])
         result = if SP > stop: stack.pop() else: VNULL
         dropUntil(stop)
 
@@ -156,9 +163,11 @@ when not defined(WEB):
         ## **Hint:** The names it doesn't know are left where they are. They
         ## may not even be ours, but some function's that hasn't read them
         ## yet. If they are, there will be a warning - as for any other call
+        let withValues = obj.takesValue()
         var names: seq[string]
         for name, given in Attrs:
-            if given.kind == Logical and given.b == True: names.add(name)
+            if withValues or (given.kind == Logical and given.b == True):
+                names.add(name)
         names.sort()
 
         # (they're not for whatever the method calls)
@@ -167,12 +176,12 @@ when not defined(WEB):
         var known: seq[string]
         try:
             for name in names:
-                let found = eventFrom(obj, newLiteral(name))
+                let found = eventFrom(obj, newLiteral(name), pending[name])
                 if not found.isNil:
                     known.add(name)
                     result.add(found)
             if known.len == 0:
-                let found = eventFrom(obj, VNULL)
+                let found = eventFrom(obj, VNULL, VNULL)
                 if found.isNil:
                     Error_CannotConvert(dumped(obj), "event", "Which one of its events? (e.g. `on.changed ...`)")
                 result.add(found)
@@ -295,6 +304,23 @@ proc defineModule*(moduleName: string) =
             on.pressed knob [ print "hello!" ]
             on.pressed.released knob [ print "one or the other" ]
             knob\press
+            ..........
+            ; names may come with a value, too: it's what the method's
+            ; second parameter is for (`true`, if there's none)
+            define :clock [
+                init: method [][ this\alarms: #[] ]
+                event: method [what value][
+                    if what <> 'at -> return null
+                    ; (the same value? then, it's the same event)
+                    unless key? this\alarms value ->
+                        this\alarms\[value]: event.unique 'at
+                    this\alarms\[value]
+                ]
+            ]
+
+            wall: to :clock []!
+            on.at: "07:00" wall [ print "wake up!" ]
+            off.at: "07:00" wall
             """:
                 #=======================================================
                 var handler = EventHandler(body: y)
