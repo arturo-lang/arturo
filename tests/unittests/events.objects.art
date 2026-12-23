@@ -22,6 +22,21 @@ define :folder [
         (or? null? what what = 'changed)? -> this\changed -> null
     ]
 ]
+; names with values
+define :timer [
+    init: method [][ this\after: #[] ]
+    event: method [what value][
+        if null? what -> return this\eventFor "any"
+        if what = 'after -> return this\eventFor to :string value
+        if what = 'done -> return this\eventFor ~"done, |value|"
+        null
+    ]
+    eventFor: method [name][
+        unless key? this\after name -> this\after\[name]: event.unique 'after
+        this\after\[name]
+    ]
+    fire: method [name][ emit this\eventFor name ]
+]
 ; no such method
 define :lamp [ init: method [][ this\isLit: false ] ]
 ; ...and one that doesn't do what it should
@@ -115,6 +130,33 @@ off src
 emit.with: "b.txt" src\changed
 settle
 print "nothing else"
+
+topic "on: names with values"
+clock: to :timer []!
+on.after: 2 clock [ print "after 2" ]
+on.after: 5 clock [ print "after 5" ]
+on.once.with: 'x .after: 7 .done clock [ print "after 7, or done" ]
+on clock [ print "any" ]
+fire: $[name][ clock\fire name  settle ]
+fire "2"
+fire "5"
+fire "7"
+fire "done, true"
+fire "any"
+off.after: 2 clock
+fire "2"
+fire "5"
+off.after: 5 clock
+fire "5"
+print "nothing else"
+
+topic "on: names with values, in a function"
+waiting: function [what][
+    on.after: 3 what [ print "after 3" ]
+    print ["still there:" attr 'limit]
+]
+waiting.limit: 10 clock
+fire "3"
 
 topic "options of the function we're in"
 watching: function [what][

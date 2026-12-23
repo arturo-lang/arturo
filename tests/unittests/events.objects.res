@@ -44,6 +44,23 @@ changed: a.txt
 nothing else
 
 ----------------------------------------
+on: names with values
+----------------------------------------
+after 2
+after 5
+after 7, or done
+after 7, or done
+any
+after 5
+nothing else
+
+----------------------------------------
+on: names with values, in a function
+----------------------------------------
+still there: 10 
+after 3
+
+----------------------------------------
 options of the function we're in
 ----------------------------------------
 still there: *.txt 
