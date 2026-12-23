@@ -46,6 +46,38 @@ proc defineModule*(moduleName: string) =
         # Functions
         #----------------------------
 
+        builtin "standby",
+            alias       = unaliased,
+            op          = opNop,
+            rule        = PrefixPrecedence,
+            description = "keep the program running, and handle whatever happens - until there are no more tasks left",
+            args        = NoArgs,
+            attrs       = NoAttrs,
+            returns     = {Nothing},
+            example     = """
+            loop ["one" "two" "three"] 'name [
+                t: do.async [ pause random 100 500  name ]
+                on.with: 'result t [ print [result "is ready"] ]
+            ]
+            standby
+            print "that's all"
+            ..........
+            ; also for tasks that start other tasks:
+            ; no need to know how many there will be
+            visit: $[page][
+                t: read.async page
+                on.done.with: 'content t [
+                    loop linksIn content 'link -> visit link
+                ]
+            ]
+            visit "https://example.com"
+            standby
+            """:
+                #=======================================================
+                if unlikely(ParallelismHelper.insideTask()):
+                    Error_NotInsideTask("standby")
+                ParallelismHelper.runUntilNoTasksLeft()
+
         builtin "wait",
             alias       = unaliased,
             op          = opNop,
