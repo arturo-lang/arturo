@@ -3,6 +3,7 @@ error.crashes
 error.lines
 error.messages
 error.positions
+events.objects
 events.pending
 imports
 lib.files
