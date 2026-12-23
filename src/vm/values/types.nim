@@ -230,6 +230,8 @@ type
         AppendM             = "append"
         RemoveM             = "remove"
 
+        EventM              = "event"
+
         ToStringM           = "string"
         ToIntegerM          = "integer"
         ToFloatingM         = "floating"
