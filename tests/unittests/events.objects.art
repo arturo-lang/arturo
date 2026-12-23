@@ -1,0 +1,142 @@
+; objects with events of their own:
+; `on.pressed button [...]`
+
+define :button [
+    init: method [name][
+        this\name: name
+        this\pressed: event.unique 'pressed
+        this\released: event.unique 'released
+    ]
+    event: method [what][
+        case what [
+            'pressed  -> this\pressed
+            'released -> this\released
+            any       -> null
+        ]
+    ]
+]
+define :folder [
+    init: method [][ this\changed: event.unique 'changed ]
+    ; (without any name, it's for all changes)
+    event: method [what][
+        (or? null? what what = 'changed)? -> this\changed -> null
+    ]
+]
+; no such method
+define :lamp [ init: method [][ this\isLit: false ] ]
+; ...and one that doesn't do what it should
+define :broken [
+    init: method [][ this\x: 1 ]
+    event: method [what][ "pressed" ]
+]
+
+topic: $[name :string][
+    print ""
+    print repeat "-" 40
+    print name
+    print repeat "-" 40
+]
+; let whatever's been emitted happen
+settle: $[][ pause 20 ]
+
+knob: to :button ["knob"]!
+other: to :button ["other"]!
+
+topic "on"
+on.pressed knob [ print "pressed" ]
+emit knob\pressed
+emit knob\released
+emit other\pressed
+settle
+
+topic "on.with"
+on.with: 'how .released knob [ print ["released:" how] ]
+on.released.with: 'how other [ print ["the other one, released:" how] ]
+emit.with: "gently" knob\released
+emit.with: "in a hurry" other\released
+settle
+
+topic "off"
+off.pressed knob
+emit knob\pressed
+emit.with: "still there" knob\released
+settle
+off.released knob
+off.released other
+emit knob\released
+emit other\released
+settle
+print "nothing else"
+
+topic "on: more than one"
+on.pressed.released knob [ print "one or the other" ]
+emit knob\pressed
+emit knob\released
+settle
+off.pressed.released knob
+emit knob\pressed
+emit knob\released
+settle
+print "nothing else"
+
+topic "on.once"
+on.once.pressed knob [ print "just once" ]
+emit knob\pressed
+settle
+emit knob\pressed
+settle
+
+; (once for each of them)
+on.once.pressed.released knob [ print "once each" ]
+loop 1..2 'i [
+    emit knob\pressed
+    emit knob\released
+    settle
+]
+
+topic "on.id"
+id: on.id.pressed.released knob [ print "with an id" ]
+on.pressed knob [ print "without one" ]
+print integer? id
+emit knob\released
+settle
+off id
+emit knob\pressed
+emit knob\released
+settle
+off.pressed knob
+
+topic "on: without a name"
+src: to :folder []!
+on.with: 'file src [ print ["changed:" file] ]
+emit.with: "a.txt" src\changed
+settle
+off src
+emit.with: "b.txt" src\changed
+settle
+print "nothing else"
+
+topic "options of the function we're in"
+watching: function [what][
+    ; (not read yet: and it's not an event)
+    on.with: 'file what [ print ["changed:" file] ]
+    print ["still there:" attr 'only]
+]
+watching.only: "*.txt" src
+watching.only src
+emit.with: "c.txt" src\changed
+settle
+off src
+
+topic "errors"
+err: try [ on knob [ print "?" ] ]
+print err\kind
+err: try [ on.pressed to :lamp [] [ print "?" ] ]
+print err\kind
+err: try [ off.pressed to :lamp [] ]
+print err\kind
+err: try [ on.pressed to :broken [] [ print "?" ] ]
+print err\kind
+
+topic "the stack"
+print size stack
