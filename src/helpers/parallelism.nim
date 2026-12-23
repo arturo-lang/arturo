@@ -190,6 +190,9 @@ type
 
 var scheduler {.global.}: Scheduler
 
+# How many of the tasks we've launched are still running
+var unsettledTasks {.global.}: int = 0
+
 proc initScheduler*() =
     ## Reset scheduler. Idempotent.
     if scheduler.mainCtx.isNil:
@@ -202,6 +205,10 @@ proc readyLen*(): int {.inline.} =
 
 proc onMainFiber*(): bool {.inline.} =
     scheduler.currentFiber.isNil
+
+proc insideTask*(): bool =
+    ## Are we in a task? Either in a fiber or in a process of its own
+    not onMainFiber() or getEnv("ARTURO_EVENT_INBOUND").len > 0
 
 proc spawnFiber*(entry: proc (), parentSyms: SymSlots): Fiber =
     ## Create fiber with fresh VMContext (shallow-copied syms), queue ready.
@@ -237,10 +244,27 @@ proc runOneStep*() =
     elif hasPendingOperations():
         poll()
 
-proc runScheduledFibers*() =
-    ## Drain ready queue + asyncdispatch until both empty.
-    while scheduler.ready.len > 0 or hasPendingOperations():
-        runOneStep()
+proc isAnythingDue(): bool =
+    ## Anything that doesn't have to wait? (e.g. the handlers of an event)
+    let p = getGlobalDispatcher()
+    p.callbacks.len > 0 or (p.timers.len > 0 and p.timers[0].finishAt <= getMonoTime())
+
+proc runUntilNoTasksLeft*() =
+    ## Drive fibers + I/O until all tasks have settled,
+    ## and their handlers have run
+    ##
+    ## **Hint:** What's still pending in the dispatcher is not enough to tell:
+    ## a timer may outlive whoever was waiting for it (e.g. a cancelled task)
+    while true:
+        if scheduler.ready.len == 0 and isAnythingDue():
+            # (just that: it may very well be the last thing to do)
+            poll(0)
+        elif scheduler.ready.len > 0 or (unsettledTasks > 0 and hasPendingOperations()):
+            runOneStep()
+        else:
+            break
+        # (Ctrl+C, in the REPL)
+        if unlikely(Interrupted): Error_Interrupted()
 
 proc pumpScheduler*(timeoutMs: int) =
     ## Single tick: drain ready fibers, poll for `timeoutMs`. Used by REPL idle.
@@ -1004,6 +1028,14 @@ proc runShellInChildProcess*(tsk: VTask, fullCmd: string,
             raise newException(CatchableError,
                 "shell command exited with code " & $code & suffix)
 
+proc launched(tsk: VTask): Value =
+    ## The `:task` value for something that has just been set off
+    inc unsettledTasks
+    tsk.future.addCallback(proc() {.gcsafe.} =
+        {.cast(gcsafe).}: dec unsettledTasks
+    )
+    newTask(tsk)
+
 # convenience: turn a piece of Arturo source into a pending `:task` value.
 # used by `.async` branches across the stdlib.
 proc spawnAsTask*(src: string, name: string = ""): Value =
@@ -1011,7 +1043,7 @@ proc spawnAsTask*(src: string, name: string = ""): Value =
     # publish the `Process` handle onto it for `cancel` to reach
     let tsk = VTask(state: taskPending, name: name)
     tsk.future = runInChildProcess(tsk, src)
-    result = newTask(tsk)
+    result = launched(tsk)
 
 # convenience: turn a shell command into a pending `:task`. used by
 # `execute.async`. `withCode` toggles the resolved-value shape between
@@ -1019,7 +1051,7 @@ proc spawnAsTask*(src: string, name: string = ""): Value =
 proc spawnShellAsTask*(fullCmd: string, withCode: bool, name: string = ""): Value =
     let tsk = VTask(state: taskPending, name: name)
     tsk.future = runShellInChildProcess(tsk, fullCmd, withCode)
-    result = newTask(tsk)
+    result = launched(tsk)
 
 #=======================================
 # In-process path (default `do.async`)
@@ -1066,7 +1098,7 @@ proc spawnInProcessDoBlock*(blk: Value, name: string = "", eager: bool = false):
             if not isDone(cancelF):
                 scheduler.ready.addLast(cancelF)
 
-    result = newTask(tsk)
+    result = launched(tsk)
 
     if eager and onMainFiber():
         # one slice from main: fiber runs until first yield or completion
@@ -1111,7 +1143,7 @@ proc spawnAsyncRead*(path: string, postProcess: proc(src: string): Value): Value
     tsk.cancelHandle = proc() =
         try: f.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 proc spawnAsyncReadUrl*(url: string, postProcess: proc(src: string): Value): Value =
     let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyPeer))
@@ -1123,7 +1155,7 @@ proc spawnAsyncReadUrl*(url: string, postProcess: proc(src: string): Value): Val
     tsk.cancelHandle = proc() =
         try: client.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 proc mailAsyncSend(smtp: AsyncSmtp, server: string, port: int,
                    username, password, fromAddr: string,
@@ -1148,7 +1180,7 @@ proc spawnAsyncMail*(server: string, port: int,
     tsk.cancelHandle = proc() =
         try: smtp.sock.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 proc writeFileAsync(f: AsyncFile, content: string): Future[Value] {.async.} =
     try:
@@ -1166,7 +1198,7 @@ proc spawnAsyncWrite*(path, content: string, append: bool): Value =
     tsk.cancelHandle = proc() =
         try: f.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 # AsyncSocket.recvLine has no native timeout, race against sleepAsync.
 proc receiveAsync(sock: AsyncSocket, maxLen: int, timeoutMs: int): Future[Value] {.async.} =
@@ -1190,7 +1222,7 @@ proc spawnAsyncReceive*(sock: AsyncSocket, maxLen: int, timeoutMs: int = -1): Va
     tsk.cancelHandle = proc() =
         try: sock.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 # `postProcess` builds the Value (e.g. wraps sock), keeps `vsocket`
 # plumbing out of this helper.
@@ -1209,7 +1241,7 @@ proc spawnAsyncConnect*(sock: AsyncSocket, address: string, port: Port,
     tsk.cancelHandle = proc() =
         try: sock.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 # `buildResponse` is provided by Net.nim so response shape stays there.
 proc requestAsync(client: AsyncHttpClient, url: string, meth: HttpMethod,
@@ -1251,7 +1283,7 @@ proc spawnAsyncRequest*(client: AsyncHttpClient, url: string, meth: HttpMethod,
     tsk.cancelHandle = proc() =
         try: client.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 proc spawnAsyncDownload*(url, target: string): Value =
     let client = newAsyncHttpClient(sslContext = netmod.newContext(verifyMode = CVerifyPeer))
@@ -1260,7 +1292,7 @@ proc spawnAsyncDownload*(url, target: string): Value =
     tsk.cancelHandle = proc() =
         try: client.close()
         except CatchableError: discard
-    result = newTask(tsk)
+    result = launched(tsk)
 
 proc timeoutMsOf*(v: Value): int =
     ## Read a `.timeout:` attr value (Integer = ms, Quantity = converted to ms).
