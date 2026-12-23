@@ -661,6 +661,7 @@
 [+] passed!
 [+] passed!
 [+] passed!
+[+] passed!
 
 >> sub - :color :quantity
 [+] passed!
