@@ -136,6 +136,14 @@ do [
 
     fast: do.async [40 + 2]
     ensure -> 42 = wait.timeout: 5000 fast
+
+    ; its handlers are still there
+    trace: []
+    slow: do.async [ pause 20 43 ]
+    on.with:'r slow [ 'trace ++ r ]
+    ensure -> 43 = wait.timeout: 5000 slow
+    pause 10
+    ensure -> [43] = trace
     passed
 
 ]
