@@ -439,15 +439,12 @@ proc defineModule*(moduleName: string) =
                     for evt in eventsFrom(x):
                         subscribers.del(evt.evt.name)
                 else:
-                    # per-handler removal by id (linear scan)
+                    # per-handler removal by id (linear scan): there may be
+                    # more than one, e.g. after `on.id.pressed.released`
                     requireNormalInteger(x)
                     let targetId = x.i
-                    block found:
-                        for evtName, subs in subscribers.mpairs:
-                            for i in 0 ..< subs.len:
-                                if subs[i].id == targetId:
-                                    subs.delete(i)
-                                    break found
+                    for subs in subscribers.mvalues:
+                        subs.keepItIf(it.id != targetId)
 
         #----------------------------
         # Predicates
