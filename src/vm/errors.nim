@@ -989,6 +989,15 @@ func Error_StackUnderflow*() =
             Stack underflow
         """
 
+func Error_NotInsideTask*(functionName: string) =
+    panic:
+        toError RuntimeErr, """
+            Cannot perform:
+                _$#_
+
+            Inside a task: it would be waiting for itself
+        """ ~~ @[functionName], "Call it from the main program, or `wait` for given tasks"
+
 proc Error_Interrupted*() =
     Interrupted = false
     panic:
