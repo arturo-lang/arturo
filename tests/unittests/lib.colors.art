@@ -1,0 +1,17 @@
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic « palette.random
+do [
+    loop @[#red #black #white #010101 #808080] 'c [
+        colors: palette.random c
+        ensure -> c = first colors
+        ensure -> every? colors 'x -> color? x
+    ]
+    passed
+
+    ; even if there aren't enough different colors
+    ensure -> 20 = size palette.random.size:20 #black
+    ensure -> 500 = size palette.random.size:500 #red
+    passed
+]

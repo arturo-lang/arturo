@@ -1,0 +1,4 @@
+
+>> palette.random
+[+] passed!
+[+] passed!

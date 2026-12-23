@@ -1536,10 +1536,14 @@ func monochromePalette*(c: VColor, size: int): Palette =
 
 proc randomPalette*(c: VColor, size: int): Palette =
     let threshold = 0.2
+    # (there may not be enough different ones - e.g. for black:
+    # after so many misses, we settle for the same ones)
+    var misses = 0
     result.add(c)
     while len(result) < size:
         for col in triadPalette(c):
             if len(result) == size: return
             var r = rand(2*threshold) - threshold
-            result.add(alterColorValue(col, r))
-            result = result.deduplicate()
+            let color = alterColorValue(col, r)
+            if misses < 1000 and color in result: inc misses
+            else: result.add(color)
