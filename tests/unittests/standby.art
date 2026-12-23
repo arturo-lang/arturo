@@ -1,0 +1,117 @@
+; `standby`: handle whatever happens,
+; until there are no more tasks left
+
+topic: $[name :string][
+    print ""
+    print repeat "-" 40
+    print name
+    print repeat "-" 40
+]
+; how long did it take? (roughly)
+quickly?: $[start limit][ limit > to :integer scalar in`ms now - start ]
+
+topic "nothing to do"
+standby
+print "over"
+
+topic "handlers"
+loop [90 30 60] 'delay [
+    t: do.async [ pause delay  delay ]
+    on.with: 'result t [ print result ]
+]
+standby
+print "over"
+
+topic "events"
+ping: event 'ping
+pong: event 'pong
+on ping [ print "ping"  emit pong ]
+on pong [ print "pong" ]
+emit ping
+standby
+print "over"
+
+topic "events, from a task"
+done: 0
+on.with: 'n ping [ done: done + n ]
+discard do.async [ loop 1..3 'i [ pause 5 emit.with: i ping ] ]
+standby
+print done
+off ping
+
+topic "tasks that start other tasks"
+links: #[
+    home: ["docs" "blog"]
+    docs: ["api" "home"]
+    blog: ["first" "second"]
+    api: []
+    first: ["third"]
+    second: []
+    third: []
+]
+seen: #[]
+visit: $[page][
+    unless key? seen page [
+        seen\[page]: true
+        t: do.async [ pause 5  #[page: page links: links\[page]] ]
+        on.done.with: 'found t [
+            loop found\links 'link -> visit link
+        ]
+    ]
+]
+visit "home"
+standby
+print sort keys seen
+
+topic "tasks that fail"
+t: do.async [ throw "oops" ]
+on.failed t [ print "failed" ]
+discard do.async [ pause 20 print "still here" ]
+standby
+print "over"
+
+topic "tasks that have been cancelled"
+start: now
+t: do.async [ pause 60000 ]
+on.cancelled t [ print "cancelled" ]
+discard do.async [ pause 20 cancel t ]
+standby
+print quickly? start 10000
+
+topic "timers that nobody needs anymore"
+start: now
+t: do.async [ pause 10 1 ]
+print wait.timeout: 60000 t
+standby
+print quickly? start 10000
+
+topic "tasks that can never end"
+t: do.async [ wait event 'never  print "?" ]
+standby
+print "over"
+
+topic "from another process"
+heard: event 'heard
+words: []
+on.with: 'what heard [ words: words ++ what ]
+t: do.async.isolated [ emit.with: "hello" event 'heard  "bye" ]
+on.with: 'result t [ words: words ++ result ]
+standby
+print sort words
+
+topic "from a handler"
+t: do.async [ pause 10 ]
+on t [
+    discard do.async [ pause 10 print "one" ]
+    standby
+    print "two"
+]
+standby
+print "three"
+
+topic "inside a task"
+print type wait do.async [ standby ]
+print type wait do.async.isolated [ err: try [ standby ] type err ]
+
+topic "the stack"
+print size stack
