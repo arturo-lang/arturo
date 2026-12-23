@@ -312,6 +312,7 @@ type
             of SqliteStore:
                 when not defined(WEB):
                     db* : sqlite.DbConn
+                    removed* : seq[string]  # keys that still have to be removed from the database
             else:
                 discard
 

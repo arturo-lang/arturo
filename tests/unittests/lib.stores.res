@@ -19,3 +19,90 @@ true
 1 C:\new|user\name|\docs
 2 C:\new|user\name|\docs
 3 C:\new|user\name|\docs
+
+>> stores as dictionaries
+--  
+true 0 
+false 3 
+[ :block
+    one :string
+    two :string
+    three :string
+]
+1 [2 3] x 
+one => 1 
+two => [2 3] 
+three => x 
+[two:[2 3] three:x]
+3
+two
+[two] [[2 3]]
+[two] [5]
+-- .json 
+true 0 
+false 3 
+[ :block
+    one :string
+    two :string
+    three :string
+]
+1 [2 3] x 
+one => 1 
+two => [2 3] 
+three => x 
+[two:[2 3] three:x]
+3
+two
+[two] [[2 3]]
+[two] [5]
+-- .deferred 
+true 0 
+false 3 
+[ :block
+    one :string
+    two :string
+    three :string
+]
+1 [2 3] x 
+one => 1 
+two => [2 3] 
+three => x 
+[two:[2 3] three:x]
+3
+two
+[two] [[2 3]]
+[two] [5]
+-- .db 
+true 0 
+false 3 
+[ :block
+    one :string
+    two :string
+    three :string
+]
+1 [2 3] x 
+one => 1 
+two => [2 3] 
+three => x 
+[two:[2 3] three:x]
+3
+two
+[two] [[2 3]]
+[two] [5]
+-- .db.deferred 
+true 0 
+false 3 
+[ :block
+    one :string
+    two :string
+    three :string
+]
+1 [2 3] x 
+one => 1 
+two => [2 3] 
+three => x 
+[two:[2 3] three:x]
+3
+two
+[two] [[2 3]]
+[two] [5]

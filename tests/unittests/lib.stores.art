@@ -9,7 +9,7 @@ run: $[code :string][
 ]
 
 cleanUp: $[][
-    loop ["store.run.art" "teststore.art" "teststore.json" "teststore"] 'f [
+    loop ["store.run.art" "teststore.art" "teststore.json" "teststore.db" "teststore"] 'f [
         if exists? f -> delete f
     ]
 ]
@@ -81,3 +81,39 @@ loop 1..3 'i [
     }
 ]
 cleanUp
+
+topic "stores as dictionaries"
+useAsDictionary: $[kind :string][
+    run ~{
+        d: store|kind| "teststore"
+        print [empty? d size d]
+        d\one: 1
+        d\two: [2 3]
+        d\three: "x"
+        print [empty? d size d]
+        inspect keys d
+        print values d
+        loop d [k v][ print [k "=>" v] ]
+        print remove.key d "one"
+        print size d
+        remove.key 'd "one"
+        remove 'd "x"
+        print keys d
+    }
+    run ~{
+        d: store|kind| "teststore"
+        print [keys d values d]
+        remove.key 'd "two"
+        d\two: 5
+        remove.key 'd "nothing"
+    }
+    run ~{
+        d: store|kind| "teststore"
+        print [keys d values d]
+    }
+    cleanUp
+]
+loop ["" ".json" ".deferred" ".db" ".db.deferred"] 'kind [
+    print ["--" kind]
+    useAsDictionary kind
+]
