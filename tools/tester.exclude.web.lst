@@ -11,6 +11,7 @@ lib.native
 lib.stores
 lib.stores.inplace
 parallelism
+standby
 compiler.ScriptNotExists
 runtime.FileNotFound.1
 runtime.FileNotFound.2
