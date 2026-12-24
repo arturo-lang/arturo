@@ -52,6 +52,7 @@ runtime.WrongArgumentType.1
 runtime.WrongArgumentType.2
 runtime.WrongArgumentType.3
 syntax.EmptyCharacter
+syntax.InvalidCharacter
 syntax.InvalidNumberLiteral
 syntax.MissingClosingBracket
 syntax.NewlineInQuotedString

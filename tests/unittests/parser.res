@@ -94,3 +94,15 @@
 6
 1
 #[ñandú: 1 straße: "x"]
+[ :block
+    A :char
+    日 :char
+    | :char
+    \ :char
+      :char
+]
+true
+true
+true
+true
+true
