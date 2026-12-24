@@ -248,12 +248,12 @@ proc defineModule*(moduleName: string) =
                         let stop = SP
 
                         when defined(BUNDLE):
-                            let (_{.inject.}, tp) = getBundledOrSource(x.s)
+                            let (src, tp) = getBundledOrSource(x.s)
                         else:
-                            let (_{.inject.}, tp) = getSource(x.s)
+                            let (src, tp) = getSource(x.s)
 
                         if tp!=TextData:
-                            execUnscoped(doParse(x.s, isFile=false))
+                            execUnscoped(doParse(src, isFile=false))
                         else:
                             Error_FileNotFound(x.s)
                         let arr: ValueArray = sTopsFrom(stop)
@@ -1174,7 +1174,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "get list of keys for given collection",
         args        = {
-            "dictionary": {Dictionary, Object}
+            "dictionary": {Dictionary, Object, Store}
         },
         attrs       = NoAttrs,
         returns     = {Block},
@@ -1191,6 +1191,9 @@ proc defineModule*(moduleName: string) =
             var s: seq[string]
             if xKind == Dictionary:
                 s = toSeq(x.d.keys)
+            elif xKind == Store:
+                ensureStoreIsLoaded(x.sto)
+                s = toSeq(x.sto.data.keys)
             else:
                 s = toSeq(x.o.objectKeys)
 
@@ -1637,7 +1640,7 @@ proc defineModule*(moduleName: string) =
         rule        = InfixPrecedence,
         description = "remove value from given collection",
         args        = {
-            "collection": {String, Block, Dictionary, Object, Literal, PathLiteral},
+            "collection": {String, Block, Dictionary, Object, Store, Literal, PathLiteral},
             "value"     : {Any}
         },
         attrs       = {
@@ -1731,6 +1734,13 @@ proc defineModule*(moduleName: string) =
                         SetInPlaceAny(newDictionary(InPlaced.d.removeFirst(y, key)))
                     else:
                         SetInPlaceAny(newDictionary(InPlaced.d.removeAll(y, key)))
+                elif InPlaced.kind == Store:
+                    let key = (hadAttr("key"))
+                    ensureStoreIsLoaded(InPlaced.sto)
+                    if (hadAttr("once")):
+                        setStoreData(InPlaced.sto, InPlaced.sto.data.removeFirst(y, key))
+                    else:
+                        setStoreData(InPlaced.sto, InPlaced.sto.data.removeAll(y, key))
                 elif InPlaced.kind == Object:
                     if InPlaced.magic.fetch(RemoveM):
                         pushAttr("inplace", VTRUE)
@@ -1793,6 +1803,13 @@ proc defineModule*(moduleName: string) =
                         push(newDictionary(x.d.removeFirst(y, key)))
                     else:
                         push(newDictionary(x.d.removeAll(y, key)))
+                elif xKind == Store:
+                    # (only `'store` is changed in-place)
+                    let key = (hadAttr("key"))
+                    if (hadAttr("once")):
+                        push(newDictionary(getStoreData(x.sto).removeFirst(y, key)))
+                    else:
+                        push(newDictionary(getStoreData(x.sto).removeAll(y, key)))
                 elif xKind == Object:
                     if x.magic.fetch(RemoveM):
                         mgk(@[x, y]) # already pushed value
@@ -2130,7 +2147,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "get size/length of given collection",
         args        = {
-            "collection": {String, Block, Range, Dictionary, Binary, Object, Null}
+            "collection": {String, Block, Range, Dictionary, Binary, Object, Store, Null}
         },
         attrs       = NoAttrs,
         returns     = {Integer, Floating},
@@ -2151,6 +2168,9 @@ proc defineModule*(moduleName: string) =
                 push(newInteger(runeLen(x.s)))
             elif xKind == Dictionary:
                 push(newInteger(x.d.len))
+            elif xKind == Store:
+                ensureStoreIsLoaded(x.sto)
+                push(newInteger(x.sto.data.len))
             elif xKind == Object:
                 if x.magic.fetch(SizeM):
                     mgk(@[x])
@@ -2823,7 +2843,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "get list of values for given collection",
         args        = {
-            "dictionary": {Block, Range, Dictionary, Object}
+            "dictionary": {Block, Range, Dictionary, Object, Store}
         },
         attrs       = NoAttrs,
         returns     = {Block},
@@ -2843,6 +2863,9 @@ proc defineModule*(moduleName: string) =
                 push(newBlock(items))
             elif xKind == Dictionary:
                 let s = toSeq(x.d.values)
+                push(newBlock(s))
+            elif xKind == Store:
+                let s = toSeq(getStoreData(x.sto).values)
                 push(newBlock(s))
             else:
                 let s = toSeq(x.o.objectValues)
@@ -2993,7 +3016,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "check if given collection is empty",
         args        = {
-            "collection": {String, Block, Dictionary, Binary, Null}
+            "collection": {String, Block, Dictionary, Store, Binary, Null}
         },
         attrs       = NoAttrs,
         returns     = {Logical},
@@ -3011,6 +3034,9 @@ proc defineModule*(moduleName: string) =
                 of Block:
                     push(newLogical(x.a.len == 0))
                 of Dictionary: push(newLogical(x.d.len == 0))
+                of Store:
+                    ensureStoreIsLoaded(x.sto)
+                    push(newLogical(x.sto.data.len == 0))
                 of Binary: push(newLogical(x.n.len == 0))
                 else: discard
 

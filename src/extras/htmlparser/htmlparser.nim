@@ -395,7 +395,10 @@ proc entityToRune*(entity: string): Rune =
       try: runeValue = parseInt(entity[1..^1])
       except ValueError: discard
     of 'x', 'X': # not case sensitive here
-      try: runeValue = parseHexInt(entity[2..^1])
+      # `parseHexInt` silently overflows, and no legal value has more than 6 digits
+      let digits = entity[2..^1].strip(trailing=false, chars={'0'})
+      if digits.len > 6: return
+      try: runeValue = parseHexInt(digits)
       except ValueError: discard
     else: discard # other entities are not defined with prefix `#`
     if runeValue notin 0..0x10FFFF: runeValue = 0 # only return legal values

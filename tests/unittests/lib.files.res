@@ -801,3 +801,8 @@ passed!
 >> exists? -- whatever there is at that path
 
 passed!
+
+>> array / dictionary -- from a file
+
+Removed: temp/
+passed!

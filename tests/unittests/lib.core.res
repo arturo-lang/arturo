@@ -5,7 +5,13 @@
 >> express - strings can be read back
 [+] passed!
 
+>> express - ranges can be read back
+[+] passed!
+
 >> do - more different blocks than we can keep
+[+] passed!
+
+>> parse
 [+] passed!
 
 >> let / destructuring - named after existing functions

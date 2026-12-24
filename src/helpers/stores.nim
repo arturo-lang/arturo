@@ -206,12 +206,17 @@ proc saveStore*(store: VStore, one = false, key: string = "") =
             store.path.writeIfChanged(jsonFromValueDict(store.data, pretty=true))
         of SqliteStore:
             when SqliteStores:
+                for removed in store.removed:
+                    discard store.db.execSqliteDb("DELETE FROM store WHERE key = ?;", @[removed])
+                store.removed.setLen(0)
+
                 if one:
-                    let value = store.data[key]
-                    let kind = $(value.kind)
-                    let json = jsonFromValue(value)
-                    let sql = "INSERT OR REPLACE INTO store (key, kind, value) VALUES (?, ?, ?);"
-                    discard store.db.execSqliteDb(sql, @[key, kind, json])
+                    if store.data.hasKey(key):
+                        let value = store.data[key]
+                        let kind = $(value.kind)
+                        let json = jsonFromValue(value)
+                        let sql = "INSERT OR REPLACE INTO store (key, kind, value) VALUES (?, ?, ?);"
+                        discard store.db.execSqliteDb(sql, @[key, kind, json])
                 else:
                     for k, value in store.data:
                         let kind = $(value.kind)
@@ -300,6 +305,33 @@ proc setStoreKey*(store: VStore, key: string, value: Value) =
     
     if store.autosave:
         saveStore(store, one=true, key=key)
+    else:
+        store.pending = true
+
+proc getStoreData*(store: VStore): ValueDict =
+    ## get all keys & values of given store
+    ensureStoreIsLoaded(store)
+
+    # same as above: some of the values may
+    # be changed in-place
+    for value in store.data.values:
+        if value.kind in {Block, Dictionary, String, Binary, Object}:
+            store.pending = true
+            break
+
+    store.data
+
+proc setStoreData*(store: VStore, data: ValueDict) =
+    ## replace all keys & values of given store
+    when SqliteStores:
+        if store.kind == SqliteStore:
+            for key in store.data.keys:
+                if key notin data: store.removed.add(key)
+
+    store.data = data
+
+    if store.autosave:
+        saveStore(store, one=true)
     else:
         store.pending = true
 

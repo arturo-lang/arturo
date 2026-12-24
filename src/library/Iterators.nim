@@ -37,6 +37,7 @@ when not defined(WEB):
 import helpers/dictionaries
 import helpers/objects
 import helpers/ranges
+import helpers/stores
 
 import vm/lib
 import vm/[errors, eval, exec]
@@ -155,13 +156,13 @@ template iterateRangeWithLiteral(
             when cap:
                 captured =
                     if likely(numeric): newInteger(jr)
-                    else: newChar(char(jr))
+                    else: newChar(Rune(jr))
 
                 jr += step
             
                 setIterSym(iterLitId, captured)
             else:
-                setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
+                setIterSym(iterLitId, (if likely(numeric): newInteger(jr) else: newChar(Rune(jr))))
                 jr += step
 
             if unlikely(preevaled.isNil or not preevaledReusable):
@@ -250,7 +251,7 @@ template iterateRangeWithParams(
                 while k < indx+loopStep:
                     captured[cnt] = 
                         if likely(numeric): newInteger(jr)
-                        else: newChar(char(jr))
+                        else: newChar(Rune(jr))
                     jr += step
                     k += 1
                     cnt += 1
@@ -272,7 +273,7 @@ template iterateRangeWithParams(
                         inc ip
                 else:
                     for i in indx..indx+loopStep-1:     
-                        setIterSym(iterPrmIds[ip], (if likely(numeric): newInteger(jr) else: newChar(char(jr))))
+                        setIterSym(iterPrmIds[ip], (if likely(numeric): newInteger(jr) else: newChar(Rune(jr))))
                         jr += step
                         inc ip
 
@@ -455,6 +456,9 @@ template fetchIterableItems(doesAcceptLiterals=true, defaultReturn: untyped) {.d
         of Dictionary:
             bloOwned = iterable.d.flattenedDictionary()
             bloPtr = addr bloOwned
+        of Store:
+            bloOwned = getStoreData(iterable.sto).flattenedDictionary()
+            bloPtr = addr bloOwned
         of Object:
             bloOwned = objectItems(iterable)
             bloPtr = addr bloOwned
@@ -555,6 +559,7 @@ template fetchIterableItemsForParallel(defaultReturn: untyped) {.dirty, used.} =
             of Block,Inline:    iterable.a
             of Range:           toSeq(iterable.rng.items)
             of Dictionary:      iterable.d.flattenedDictionary()
+            of Store:           getStoreData(iterable.sto).flattenedDictionary()
             of Object:          objectItems(iterable)
             of String:          toSeq(runes(iterable.s)).map((w) => newChar(w))
             of Integer:         (toSeq(1..iterable.i)).map((w) => newInteger(w))
@@ -1314,7 +1319,7 @@ proc defineModule*(moduleName: string) =
         rule        = PrefixPrecedence,
         description = "iterate through collection, executing given block for each item",
         args        = {
-            "collection"    : {Integer,String,Block,Range,Inline,Dictionary,Object,Binary},
+            "collection"    : {Integer,String,Block,Range,Inline,Dictionary,Object,Store,Binary},
             "params"        : {Literal,Block,Null},
             "action"        : {Block,Bytecode}
         },

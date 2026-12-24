@@ -1,0 +1,27 @@
+; `unescape.html` & `unescape.xml` do nothing in Web builds,
+; that's why they're not with the rest of lib.strings
+
+topic: $[topic :string] -> print ~"\n>> |topic|"
+passed: $[] -> print "[+] passed!"
+
+topic « unescape.html
+do [
+    ensure -> "a & b < c A" = unescape.html "a &amp; b &lt; c &#65;"
+    ; (names & numbers may be as long as they want)
+    ensure -> "’ ↔ ∳" = unescape.html "&CloseCurlyQuote; &LeftRightArrow; &CounterClockwiseContourIntegral;"
+    ensure -> "Σ Σ" = unescape.html "&#x0000000003A3; &#00000000000931;"
+    ; (whatever is not an entity stays as it is)
+    loop ["&" "&;" "&amp" "a & b; c" "&nope;" "&aNameThatDoesNotReallyExistAnywhere;" "&#x110000;" "&#x10000000000000041;" "&#99999999999999999999;"] 's ->
+        ensure -> s = unescape.html s
+    passed
+]
+
+topic « unescape.xml
+do [
+    ensure -> {<a b="c"> & 'd'} = unescape.xml "&lt;a b=&quot;c&quot;&gt; &amp; &apos;d&apos;"
+    ensure -> "Σ Σ" = unescape.xml "&#x0000000003A3; &#00000000000931;"
+    ; (only HTML has any other names)
+    loop ["&" "&;" "&amp" "a & b; c" "&eacute;" "&#x110000;" "&#x10000000000000041;"] 's ->
+        ensure -> s = unescape.xml s
+    passed
+]

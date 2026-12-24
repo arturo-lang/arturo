@@ -155,6 +155,7 @@
 
 >> truncate - non-ASCII
 [+] passed!
+[+] passed!
 
 >> numeric?
 true true true true true 

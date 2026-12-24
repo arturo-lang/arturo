@@ -1318,3 +1318,23 @@ do [
     ]
     print "passed!"
 ]
+
+topic « array / dictionary -- from a file
+do [
+    dir: createTestFolder "array"
+    f: ~"|dir|/numbers.txt"
+
+    write "1 2 1+2" f
+    ensure -> [1 2 3] = array f
+    ensure -> [1 2 3] = @f
+
+    write "a: 1\nb: 1+1" f
+    ensure -> (dictionary f) = #[a: 1 b: 2]
+
+    write "" f
+    ensure -> [] = array f
+    ensure -> throws? [array "nothing-like-that"]
+
+    deleteTestFolder
+    print "passed!"
+]

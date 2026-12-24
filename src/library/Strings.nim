@@ -317,9 +317,9 @@ proc defineModule*(moduleName: string) =
             "value" : {String,Literal, PathLiteral}
         },
         attrs       = {
-            "url"       : ({Logical},"encode URL based on RFC3986"),
+            "url"       : ({Logical},"encode URL based on RFC3986 (leaving its slashes & colons)"),
             "spaces"    : ({Logical},"also encode spaces"),
-            "slashes"   : ({Logical},"also encode slashes"),
+            "slashes"   : ({Logical},"also encode slashes & colons (e.g. for a single value)"),
             "from"      : ({String},"source character encoding (default: CP1252)"),
             "to"        : ({String},"target character encoding (default: UTF-8)")
         },
@@ -329,6 +329,12 @@ proc defineModule*(moduleName: string) =
             ; TnVtcXVhbSBmdWdpZW5zIHJlc3BleGVyaXM=
             ..........
             print encode.url "http://foo bar/"
+            ; http://foo+bar/
+
+            print encode.url.spaces "http://foo bar/"
+            ; http://foo%20bar/
+
+            print encode.url.slashes "http://foo bar/"
             ; http%3A%2F%2Ffoo+bar%2F
         """:
             #=======================================================
@@ -337,9 +343,9 @@ proc defineModule*(moduleName: string) =
                 let slashes = (hadAttr("slashes"))
                 if xKind in {Literal, PathLiteral}:
                     ensureInPlaceAny()
-                    InPlaced.s = InPlaced.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)
+                    InPlaced.s = InPlaced.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes, encodeColons=slashes)
                 else:
-                    push(newString(x.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes)))
+                    push(newString(x.s.urlencode(encodeSpaces=spaces, encodeSlashes=slashes, encodeColons=slashes)))
 
             elif checkAttr("from"):
                 when not defined(WEB):

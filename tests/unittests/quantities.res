@@ -1328,3 +1328,13 @@
 
 >> to :quantity - with a unit
 [+] passed!
+true
+true
+true
+true
+true
+true
+true
+true
+true
+10 m
