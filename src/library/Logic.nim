@@ -72,8 +72,9 @@ proc defineModule*(moduleName: string) =
             for item in x.a:
                 var val {.cursor.}: Value
                 if item.kind == Block: 
+                    let stop = SP
                     execUnscoped(item)
-                    val = stack.pop()
+                    val = popResult(stop)
                 else:
                     val = item
 
@@ -156,8 +157,9 @@ proc defineModule*(moduleName: string) =
             for item in x.a:
                 var val: Value
                 if item.kind == Block: 
+                    let stop = SP
                     execUnscoped(item)
-                    val = pop()
+                    val = popResult(stop)
                 else:
                     val = item
 

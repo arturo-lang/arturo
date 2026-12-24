@@ -1868,6 +1868,10 @@ proc defineModule*(moduleName: string) =
             let preevaledX = evalOrGet(x)
             let preevaledY = evalOrGet(y)
 
+            # (if the condition gives nothing, whatever
+            # the action gave is what counts)
+            let stop = SP
+
             while true:
                 handleBranching:
                     execUnscoped(preevaledX)
@@ -1875,7 +1879,7 @@ proc defineModule*(moduleName: string) =
                     discard
                 execUnscoped(preevaledY)
 
-                let popped = stack.pop()
+                let popped = popResult(stop)
                 if not (popped.kind==Null or isFalse(popped)):
                     break
 
@@ -2107,8 +2111,11 @@ proc defineModule*(moduleName: string) =
                 let preevaledX = evalOrGet(x)
                 let preevaledY = evalOrGet(y)
 
+                # (a condition that gives nothing - e.g. an empty block -
+                # is as good as null)
+                let stop = SP
                 execUnscoped(preevaledX)
-                var popped = stack.pop()
+                var popped = popResult(stop)
 
                 while not (popped.kind==Null or isFalse(popped)):
                     handleBranching:
@@ -2116,7 +2123,7 @@ proc defineModule*(moduleName: string) =
                     do:
                         discard
                     execUnscoped(preevaledX)
-                    popped = stack.pop()
+                    popped = popResult(stop)
     
     builtin "with",
         alias       = unaliased,
