@@ -1652,7 +1652,7 @@ supersection "OPTIMIZATIONS"
         ; end
 
     ;*****************************************************************
-    topic "add (`+`) / distributive"
+    topic "add (`+`) / not distributive"
     ;*****************************************************************
 
         byteCode [X + X * Y]
@@ -1666,10 +1666,10 @@ supersection "OPTIMIZATIONS"
         ;  CODE
         ; ================================
         ; load0
-        ; consti1
-        ; add
         ; load1
         ; mul
+        ; load1
+        ; add
         ; end
 
         byteCode [(X * Y) + X]
@@ -1684,9 +1684,9 @@ supersection "OPTIMIZATIONS"
         ; ================================
         ; load0
         ; load1
-        ; consti1
-        ; add
+        ; load0
         ; mul
+        ; add
         ; end
 
     ;*****************************************************************
