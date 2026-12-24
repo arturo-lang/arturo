@@ -1862,13 +1862,15 @@ proc defineModule*(moduleName: string) =
             let preevaledX = evalOrGet(x)
             let preevaledY = evalOrGet(y)
 
+            # (if the condition gives nothing, whatever
+            # the action gave is what counts)
+            let stop = SP
+
             while true:
                 handleBranching:
                     execUnscoped(preevaledX)
                 do:
                     discard
-
-                let stop = SP
                 execUnscoped(preevaledY)
 
                 let popped = popResult(stop)
@@ -2114,7 +2116,6 @@ proc defineModule*(moduleName: string) =
                         execUnscoped(preevaledY)
                     do:
                         discard
-                    let stop = SP
                     execUnscoped(preevaledX)
                     popped = popResult(stop)
     
