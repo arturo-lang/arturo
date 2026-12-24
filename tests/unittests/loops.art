@@ -39,6 +39,8 @@ nothing: $[][]
 while [nothing] [ print "never" ]
 until [ i: i + 1 if i > 5 -> break ] []
 print i
+until [ i > 8 ] [ i: i + 1 ]
+print i
 block: []
 while block [ print "never" ]
 print ["keep" all? [[]] any? [[]]]
