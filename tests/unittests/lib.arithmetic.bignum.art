@@ -136,3 +136,17 @@ print pow neg 3:4 neg 1
 print denominator pow neg 3:4 neg 1
 print pow neg 2:1 neg 63
 print throws? [pow 0:1 neg 1]
+
+; the smallest Integer, as a rational
+smallest: (neg 9223372036854775807) - 1
+print 0:1 + smallest
+print smallest // 1:1
+print to :rational @[smallest 1]
+print to :rational @[smallest 2]
+print to :rational @[1 smallest]
+print to :rational @[smallest smallest]
+print smallest = 0:1 + smallest
+print neg 0:1 + smallest
+print smallest * 1`m
+print convert smallest `m
+print throws? [to :rational @[smallest 0]]
