@@ -584,7 +584,7 @@ static:
     defConstant "boltzmannConstant",            false,              "1.3806488e-23 J/K",            "the ratio of the universal gas constant to Avogadro's number"
     defConstant "classicalElectronRadius",      false,              "2.8179403267e-15 m",           "the radius of an electron"
     defConstant "conductanceQuantum",           true,               "7.7480917346e-5 S",            "the conductance of a superconductor"
-    defConstant "deuteronMass",                 false,              "3.3435830926e-27 kg",          "the mass of a deuteron"
+    defConstant "deuteronMass",                 false,              "3.3435837768e-27 kg",          "the mass of a deuteron"
     defConstant "electronCharge",               false,              "1.602176565e-19 C",            "the charge of an electron"
     defConstant "electronMass",                 false,              "9.10938215e-31 kg",            "the mass of an electron"
     defConstant "electronMassEnergy",           false,              "8.18710506e-14 J",             "the energy equivalent of the mass of an electron"
