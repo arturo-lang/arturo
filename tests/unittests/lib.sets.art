@@ -99,6 +99,22 @@ do [
     ensure -> empty? difference @[a] @[b]
     passed
 
+    ; with many of them
+    ints: map 1..100 'x -> x
+    floats: map 1..100 'x -> to :floating x
+    ensure -> ints = union ints floats
+    ensure -> ints = intersection ints floats
+
+    rationals: map 1..100 'x -> to :rational @[x 7]
+    ensure -> rationals = union rationals map 1..100 'x -> to :rational @[2*x 14]
+    ensure -> 86 = size difference ints rationals
+
+    a: map 1..100 'x -> #[a: x b: @[x]]
+    b: map 1..100 'x -> #[b: @[to :floating x] a: x]
+    ensure -> a = union a b
+    ensure -> empty? difference.symmetric a b
+    passed
+
     ; still different
     ensure -> 2 = size union [1] ["1"]
     ensure -> 2 = size union ["a"] ['a]
