@@ -322,6 +322,8 @@ type
             future*  : Future[Value]    # the actual handle a producer (e.g. `request.async`) feeds
             process* : Process          # the underlying OS process (for subprocess-backed tasks); nil otherwise
             cancelHandle* : proc() {.closure.}  # invoked by `cancel` for in-process tasks; closes the live handle (file, http client, …) so the future actually unwinds. nil for subprocess-backed tasks.
+            waiters* : seq[tuple[inTime: Future[bool], timer: Future[void]]]    # the ones currently waiting for it, with a timeout
+            watched* : bool             # do the above get notified, once it settles?
 
     VChannel* = ref object
         name*         : string              # symbolic identity for `print` / `inspect`

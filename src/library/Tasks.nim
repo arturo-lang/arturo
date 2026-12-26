@@ -98,7 +98,7 @@ proc defineModule*(moduleName: string) =
                     for i, t in ts.a.pairs:
                         if hasDeadline:
                             let remainingMs = max(0, int((deadline - epochTime()) * 1000))
-                            if not ParallelismHelper.coopWait ParallelismHelper.settledWithin(t.tsk.future, remainingMs):
+                            if not ParallelismHelper.coopWait ParallelismHelper.settledWithin(t.tsk, remainingMs):
                                 resolved[i] = newError(RuntimeErr, "wait.all timed out")
                                 continue
                         try:
@@ -203,7 +203,7 @@ proc defineModule*(moduleName: string) =
                     var timedOut = false
                     if checkAttr("timeout"):
                         let ms = timeoutMsOf(aTimeout)
-                        if not ParallelismHelper.coopWait ParallelismHelper.settledWithin(x.tsk.future, ms):
+                        if not ParallelismHelper.coopWait ParallelismHelper.settledWithin(x.tsk, ms):
                             timedOut = true
                     if timedOut:
                         push newError(RuntimeErr, "wait timed out")
