@@ -10,7 +10,7 @@
 # Libraries
 #=======================================
 
-import std/math
+import std/[math, unicode]
 
 import vm/values/custom/vrange
 
@@ -23,7 +23,7 @@ import vm/values/value
 
 template getValueForRangeItem(rng: VRange, item: int): Value =
     if rng.numeric: newInteger(item)
-    else: newChar(char(item))
+    else: newChar(Rune(item))
 
 #=======================================
 # Iterators
@@ -42,7 +42,7 @@ iterator items*(rng: VRange): Value =
     while i < rLen:
         yield 
             if numeric: newInteger(j)
-            else: newChar(char(j))
+            else: newChar(Rune(j))
         j += step
         i += 1
 
@@ -60,7 +60,7 @@ proc nextItem*(rng: VRange): iterator(): Value =
         while i < rLen:
             yield 
                 if numeric: newInteger(j)
-                else: newChar(char(j))
+                else: newChar(Rune(j))
             j += step
             i += 1
 
@@ -77,7 +77,7 @@ iterator pairs*(rng: VRange): (int,Value) =
     while i < rLen:
         yield 
             if numeric: (i, newInteger(j))
-            else: (i, newChar(char(j)))
+            else: (i, newChar(Rune(j)))
         j += step
         i += 1
 
@@ -103,7 +103,7 @@ func `[]`*(rng: VRange, idx: HSlice): ValueArray =
     while i <= idx.b:
         result.add(
             if numeric: newInteger(start)
-            else: newChar(char(start))
+            else: newChar(Rune(start))
         )
         start += step
         i += 1
@@ -120,7 +120,7 @@ func `[]`*(rng: VRange, idx: int, returnValue: bool): Value =
     
     return 
         if rng.numeric: newInteger(rng.start + step*(idx - 1))
-        else: newChar(char(rng.start + step*(idx - 1)))
+        else: newChar(Rune(rng.start + step*(idx - 1)))
     
     
         

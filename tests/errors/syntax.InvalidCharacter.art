@@ -1,0 +1,4 @@
+letter: 'a'
+greeting: 'hello'
+
+print [letter greeting]

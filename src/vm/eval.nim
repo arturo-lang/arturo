@@ -186,6 +186,11 @@ func doesNotContainBranching(node: Node): bool  =
                 return false
     return true
 
+func surelyGivesValue(node: Node): bool {.inline.} =
+    # (an assignment, for example, doesn't - and a function call may not)
+    node.kind in {ConstantValue, VariableLoad} or 
+    (node.kind == BuiltinCall and node.op in {opEq, opNe, opLt, opLe, opGt, opGe, opNot, opAnd, opOr})
+
 #------------------------
 # Optimization
 #------------------------
@@ -276,7 +281,7 @@ template optimizeConditional(
 
         let stillProceed =
             when withLoop:
-                leftNode.children.len > 0 and doesNotContainBranching(rightNode)
+                leftNode.children.len > 0 and leftNode.children[^1].surelyGivesValue() and doesNotContainBranching(rightNode)
             else:
                 true
 

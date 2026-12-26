@@ -61,7 +61,8 @@ proc httpResponseToValue*(version, body, status: string,
                         var dateFormat = "ddd, dd MMM YYYY HH:mm:ss"
                         let timeFormat = initTimeFormat(dateFormat)
                         try:
-                            val = newDate(parse(cleanDate, timeFormat))
+                            # HTTP dates are always in GMT
+                            val = newDate(parse(cleanDate, timeFormat, utc()).local())
                         except CatchableError:
                             val = newString(v[0])
                     else:

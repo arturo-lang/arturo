@@ -34,3 +34,8 @@ print λ café
 d: #[ ñandú: 1 straße: "x" ]
 print d\ñandú
 print express d
+
+; characters are always a single one
+inspect ['\x41' '日' '|' '\\' ' ']
+loop [{'ab'} {'++'} {'12'} {'\u00e9'} {'\0'}] 'code ->
+    print throws? -> to :block code

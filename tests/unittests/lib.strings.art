@@ -740,6 +740,14 @@ do [
     ensure -> "éééé..." = truncate "ééééééé" 3
     ensure -> "日本語..." = truncate "日本語のテキスト" 2
     passed
+
+    ; keeping whole words
+    ensure -> "aaa aaa..." = truncate.preserve "aaa aaa aaa aaa" 9
+    ensure -> "ééé ééé..." = truncate.preserve "ééé ééé ééé ééé" 9
+    ensure -> "日本語..." = truncate.preserve "日本語 日本語 日本語" 6
+    ensure -> "ééé---" = truncate.preserve.with: "---" "ééé ééé" 4
+    ensure -> "ééé ééé" = truncate.preserve "ééé ééé" 7
+    passed
 ]
 
 

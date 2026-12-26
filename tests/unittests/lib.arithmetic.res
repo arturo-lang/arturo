@@ -30,6 +30,10 @@
 [+] passed!
 [+] passed!
 
+>> add - combined with multiplication
+[+] passed!
+[+] passed!
+
 >> add - :floating :floating
 [+] passed!
 [+] passed!
@@ -658,6 +662,7 @@
 [+] passed!
 
 >> sub - :color :color
+[+] passed!
 [+] passed!
 [+] passed!
 [+] passed!

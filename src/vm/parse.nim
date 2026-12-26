@@ -136,6 +136,11 @@ template ReplaceLastToken(with: untyped): untyped =
 # Helpers
 #=======================================
 
+proc charFromLiteral(literal: string): Value =
+    if unlikely(runeLen(literal) > 1):
+        Error_InvalidCharacter(literal)
+    newChar(literal)
+
 proc currentTypeScope*(): uint32 =
     ## The scope types are looked up in, in the current file
     if FSP > 0: typeScopeOf(currentFrame().path)
@@ -1095,11 +1100,11 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                         if LastToken.m == backslash and p.buf[p.bufpos] in ['n', 'r', 't', 'b', 'f', 'v', 'a', 'e', 'x', 'u', 'U', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']:
                             p.bufpos = p.bufpos - 2
                             parseString(p, stopper=Tick)
-                            ReplaceLastToken newChar(p.value)
+                            ReplaceLastToken charFromLiteral(p.value)
                         elif p.buf[p.bufpos]==Tick:
                             p.bufpos = initialP
                             parseString(p, stopper=Tick)
-                            ReplaceLastToken newChar(p.value)
+                            ReplaceLastToken charFromLiteral(p.value)
                         else:
                             ReplaceLastToken(newSymbolLiteral(LastToken.m))
                     else:
@@ -1107,7 +1112,7 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                         parseString(p, stopper=Tick)
                         if Empty(p.value):
                             Error_EmptyCharacter()
-                        AddToken newChar(p.value)
+                        AddToken charFromLiteral(p.value)
                 else:
                     if p.buf[p.bufpos] == Backslash:
                         if isIdentifierStart(p.buf, p.bufpos+1) or 
@@ -1124,7 +1129,7 @@ proc parseBlock(p: var Parser, level: int, isSubBlock: bool = false, isSubInline
                             AddToken newSymbol(backslash)
                     elif p.buf[p.bufpos]==Tick:
                         #parseString(p, stopper=BackTick)
-                        AddToken newChar(p.value)
+                        AddToken charFromLiteral(p.value)
                         inc(p.bufpos)
                     else:
                         AddToken newLiteral(p.value)

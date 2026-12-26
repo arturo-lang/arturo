@@ -813,6 +813,16 @@ func Error_EmptyCharacter*() =
                 character, between the quotes (`''`)
         """ ~~ @[], "For an empty string, use `\"\"`"
 
+func Error_InvalidCharacter*(literal: string) =
+    panic:
+        toError SyntaxErr, """
+            Cannot parse:
+                Char
+
+            Unexpected:
+                more than one character (`'$#'`)
+        """ ~~ @[literal], "For a string, use double quotes: `\"..\"`"
+
 func Error_InvalidNumberLiteral*(kind: string, digit: char) =
     var problem = "Unexpected"
     var what = "invalid digit (`" & $(digit) & "`)"

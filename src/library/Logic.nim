@@ -72,8 +72,9 @@ proc defineModule*(moduleName: string) =
             for item in x.a:
                 var val {.cursor.}: Value
                 if item.kind == Block: 
+                    let stop = SP
                     execUnscoped(item)
-                    val = stack.pop()
+                    val = popResult(stop)
                 else:
                     val = item
 
@@ -111,11 +112,12 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        if conditionOf(x) == False:
+                        let condition = conditionOf(x)
+                        if condition == False:
                             push(newLogical(false))
                             return
 
-                        push(newLogical(conditionOf(y)))
+                        push(newLogical(And(condition, conditionOf(y))))
                     else:
                         # block logical
                         push(newLogical(And(conditionOf(x),y.b)))
@@ -125,7 +127,7 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(false))
                         return
 
-                    push(newLogical(conditionOf(y)))
+                    push(newLogical(And(x.b, conditionOf(y))))
 
     builtin "any?",
         alias       = unaliased, 
@@ -155,8 +157,9 @@ proc defineModule*(moduleName: string) =
             for item in x.a:
                 var val: Value
                 if item.kind == Block: 
+                    let stop = SP
                     execUnscoped(item)
-                    val = pop()
+                    val = popResult(stop)
                 else:
                     val = item
 
@@ -217,11 +220,12 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        if conditionOf(x) == False:
+                        let condition = conditionOf(x)
+                        if condition == False:
                             push(newLogical(true))
                             return
 
-                        push(newLogical(Not(conditionOf(y))))
+                        push(newLogical(Nand(condition, conditionOf(y))))
                     else:
                         # block logical
                         push(newLogical(Nand(conditionOf(x), y.b)))
@@ -231,7 +235,7 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(true))
                         return
 
-                    push(newLogical(Not(conditionOf(y))))
+                    push(newLogical(Nand(x.b, conditionOf(y))))
 
     builtin "nor?",
         alias       = unaliased, 
@@ -261,11 +265,12 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        if conditionOf(x) == True:
+                        let condition = conditionOf(x)
+                        if condition == True:
                             push(newLogical(false))
                             return
 
-                        push(newLogical(Not(conditionOf(y))))
+                        push(newLogical(Nor(condition, conditionOf(y))))
                     else:
                         # block logical
                         push(newLogical(Nor(conditionOf(x), y.b)))
@@ -275,7 +280,7 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(false))
                         return
 
-                    push(newLogical(Not(conditionOf(y))))
+                    push(newLogical(Nor(x.b, conditionOf(y))))
 
     builtin "not?",
         alias       = logicalnot, 
@@ -329,11 +334,12 @@ proc defineModule*(moduleName: string) =
                 if xKind==Block:
                     if yKind==Block:
                         # block block
-                        if conditionOf(x) == True:
+                        let condition = conditionOf(x)
+                        if condition == True:
                             push(newLogical(true))
                             return
 
-                        push(newLogical(conditionOf(y)))
+                        push(newLogical(Or(condition, conditionOf(y))))
                     else:
                         # block logical
                         push(newLogical(Or(conditionOf(x), y.b)))
@@ -343,7 +349,7 @@ proc defineModule*(moduleName: string) =
                         push(newLogical(true))
                         return
 
-                    push(newLogical(conditionOf(y)))
+                    push(newLogical(Or(x.b, conditionOf(y))))
 
     builtin "true?",
         alias       = unaliased, 
