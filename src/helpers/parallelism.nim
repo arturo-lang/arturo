@@ -263,6 +263,56 @@ proc runUntilFutureDone*[T](fut: Future[T]): T =
     else:
         return fut.read()
 
+type
+    TimedWaiter = tuple[inTime: Future[bool], timer: Future[void]]
+
+proc settle(waiter: TimedWaiter, fut: Future[Value]) =
+    ## Let whoever has been waiting for `fut` know that it's settled
+    if waiter.inTime.finished: return
+    # (nobody needs its timer anymore)
+    if not waiter.timer.isNil: waiter.timer.clearCallbacks()
+    if fut.failed: waiter.inTime.fail(fut.error)
+    else: waiter.inTime.complete(true)
+
+proc settledWithin*(tsk: VTask, ms: int): Future[bool] =
+    ## Has given task settled before the time is up?
+    ##
+    ## **Hint:** Same as `withTimeout` - which, however, drops all other
+    ## callbacks: so, the task's handlers (`on.done task [...]`) would be lost
+    let fut = tsk.future
+    var waiter: TimedWaiter = (inTime: newFuture[bool]("parallelism.settledWithin"), timer: nil)
+    result = waiter.inTime
+
+    if fut.finished:
+        fut.addCallback(proc() {.gcsafe.} =
+            {.cast(gcsafe).}: settle(waiter, fut)
+        )
+        return
+
+    waiter.timer = sleepAsync(ms)
+    tsk.waiters.add(waiter)
+
+    # just one callback, no matter how many times we wait for the same task:
+    # there's no way to take back a single one, when the time is up
+    if not tsk.watched:
+        tsk.watched = true
+        fut.addCallback(proc() {.gcsafe.} =
+            {.cast(gcsafe).}:
+                let waiters = move(tsk.waiters)
+                for waiter in waiters: settle(waiter, fut)
+        )
+
+    let inTime = waiter.inTime
+    waiter.timer.addCallback(proc() {.gcsafe.} =
+        {.cast(gcsafe).}:
+            if inTime.finished: return
+            for i in 0..tsk.waiters.high:
+                if tsk.waiters[i].inTime == inTime:
+                    tsk.waiters.del(i)
+                    break
+            inTime.complete(false)
+    )
+
 proc cooperativeAwait*[T](fut: Future[T]): T =
     ## Suspend current fiber until `fut` completes. Fiber-only;
     ## main thread should use `waitFor`.
@@ -1246,7 +1296,7 @@ proc drainTask*(tsk: VTask, timeoutMs: int = -1): Value =
         return VNULL
     try:
         if timeoutMs >= 0:
-            if not coopWait withTimeout(tsk.future, timeoutMs):
+            if not coopWait settledWithin(tsk, timeoutMs):
                 return newError(RuntimeErr, "do timed out")
         result = coopWait tsk.future
         if tsk.state == taskPending:
