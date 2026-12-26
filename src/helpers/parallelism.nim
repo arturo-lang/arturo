@@ -20,7 +20,7 @@ when defined(posix):
     import posix
 elif defined(windows):
     import winlean as win
-import asyncnet, deques
+import asyncnet, deques, heapqueue
 # std/net has to be qualified, there's a sibling `helpers/net.nim`
 # and Nim resolves bare `net` to it first.
 import std/net as netmod
@@ -287,6 +287,15 @@ proc runUntilFutureDone*[T](fut: Future[T]): T =
     else:
         return fut.read()
 
+proc dropTimer(timer: Future[void]) =
+    ## Nobody's waiting for given `sleepAsync` anymore: without this,
+    ## there would still be something pending, until its time comes
+    let p = getGlobalDispatcher()
+    for i in 0..<p.timers.len:
+        if p.timers[i].fut == timer:
+            p.timers.del(i)
+            break
+
 type
     TimedWaiter = tuple[inTime: Future[bool], timer: Future[void]]
 
@@ -294,7 +303,9 @@ proc settle(waiter: TimedWaiter, fut: Future[Value]) =
     ## Let whoever has been waiting for `fut` know that it's settled
     if waiter.inTime.finished: return
     # (nobody needs its timer anymore)
-    if not waiter.timer.isNil: waiter.timer.clearCallbacks()
+    if not waiter.timer.isNil:
+        waiter.timer.clearCallbacks()
+        dropTimer(waiter.timer)
     if fut.failed: waiter.inTime.fail(fut.error)
     else: waiter.inTime.complete(true)
 
@@ -351,6 +362,8 @@ proc cooperativeAwait*[T](fut: Future[T]): T =
                 scheduler.ready.addLast(me))
         suspend()
         if me.ctx.cancelRequested:
+            when T is void:
+                if not fut.finished: dropTimer(fut)
             raise newException(FiberCancelledError, "task cancelled")
     when T is void:
         fut.read()
