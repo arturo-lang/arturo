@@ -73,3 +73,50 @@ do [
     passed
 
 ]
+
+topic « equal values of different types
+do [
+    ensure -> [1] = union [1] [1.0]
+    ensure -> [2] = intersection [1 2] [2.0]
+    ensure -> [2] = difference [1 2] [1.0]
+    ensure -> [2 3] = difference.symmetric [1 2] [1.0 3]
+    ensure -> not? disjoint? [1] [1.0]
+    ensure -> intersect? [1] [1.0]
+    ensure -> [[] [1]] = powerset [1 1.0]
+    ensure -> [[1 2]] = union [[1 2]] [[1.0 2]]
+    ensure -> [0.5] = union [0.5] @[1:2]
+    passed
+
+    big: 2^70
+    ensure -> 1 = size union @[big] @[2^70]
+    ensure -> 1 = size intersection @[big] @[2^70]
+    passed
+
+    a: #[a: 1 b: 2]
+    b: #[b: 2 a: 1]
+    ensure -> 1 = size union @[a] @[b]
+    ensure -> 1 = size intersection @[a] @[b]
+    ensure -> empty? difference @[a] @[b]
+    passed
+
+    ; with many of them
+    ints: map 1..100 'x -> x
+    floats: map 1..100 'x -> to :floating x
+    ensure -> ints = union ints floats
+    ensure -> ints = intersection ints floats
+
+    rationals: map 1..100 'x -> to :rational @[x 7]
+    ensure -> rationals = union rationals map 1..100 'x -> to :rational @[2*x 14]
+    ensure -> 86 = size difference ints rationals
+
+    a: map 1..100 'x -> #[a: x b: @[x]]
+    b: map 1..100 'x -> #[b: @[to :floating x] a: x]
+    ensure -> a = union a b
+    ensure -> empty? difference.symmetric a b
+    passed
+
+    ; still different
+    ensure -> 2 = size union [1] ["1"]
+    ensure -> 2 = size union ["a"] ['a]
+    passed
+]
