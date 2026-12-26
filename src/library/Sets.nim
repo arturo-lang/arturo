@@ -19,9 +19,12 @@
 # Libraries
 #=======================================
 
-import sequtils, sugar
+import hashes, sequtils, sugar, tables
 
-when not defined(WEB):
+when defined(WEB):
+    import helpers/jsbignums
+else:
+    import helpers/bignums
     from vm/faults import checkNesting
 
 import helpers/sets
@@ -29,37 +32,103 @@ import helpers/sets
 import vm/lib
 
 #=======================================
+# Types
+#=======================================
+
+type
+    Finding = enum
+        ## What matters, when looking for equal values
+        Integers, BigIntegers, Floatings, Rationals, BigRationals, Quantities,
+        Anything, OtherValues
+
+#=======================================
+# Constants
+#=======================================
+
+const
+    # equal values of these kinds always have the same hash
+    PlainKinds = {Null, Logical, Char, String, Word, Literal, Label,
+                  Attribute, AttributeLabel, Symbol, Color}
+
+#=======================================
 # Helpers
 #=======================================
 
-proc sameHashIfEqual(items: ValueArray, numbers: var set[ValueKind]): bool =
-    ## Check if equal values, among given ones, always have the same hash
-    ## (e.g. `1` & `1.0` don't: `numbers` is the kinds of numbers we have seen)
-    const plainKinds = {Null, Logical, Char, String, Word, Literal,
-                        Label, Attribute, AttributeLabel, Symbol}
-    for item in items:
-        if item.kind == Block:
+proc explore(item: Value, found: var set[Finding]) =
+    ## Take note of what given value is, or contains
+    case item.kind:
+        of PlainKinds: discard
+        of Integer:
+            found.incl(if item.iKind == NormalInteger: Integers else: BigIntegers)
+        of Floating: found.incl(Floatings)
+        of Rational:
+            found.incl(if item.rat.rKind == NormalRational: Rationals else: BigRationals)
+        of Quantity: found.incl(Quantities)
+        of Any: found.incl(Anything)
+        of Block:
             when not defined(WEB): checkNesting()
-            if not sameHashIfEqual(item.a, numbers): return false
-        elif item.kind == Floating or (item.kind == Integer and item.iKind == NormalInteger):
-            numbers.incl(item.kind)
-        elif item.kind notin plainKinds:
-            return false
-    return card(numbers) <= 1
+            for child in item.a: explore(child, found)
+        of Dictionary:
+            when not defined(WEB): checkNesting()
+            found.incl(OtherValues)
+            for child in values(item.d): explore(child, found)
+        else: found.incl(OtherValues)
+
+proc numberHash(item: Value, found: set[Finding]): Hash =
+    ## Get a hash that is the same for all equal numbers,
+    ## given the kinds of numbers there are around
+    if Quantities in found or BigRationals in found: return 0
+    if Rationals in found:
+        # (a Floating is only roughly equal to a Rational)
+        if Floatings in found or BigIntegers in found: return 0
+        return hash(if item.kind == Integer: toRational(item.i) else: item.rat)
+
+    if item.kind == Floating: hash(item.f)
+    elif item.iKind == NormalInteger: hash(float(item.i))
+    elif fitsSignedInt(item.bi): hash(float(getSignedInt(item.bi)))
+    else: hash(float(toCDouble(item.bi)))
+
+proc looseHash(item: Value, found: set[Finding]): Hash =
+    ## Get a hash that is the same for all equal values
+    ## (but, not necessarily, different for different ones)
+    if Anything in found: return 0
+    case item.kind:
+        of PlainKinds: result = hash(item)
+        of Integer, Floating, Rational, Quantity:
+            result = numberHash(item, found)
+        of Error, ErrorKind: result = hash(Error)
+        of Block:
+            when not defined(WEB): checkNesting()
+            result = hash(Block)
+            for child in item.a: result = result !& looseHash(child, found)
+            result = !$result
+        of Dictionary:
+            when not defined(WEB): checkNesting()
+            # (whatever the order of the keys)
+            for key, child in pairs(item.d):
+                result = result xor !$(hash(key) !& looseHash(child, found))
+        else: result = hash(item.kind)
 
 proc asSets(a, b: ValueArray): (OrderedSet[Value], OrderedSet[Value]) =
     ## Get given blocks as sets, that can be used together
-    var numbers: set[ValueKind]
-    if sameHashIfEqual(a, numbers) and sameHashIfEqual(b, numbers):
+    var found: set[Finding]
+    for item in a: explore(item, found)
+    for item in b: explore(item, found)
+
+    # just one kind of numbers: equal values have the same hash already
+    if found in [{}, {Integers}, {Floatings}]:
         return (toOrderedSet(a), toOrderedSet(b))
 
     # sets go by hash: so, for all equal values, 
     # use the very same one - the first of them
-    var seen: ValueArray
+    var groups: Table[Hash, int]
+    var seen: seq[ValueArray]
     proc firstEqual(item: Value): Value =
-        for value in seen:
+        let group = groups.mgetOrPut(looseHash(item, found), seen.len)
+        if group == seen.len: seen.add(@[])
+        for value in seen[group]:
             if value == item: return value
-        seen.add(item)
+        seen[group].add(item)
         return item
 
     result[0] = toOrderedSet(a.map(firstEqual))
