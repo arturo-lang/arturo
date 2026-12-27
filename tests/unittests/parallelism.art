@@ -136,6 +136,31 @@ do [
 
     fast: do.async [40 + 2]
     ensure -> 42 = wait.timeout: 5000 fast
+
+    ; its handlers are still there
+    trace: []
+    slow: do.async [ pause 20 43 ]
+    on.with:'r slow [ 'trace ++ r ]
+    ensure -> 43 = wait.timeout: 5000 slow
+    pause 10
+    ensure -> [43] = trace
+
+    ; ...no matter how many times we've been waiting
+    trace: []
+    slow: do.async [ pause 500 44 ]
+    on.with:'r slow [ 'trace ++ r ]
+    loop 1..3 'i [ ensure -> error? wait.timeout: 1 slow ]
+    ensure -> 44 = wait.timeout: 5000 slow
+    pause 10
+    ensure -> [44] = trace
+
+    ; many waiting for the same one
+    slow: do.async [ pause 300 45 ]
+    waiting: map [5000 1 5000] 'ms -> do.async [ wait.timeout: ms slow ]
+    results: wait.all waiting
+    ensure -> 45 = results\0
+    ensure -> error? results\1
+    ensure -> 45 = results\2
     passed
 
 ]
